@@ -30,5 +30,15 @@ HookLight combina automatización operativa con analítica accionable para conve
 
 + ### [Dashboard de Metricas](http://grafana.hooklight.org/d/dashboard/hooklight-dashboard?orgId=1&refresh=5m)
 
++ ### [Hooklight IA - Tesis y Producto](docs/HOOKLIGHT_IA_TESIS_PRODUCTO.md)
+
++ ### [Consentimiento Institucional](docs/CONSENTIMIENTO_INSTITUCIONAL_HOOKLIGHT.md)
+
++ ### [Roadmap Comercial Hooklight](docs/ROADMAP_COMERCIAL_HOOKLIGHT.md)
+
++ ### [Panel Simulator LOCAL](docs/SIMULATOR_PANEL_LOCAL.md)
+
+Para iniciar toda la experiencia LOCAL y abrir el Centro de inicio sin escribir comandos, hacer doble clic en `INICIAR_HOOKLIGHT_LOCAL.cmd`.
+
 ---
 ![Hooklight Footer](assets/img/footer.png)
