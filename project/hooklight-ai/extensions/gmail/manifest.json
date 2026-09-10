@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "Hooklight Guard para Gmail",
+  "version": "0.3.0",
+  "description": "Detector defensivo de correos sospechosos para organizaciones con licencia Hooklight Guard.",
+  "permissions": [
+    "identity",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://api.hooklight.org/*"
+  ],
+  "action": {
+    "default_title": "Hooklight",
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://mail.google.com/*"],
+      "js": ["content.js"],
+      "css": ["styles.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}

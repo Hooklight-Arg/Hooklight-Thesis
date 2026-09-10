@@ -1,0 +1,52 @@
+:root {
+  color-scheme: light;
+  font-family: Arial, sans-serif;
+  color: #10243f;
+}
+
+body {
+  width: 320px;
+  margin: 0;
+  background: #f4f8fd;
+}
+
+main {
+  padding: 20px;
+}
+
+h1 {
+  margin: 0 0 12px;
+  color: #173f73;
+  font-size: 22px;
+}
+
+p {
+  margin: 8px 0;
+}
+
+.detail {
+  color: #52657d;
+  line-height: 1.45;
+}
+
+button {
+  width: 100%;
+  margin-top: 14px;
+  border: 0;
+  border-radius: 9px;
+  padding: 11px 14px;
+  background: #173f73;
+  color: #fff;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+button.secondary {
+  background: #dfe9f5;
+  color: #173f73;
+}
+
+button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}

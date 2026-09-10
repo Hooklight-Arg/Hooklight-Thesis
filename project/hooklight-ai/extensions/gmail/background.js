@@ -1,0 +1,130 @@
+const API_BASE_URL = "https://api.hooklight.org/v1";
+const SESSION_KEY = "hooklightSession";
+
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  const handlers = {
+    HOOKLIGHT_AUTH_STATUS: authStatus,
+    HOOKLIGHT_LOGIN: login,
+    HOOKLIGHT_LOGOUT: logout,
+    HOOKLIGHT_ANALYZE_EMAIL: () => analyzeEmail(message.payload),
+  };
+  const handler = handlers[message?.type];
+  if (!handler) return false;
+
+  handler()
+    .then((data) => sendResponse({ ok: true, data }))
+    .catch((error) => sendResponse({ ok: false, error: error.message || "Hooklight request failed" }));
+  return true;
+});
+
+async function authStatus() {
+  const session = await readSession();
+  if (!session) return { authenticated: false, analysis_enabled: false };
+  return {
+    authenticated: true,
+    analysis_enabled: session.user?.analysis_enabled === true,
+    user: session.user,
+  };
+}
+
+async function login() {
+  const configResponse = await fetch(`${API_BASE_URL}/auth/config`, { method: "GET" });
+  if (!configResponse.ok) throw new Error(`No se pudo iniciar sesión (HTTP ${configResponse.status}).`);
+  const config = await configResponse.json();
+
+  const redirectUri = chrome.identity.getRedirectURL("oidc");
+  const state = randomBase64Url(32);
+  const verifier = randomBase64Url(64);
+  const challenge = await sha256Base64Url(verifier);
+  const authorizationUrl = new URL(config.authorization_endpoint);
+  authorizationUrl.searchParams.set("response_type", "code");
+  authorizationUrl.searchParams.set("client_id", config.client_id);
+  authorizationUrl.searchParams.set("redirect_uri", redirectUri);
+  authorizationUrl.searchParams.set("scope", config.scope);
+  authorizationUrl.searchParams.set("state", state);
+  authorizationUrl.searchParams.set("code_challenge", challenge);
+  authorizationUrl.searchParams.set("code_challenge_method", "S256");
+
+  const finalUrl = await chrome.identity.launchWebAuthFlow({
+    url: authorizationUrl.toString(),
+    interactive: true,
+  });
+  if (!finalUrl) throw new Error("El proveedor de identidad no completó el inicio de sesión.");
+
+  const callback = new URL(finalUrl);
+  if (callback.searchParams.get("state") !== state) throw new Error("La respuesta de inicio de sesión no es válida.");
+  if (callback.searchParams.get("error")) throw new Error("El inicio de sesión fue rechazado.");
+  const code = callback.searchParams.get("code");
+  if (!code) throw new Error("El proveedor de identidad no devolvió una autorización.");
+
+  const exchangeResponse = await fetch(`${API_BASE_URL}/auth/exchange`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ code, code_verifier: verifier, redirect_uri: redirectUri }),
+  });
+  const exchange = await exchangeResponse.json().catch(() => ({}));
+  if (!exchangeResponse.ok) throw new Error(exchange.detail || "Hooklight no autorizó esta cuenta.");
+
+  const session = {
+    access_token: exchange.access_token,
+    expires_at: Date.now() + Number(exchange.expires_in || 0) * 1000,
+    user: exchange.user,
+  };
+  await chrome.storage.session.set({ [SESSION_KEY]: session });
+  return authStatus();
+}
+
+async function logout() {
+  await chrome.storage.session.remove(SESSION_KEY);
+  return { authenticated: false, analysis_enabled: false };
+}
+
+async function analyzeEmail(payload) {
+  const session = await readSession();
+  if (!session) throw new Error("Iniciá sesión en la extensión de Hooklight.");
+  if (session.user?.analysis_enabled !== true) {
+    throw new Error("El análisis defensivo todavía no está habilitado para esta organización.");
+  }
+
+  const response = await fetch(`${API_BASE_URL}/emails/analyze`, {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${session.access_token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+  if (response.status === 401) {
+    await chrome.storage.session.remove(SESSION_KEY);
+    throw new Error("La sesión venció. Volvé a iniciar sesión en Hooklight.");
+  }
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(body.detail || `Hooklight respondió HTTP ${response.status}.`);
+  return body;
+}
+
+async function readSession() {
+  const stored = await chrome.storage.session.get(SESSION_KEY);
+  const session = stored[SESSION_KEY];
+  if (!session?.access_token || Number(session.expires_at || 0) <= Date.now() + 10000) {
+    await chrome.storage.session.remove(SESSION_KEY);
+    return null;
+  }
+  return session;
+}
+
+function randomBase64Url(size) {
+  const bytes = crypto.getRandomValues(new Uint8Array(size));
+  return bytesToBase64Url(bytes);
+}
+
+async function sha256Base64Url(value) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return bytesToBase64Url(new Uint8Array(digest));
+}
+
+function bytesToBase64Url(bytes) {
+  let binary = "";
+  bytes.forEach((byte) => { binary += String.fromCharCode(byte); });
+  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+}
