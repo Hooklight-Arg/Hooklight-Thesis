@@ -31,7 +31,13 @@ SELECT
     WHEN c.start_date IS NOT NULL AND e.event_time < c.start_date - INTERVAL '1 day' THEN TRUE
     WHEN c.end_date IS NOT NULL AND e.event_time > c.end_date + INTERVAL '30 day' THEN TRUE
     ELSE FALSE
-  END AS out_of_campaign_window
+  END AS out_of_campaign_window,
+  COALESCE(p.recipient_type, 'individual') AS recipient_type,
+  CASE
+    WHEN p.recipient_type = 'shared_mailbox'
+      THEN COALESCE(NULLIF(TRIM(p.shared_mailbox_label), ''), p.email)
+    ELSE NULL
+  END AS shared_mailbox_reporting_label
 FROM events e
 LEFT JOIN participants p ON p.id = e.user_id
 LEFT JOIN campaigns c ON c.id = e.campaign_id;
