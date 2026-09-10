@@ -1,0 +1,63 @@
+services:
+  hooklight-web:
+    image: python:3.12-slim
+    container_name: hooklight-web
+    restart: unless-stopped
+    command: ["python", "-m", "http.server", "8765", "--bind", "0.0.0.0", "--directory", "/web"]
+    ports:
+      - "127.0.0.1:8765:8765"
+    volumes:
+      - ./project/web:/web:ro
+    networks:
+      - tesis_network
+
+  hooklight-ai:
+    build:
+      context: ./project/hooklight-ai
+    container_name: hooklight-ai
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8010:8010"
+    environment:
+      HOOKLIGHT_ENVIRONMENT: ${HOOKLIGHT_ENVIRONMENT:-local}
+      HOOKLIGHT_STRICT_STARTUP: ${HOOKLIGHT_STRICT_STARTUP:-false}
+      HOOKLIGHT_PUBLIC_BASE_URL: ${HOOKLIGHT_PUBLIC_BASE_URL:-}
+      HOOKLIGHT_AI_PROVIDER: ${HOOKLIGHT_AI_PROVIDER:-none}
+      HOOKLIGHT_AI_MODEL: ${HOOKLIGHT_AI_MODEL:-llama-3.3-70b-versatile}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      HOOKLIGHT_EXTENSION_IDS: ${HOOKLIGHT_EXTENSION_IDS:-}
+      HOOKLIGHT_OIDC_ISSUER: ${HOOKLIGHT_OIDC_ISSUER:-}
+      HOOKLIGHT_OIDC_AUTHORIZATION_ENDPOINT: ${HOOKLIGHT_OIDC_AUTHORIZATION_ENDPOINT:-}
+      HOOKLIGHT_OIDC_TOKEN_ENDPOINT: ${HOOKLIGHT_OIDC_TOKEN_ENDPOINT:-}
+      HOOKLIGHT_OIDC_USERINFO_ENDPOINT: ${HOOKLIGHT_OIDC_USERINFO_ENDPOINT:-}
+      HOOKLIGHT_OIDC_CLIENT_ID: ${HOOKLIGHT_OIDC_CLIENT_ID:-}
+      HOOKLIGHT_OIDC_CLIENT_SECRET: ${HOOKLIGHT_OIDC_CLIENT_SECRET:-}
+      HOOKLIGHT_OIDC_SCOPE: ${HOOKLIGHT_OIDC_SCOPE:-openid email profile}
+      HOOKLIGHT_OPERATOR_REDIRECT_URI: ${HOOKLIGHT_OPERATOR_REDIRECT_URI:-http://127.0.0.1:8010/operator/}
+      HOOKLIGHT_AUTH_SIGNING_SECRET: ${HOOKLIGHT_AUTH_SIGNING_SECRET:-}
+      HOOKLIGHT_AUTH_SIGNING_SECRET_FILE: ${HOOKLIGHT_AUTH_SIGNING_SECRET_FILE:-/run/secrets/hooklight_auth_signing_secret}
+      HOOKLIGHT_LOCAL_LOGIN_ENABLED: ${HOOKLIGHT_LOCAL_LOGIN_ENABLED:-true}
+      HOOKLIGHT_TECHNICAL_TOKEN_ENABLED: ${HOOKLIGHT_TECHNICAL_TOKEN_ENABLED:-true}
+      HOOKLIGHT_OIDC_CLIENT_SECRET_FILE: ${HOOKLIGHT_OIDC_CLIENT_SECRET_FILE:-}
+      HOOKLIGHT_ACCESS_TOKEN_SECONDS: ${HOOKLIGHT_ACCESS_TOKEN_SECONDS:-300}
+      HOOKLIGHT_DATABASE_URL: ${HOOKLIGHT_DATABASE_URL:-postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${HOOKLIGHT_DB:-hooklight_app}}
+      HOOKLIGHT_SEARCH_PROVIDER: ${HOOKLIGHT_SEARCH_PROVIDER:-none}
+      BRAVE_SEARCH_API_KEY: ${BRAVE_SEARCH_API_KEY:-}
+      HOOKLIGHT_INTAKE_WEBHOOK_URL: ${HOOKLIGHT_INTAKE_WEBHOOK_URL:-}
+      HOOKLIGHT_INTAKE_WEBHOOK_SECRET: ${HOOKLIGHT_INTAKE_WEBHOOK_SECRET:-}
+      HOOKLIGHT_APPROVAL_WEBHOOK_URL: ${HOOKLIGHT_APPROVAL_WEBHOOK_URL:-}
+      HOOKLIGHT_APPROVAL_WEBHOOK_SECRET: ${HOOKLIGHT_APPROVAL_WEBHOOK_SECRET:-}
+      HOOKLIGHT_EMAIL_TRANSPORT: ${HOOKLIGHT_EMAIL_TRANSPORT:-mailpit}
+      HOOKLIGHT_MAILPIT_HOST: ${HOOKLIGHT_MAILPIT_HOST:-mailpit}
+      HOOKLIGHT_MAILPIT_PORT: ${HOOKLIGHT_MAILPIT_PORT:-1025}
+      HOOKLIGHT_LOCAL_TRANSPORT_TOKEN: ${HOOKLIGHT_LOCAL_TRANSPORT_TOKEN:-local-mailpit-test-only}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    volumes:
+      - ./secrets/hooklight_auth_signing_secret:/run/secrets/hooklight_auth_signing_secret:ro
+    networks:
+      - tesis_network

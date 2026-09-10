@@ -1,0 +1,29 @@
+{
+	email {$ACME_EMAIL}
+}
+
+{$N8N_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy n8n:5678
+}
+
+{$GRAFANA_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy grafana:3000
+}
+
+{$API_DOMAIN} {
+	encode zstd gzip
+
+	@health path /health /health/ready
+	handle @health {
+		reverse_proxy hooklight-ai:8010
+	}
+
+	@authenticated_api path /v1/*
+	handle @authenticated_api {
+		reverse_proxy hooklight-ai:8010
+	}
+
+	respond "Hooklight IA public access is disabled until API authentication is configured." 403
+}
