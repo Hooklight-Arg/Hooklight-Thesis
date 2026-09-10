@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Hooklight LOCAL · Centro de inicio</title>
+  <link rel="stylesheet" href="/local/local-home.css?v=20260910a">
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"><span></span><span></span><span></span></div>
+  <header class="hero shell">
+    <nav class="topline" aria-label="Cabecera">
+      <a class="brand" href="/local/" aria-label="Hooklight LOCAL">HOOK<span>LIGHT</span></a>
+      <div class="local-pill"><span class="pulse-dot"></span> ENTORNO LOCAL</div>
+    </nav>
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow">CENTRO DE INICIO</p>
+        <h1>Todo Hooklight,<br><span>desde un solo lugar.</span></h1>
+        <p class="lede">Abrí el sitio, operá Simulator y consultá las herramientas técnicas sin buscar direcciones ni escribir comandos.</p>
+        <div class="hero-actions">
+          <a class="button primary" href="/operator/" target="_blank" rel="noreferrer">Entrar a Simulator <span aria-hidden="true">→</span></a>
+          <a class="button secondary" href="http://127.0.0.1:8765/index.html" target="_blank" rel="noreferrer">Ver sitio público</a>
+        </div>
+      </div>
+      <aside class="core-card" aria-label="Estado del núcleo Hooklight">
+        <div class="core-head"><span>Núcleo Hooklight</span><button id="refresh-status" type="button">Actualizar</button></div>
+        <div class="core-row"><span><i class="status-light checking"></i> API y panel</span><strong id="api-state">Comprobando</strong></div>
+        <div class="core-row"><span><i class="status-light checking"></i> Base de datos</span><strong id="database-state">Comprobando</strong></div>
+        <div class="core-foot"><span id="available-count" aria-live="polite">Comprobando servicios…</span><time id="local-clock"></time></div>
+      </aside>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="section-heading">
+      <div><p class="eyebrow">ACCESOS DIRECTOS</p><h2>Elegí qué querés abrir</h2></div>
+      <p>Cada herramienta se abre en una pestaña nueva para conservar este centro disponible.</p>
+    </section>
+
+    <section class="service-grid" aria-label="Herramientas de Hooklight LOCAL">
+      <article class="service-card featured" data-service="site">
+        <div class="card-top"><span class="service-icon">WEB</span><span class="service-status"><i></i><b>Comprobando</b></span></div>
+        <h3>Sitio público</h3><p>Landing principal, soluciones, planes y contacto de Hooklight.</p>
+        <a href="http://127.0.0.1:8765/index.html" target="_blank" rel="noreferrer">Abrir sitio <span>↗</span></a>
+      </article>
+
+      <article class="service-card featured" data-service="simulator">
+        <div class="card-top"><span class="service-icon">SIM</span><span class="service-status"><i></i><b>Comprobando</b></span></div>
+        <h3>Simulator</h3><p>Panel interno para revisar, preparar, aprobar y monitorear campañas.</p>
+        <a href="/operator/" target="_blank" rel="noreferrer">Abrir panel <span>→</span></a>
+      </article>
+
+      <article class="service-card" data-service="intake">
+        <div class="card-top"><span class="service-icon">IN</span><span class="service-status"><i></i><b>Comprobando</b></span></div>
+        <h3>Formulario Intake</h3><p>Ingreso institucional, autorizaciones y carga controlada de destinatarios.</p>
+        <a href="/intake/" target="_blank" rel="noreferrer">Abrir formulario <span>↗</span></a>
+      </article>
+
+      <article class="service-card" data-service="grafana">
+        <div class="card-top"><span class="service-icon">BI</span><span class="service-status"><i></i><b>Comprobando</b></span></div>
+        <h3>Métricas Grafana</h3><p>Tableros agregados para observar resultados y tendencias.</p>
+        <a href="http://127.0.0.1:3000" target="_blank" rel="noreferrer">Abrir métricas <span>↗</span></a>
+      </article>
+
+      <article class="service-card" data-service="mailpit">
+        <div class="card-top"><span class="service-icon">MAIL</span><span class="service-status"><i></i><b>Comprobando</b></span></div>
+        <h3>Mailpit</h3><p>Buzón seguro donde quedan atrapados los correos de prueba LOCAL.</p>
+        <a href="http://127.0.0.1:8025" target="_blank" rel="noreferrer">Abrir buzón <span>↗</span></a>
+      </article>
+
+      <article class="service-card" data-service="n8n">
+        <div class="card-top"><span class="service-icon">FLOW</span><span class="service-status"><i></i><b>Comprobando</b></span></div>
+        <h3>Automatizaciones n8n</h3><p>Editor técnico de workflows. El iniciador no cambia su estado de activación.</p>
+        <a href="http://127.0.0.1:5678" target="_blank" rel="noreferrer">Abrir n8n <span>↗</span></a>
+      </article>
+
+      <article class="service-card" data-service="pgadmin">
+        <div class="card-top"><span class="service-icon">DB</span><span class="service-status"><i></i><b>Comprobando</b></span></div>
+        <h3>Base de datos</h3><p>PGAdmin para mantenimiento técnico de PostgreSQL.</p>
+        <a href="http://127.0.0.1:5051" target="_blank" rel="noreferrer">Abrir PGAdmin <span>↗</span></a>
+      </article>
+    </section>
+
+    <section class="safety-band">
+      <div class="safety-mark" aria-hidden="true">✓</div>
+      <div><strong>Modo de laboratorio protegido</strong><p>Mailgun deshabilitado · Correos capturados en Mailpit · Activación de campañas siempre humana.</p></div>
+      <span>127.0.0.1</span>
+    </section>
+  </main>
+
+  <footer class="shell"><span>Hooklight Simulator · Operación LOCAL</span><span id="last-check">Esperando primera comprobación</span></footer>
+  <script src="/local/local-home.js?v=20260910a" defer></script>
+</body>
+</html>

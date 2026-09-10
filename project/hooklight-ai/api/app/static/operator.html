@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Hooklight Simulator · Panel operativo</title>
+  <link rel="stylesheet" href="/operator/operator.css?v=20260909c">
+</head>
+<body>
+  <div id="auth-view" class="auth-shell">
+    <section class="auth-card">
+      <div class="brand-mark">HOOK<span>LIGHT</span></div>
+      <p class="eyebrow">SIMULATOR · USO INTERNO</p>
+      <h1>Panel operativo</h1>
+      <p>Ingresá con la identidad autorizada de Hooklight. El panel trabaja con una organización por vez.</p>
+      <form id="local-login-form" class="auth-form" hidden>
+        <label for="local-email">Correo</label>
+        <input id="local-email" name="email" type="email" autocomplete="username" required>
+        <label for="local-password">Contraseña</label>
+        <input id="local-password" name="password" type="password" autocomplete="current-password" minlength="12" maxlength="128" required>
+        <button class="button primary" type="submit">Ingresar al panel</button>
+      </form>
+      <button id="login-button" class="button secondary" type="button" hidden>Ingresar con identidad externa</button>
+      <details id="technical-login-panel" hidden>
+        <summary>Sesión técnica LOCAL</summary>
+        <label for="technical-token">Token temporal</label>
+        <textarea id="technical-token" rows="3" autocomplete="off" spellcheck="false"></textarea>
+        <button id="technical-login" class="button secondary" type="button">Usar token en esta pestaña</button>
+        <small>Sólo LOCAL: dura como máximo 15 minutos y se conserva únicamente en esta pestaña.</small>
+      </details>
+      <p id="auth-message" class="message" aria-live="polite"></p>
+    </section>
+  </div>
+
+  <div id="app-view" class="app-shell" hidden>
+    <header class="topbar">
+      <div>
+        <div class="brand-mark compact">HOOK<span>LIGHT</span></div>
+        <p>Simulator · Panel interno</p>
+      </div>
+      <div class="session-controls">
+        <a class="home-link" href="/local/">Centro LOCAL</a>
+        <label for="organization-select">Organización</label>
+        <select id="organization-select" aria-label="Organización seleccionada"></select>
+        <span id="operator-identity"></span>
+        <button id="logout-button" class="button quiet" type="button">Salir</button>
+      </div>
+    </header>
+
+    <button id="menu-button" class="menu-button" type="button" aria-expanded="false">Menú</button>
+    <div class="workspace">
+      <nav id="sidebar" class="sidebar" aria-label="Secciones del panel">
+        <button class="nav-item active" data-section="overview">Resumen</button>
+        <button class="nav-item" data-section="intakes">Solicitudes</button>
+        <button class="nav-item" data-section="drafts">Borradores</button>
+        <button class="nav-item" data-section="schedule">Agenda y activación</button>
+        <button class="nav-item" data-section="monitoring">Monitoreo e informe</button>
+        <button class="nav-item" data-section="audit">Auditoría</button>
+        <button class="nav-item" data-section="guard">Guard <span class="badge">Próximo</span></button>
+      </nav>
+
+      <main class="content">
+        <p id="global-message" class="message" aria-live="polite"></p>
+
+        <section id="section-overview" class="panel-section active">
+          <div class="section-heading"><div><p class="eyebrow">HOY</p><h1>Resumen operativo</h1></div><button class="button secondary" data-action="refresh-overview">Actualizar</button></div>
+          <div id="overview-cards" class="metric-grid"></div>
+          <article class="notice safe"><strong>Envíos bloqueados por defecto.</strong><span>Confirmar una agenda no activa la campaña. La activación necesita una acción humana separada.</span></article>
+        </section>
+
+        <section id="section-intakes" class="panel-section">
+          <div class="section-heading"><div><p class="eyebrow">INGRESO INSTITUCIONAL</p><h1>Solicitudes y autorización</h1></div><button class="button secondary" data-action="load-intakes">Actualizar</button></div>
+          <div class="split-layout"><div id="intake-list" class="list-panel"></div><div id="intake-detail" class="detail-panel empty-state">Seleccioná una solicitud para revisar su alcance.</div></div>
+        </section>
+
+        <section id="section-drafts" class="panel-section">
+          <div class="section-heading"><div><p class="eyebrow">CONTENIDO CONTROLADO</p><h1>Borradores por lote</h1></div></div>
+          <form id="draft-search" class="toolbar"><label>Campaña<input id="draft-campaign-id" required placeholder="intake-..."></label><button class="button secondary">Cargar</button><button id="generate-drafts" class="button primary" type="button">Generar faltantes</button></form>
+          <div class="batch-bar"><label><input id="select-all-drafts" type="checkbox"> Seleccionar todos</label><button class="button approve" data-draft-action="approved">Aprobar</button><button class="button secondary" data-draft-action="correction_requested">Pedir corrección</button><button class="button danger" data-draft-action="rejected">Rechazar</button></div>
+          <div id="draft-list" class="card-list empty-state">Ingresá una campaña para revisar sus borradores.</div>
+        </section>
+
+        <section id="section-schedule" class="panel-section">
+          <div class="section-heading"><div><p class="eyebrow">CONTROL DE EJECUCIÓN</p><h1>Agenda y activación</h1></div></div>
+          <form id="schedule-form" class="toolbar"><label>Campaña<input id="schedule-campaign-id" required placeholder="intake-..."></label><label>Correos por destinatario<input id="emails-per-participant" type="number" min="1" max="32" value="4"></label><button class="button secondary" data-schedule-action="preview">Previsualizar</button><button class="button primary" data-schedule-action="confirm">Confirmar desactivada</button></form>
+          <article class="activation-card"><div><strong>Activación humana</strong><p>Solo estará disponible después de confirmar una agenda válida.</p></div><button id="activate-campaign" class="button danger" type="button">Activar campaña</button><button id="deactivate-campaign" class="button quiet" type="button">Desactivar</button></article>
+          <div id="schedule-summary" class="detail-panel empty-state">La agenda todavía no fue previsualizada.</div>
+        </section>
+
+        <section id="section-monitoring" class="panel-section">
+          <div class="section-heading"><div><p class="eyebrow">RESULTADOS AGREGADOS</p><h1>Monitoreo e informe</h1></div></div>
+          <form id="monitoring-form" class="toolbar"><label>Campaña<input id="monitoring-campaign-id" required placeholder="intake-..."></label><button class="button primary">Consultar</button><button id="download-report" class="button secondary" type="button">Descargar PDF</button></form>
+          <div id="monitoring-content" class="empty-state">Consultá una campaña para ver entregas, aperturas, clics, rebotes y cierre.</div>
+        </section>
+
+        <section id="section-audit" class="panel-section">
+          <div class="section-heading"><div><p class="eyebrow">TRAZABILIDAD</p><h1>Auditoría</h1></div><button class="button secondary" data-action="load-audit">Actualizar</button></div>
+          <div id="audit-list" class="table-wrap empty-state">Todavía no se cargó el historial.</div>
+        </section>
+
+        <section id="section-guard" class="panel-section">
+          <div class="section-heading"><div><p class="eyebrow">PRÓXIMO BLOQUE</p><h1>Hooklight Guard</h1></div></div>
+          <article class="guard-placeholder"><span class="status-dot"></span><div><strong>Control preparado, producto no desarrollado</strong><p>Este espacio mostrará la habilitación de Guard por organización. No analiza bandejas ni activa ninguna integración.</p><p id="guard-status"></p></div></article>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <dialog id="draft-dialog">
+    <form id="draft-editor" method="dialog">
+      <input id="edit-draft-id" type="hidden">
+      <h2>Corregir borrador</h2>
+      <label>Asunto<input id="edit-subject" maxlength="240" required></label>
+      <label>Nombre del remitente<input id="edit-sender-name" maxlength="160" required></label>
+      <label>Correo del remitente<input id="edit-sender-email" type="email" required></label>
+      <label>Contenido HTML<textarea id="edit-html-body" rows="8" required></textarea></label>
+      <label>Página educativa HTML<textarea id="edit-landing-html" rows="6" required></textarea></label>
+      <label>Motivo de la corrección<textarea id="edit-notes" rows="2"></textarea></label>
+      <div class="dialog-actions"><button id="cancel-draft" class="button quiet" type="button">Cancelar</button><button id="save-draft" class="button primary" type="submit">Guardar corrección</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="action-dialog">
+    <form id="action-form">
+      <h2 id="action-title">Confirmar acción</h2>
+      <p id="action-description"></p>
+      <label><span id="action-label">Observaciones</span><textarea id="action-input" rows="4" maxlength="2000"></textarea></label>
+      <div class="dialog-actions"><button id="cancel-action" class="button quiet" type="button">Cancelar</button><button id="confirm-action" class="button primary" type="submit">Confirmar</button></div>
+    </form>
+  </dialog>
+
+  <script src="/operator/operator.js?v=20260909d" defer></script>
+</body>
+</html>

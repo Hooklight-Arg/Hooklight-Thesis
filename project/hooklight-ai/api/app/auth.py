@@ -1,0 +1,406 @@
+import base64
+import hashlib
+import hmac
+import json
+import os
+import re
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from dataclasses import dataclass
+
+from fastapi import Header, HTTPException, status
+
+from .auth_repository import (
+    AuthRepositoryError,
+    Membership,
+    find_active_membership,
+    find_local_membership,
+    list_accessible_organizations,
+    switch_active_organization,
+)
+from .models import (
+    AuthCapabilitiesResponse,
+    AuthenticatedUserResponse,
+    LocalLoginRequest,
+    OIDCAuthConfigResponse,
+    OIDCExchangeRequest,
+    OIDCExchangeResponse,
+    OperatorOrganizationSwitchRequest,
+)
+from .runtime_config import (
+    auth_signing_secret,
+    is_local_environment,
+    local_login_enabled,
+    oidc_client_secret,
+    oidc_is_configured,
+    technical_token_enabled,
+)
+
+
+CHROME_REDIRECT_RE = re.compile(r"^https://([a-p]{32})\.chromiumapp\.org/oidc/?$")
+ALLOWED_ROLES = {"platform_admin", "campaign_manager", "approver", "analyst", "member"}
+
+
+@dataclass(frozen=True)
+class AuthPrincipal:
+    user_id: str
+    email: str
+    organization_id: str
+    organization_name: str
+    role: str
+    analysis_enabled: bool
+
+
+def configured_extension_origins() -> list[str]:
+    extension_ids = {
+        value.strip().lower()
+        for value in os.getenv("HOOKLIGHT_EXTENSION_IDS", "").split(",")
+        if value.strip()
+    }
+    return [f"chrome-extension://{extension_id}" for extension_id in sorted(extension_ids) if re.fullmatch(r"[a-p]{32}", extension_id)]
+
+
+def public_oidc_config() -> OIDCAuthConfigResponse:
+    authorization_endpoint = _required_setting("HOOKLIGHT_OIDC_AUTHORIZATION_ENDPOINT")
+    client_id = _required_setting("HOOKLIGHT_OIDC_CLIENT_ID")
+    scope = os.getenv("HOOKLIGHT_OIDC_SCOPE", "openid email profile").strip()
+    return OIDCAuthConfigResponse(
+        authorization_endpoint=authorization_endpoint,
+        client_id=client_id,
+        scope=scope,
+        operator_redirect_uri=os.getenv("HOOKLIGHT_OPERATOR_REDIRECT_URI", "").strip() or None,
+    )
+
+
+def public_auth_capabilities() -> AuthCapabilitiesResponse:
+    return AuthCapabilitiesResponse(
+        environment="local" if is_local_environment() else "production",
+        oidc_enabled=oidc_is_configured(),
+        local_login_enabled=local_login_enabled(),
+        technical_token_enabled=technical_token_enabled(),
+    )
+
+
+def authenticate_local_user(payload: LocalLoginRequest) -> OIDCExchangeResponse:
+    if not local_login_enabled():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Local login is not available")
+    try:
+        membership = find_local_membership(email=str(payload.email).lower(), password=payload.password)
+    except AuthRepositoryError as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+    if membership is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Email or password is invalid")
+    if membership.role not in {"platform_admin", "campaign_manager", "approver", "analyst"}:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Operator panel access is required")
+    lifetime = _token_lifetime_seconds()
+    return OIDCExchangeResponse(
+        access_token=issue_access_token(membership, lifetime=lifetime),
+        expires_in=lifetime,
+        user=_membership_response(membership),
+    )
+
+
+def exchange_oidc_code(payload: OIDCExchangeRequest) -> OIDCExchangeResponse:
+    extension_match = CHROME_REDIRECT_RE.fullmatch(payload.redirect_uri)
+    operator_redirect_uri = os.getenv("HOOKLIGHT_OPERATOR_REDIRECT_URI", "").strip()
+    if extension_match:
+        if extension_match.group(1) not in _configured_extension_ids():
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Extension redirect is not allowed")
+    elif not operator_redirect_uri or not hmac.compare_digest(payload.redirect_uri, operator_redirect_uri):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Operator redirect is not allowed")
+
+    issuer = _required_setting("HOOKLIGHT_OIDC_ISSUER").rstrip("/")
+    token_endpoint = _required_setting("HOOKLIGHT_OIDC_TOKEN_ENDPOINT")
+    userinfo_endpoint = _required_setting("HOOKLIGHT_OIDC_USERINFO_ENDPOINT")
+    client_id = _required_setting("HOOKLIGHT_OIDC_CLIENT_ID")
+
+    token_form = {
+        "grant_type": "authorization_code",
+        "client_id": client_id,
+        "code": payload.code,
+        "code_verifier": payload.code_verifier,
+        "redirect_uri": payload.redirect_uri,
+    }
+    client_secret = oidc_client_secret()
+    if client_secret:
+        token_form["client_secret"] = client_secret
+
+    token_payload = _post_form_json(token_endpoint, token_form)
+    provider_access_token = str(token_payload.get("access_token", "")).strip()
+    if not provider_access_token:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Identity provider did not return an access token")
+
+    identity = _get_json(
+        userinfo_endpoint,
+        headers={"Authorization": f"Bearer {provider_access_token}", "Accept": "application/json"},
+    )
+    subject = str(identity.get("sub", "")).strip()
+    email = str(identity.get("email", "")).strip().lower()
+    email_verified = identity.get("email_verified", False)
+    if not subject or not email or email_verified not in {True, "true", "True", 1}:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Verified email identity is required")
+
+    try:
+        membership = find_active_membership(
+            issuer=issuer,
+            subject=subject,
+            email=email,
+            organization_id=str(payload.organization_id) if payload.organization_id else None,
+        )
+    except AuthRepositoryError as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+
+    if membership is None:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="User is not authorized in Hooklight")
+    if membership.role not in ALLOWED_ROLES:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Hooklight role is not valid")
+
+    lifetime = _token_lifetime_seconds()
+    token = issue_access_token(membership, lifetime=lifetime)
+    return OIDCExchangeResponse(
+        access_token=token,
+        expires_in=lifetime,
+        user=_membership_response(membership),
+    )
+
+
+def require_authenticated_user(authorization: str | None = Header(default=None)) -> AuthPrincipal:
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication is required")
+    return verify_access_token(authorization.removeprefix("Bearer ").strip())
+
+
+def require_email_analysis_access(authorization: str | None = Header(default=None)) -> AuthPrincipal:
+    principal = require_authenticated_user(authorization)
+    if not principal.analysis_enabled:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Email analysis is not enabled for this organization",
+        )
+    return principal
+
+
+def require_campaign_management_access(authorization: str | None = Header(default=None)) -> AuthPrincipal:
+    principal = require_authenticated_user(authorization)
+    if principal.role not in {"platform_admin", "campaign_manager", "approver"}:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Campaign management permission is required",
+        )
+    return principal
+
+
+def require_operator_read_access(authorization: str | None = Header(default=None)) -> AuthPrincipal:
+    principal = require_authenticated_user(authorization)
+    if principal.role not in {"platform_admin", "campaign_manager", "approver", "analyst"}:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Operator panel access is required",
+        )
+    return principal
+
+
+def require_operator_manage_access(authorization: str | None = Header(default=None)) -> AuthPrincipal:
+    principal = require_authenticated_user(authorization)
+    if principal.role not in {"platform_admin", "campaign_manager"}:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Operator management permission is required",
+        )
+    return principal
+
+
+def require_operator_approval_access(authorization: str | None = Header(default=None)) -> AuthPrincipal:
+    principal = require_authenticated_user(authorization)
+    if principal.role not in {"platform_admin", "approver"}:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Operator approval permission is required",
+        )
+    return principal
+
+
+def issue_access_token(
+    membership: Membership, *, lifetime: int | None = None, token_kind: str = "user"
+) -> str:
+    if token_kind not in {"user", "technical"}:
+        raise ValueError("Unsupported token kind")
+    now = int(time.time())
+    claims = {
+        "iss": "hooklight-auth",
+        "aud": "hooklight-api",
+        "sub": membership.user_id,
+        "email": membership.email,
+        "organization_id": membership.organization_id,
+        "organization_name": membership.organization_name,
+        "role": membership.role,
+        "analysis_enabled": membership.analysis_enabled,
+        "token_kind": token_kind,
+        "iat": now,
+        "exp": now + (lifetime or _token_lifetime_seconds()),
+    }
+    header = {"alg": "HS256", "typ": "JWT"}
+    encoded_header = _base64url(json.dumps(header, separators=(",", ":")).encode("utf-8"))
+    encoded_claims = _base64url(json.dumps(claims, separators=(",", ":")).encode("utf-8"))
+    signing_input = f"{encoded_header}.{encoded_claims}".encode("ascii")
+    signature = hmac.new(_signing_secret(), signing_input, hashlib.sha256).digest()
+    return f"{encoded_header}.{encoded_claims}.{_base64url(signature)}"
+
+
+def verify_access_token(token: str) -> AuthPrincipal:
+    try:
+        encoded_header, encoded_claims, encoded_signature = token.split(".")
+        signing_input = f"{encoded_header}.{encoded_claims}".encode("ascii")
+        expected = hmac.new(_signing_secret(), signing_input, hashlib.sha256).digest()
+        supplied = _base64url_decode(encoded_signature)
+        if not hmac.compare_digest(expected, supplied):
+            raise ValueError("invalid signature")
+        header = json.loads(_base64url_decode(encoded_header))
+        claims = json.loads(_base64url_decode(encoded_claims))
+    except (ValueError, TypeError, json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Access token is invalid") from exc
+
+    now = int(time.time())
+    if header.get("alg") != "HS256" or claims.get("iss") != "hooklight-auth" or claims.get("aud") != "hooklight-api":
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Access token is invalid")
+    if not isinstance(claims.get("exp"), int) or claims["exp"] <= now:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Access token expired")
+    if claims.get("role") not in ALLOWED_ROLES:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Hooklight role is not valid")
+    token_kind = claims.get("token_kind", "user")
+    if token_kind not in {"user", "technical"}:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Access token is invalid")
+    if token_kind == "technical" and not technical_token_enabled():
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Technical tokens are only available locally")
+
+    required_claims = ("sub", "email", "organization_id", "organization_name")
+    if any(not isinstance(claims.get(name), str) or not claims[name] for name in required_claims):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Access token is invalid")
+
+    return AuthPrincipal(
+        user_id=claims["sub"],
+        email=claims["email"],
+        organization_id=claims["organization_id"],
+        organization_name=claims["organization_name"],
+        role=claims["role"],
+        analysis_enabled=claims.get("analysis_enabled") is True,
+    )
+
+
+def principal_response(principal: AuthPrincipal) -> AuthenticatedUserResponse:
+    return AuthenticatedUserResponse(
+        email=principal.email,
+        organization_id=principal.organization_id,
+        organization_name=principal.organization_name,
+        role=principal.role,
+        analysis_enabled=principal.analysis_enabled,
+    )
+
+
+def operator_organizations(principal: AuthPrincipal) -> list[dict[str, str]]:
+    try:
+        return list_accessible_organizations(principal.user_id)
+    except AuthRepositoryError as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+
+
+def switch_operator_organization(
+    principal: AuthPrincipal,
+    payload: OperatorOrganizationSwitchRequest,
+) -> OIDCExchangeResponse:
+    try:
+        membership = switch_active_organization(
+            user_id=principal.user_id,
+            email=principal.email,
+            organization_id=str(payload.organization_id),
+        )
+    except AuthRepositoryError as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+    if membership is None:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Organization access is not allowed")
+    lifetime = _token_lifetime_seconds()
+    return OIDCExchangeResponse(
+        access_token=issue_access_token(membership, lifetime=lifetime),
+        expires_in=lifetime,
+        user=_membership_response(membership),
+    )
+
+
+def _membership_response(membership: Membership) -> AuthenticatedUserResponse:
+    return AuthenticatedUserResponse(
+        email=membership.email,
+        organization_id=membership.organization_id,
+        organization_name=membership.organization_name,
+        role=membership.role,
+        analysis_enabled=membership.analysis_enabled,
+    )
+
+
+def _configured_extension_ids() -> set[str]:
+    return {
+        value.strip().lower()
+        for value in os.getenv("HOOKLIGHT_EXTENSION_IDS", "").split(",")
+        if re.fullmatch(r"[a-p]{32}", value.strip().lower())
+    }
+
+
+def _validate_redirect_uri(redirect_uri: str) -> str:
+    match = CHROME_REDIRECT_RE.fullmatch(redirect_uri)
+    if not match:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Chrome redirect URI is invalid")
+    return match.group(1)
+
+
+def _required_setting(name: str) -> str:
+    value = os.getenv(name, "").strip()
+    if not value:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Authentication is not configured")
+    return value
+
+
+def _signing_secret() -> bytes:
+    value = auth_signing_secret().encode("utf-8")
+    if len(value) < 32:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Authentication is not configured")
+    return value
+
+
+def _token_lifetime_seconds() -> int:
+    try:
+        requested = int(os.getenv("HOOKLIGHT_ACCESS_TOKEN_SECONDS", "300"))
+    except ValueError:
+        requested = 300
+    return min(900, max(60, requested))
+
+
+def _post_form_json(url: str, values: dict[str, str]) -> dict:
+    request = urllib.request.Request(
+        url,
+        data=urllib.parse.urlencode(values).encode("utf-8"),
+        headers={"Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json"},
+        method="POST",
+    )
+    return _open_json(request)
+
+
+def _get_json(url: str, *, headers: dict[str, str]) -> dict:
+    return _open_json(urllib.request.Request(url, headers=headers, method="GET"))
+
+
+def _open_json(request: urllib.request.Request) -> dict:
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            return json.loads(response.read().decode("utf-8"))
+    except (urllib.error.URLError, json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Identity provider request failed") from exc
+
+
+def _base64url(value: bytes) -> str:
+    return base64.urlsafe_b64encode(value).rstrip(b"=").decode("ascii")
+
+
+def _base64url_decode(value: str) -> bytes:
+    padding = "=" * (-len(value) % 4)
+    return base64.urlsafe_b64decode(value + padding)

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Autorización completada | Hooklight</title><link rel="stylesheet" href="intake.css">
+  <style>.completion{text-align:center;max-width:760px}.completion-mark{width:70px;height:70px;margin:0 auto 18px;display:grid;place-items:center;border:2px solid #087f5b;border-radius:50%;color:#087f5b;font-size:2rem;font-weight:800}.completion h1{border:0}.completion-summary{margin:24px 0;padding:18px;border:1px solid #cbd5e1;background:#f8fafc;text-align:left}.completion-actions{display:grid;gap:12px}.completion-actions a{display:block;text-decoration:none}</style>
+</head>
+<body>
+  <header class="topbar"><div class="brand" aria-label="Hooklight"><strong>HOOK<span>LIGHT</span></strong></div><p>Constancia de autorización institucional.</p></header>
+  <main class="paper completion">
+    <div class="completion-mark" aria-hidden="true">✓</div><p class="eyebrow">Procedimiento completado</p><h1>La autorización fue recibida correctamente</h1>
+    <p>Hooklight registró el instrumento institucional. La configuración permanecerá pendiente de revisión técnica y ética antes de cualquier actividad o envío.</p>
+    <div class="completion-summary"><p><strong>Identificador de constancia:</strong> <span id="submission-id">No disponible</span></p><p><strong>Organización:</strong> <span id="organization-name">No disponible</span></p><p><strong>Autoridad firmante:</strong> <span id="authority-name">No disponible</span></p></div>
+    <div class="completion-actions"><a id="download-receipt" class="primary" href="#" download>Descargar constancia de autorización (PDF)</a><a class="outline" href="intake.html">Iniciar un nuevo formulario</a></div><p id="completion-status" role="status"></p>
+  </main>
+  <script>
+    const receipt = sessionStorage.getItem("hooklight_receipt_pdf");
+    const metadata = JSON.parse(sessionStorage.getItem("hooklight_receipt_metadata") || "{}");
+    document.querySelector("#submission-id").textContent = metadata.submissionId || "No disponible";
+    document.querySelector("#organization-name").textContent = metadata.organizationName || "No disponible";
+    document.querySelector("#authority-name").textContent = metadata.authorityName || "No disponible";
+    const download = document.querySelector("#download-receipt");
+    if (receipt) { download.href = `data:application/pdf;base64,${receipt}`; download.download = `constancia_hooklight_${metadata.submissionId || "autorizacion"}.pdf`; }
+    else { download.hidden = true; document.querySelector("#completion-status").textContent = "La constancia no está disponible en esta sesión."; }
+  </script>
+</body>
+</html>
