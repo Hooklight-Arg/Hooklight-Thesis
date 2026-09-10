@@ -1,0 +1,476 @@
+{
+    "name":  "Workflow 1 â€” Campaign Sending",
+    "nodes":  [
+                  {
+                      "parameters":  {
+
+                                     },
+                      "name":  "Manual Trigger",
+                      "type":  "n8n-nodes-base.manualTrigger",
+                      "typeVersion":  1,
+                      "position":  [
+                                       -368,
+                                       192
+                                   ],
+                      "id":  "3d1298aa-ccac-403e-b46f-b7b47177f56f"
+                  },
+                  {
+                      "parameters":  {
+                                         "conditions":  {
+                                                            "string":  [
+
+                                                                       ],
+                                                            "boolean":  [
+                                                                            {
+                                                                                "value1":  "={{ [\u0027true\u0027,\u00271\u0027,\u0027si\u0027,\u0027sÃ­\u0027,\u0027yes\u0027].includes(String(($json.consent ?? \u0027\u0027)).trim().toLowerCase()) || $json.consent === true || $json.consent === 1 }}",
+                                                                                "value2":  true
+                                                                            }
+                                                                        ]
+                                                        }
+                                     },
+                      "name":  "IF Consent",
+                      "type":  "n8n-nodes-base.if",
+                      "typeVersion":  1,
+                      "position":  [
+                                       528,
+                                       256
+                                   ],
+                      "id":  "8718c518-84d9-40df-b9d3-a83715ba7f33"
+                  },
+                  {
+                      "parameters":  {
+                                         "fromEmail":  "DirecciÃ³n de Sistemas UTN \u003cno-reply@mg.hooklight.org\u003e",
+                                         "toEmail":  "={{ $json.email }}",
+                                         "subject":  "ActualizaciÃ³n de seguridad del Campus Virtual",
+                                         "html":  "=\u003chtml\u003e\n\u003chead\u003e\n  \u003cmeta charset=\"UTF-8\"\u003e\n  \u003ctitle\u003eActualizaciÃ³n de seguridad del Campus Virtual\u003c/title\u003e\n\u003c/head\u003e\n\u003cbody style=\"font-family: Arial, sans-serif; background:#f5f5f5; padding:30px; color:#222;\"\u003e\n  \u003ctable width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:700px; margin:auto; background:#ffffff; border-radius:10px; padding:30px;\"\u003e\n    \u003ctr\u003e\n      \u003ctd\u003e\n        \u003cp style=\"margin-top:0;\"\u003e\n          \u003cimg src=\"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS6K7dbod3sR5XjBX26x57wI9wi8IIkZ4eviw\u0026s\" width=\"120\" alt=\"Logo institucional\"\u003e\n            \u003cimg src=\"https://www.hooklight.org/webhook/open?uid={{ encodeURIComponent($(\u0027Code in JavaScript\u0027).item.json.user_id) }}\u0026cid={{ encodeURIComponent($(\u0027Code in JavaScript\u0027).item.json.campaign_id) }}\"\n              width=\"1\"\n              height=\"1\"\n              alt=\"\"\n               style=\"width:1px;height:1px;opacity:0;border:0;\"\u003e\n        \u003c/p\u003e\n\n        \u003ch2 style=\"color:#b22222; margin-bottom:20px;\"\u003eActualizaciÃ³n de seguridad del Campus Virtual\u003c/h2\u003e\n\n        \u003cp\u003eEstimado/a \u003cstrong\u003e{{$json.name}}\u003c/strong\u003e,\u003c/p\u003e\n\n        \u003cp\u003e\n          Detectamos un intento de acceso inusual asociado a tu cuenta institucional\n          del Campus Virtual. Como medida preventiva, se requiere una verificaciÃ³n de identidad.\n        \u003c/p\u003e\n\n        \u003cp\u003e\n          Para evitar restricciones temporales sobre tu acceso, te solicitamos completar\n          la validaciÃ³n desde el siguiente enlace:\n        \u003c/p\u003e\n\n        \u003cp style=\"margin:30px 0;\"\u003e\n          \u003ca href=\"https://www.hooklight.org/webhook/phishing-click?uid={{ encodeURIComponent($json.user_id) }}\u0026cid={{ encodeURIComponent($json.campaign_id) }}\"\n             style=\"background:#b22222; color:#ffffff; text-decoration:none; padding:14px 22px; border-radius:8px; font-weight:bold; display:inline-block;\"\u003e\n            Validar cuenta\n          \u003c/a\u003e\n        \u003c/p\u003e\n\n        \u003cp\u003e\n          Si ya realizaste esta verificaciÃ³n recientemente, podÃ©s ignorar este mensaje.\n        \u003c/p\u003e\n\n        \u003cp\u003e\n          Atentamente,\u003cbr\u003e\n          \u003cstrong\u003eDirecciÃ³n de Sistemas\u003c/strong\u003e\u003cbr\u003e\n          Universidad TecnolÃ³gica Nacional\n        \u003c/p\u003e\n\n        \u003chr style=\"border:none; border-top:1px solid #ddd; margin:30px 0;\"\u003e\n\n        \u003cp style=\"font-size:12px; color:#666; margin-bottom:0;\"\u003e\n          Este correo fue generado automÃ¡ticamente por el sistema institucional.\n        \u003c/p\u003e\n      \u003c/td\u003e\n    \u003c/tr\u003e\n  \u003c/table\u003e\n\u003c/body\u003e\n\u003c/html\u003e"
+                                     },
+                      "type":  "n8n-nodes-base.mailgun",
+                      "typeVersion":  1,
+                      "position":  [
+                                       1040,
+                                       240
+                                   ],
+                      "id":  "d21b176b-2691-4551-98eb-568d0a027cd8",
+                      "name":  "Mailgun",
+                      "credentials":  {
+                                          "mailgunApi":  {
+                                                             "id":  "xLPVFF4JgAZRyYsn",
+                                                             "name":  "Mailgun account"
+                                                         }
+                                      }
+                  },
+                  {
+                      "parameters":  {
+                                         "documentId":  {
+                                                            "__rl":  true,
+                                                            "value":  "19wAEFFFoNADMuCgV8_am2Dr7Gcchw7A0lb9xzJEiWEo",
+                                                            "mode":  "list",
+                                                            "cachedResultName":  "participants",
+                                                            "cachedResultUrl":  "https://docs.google.com/spreadsheets/d/19wAEFFFoNADMuCgV8_am2Dr7Gcchw7A0lb9xzJEiWEo/edit?usp=drivesdk"
+                                                        },
+                                         "sheetName":  {
+                                                           "__rl":  true,
+                                                           "value":  "gid=0",
+                                                           "mode":  "list",
+                                                           "cachedResultName":  "Hoja 1",
+                                                           "cachedResultUrl":  "https://docs.google.com/spreadsheets/d/19wAEFFFoNADMuCgV8_am2Dr7Gcchw7A0lb9xzJEiWEo/edit#gid=0"
+                                                       },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.googleSheets",
+                      "typeVersion":  4.7,
+                      "position":  [
+                                       -176,
+                                       192
+                                   ],
+                      "id":  "992358ea-9001-459b-9011-30d1f97f12af",
+                      "name":  "Get row(s) in sheet",
+                      "credentials":  {
+                                          "googleSheetsOAuth2Api":  {
+                                                                        "id":  "seAvCBgQ0Anr2R2p",
+                                                                        "name":  "Google Sheets account"
+                                                                    }
+                                      }
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "function normalizeBoolean(value) {\n  if (value === true || value === 1) return true;\n  if (value === false || value === 0 || value == null) return false;\n  const text = String(value).trim().toLowerCase();\n  return [\u0027true\u0027, \u00271\u0027, \u0027si\u0027, \u0027sÃ­\u0027, \u0027yes\u0027].includes(text);\n}\n\nfunction fnv1a32(str, seed = 0x811c9dc5) {\n  let hash = seed \u003e\u003e\u003e 0;\n  for (let i = 0; i \u003c str.length; i++) {\n    hash ^= str.charCodeAt(i);\n    hash = Math.imul(hash, 0x01000193);\n  }\n  return hash \u003e\u003e\u003e 0;\n}\n\nfunction deterministicUuidFromString(input) {\n  const normalized = String(input || \u0027\u0027).trim().toLowerCase();\n  const h1 = fnv1a32(`a:${normalized}`);\n  const h2 = fnv1a32(`b:${normalized}`);\n  const h3 = fnv1a32(`c:${normalized}`);\n  const h4 = fnv1a32(`d:${normalized}`);\n\n  const p1 = h1.toString(16).padStart(8, \u00270\u0027);\n  const p2 = ((h2 \u003e\u003e\u003e 16) \u0026 0xffff).toString(16).padStart(4, \u00270\u0027);\n  const p3 = (((h2 \u0026 0x0fff) | 0x4000) \u003e\u003e\u003e 0).toString(16).padStart(4, \u00270\u0027);\n  const p4 = (((h3 \u0026 0x3fff) | 0x8000) \u003e\u003e\u003e 0).toString(16).padStart(4, \u00270\u0027);\n  const p5 = (`${(h3 \u003e\u003e\u003e 16).toString(16).padStart(4, \u00270\u0027)}${h4.toString(16).padStart(8, \u00270\u0027)}`).slice(0, 12);\n\n  return `${p1}-${p2}-${p3}-${p4}-${p5}`;\n}\n\nconst seenEmails = new Set();\n\nreturn items\n  .map((item) =\u003e {\n    const source = item.json || {};\n    const rawEmail = source.email || source.correo || source.mail || \u0027\u0027;\n    const email = String(rawEmail).trim().toLowerCase();\n\n    return {\n      source,\n      email,\n      province: source.province || source.provincia || \u0027\u0027,\n      department: source.department || source.departamento || \u0027\u0027,\n      consent: normalizeBoolean(source.consent),\n    };\n  })\n  .filter((row) =\u003e {\n    if (!row.email || !row.email.includes(\u0027@\u0027)) return false;\n    if (seenEmails.has(row.email)) return false;\n    seenEmails.add(row.email);\n    return true;\n  })\n  .map((row) =\u003e {\n    const userId = row.source.user_id \u0026\u0026 String(row.source.user_id).trim()\n      ? String(row.source.user_id).trim()\n      : deterministicUuidFromString(row.email);\n\n    return {\n      json: {\n        ...row.source,\n        email: row.email,\n        province: row.province,\n        department: row.department,\n        consent: row.consent,\n        user_id: userId,\n        campaign_id: row.source.campaign_id || \u0027camp01\u0027\n      }\n    };\n  });\n"
+                                     },
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       32,
+                                       192
+                                   ],
+                      "id":  "efab1bfd-0ae3-4e22-aa8a-4ac6d6c32c80",
+                      "name":  "Code in JavaScript"
+                  },
+                  {
+                      "parameters":  {
+                                         "mode":  "chooseBranch"
+                                     },
+                      "type":  "n8n-nodes-base.merge",
+                      "typeVersion":  3.2,
+                      "position":  [
+                                       864,
+                                       -96
+                                   ],
+                      "id":  "f47361e2-9965-4abc-9267-736de9bd48da",
+                      "name":  "Merge"
+                  },
+                  {
+                      "parameters":  {
+                                         "operation":  "upsert",
+                                         "schema":  {
+                                                        "__rl":  true,
+                                                        "mode":  "list",
+                                                        "value":  "public"
+                                                    },
+                                         "table":  {
+                                                       "__rl":  true,
+                                                       "value":  "campaigns",
+                                                       "mode":  "list",
+                                                       "cachedResultName":  "campaigns"
+                                                   },
+                                         "columns":  {
+                                                         "mappingMode":  "defineBelow",
+                                                         "value":  {
+                                                                       "is_active":  true,
+                                                                       "id":  "={{ $json.campaign_id }}",
+                                                                       "name":  "={{ \u0027CampaÃ±a \u0027 + $json.campaign_id }}",
+                                                                       "start_date":  "={{ $now.minus({ days: 1 }).toISO() }}",
+                                                                       "end_date":  "={{ $now.plus({ days: 30 }).toISO() }}"
+                                                                   },
+                                                         "matchingColumns":  [
+                                                                                 "id"
+                                                                             ],
+                                                         "schema":  [
+                                                                        {
+                                                                            "id":  "id",
+                                                                            "displayName":  "id",
+                                                                            "required":  true,
+                                                                            "defaultMatch":  true,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  true,
+                                                                            "removed":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "name",
+                                                                            "displayName":  "name",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "is_active",
+                                                                            "displayName":  "is_active",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "boolean",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "start_date",
+                                                                            "displayName":  "start_date",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "dateTime",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "end_date",
+                                                                            "displayName":  "end_date",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "dateTime",
+                                                                            "canBeUsedToMatch":  false
+                                                                        }
+                                                                    ],
+                                                         "attemptToConvertTypes":  false,
+                                                         "convertFieldsToString":  false
+                                                     },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.postgres",
+                      "typeVersion":  2.6,
+                      "position":  [
+                                       208,
+                                       256
+                                   ],
+                      "id":  "f176eb3a-fdec-440a-9d9b-24fbab67dde6",
+                      "name":  "Upsert Campaign",
+                      "credentials":  {
+                                          "postgres":  {
+                                                           "id":  "DWD2gO6TUKWYVtJd",
+                                                           "name":  "Postgres account"
+                                                       }
+                                      }
+                  },
+                  {
+                      "parameters":  {
+                                         "operation":  "upsert",
+                                         "schema":  {
+                                                        "__rl":  true,
+                                                        "mode":  "list",
+                                                        "value":  "public"
+                                                    },
+                                         "table":  {
+                                                       "__rl":  true,
+                                                       "value":  "participants",
+                                                       "mode":  "list",
+                                                       "cachedResultName":  "participants"
+                                                   },
+                                         "columns":  {
+                                                         "mappingMode":  "defineBelow",
+                                                         "value":  {
+                                                                       "consent":  "={{ $(\u0027Code in JavaScript\u0027).item.json.consent }}",
+                                                                       "id":  "={{ $(\u0027Code in JavaScript\u0027).item.json.user_id }}",
+                                                                       "email":  "={{ $(\u0027Code in JavaScript\u0027).item.json.email }}",
+                                                                       "name":  "={{ $(\u0027Code in JavaScript\u0027).item.json.name }}",
+                                                                       "province":  "={{ $(\u0027Code in JavaScript\u0027).item.json.province }}",
+                                                                       "department":  "={{ $(\u0027Code in JavaScript\u0027).item.json.department }}"
+                                                                   },
+                                                         "matchingColumns":  [
+                                                                                 "id"
+                                                                             ],
+                                                         "schema":  [
+                                                                        {
+                                                                            "id":  "id",
+                                                                            "displayName":  "id",
+                                                                            "required":  true,
+                                                                            "defaultMatch":  true,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  true,
+                                                                            "removed":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "email",
+                                                                            "displayName":  "email",
+                                                                            "required":  true,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "name",
+                                                                            "displayName":  "name",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "consent",
+                                                                            "displayName":  "consent",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "boolean",
+                                                                            "canBeUsedToMatch":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "province",
+                                                                            "displayName":  "province",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false,
+                                                                            "removed":  false
+                                                                        },
+                                                                        {
+                                                                            "id":  "department",
+                                                                            "displayName":  "department",
+                                                                            "required":  false,
+                                                                            "defaultMatch":  false,
+                                                                            "display":  true,
+                                                                            "type":  "string",
+                                                                            "canBeUsedToMatch":  false,
+                                                                            "removed":  false
+                                                                        }
+                                                                    ],
+                                                         "attemptToConvertTypes":  false,
+                                                         "convertFieldsToString":  false
+                                                     },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.postgres",
+                      "typeVersion":  2.6,
+                      "position":  [
+                                       368,
+                                       256
+                                   ],
+                      "id":  "9bc504d7-5c4f-4022-860c-b1186a184543",
+                      "name":  "Upsert Participant",
+                      "credentials":  {
+                                          "postgres":  {
+                                                           "id":  "DWD2gO6TUKWYVtJd",
+                                                           "name":  "Postgres account"
+                                                       }
+                                      }
+                  },
+                  {
+                      "parameters":  {
+                                         "operation":  "executeQuery",
+                                         "query":  "INSERT INTO events (user_id, campaign_id, event_type, event_time, ip, user_agent, country)\nSELECT\n  \u0027{{ $(\"Code in JavaScript\").item.json.user_id }}\u0027::uuid,\n  \u0027{{ $(\"Code in JavaScript\").item.json.campaign_id }}\u0027,\n  \u0027sent\u0027,\n  NOW() AT TIME ZONE \u0027America/Argentina/Buenos_Aires\u0027,\n  \u0027\u0027,\n  \u0027n8n-mailgun\u0027,\n  \u0027\u0027\nWHERE NOT EXISTS (\n  SELECT 1\n  FROM events\n  WHERE user_id = \u0027{{ $(\"Code in JavaScript\").item.json.user_id }}\u0027::uuid\n    AND campaign_id = \u0027{{ $(\"Code in JavaScript\").item.json.campaign_id }}\u0027\n    AND event_type = \u0027sent\u0027\n);\n",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.postgres",
+                      "typeVersion":  2.6,
+                      "position":  [
+                                       720,
+                                       240
+                                   ],
+                      "id":  "e3df4c57-e8f9-4178-bad4-eb3f83570b4b",
+                      "name":  "Execute a SQL query",
+                      "credentials":  {
+                                          "postgres":  {
+                                                           "id":  "DWD2gO6TUKWYVtJd",
+                                                           "name":  "Postgres account"
+                                                       }
+                                      }
+                  }
+              ],
+    "pinData":  {
+
+                },
+    "connections":  {
+                        "Manual Trigger":  {
+                                               "main":  [
+                                                            [
+                                                                {
+                                                                    "node":  "Get row(s) in sheet",
+                                                                    "type":  "main",
+                                                                    "index":  0
+                                                                }
+                                                            ]
+                                                        ]
+                                           },
+                        "IF Consent":  {
+                                           "main":  [
+                                                        [
+                                                            {
+                                                                "node":  "Execute a SQL query",
+                                                                "type":  "main",
+                                                                "index":  0
+                                                            }
+                                                        ]
+                                                    ]
+                                       },
+                        "Get row(s) in sheet":  {
+                                                    "main":  [
+                                                                 [
+                                                                     {
+                                                                         "node":  "Code in JavaScript",
+                                                                         "type":  "main",
+                                                                         "index":  0
+                                                                     }
+                                                                 ]
+                                                             ]
+                                                },
+                        "Code in JavaScript":  {
+                                                   "main":  [
+                                                                [
+                                                                    {
+                                                                        "node":  "Upsert Campaign",
+                                                                        "type":  "main",
+                                                                        "index":  0
+                                                                    },
+                                                                    {
+                                                                        "node":  "Merge",
+                                                                        "type":  "main",
+                                                                        "index":  0
+                                                                    }
+                                                                ]
+                                                            ]
+                                               },
+                        "Mailgun":  {
+                                        "main":  [
+                                                     [
+
+                                                     ]
+                                                 ]
+                                    },
+                        "Merge":  {
+                                      "main":  [
+                                                   [
+                                                       {
+                                                           "node":  "Mailgun",
+                                                           "type":  "main",
+                                                           "index":  0
+                                                       }
+                                                   ]
+                                               ]
+                                  },
+                        "Upsert Campaign":  {
+                                                "main":  [
+                                                             [
+                                                                 {
+                                                                     "node":  "Upsert Participant",
+                                                                     "type":  "main",
+                                                                     "index":  0
+                                                                 }
+                                                             ]
+                                                         ]
+                                            },
+                        "Upsert Participant":  {
+                                                   "main":  [
+                                                                [
+                                                                    {
+                                                                        "node":  "IF Consent",
+                                                                        "type":  "main",
+                                                                        "index":  0
+                                                                    }
+                                                                ]
+                                                            ]
+                                               },
+                        "Execute a SQL query":  {
+                                                    "main":  [
+                                                                 [
+                                                                     {
+                                                                         "node":  "Merge",
+                                                                         "type":  "main",
+                                                                         "index":  1
+                                                                     }
+                                                                 ]
+                                                             ]
+                                                }
+                    },
+    "active":  false,
+    "settings":  {
+                     "executionOrder":  "v1",
+                     "binaryMode":  "separate",
+                     "availableInMCP":  false
+                 },
+    "versionId":  "84f711ef-a484-4879-b49b-d53e07bfbe3f",
+    "meta":  {
+                 "templateCredsSetupCompleted":  true,
+                 "instanceId":  "512f1b25e6107beedf5aa4a44fded5de9af8071d22a37f48a67d3cff88b7cc17"
+             },
+    "id":  "W6fWZjie1Z05NWHM",
+    "tags":  [
+                 {
+                     "updatedAt":  "2026-03-18T13:48:46.207Z",
+                     "createdAt":  "2026-03-18T13:48:46.207Z",
+                     "id":  "LadjWhgUxsPU05bW",
+                     "name":  "HOOKLIGHT"
+                 }
+             ]
+}

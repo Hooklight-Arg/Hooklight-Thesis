@@ -1,0 +1,162 @@
+{
+  "name": "Workflow 6 - Institutional Intake and Brand Enrichment TEMPLATE",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "hooklight-intake-v1",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "institutional-intake-webhook",
+      "name": "Institutional Intake Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300],
+      "webhookId": "hooklight-intake-v1",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_HEADER_AUTH_CREDENTIAL_ID",
+          "name": "Hooklight Intake Webhook Secret"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "function normalize(value) { return String(value || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().replace(/\\s+/g, ' '); }\nconst body = $json.body || $json;\nconst systems = Array.isArray(body.systems) ? body.systems : [];\nreturn systems.map((system) => ({ json: { submission_id: body.submission_id, organization_name: body.organization_name, organization_sector: body.organization_sector, organization_domain: body.organization_domain || '', contact_name: body.contact_name, contact_role: body.contact_role, contact_email: String(body.contact_email || '').trim().toLowerCase(), allowed_start_date: String(body.allowed_start_date || '').trim(), allowed_end_date: String(body.allowed_end_date || '').trim(), campaign_goal: String(body.campaign_goal || '').trim(), campaign_difficulty: body.campaign_difficulty || 'media', submitted_name: String(system.name || '').trim(), normalized_submitted_name: normalize(system.name), sector: String(system.sector || '').trim(), declared_usage: String(system.declared_usage || '').trim(), visibility: system.visibility || 'commercial_internal_use', local_context: [String(system.name || '').trim(), String(system.sector || '').trim(), String(system.declared_usage || '').trim()].filter(Boolean).join('. '), original_payload: body } }));"
+      },
+      "id": "normalize-and-expand-systems",
+      "name": "Normalize and Expand Systems",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH existing_org AS (\n  SELECT id FROM organizations\n  WHERE lower(name) = lower($2)\n     OR (NULLIF($4, '') IS NOT NULL AND corporate_domain = NULLIF($4, ''))\n  LIMIT 1\n), inserted_org AS (\n  INSERT INTO organizations (id, name, industry, corporate_domain, country, province)\n  SELECT md5(random()::text || clock_timestamp()::text)::uuid, $2, $3, NULLIF($4, ''), COALESCE(NULLIF($8::jsonb->>'organization_country', ''), 'Argentina'), NULLIF($8::jsonb->>'organization_province', '')\n  WHERE NOT EXISTS (SELECT 1 FROM existing_org)\n  RETURNING id\n), selected_org AS (\n  SELECT id FROM existing_org UNION ALL SELECT id FROM inserted_org LIMIT 1\n), saved_submission AS (\n  INSERT INTO intake_submissions (id, organization_id, contact_name, contact_role, contact_email, payload, processing_status)\n  SELECT $1::uuid, selected_org.id, $5, $6, $7, $8::jsonb, 'processing'\n  FROM selected_org\n  ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload, processing_status = 'processing', processing_error = NULL\n  RETURNING id\n), saved_authorization AS (\n  INSERT INTO organization_authorizations (id, organization_id, authority_first_name, authority_last_name, authority_role, authority_email, authorization_confirmed, authorized_scope, allowed_start_date, allowed_end_date, authorized_brand_names, notes, accepts_no_real_credentials, accepts_educational_use, accepts_aggregate_reporting, accepts_data_minimization)\n  SELECT $1::uuid, selected_org.id, split_part(btrim($5), ' ', 1), CASE WHEN position(' ' IN btrim($5)) > 0 THEN btrim(substr(btrim($5), position(' ' IN btrim($5)) + 1)) ELSE 'No informado' END, $6, $7, TRUE, 'simulacion_controlada_de_phishing', hooklight_campaign_window_start($15::date), hooklight_campaign_window_end($16::date), (SELECT string_agg(system_item->>'name', ', ') FROM jsonb_array_elements(COALESCE($8::jsonb->'systems', '[]'::jsonb)) system_item), NULLIF($17, ''), TRUE, TRUE, TRUE, TRUE\n  FROM selected_org\n  ON CONFLICT (id) DO UPDATE SET allowed_start_date = EXCLUDED.allowed_start_date, allowed_end_date = EXCLUDED.allowed_end_date, authorized_brand_names = EXCLUDED.authorized_brand_names, notes = EXCLUDED.notes\n  RETURNING id, organization_id, allowed_start_date, allowed_end_date\n), saved_campaign AS (\n  INSERT INTO campaigns (id, name, description, is_active, start_date, end_date, organization_id, authorization_id, campaign_goal, difficulty, status, schedule_timezone)\n  SELECT 'intake-' || $1, 'Piloto Hooklight - ' || $2, 'Campaña originada por autorización institucional', FALSE, saved_authorization.allowed_start_date, saved_authorization.allowed_end_date, saved_authorization.organization_id, saved_authorization.id, NULLIF($17, ''), $18, 'draft', 'America/Argentina/Buenos_Aires'\n  FROM saved_authorization\n  ON CONFLICT (id) DO UPDATE SET start_date = EXCLUDED.start_date, end_date = EXCLUDED.end_date, campaign_goal = EXCLUDED.campaign_goal, difficulty = EXCLUDED.difficulty, schedule_timezone = EXCLUDED.schedule_timezone\n  RETURNING id, start_date, end_date\n), saved_participants AS (\n  INSERT INTO participants (id, name, email, consent, organization_id, first_name, last_name, area, role, age_range, province, department)\n  SELECT md5($1 || ':' || lower(participant_item->>'email'))::uuid, btrim(concat_ws(' ', participant_item->>'first_name', participant_item->>'last_name')), lower(participant_item->>'email'), TRUE, selected_org.id, participant_item->>'first_name', participant_item->>'last_name', participant_item->>'area', participant_item->>'role', participant_item->>'age', NULLIF($8::jsonb->>'organization_province', ''), participant_item->>'location'\n  FROM selected_org, jsonb_array_elements(COALESCE($8::jsonb->'participants', '[]'::jsonb)) participant_item\n  ON CONFLICT (email) DO UPDATE SET name = EXCLUDED.name, consent = TRUE, organization_id = EXCLUDED.organization_id, first_name = EXCLUDED.first_name, last_name = EXCLUDED.last_name, area = EXCLUDED.area, role = EXCLUDED.role, age_range = EXCLUDED.age_range, province = EXCLUDED.province, department = EXCLUDED.department\n  RETURNING id\n), existing_brand AS (\n  SELECT brand_catalog.id, brand_catalog.enrichment_status\n  FROM brand_catalog\n  LEFT JOIN brand_aliases ON brand_aliases.brand_id = brand_catalog.id\n  WHERE brand_catalog.normalized_name = $10 OR brand_aliases.normalized_alias = $10\n  LIMIT 1\n), inserted_brand AS (\n  INSERT INTO brand_catalog (id, canonical_name, normalized_name, sector, local_context, enrichment_status)\n  SELECT md5(random()::text || clock_timestamp()::text)::uuid, $9, $10, NULLIF($11, ''), NULLIF($14, ''), 'pending'\n  WHERE NOT EXISTS (SELECT 1 FROM existing_brand)\n  RETURNING id, enrichment_status\n), selected_brand AS (\n  SELECT id, enrichment_status FROM existing_brand\n  UNION ALL SELECT id, enrichment_status FROM inserted_brand LIMIT 1\n), saved_system AS (\n  INSERT INTO company_systems (id, organization_id, brand_id, submitted_name, normalized_submitted_name, sector, system_visibility, declared_usage, local_context, approval_status)\n  SELECT md5(random()::text || clock_timestamp()::text)::uuid, selected_org.id, selected_brand.id, $9, $10, NULLIF($11, ''), $12, NULLIF($13, ''), NULLIF($14, ''), 'pending_research'\n  FROM selected_org, selected_brand\n  ON CONFLICT (organization_id, normalized_submitted_name) DO UPDATE SET sector = EXCLUDED.sector, system_visibility = EXCLUDED.system_visibility, declared_usage = EXCLUDED.declared_usage, local_context = EXCLUDED.local_context, updated_at = NOW()\n  RETURNING id, organization_id, brand_id\n)\nSELECT saved_system.id AS company_system_id, saved_system.organization_id, saved_system.brand_id, saved_authorization.id AS authorization_id, saved_campaign.id AS campaign_id, saved_campaign.start_date, saved_campaign.end_date, (SELECT COUNT(*) FROM saved_participants) AS participant_count, $9 AS name, NULLIF($11, '') AS sector, NULLIF($13, '') AS declared_usage, NULLIF($14, '') AS local_context, selected_brand.enrichment_status\nFROM saved_system, selected_brand, saved_authorization, saved_campaign;",
+        "options": {
+          "queryReplacement": "={{ [ $json.submission_id, $json.organization_name, $json.organization_sector, $json.organization_domain, $json.contact_name, $json.contact_role, $json.contact_email, JSON.stringify($json.original_payload), $json.submitted_name, $json.normalized_submitted_name, $json.sector, $json.visibility, $json.declared_usage, $json.local_context, $json.allowed_start_date, $json.allowed_end_date, $json.campaign_goal, $json.campaign_difficulty ] }}"
+        }
+      },
+      "id": "persist-intake-and-system",
+      "name": "Persist Intake and System",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2,
+      "position": [720, 300],
+      "credentials": {
+        "postgres": {
+          "id": "REPLACE_WITH_POSTGRES_CREDENTIAL_ID",
+          "name": "PostgreSQL Production"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://hooklight-ai:8010/brands/enrich",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ name: $json.name, sector: $json.sector, declared_usage: $json.declared_usage, local_context: $json.local_context, country: 'Argentina' }) }}",
+        "options": {}
+      },
+      "id": "enrich-brand",
+      "name": "Enrich Brand",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [980, 300]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE brand_catalog SET\n  canonical_name = $2,\n  sector = COALESCE(NULLIF($3, ''), sector),\n  organization_type = NULLIF($4, ''),\n  official_website = NULLIF($5, ''),\n  official_email = NULLIF($6, ''),\n  local_context = $7,\n  enriched_context = NULLIF($8, ''),\n  enrichment_sources = $9::jsonb,\n  confidence_level = $10,\n  enrichment_status = $11,\n  enrichment_error = NULLIF($12, ''),\n  researched_at = NOW(),\n  updated_at = NOW()\nWHERE id = $1::uuid\nRETURNING id, canonical_name, enrichment_status, confidence_level;",
+        "options": {
+          "queryReplacement": "={{ [ $('Persist Intake and System').item.json.brand_id, $json.canonical_name, $json.sector || '', $json.organization_type || '', $json.official_website || '', $json.official_email || '', $json.local_context, $json.enriched_context || '', JSON.stringify($json.sources || []), $json.confidence_level, $json.enrichment_status, $json.enrichment_error || '' ] }}"
+        }
+      },
+      "id": "save-enrichment",
+      "name": "Save Enrichment Pending Review",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2,
+      "position": [1240, 300],
+      "credentials": {
+        "postgres": {
+          "id": "REPLACE_WITH_POSTGRES_CREDENTIAL_ID",
+          "name": "PostgreSQL Production"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO approval_tokens (token, company_system_id, reviewer_email, expires_at) VALUES (md5(random()::text || clock_timestamp()::text)::uuid, $1::uuid, $2, NOW() + INTERVAL '48 hours') RETURNING token, company_system_id, reviewer_email, expires_at;",
+        "options": {
+          "queryReplacement": "={{ [ $('Persist Intake and System').item.json.company_system_id, 'hooklightar@gmail.com' ] }}"
+        }
+      },
+      "id": "create-approval-token",
+      "name": "Create Approval Token",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2,
+      "position": [1480, 300],
+      "credentials": {
+        "postgres": {
+          "id": "REPLACE_WITH_POSTGRES_CREDENTIAL_ID",
+          "name": "PostgreSQL Production"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const token=$json.token; const intake=$('Normalize and Expand Systems').item.json; const enrichment=$('Enrich Brand').item.json; const base='https://api.hooklight.org/reviews/'+encodeURIComponent(token); const sourceList=(enrichment.sources||[]).map((s,i)=>`<li><a href=\"${s.url}\">${s.title}</a><br><small>${s.description||''}</small></li>`).join(''); const field=(label,value)=>`<p><strong>${label}:</strong> ${value||'No encontrado'}</p>`; const html=`<div style=\"font-family:Arial,sans-serif;max-width:720px;margin:auto;color:#1f2937\"><h1>Revisión de marca o sistema</h1>${field('Empresa',intake.organization_name)}${field('Sistema',enrichment.canonical_name)}${field('Rubro',enrichment.sector)}${field('Uso declarado',intake.declared_usage)}${field('Contexto declarado',enrichment.local_context)}${field('Contexto investigado',enrichment.enriched_context)}${field('Sitio oficial',enrichment.official_website)}${field('Correo público',enrichment.official_email)}${field('Nivel de confianza',enrichment.confidence_level)}<h2>Fuentes consultadas</h2><ol>${sourceList||'<li>No se encontraron fuentes; se utilizará el contexto declarado.</li>'}</ol><p><a href=\"${base}?action=approved\" style=\"display:inline-block;background:#15803d;color:white;padding:12px 18px;border-radius:8px;text-decoration:none;margin-right:8px\">Aprobar</a><a href=\"${base}?action=correction_requested\" style=\"display:inline-block;background:#c77800;color:white;padding:12px 18px;border-radius:8px;text-decoration:none;margin-right:8px\">Corregir</a><a href=\"${base}?action=rejected\" style=\"display:inline-block;background:#b91c1c;color:white;padding:12px 18px;border-radius:8px;text-decoration:none\">Rechazar</a></p><p style=\"font-size:12px;color:#64748b\">Los botones abren una confirmación segura. El enlace vence en 48 horas y funciona una sola vez.</p></div>`; return [{json:{to_email:'hooklightar@gmail.com',subject:`Revisión requerida: ${enrichment.canonical_name}`,html}}];"
+      },
+      "id": "prepare-review-email",
+      "name": "Prepare Review Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1720, 300]
+    },
+    {
+      "parameters": {
+        "fromEmail": "Hooklight <no-reply@mg.hooklight.org>",
+        "toEmail": "={{ $json.to_email }}",
+        "subject": "={{ $json.subject }}",
+        "html": "={{ $json.html }}"
+      },
+      "id": "send-review-email",
+      "name": "Send Review Email",
+      "type": "n8n-nodes-base.mailgun",
+      "typeVersion": 1,
+      "position": [1960, 300],
+      "credentials": {
+        "mailgunApi": {
+          "id": "REPLACE_WITH_MAILGUN_CREDENTIAL_ID",
+          "name": "Mailgun Production"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { accepted: true, message: 'La información y el período autorizado fueron recibidos correctamente.', processed_systems: items.length } }];"
+      },
+      "id": "intake-response",
+      "name": "Intake Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2200, 300]
+    }
+  ],
+  "connections": {
+    "Institutional Intake Webhook": { "main": [[{ "node": "Normalize and Expand Systems", "type": "main", "index": 0 }]] },
+    "Normalize and Expand Systems": { "main": [[{ "node": "Persist Intake and System", "type": "main", "index": 0 }]] },
+    "Persist Intake and System": { "main": [[{ "node": "Enrich Brand", "type": "main", "index": 0 }]] },
+    "Enrich Brand": { "main": [[{ "node": "Save Enrichment Pending Review", "type": "main", "index": 0 }]] },
+    "Save Enrichment Pending Review": { "main": [[{ "node": "Create Approval Token", "type": "main", "index": 0 }]] },
+    "Create Approval Token": { "main": [[{ "node": "Prepare Review Email", "type": "main", "index": 0 }]] },
+    "Prepare Review Email": { "main": [[{ "node": "Send Review Email", "type": "main", "index": 0 }]] },
+    "Send Review Email": { "main": [[{ "node": "Intake Response", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "active": false
+}

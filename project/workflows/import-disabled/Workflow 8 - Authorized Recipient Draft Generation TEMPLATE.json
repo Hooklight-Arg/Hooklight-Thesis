@@ -1,0 +1,84 @@
+{
+  "name": "Workflow 8 - Authorized Recipient Draft Generation TEMPLATE",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT organization.name AS organization_name, organization.industry AS organization_industry, organization.corporate_domain AS organization_domain, authorization.authority_first_name, authorization.authority_last_name, authorization.authority_role, authorization.authority_email, authorization.authorization_confirmed, authorization.allowed_start_date::text, authorization.allowed_end_date::text, authorization.authorized_brand_names, authorization.notes, campaign.id AS campaign_id, campaign.campaign_goal, campaign.difficulty, CASE WHEN recipient.recipient_type = 'shared_mailbox' THEN recipient.shared_mailbox_label ELSE recipient.first_name END AS first_name, CASE WHEN recipient.recipient_type = 'shared_mailbox' THEN NULL ELSE recipient.last_name END AS last_name, recipient.email, recipient.area, recipient.role, CASE WHEN recipient.recipient_type = 'shared_mailbox' THEN NULL ELSE recipient.age_range END AS age_range, recipient.province, recipient.department, recipient.recipient_type, recipient.shared_mailbox_label, recipient.shared_mailbox_usage_scope, recipient.shared_mailbox_estimated_users FROM campaigns campaign JOIN organizations organization ON organization.id = campaign.organization_id JOIN organization_authorizations authorization ON authorization.id = campaign.authorization_id JOIN participants recipient ON recipient.organization_id = campaign.organization_id AND recipient.consent = TRUE LEFT JOIN ai_campaign_drafts draft ON draft.campaign_id = campaign.id AND draft.participant_id = recipient.id WHERE campaign.status = 'draft' AND authorization.authorization_confirmed = TRUE AND draft.id IS NULL ORDER BY campaign.id, recipient.recipient_type, recipient.email;",
+        "options": {}
+      },
+      "id": "load-authorized-recipients",
+      "name": "Load Authorized Recipients",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2,
+      "position": [460, 300],
+      "credentials": {
+        "postgres": {
+          "id": "REPLACE_WITH_POSTGRES_CREDENTIAL_ID",
+          "name": "PostgreSQL Production"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://hooklight-ai:8010/campaigns/generate-variants-from-row",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "generate-recipient-variants",
+      "name": "Generate Recipient Variants",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [720, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.flatMap((item) => { const variantSet = item.json || {}; return (variantSet.variants || []).map((draft) => { const campaign = draft.campaign || {}; return { json: { user_id: draft.user_id, campaign_id: draft.campaign_id, email: draft.email, organization_name: variantSet.organization_name, organization_domain: variantSet.organization_domain || '', first_name: draft.first_name, last_name: draft.last_name, area: draft.area, role: draft.role, recipient_type: draft.recipient_type || 'individual', recipient_label: draft.recipient_label || null, shared_mailbox_usage_scope: draft.shared_mailbox_usage_scope || null, shared_mailbox_estimated_users: draft.shared_mailbox_estimated_users || null, variant_number: draft.variant_number, approval_status: draft.approval_status, subject: campaign.subject, sender_name: campaign.sender_name, sender_email: campaign.sender_email, scenario: campaign.scenario, generation_mode: campaign.generation_mode, validation_warnings: campaign.validation_warnings || [], risk_signals: campaign.risk_signals || [], ethical_notes: campaign.ethical_notes || [], html_body: campaign.html_body, landing_html: campaign.landing_html } }; }); });"
+      },
+      "id": "prepare-recipient-drafts",
+      "name": "Prepare Recipient Drafts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [980, 300]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH selected_org AS (SELECT id FROM organizations WHERE lower(name) = lower($1) OR (NULLIF($2, '') IS NOT NULL AND corporate_domain = NULLIF($2, '')) ORDER BY CASE WHEN lower(name) = lower($1) THEN 0 ELSE 1 END LIMIT 1), selected_campaign AS (SELECT campaign.id, campaign.organization_id FROM campaigns campaign JOIN selected_org organization ON organization.id = campaign.organization_id WHERE campaign.id = $3), upsert_recipient AS (INSERT INTO participants (id, organization_id, name, email, consent, first_name, last_name, area, role, recipient_type, shared_mailbox_label, shared_mailbox_usage_scope, shared_mailbox_estimated_users) SELECT $4::uuid, selected_org.id, $5, lower($6), TRUE, $7, NULLIF($8, ''), NULLIF($9, ''), NULLIF($10, ''), $11, NULLIF($12, ''), NULLIF($13, ''), NULLIF($14, '')::integer FROM selected_org ON CONFLICT (email) DO UPDATE SET name = EXCLUDED.name, consent = TRUE, organization_id = EXCLUDED.organization_id, first_name = EXCLUDED.first_name, last_name = EXCLUDED.last_name, area = EXCLUDED.area, role = EXCLUDED.role, recipient_type = EXCLUDED.recipient_type, shared_mailbox_label = EXCLUDED.shared_mailbox_label, shared_mailbox_usage_scope = EXCLUDED.shared_mailbox_usage_scope, shared_mailbox_estimated_users = EXCLUDED.shared_mailbox_estimated_users RETURNING id, organization_id) INSERT INTO ai_campaign_drafts (id, organization_id, campaign_id, participant_id, participant_area, participant_role, variant_number, scenario, subject, sender_name, sender_email, html_body, landing_html, risk_signals, ethical_notes, generation_mode, validation_warnings, approval_status) SELECT md5($3 || ':' || upsert_recipient.id::text || ':' || $15)::uuid, selected_campaign.organization_id, selected_campaign.id, upsert_recipient.id, $9, $10, $15::smallint, $16, $17, $18, $19, $20, $21, $22::jsonb, $23::jsonb, $24, $25::jsonb, 'draft' FROM selected_campaign JOIN upsert_recipient ON upsert_recipient.organization_id = selected_campaign.organization_id ON CONFLICT (campaign_id, participant_id, variant_number) WHERE campaign_id IS NOT NULL AND participant_id IS NOT NULL DO UPDATE SET participant_area = EXCLUDED.participant_area, participant_role = EXCLUDED.participant_role, scenario = EXCLUDED.scenario, subject = EXCLUDED.subject, sender_name = EXCLUDED.sender_name, sender_email = EXCLUDED.sender_email, html_body = EXCLUDED.html_body, landing_html = EXCLUDED.landing_html, risk_signals = EXCLUDED.risk_signals, ethical_notes = EXCLUDED.ethical_notes, generation_mode = EXCLUDED.generation_mode, validation_warnings = EXCLUDED.validation_warnings WHERE ai_campaign_drafts.approval_status = 'draft' RETURNING id, campaign_id, participant_id, variant_number, approval_status, generation_mode, created_at;",
+        "options": {
+          "queryReplacement": "={{ [ $json.organization_name, $json.organization_domain || '', $json.campaign_id, $json.user_id, ([$json.first_name, $json.last_name].filter(Boolean).join(' ')), $json.email, $json.first_name, $json.last_name || '', $json.area || '', $json.role || '', $json.recipient_type || 'individual', $json.recipient_label || '', $json.shared_mailbox_usage_scope || '', $json.shared_mailbox_estimated_users || '', $json.variant_number, $json.scenario, $json.subject, $json.sender_name, $json.sender_email, $json.html_body, $json.landing_html, JSON.stringify($json.risk_signals || []), JSON.stringify($json.ethical_notes || []), $json.generation_mode, JSON.stringify($json.validation_warnings || []) ] }}"
+        }
+      },
+      "id": "save-recipient-draft",
+      "name": "Save Recipient Draft",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2,
+      "position": [1240, 300],
+      "credentials": {
+        "postgres": {
+          "id": "REPLACE_WITH_POSTGRES_CREDENTIAL_ID",
+          "name": "PostgreSQL Production"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {"main": [[{"node": "Load Authorized Recipients", "type": "main", "index": 0}]]},
+    "Load Authorized Recipients": {"main": [[{"node": "Generate Recipient Variants", "type": "main", "index": 0}]]},
+    "Generate Recipient Variants": {"main": [[{"node": "Prepare Recipient Drafts", "type": "main", "index": 0}]]},
+    "Prepare Recipient Drafts": {"main": [[{"node": "Save Recipient Draft", "type": "main", "index": 0}]]}
+  },
+  "settings": {"executionOrder": "v1"},
+  "active": false
+}

@@ -18,7 +18,7 @@
           "string": [],
           "boolean": [
             {
-              "value1": true,
+              "value1": "={{ ['true','1','si','sí','yes'].includes(String(($json.consent ?? '')).trim().toLowerCase()) || $json.consent === true || $json.consent === 1 }}",
               "value2": true
             }
           ]
@@ -90,7 +90,7 @@
     },
     {
       "parameters": {
-        "jsCode": "function uuidv4() {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {\n    const r = Math.random() * 16 | 0;\n    const v = c === 'x' ? r : (r & 0x3 | 0x8);\n    return v.toString(16);\n  });\n}\n\nreturn items.map(item => {\n  return {\n    json: {\n      ...item.json,\n      email: item.json.email || item.json.correo || item.json.mail || '',\n      province: item.json.province || item.json.provincia || '',\n      department: item.json.department || item.json.departamento || '',\n      user_id: item.json.user_id || uuidv4(),\n      campaign_id: item.json.campaign_id || 'camp01'\n    }\n  };\n});\n"
+        "jsCode": "function normalizeBoolean(value) {\n  if (value === true || value === 1) return true;\n  if (value === false || value === 0 || value == null) return false;\n  const text = String(value).trim().toLowerCase();\n  return ['true', '1', 'si', 'sí', 'yes'].includes(text);\n}\n\nfunction fnv1a32(str, seed = 0x811c9dc5) {\n  let hash = seed >>> 0;\n  for (let i = 0; i < str.length; i++) {\n    hash ^= str.charCodeAt(i);\n    hash = Math.imul(hash, 0x01000193);\n  }\n  return hash >>> 0;\n}\n\nfunction deterministicUuidFromString(input) {\n  const normalized = String(input || '').trim().toLowerCase();\n  const h1 = fnv1a32(`a:${normalized}`);\n  const h2 = fnv1a32(`b:${normalized}`);\n  const h3 = fnv1a32(`c:${normalized}`);\n  const h4 = fnv1a32(`d:${normalized}`);\n\n  const p1 = h1.toString(16).padStart(8, '0');\n  const p2 = ((h2 >>> 16) & 0xffff).toString(16).padStart(4, '0');\n  const p3 = (((h2 & 0x0fff) | 0x4000) >>> 0).toString(16).padStart(4, '0');\n  const p4 = (((h3 & 0x3fff) | 0x8000) >>> 0).toString(16).padStart(4, '0');\n  const p5 = (`${(h3 >>> 16).toString(16).padStart(4, '0')}${h4.toString(16).padStart(8, '0')}`).slice(0, 12);\n\n  return `${p1}-${p2}-${p3}-${p4}-${p5}`;\n}\n\nconst seenEmails = new Set();\n\nreturn items\n  .map((item) => {\n    const source = item.json || {};\n    const rawEmail = source.email || source.correo || source.mail || '';\n    const email = String(rawEmail).trim().toLowerCase();\n\n    return {\n      source,\n      email,\n      province: source.province || source.provincia || '',\n      department: source.department || source.departamento || '',\n      consent: normalizeBoolean(source.consent),\n    };\n  })\n  .filter((row) => {\n    if (!row.email || !row.email.includes('@')) return false;\n    if (seenEmails.has(row.email)) return false;\n    seenEmails.add(row.email);\n    return true;\n  })\n  .map((row) => {\n    const userId = row.source.user_id && String(row.source.user_id).trim()\n      ? String(row.source.user_id).trim()\n      : deterministicUuidFromString(row.email);\n\n    return {\n      json: {\n        ...row.source,\n        email: row.email,\n        province: row.province,\n        department: row.department,\n        consent: row.consent,\n        user_id: userId,\n        campaign_id: row.source.campaign_id || 'camp01'\n      }\n    };\n  });\n"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,

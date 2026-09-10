@@ -1,0 +1,145 @@
+{
+    "name":  "Workflow 4 - Hooklight IA Draft Generation TEMPLATE",
+    "nodes":  [
+                  {
+                      "parameters":  {
+
+                                     },
+                      "id":  "manual-trigger",
+                      "name":  "Manual Trigger",
+                      "type":  "n8n-nodes-base.manualTrigger",
+                      "typeVersion":  1,
+                      "position":  [
+                                       220,
+                                       260
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "documentId":  {
+                                                            "__rl":  true,
+                                                            "value":  "REPLACE_WITH_GOOGLE_SHEET_ID",
+                                                            "mode":  "id"
+                                                        },
+                                         "sheetName":  {
+                                                           "__rl":  true,
+                                                           "value":  "gid=0",
+                                                           "mode":  "list"
+                                                       },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "id":  "get-participants",
+                      "name":  "Get Institutional Participants",
+                      "type":  "n8n-nodes-base.googleSheets",
+                      "typeVersion":  4,
+                      "position":  [
+                                       460,
+                                       260
+                                   ],
+                      "credentials":  {
+                                          "googleSheetsOAuth2Api":  {
+                                                                         "id":  "REPLACE_WITH_GOOGLE_SHEETS_CREDENTIAL_ID",
+                                                                         "name":  "Google Sheets account"
+                                                                     }
+                                      }
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "function normalizeBoolean(value) {\n  if (value === true || value === 1) return true;\n  if (value === false || value === 0 || value == null) return false;\n  const text = String(value).trim().toLowerCase();\n  return [\u0027true\u0027, \u00271\u0027, \u0027si\u0027, \u0027sÃ­\u0027, \u0027yes\u0027].includes(text);\n}\n\nreturn items\n  .map((item) =\u003e item.json || {})\n  .filter((row) =\u003e normalizeBoolean(row.authorization_confirmed))\n  .filter((row) =\u003e row.email \u0026\u0026 String(row.email).includes(\u0027@\u0027))\n  .map((row) =\u003e ({\n    json: {\n      organization_name: row.organization_name,\n      organization_industry: row.organization_industry,\n      organization_domain: row.organization_domain || \u0027\u0027,\n      authority_first_name: row.authority_first_name || \u0027\u0027,\n      authority_last_name: row.authority_last_name || \u0027\u0027,\n      authority_role: row.authority_role || \u0027\u0027,\n      authority_email: row.authority_email || \u0027\u0027,\n      authorization_confirmed: true,\n      allowed_start_date: row.allowed_start_date || \u0027\u0027,\n      allowed_end_date: row.allowed_end_date || \u0027\u0027,\n      authorized_brand_names: row.authorized_brand_names || \u0027\u0027,\n      notes: row.notes || \u0027\u0027,\n      campaign_id: row.campaign_id || \u0027camp01\u0027,\n      campaign_goal: row.campaign_goal || \u0027medir riesgo ante comunicaciones internas falsas\u0027,\n      difficulty: row.difficulty || \u0027media\u0027,\n      first_name: row.first_name || row.name || \u0027Participante\u0027,\n      last_name: row.last_name || \u0027\u0027,\n      email: String(row.email).trim().toLowerCase(),\n      area: row.area || \u0027\u0027,\n      role: row.role || \u0027\u0027,\n      age_range: row.age_range || \u0027\u0027,\n      province: row.province || \u0027\u0027,\n      department: row.department || \u0027\u0027\n    }\n  }));"
+                                     },
+                      "id":  "normalize-institutional-row",
+                      "name":  "Normalize Institutional Row",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       700,
+                                       260
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "method":  "POST",
+                                         "url":  "http://hooklight-ai:8010/campaigns/generate-variants-from-row",
+                                         "sendBody":  true,
+                                         "specifyBody":  "json",
+                                         "jsonBody":  "={{ JSON.stringify($json) }}",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "id":  "generate-ai-draft",
+                      "name":  "Generate Hooklight IA Draft",
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4,
+                      "position":  [
+                                       940,
+                                       260
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "return items.flatMap((item) =\u003e {\n  const variantSet = item.json || {};\n  return (variantSet.variants || []).map((draft) =\u003e {\n    const campaign = draft.campaign || {};\n    return { json: {\n      user_id: draft.user_id, campaign_id: draft.campaign_id, email: draft.email,\n      organization_name: variantSet.organization_name, organization_domain: variantSet.organization_domain || '',\n      first_name: draft.first_name, last_name: draft.last_name, area: draft.area, role: draft.role,\n      variant_number: draft.variant_number, approval_status: draft.approval_status,\n      subject: campaign.subject, sender_name: campaign.sender_name, sender_email: campaign.sender_email,\n      scenario: campaign.scenario, generation_mode: campaign.generation_mode,\n      validation_warnings: campaign.validation_warnings || [], risk_signals: campaign.risk_signals || [],\n      ethical_notes: campaign.ethical_notes || [], html_body: campaign.html_body, landing_html: campaign.landing_html\n    } };\n  });\n});"
+                                     },
+                      "id":  "prepare-review",
+                      "name":  "Prepare Review Summary",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       1180,
+                                       260
+                                   ]
+                  }
+              ],
+    "connections":  {
+                        "Manual Trigger":  {
+                                               "main":  [
+                                                            [
+                                                                {
+                                                                    "node":  "Get Institutional Participants",
+                                                                    "type":  "main",
+                                                                    "index":  0
+                                                                }
+                                                            ]
+                                                        ]
+                                           },
+                        "Get Institutional Participants":  {
+                                                               "main":  [
+                                                                            [
+                                                                                {
+                                                                                    "node":  "Normalize Institutional Row",
+                                                                                    "type":  "main",
+                                                                                    "index":  0
+                                                                                }
+                                                                            ]
+                                                                        ]
+                                                           },
+                        "Normalize Institutional Row":  {
+                                                            "main":  [
+                                                                         [
+                                                                             {
+                                                                                 "node":  "Generate Hooklight IA Draft",
+                                                                                 "type":  "main",
+                                                                                 "index":  0
+                                                                             }
+                                                                         ]
+                                                                     ]
+                                                        },
+                        "Generate Hooklight IA Draft":  {
+                                                            "main":  [
+                                                                         [
+                                                                             {
+                                                                                 "node":  "Prepare Review Summary",
+                                                                                 "type":  "main",
+                                                                                 "index":  0
+                                                                             }
+                                                                         ]
+                                                                     ]
+                                                        }
+                    },
+    "settings":  {
+                     "executionOrder":  "v1"
+                 },
+    "active":  false
+}

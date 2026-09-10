@@ -1,0 +1,42 @@
+{
+  "name": "Workflow 5L - Hooklight LOCAL Mailpit Capture TEST",
+  "nodes": [
+    {"parameters": {}, "id": "manual-trigger", "name": "Manual Trigger", "type": "n8n-nodes-base.manualTrigger", "typeVersion": 1, "position": [220, 260]},
+    {
+      "parameters": {"operation": "executeQuery", "query": "SELECT *\nFROM hooklight_claim_due_campaign_delivery(\n  NOW(),\n  'n8n-workflow-5l-mailpit-manual'\n);", "options": {}},
+      "id": "claim-one-due-delivery", "name": "Claim One Due Delivery", "type": "n8n-nodes-base.postgres", "typeVersion": 2, "position": [460, 260],
+      "credentials": {"postgres": {"id": "REPLACE_WITH_POSTGRES_CREDENTIAL_ID", "name": "PostgreSQL Hooklight App Local"}}
+    },
+    {
+      "parameters": {"jsCode": "function replaceAll(text, search, value) { return String(text || '').split(search).join(value); }\nreturn items.filter((item) => item.json.approval_status === 'approved').map((item) => {\n  const row = item.json;\n  const query = `uid=${encodeURIComponent(row.user_id)}&cid=${encodeURIComponent(row.campaign_id)}&did=${encodeURIComponent(row.delivery_id)}`;\n  let html = replaceAll(row.html_body, '{{OPEN_PIXEL}}', `http://localhost:5678/webhook/open?${query}`);\n  html = replaceAll(html, '{{TRACKING_LINK}}', `http://localhost:5678/webhook/phishing-click?${query}`);\n  return { json: { ...row, html_body_ready: html } };\n});"},
+      "id": "prepare-local-email", "name": "Prepare Local Email", "type": "n8n-nodes-base.code", "typeVersion": 2, "position": [700, 260]
+    },
+    {
+      "parameters": {
+        "method": "POST", "url": "http://hooklight-ai:8010/internal/local-email-capture", "sendHeaders": true,
+        "headerParameters": {"parameters": [{"name": "X-Hooklight-Local-Transport-Token", "value": "local-mailpit-test-only"}]},
+        "sendBody": true, "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ delivery_id: $json.delivery_id, to_email: $json.email, subject: $json.subject, html_body: $json.html_body_ready, from_name: $json.sender_name, from_email: 'no-reply@local.hooklight.test' }) }}",
+        "options": {}
+      },
+      "id": "capture-in-mailpit", "name": "Capture in Mailpit", "type": "n8n-nodes-base.httpRequest", "typeVersion": 4, "position": [940, 260]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH captured_event AS (\n  INSERT INTO events (delivery_id, user_id, campaign_id, event_type, event_time, ip, user_agent, country)\n  SELECT\n    '{{ $('Prepare Local Email').item.json.delivery_id }}'::uuid,\n    '{{ $('Prepare Local Email').item.json.user_id }}'::uuid,\n    '{{ $('Prepare Local Email').item.json.campaign_id }}',\n    'sent', NOW(), '', 'n8n-mailpit-local-capture', ''\n  WHERE '{{ $json.captured }}' = 'true'\n    AND NOT EXISTS (SELECT 1 FROM events WHERE delivery_id = '{{ $('Prepare Local Email').item.json.delivery_id }}'::uuid AND event_type = 'sent')\n  RETURNING delivery_id\n), marked_delivery AS (\n  UPDATE campaign_deliveries delivery\n  SET status = 'sent', sent_at = NOW(), updated_at = NOW()\n  FROM captured_event\n  WHERE delivery.id = captured_event.delivery_id AND delivery.status = 'claimed'\n  RETURNING delivery.draft_id\n)\nUPDATE ai_campaign_drafts draft\nSET approval_status = 'sent'\nFROM marked_delivery\nWHERE draft.id = marked_delivery.draft_id\nRETURNING draft.id, draft.approval_status;",
+        "options": {}
+      },
+      "id": "register-local-capture", "name": "Register Local Capture", "type": "n8n-nodes-base.postgres", "typeVersion": 2, "position": [1180, 260],
+      "credentials": {"postgres": {"id": "REPLACE_WITH_POSTGRES_CREDENTIAL_ID", "name": "PostgreSQL Hooklight App Local"}}
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {"main": [[{"node": "Claim One Due Delivery", "type": "main", "index": 0}]]},
+    "Claim One Due Delivery": {"main": [[{"node": "Prepare Local Email", "type": "main", "index": 0}]]},
+    "Prepare Local Email": {"main": [[{"node": "Capture in Mailpit", "type": "main", "index": 0}]]},
+    "Capture in Mailpit": {"main": [[{"node": "Register Local Capture", "type": "main", "index": 0}]]}
+  },
+  "settings": {"executionOrder": "v1"},
+  "active": false
+}

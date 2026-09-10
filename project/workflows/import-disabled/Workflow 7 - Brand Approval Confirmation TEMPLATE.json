@@ -1,0 +1,73 @@
+{
+  "name": "Workflow 7 - Brand Approval Confirmation TEMPLATE",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "hooklight-approval-v1",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "brand-approval-webhook",
+      "name": "Brand Approval Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 260],
+      "webhookId": "hooklight-approval-v1",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_HEADER_AUTH_CREDENTIAL_ID",
+          "name": "Hooklight Approval Webhook Secret"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $json.body || $json; const allowed = ['approved','correction_requested','rejected']; if (!body.token || !allowed.includes(body.action)) throw new Error('Invalid approval request'); return [{ json: { token: String(body.token), action: body.action, notes: String(body.notes || '') } }];"
+      },
+      "id": "validate-approval-request",
+      "name": "Validate Approval Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 260]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH valid_token AS (\n  SELECT token, company_system_id, reviewer_email\n  FROM approval_tokens\n  WHERE token = $1::uuid AND used_at IS NULL AND expires_at > NOW()\n  FOR UPDATE\n), updated_system AS (\n  UPDATE company_systems cs SET\n    approval_status = $2,\n    effective_context = CASE WHEN $2 = 'approved' THEN COALESCE(bc.enriched_context, cs.local_context) ELSE cs.effective_context END,\n    approved_by = CASE WHEN $2 = 'approved' THEN vt.reviewer_email ELSE cs.approved_by END,\n    approved_at = CASE WHEN $2 = 'approved' THEN NOW() ELSE cs.approved_at END,\n    updated_at = NOW()\n  FROM valid_token vt\n  LEFT JOIN brand_catalog bc ON bc.id = cs.brand_id\n  WHERE cs.id = vt.company_system_id\n  RETURNING cs.id, cs.brand_id, vt.reviewer_email\n), updated_brand AS (\n  UPDATE brand_catalog bc SET\n    approved_context = CASE WHEN $2 = 'approved' THEN COALESCE(bc.enriched_context, bc.local_context) ELSE bc.approved_context END,\n    enrichment_status = CASE WHEN $2 = 'approved' THEN 'approved' WHEN $2 = 'rejected' THEN 'rejected' ELSE bc.enrichment_status END,\n    reviewed_by = updated_system.reviewer_email,\n    reviewed_at = NOW(),\n    updated_at = NOW()\n  FROM updated_system\n  WHERE bc.id = updated_system.brand_id\n), saved_action AS (\n  INSERT INTO approval_actions (id, company_system_id, action, actor_email, notes)\n  SELECT md5(random()::text || clock_timestamp()::text)::uuid, updated_system.id, $2, updated_system.reviewer_email, NULLIF($3, '')\n  FROM updated_system\n), consumed AS (\n  UPDATE approval_tokens SET used_at = NOW() WHERE token IN (SELECT token FROM valid_token)\n)\nSELECT EXISTS(SELECT 1 FROM updated_system) AS accepted, $2 AS action,\n  CASE WHEN EXISTS(SELECT 1 FROM updated_system) THEN 'La decisión fue registrada y el proceso continuará automáticamente.' ELSE 'El enlace venció, ya fue utilizado o no es válido.' END AS message;",
+        "options": {
+          "queryReplacement": "={{ [ $json.token, $json.action, $json.notes ] }}"
+        }
+      },
+      "id": "apply-approval-decision",
+      "name": "Apply Approval Decision",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2,
+      "position": [720, 260],
+      "credentials": {
+        "postgres": {
+          "id": "REPLACE_WITH_POSTGRES_CREDENTIAL_ID",
+          "name": "PostgreSQL Production"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const row = $json; return [{ json: { accepted: Boolean(row.accepted), action: row.action, message: row.message } }];"
+      },
+      "id": "approval-response",
+      "name": "Approval Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [980, 260]
+    }
+  ],
+  "connections": {
+    "Brand Approval Webhook": { "main": [[{ "node": "Validate Approval Request", "type": "main", "index": 0 }]] },
+    "Validate Approval Request": { "main": [[{ "node": "Apply Approval Decision", "type": "main", "index": 0 }]] },
+    "Apply Approval Decision": { "main": [[{ "node": "Approval Response", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "active": false
+}

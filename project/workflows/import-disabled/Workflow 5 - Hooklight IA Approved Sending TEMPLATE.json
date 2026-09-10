@@ -1,0 +1,180 @@
+{
+    "name":  "Workflow 5 - Hooklight IA Approved Sending TEMPLATE",
+    "nodes":  [
+                  {
+                      "parameters":  {
+                                         "operation":  "executeQuery",
+                                         "query":  "SELECT *\nFROM hooklight_claim_due_campaign_delivery(\n  NOW(),\n  'n8n-workflow-5-disabled-template'\n);",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "id":  "load-approved-drafts",
+                      "name":  "Load Approved Drafts",
+                      "type":  "n8n-nodes-base.postgres",
+                      "typeVersion":  2,
+                      "position":  [
+                                       460,
+                                       260
+                                   ],
+                      "credentials":  {
+                                          "postgres":  {
+                                                           "id":  "REPLACE_WITH_POSTGRES_CREDENTIAL_ID",
+                                                           "name":  "PostgreSQL Hooklight App"
+                                                       }
+                                      }
+                  },
+                  {
+                      "parameters":  {
+                                         "rule":  {
+                                                      "interval":  [
+                                                                       {
+                                                                           "field":  "minutes",
+                                                                           "minutesInterval":  5
+                                                                       }
+                                                                   ]
+                                                  }
+                                     },
+                      "id":  "schedule-trigger",
+                      "name":  "Schedule Trigger",
+                      "type":  "n8n-nodes-base.scheduleTrigger",
+                      "typeVersion":  1.2,
+                      "position":  [
+                                       220,
+                                       140
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+
+                                     },
+                      "id":  "manual-trigger",
+                      "name":  "Manual Trigger",
+                      "type":  "n8n-nodes-base.manualTrigger",
+                      "typeVersion":  1,
+                      "position":  [
+                                       220,
+                                       260
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "function replaceAll(text, search, value) {\n  return String(text || \u0027\u0027).split(search).join(value);\n}\n\nreturn items\n  .filter((item) =\u003e [\u0027approved\u0027, \u0027ready_for_batch_approval\u0027].includes(item.json.approval_status))\n  .map((item) =\u003e {\n    const row = item.json;\n    const trackingQuery = `uid=${encodeURIComponent(row.user_id)}\u0026cid=${encodeURIComponent(row.campaign_id)}\u0026did=${encodeURIComponent(row.delivery_id)}`;\n    const openPixel = `https://n8n.hooklight.org/webhook/open?${trackingQuery}`;\n    const trackingLink = `https://n8n.hooklight.org/webhook/phishing-click?${trackingQuery}`;\n    let html = replaceAll(row.html_body, \u0027{{OPEN_PIXEL}}\u0027, openPixel);\n    html = replaceAll(html, \u0027{{TRACKING_LINK}}\u0027, trackingLink);\n\n    return {\n      json: {\n        ...row,\n        html_body_ready: html,\n        from_email_ready: `${row.sender_name} \u003c${row.sender_email}\u003e`\n      }\n    };\n  });"
+                                     },
+                      "id":  "prepare-approved-email",
+                      "name":  "Prepare Approved Email",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       700,
+                                       260
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "fromEmail":  "={{ $json.from_email_ready }}",
+                                         "toEmail":  "={{ $json.email }}",
+                                         "subject":  "={{ $json.subject }}",
+                                         "html":  "={{ $json.html_body_ready }}"
+                                     },
+                      "id":  "mailgun",
+                      "name":  "Mailgun",
+                      "type":  "n8n-nodes-base.mailgun",
+                      "typeVersion":  1,
+                      "position":  [
+                                       940,
+                                       260
+                                   ],
+                      "credentials":  {
+                                          "mailgunApi":  {
+                                                             "id":  "REPLACE_WITH_MAILGUN_CREDENTIAL_ID",
+                                                             "name":  "Mailgun Production"
+                                                         }
+                                      }
+                  },
+                  {
+                      "parameters":  {
+                                         "operation":  "executeQuery",
+                                         "query":  "WITH sent_event AS (\n  INSERT INTO events (delivery_id, user_id, campaign_id, event_type, event_time, ip, user_agent, country)\n  SELECT\n    '{{ $('Prepare Approved Email').item.json.delivery_id }}'::uuid,\n    '{{ $('Prepare Approved Email').item.json.user_id }}'::uuid,\n    '{{ $('Prepare Approved Email').item.json.campaign_id }}',\n    'sent',\n    NOW() AT TIME ZONE 'America/Argentina/Buenos_Aires',\n    '',\n    'n8n-mailgun-hooklight-ia',\n    ''\n  WHERE NOT EXISTS (\n    SELECT 1 FROM events\n    WHERE delivery_id = '{{ $('Prepare Approved Email').item.json.delivery_id }}'::uuid\n      AND event_type = 'sent'\n  )\n  RETURNING delivery_id, event_time\n), marked_delivery AS (\n  UPDATE campaign_deliveries delivery\n  SET status = 'sent', sent_at = NOW(), updated_at = NOW()\n  FROM sent_event\n  WHERE delivery.id = sent_event.delivery_id\n    AND delivery.status = 'claimed'\n  RETURNING delivery.draft_id\n)\nUPDATE ai_campaign_drafts draft\nSET approval_status = 'sent'\nFROM marked_delivery\nWHERE draft.id = marked_delivery.draft_id\n  AND draft.approval_status = 'approved'\nRETURNING draft.id, draft.approval_status;",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "id":  "register-sent",
+                      "name":  "Register Sent Event",
+                      "type":  "n8n-nodes-base.postgres",
+                      "typeVersion":  2,
+                      "position":  [
+                                       1180,
+                                       260
+                                   ],
+                      "credentials":  {
+                                          "postgres":  {
+                                                           "id":  "REPLACE_WITH_POSTGRES_CREDENTIAL_ID",
+                                                           "name":  "PostgreSQL Hooklight App"
+                                                       }
+                                      }
+                  }
+              ],
+    "connections":  {
+                        "Schedule Trigger":  {
+                                                 "main":  [
+                                                              [
+                                                                  {
+                                                                      "node":  "Load Approved Drafts",
+                                                                      "type":  "main",
+                                                                      "index":  0
+                                                                  }
+                                                              ]
+                                                          ]
+                                             },
+                        "Manual Trigger":  {
+                                               "main":  [
+                                                            [
+                                                                {
+                                                                    "node":  "Load Approved Drafts",
+                                                                    "type":  "main",
+                                                                    "index":  0
+                                                                }
+                                                            ]
+                                                        ]
+                                           },
+                        "Load Approved Drafts":  {
+                                                     "main":  [
+                                                                  [
+                                                                      {
+                                                                          "node":  "Prepare Approved Email",
+                                                                          "type":  "main",
+                                                                          "index":  0
+                                                                      }
+                                                                  ]
+                                                              ]
+                                                 },
+                        "Prepare Approved Email":  {
+                                                       "main":  [
+                                                                    [
+                                                                        {
+                                                                            "node":  "Mailgun",
+                                                                            "type":  "main",
+                                                                            "index":  0
+                                                                        }
+                                                                    ]
+                                                                ]
+                                                   },
+                        "Mailgun":  {
+                                        "main":  [
+                                                     [
+                                                         {
+                                                             "node":  "Register Sent Event",
+                                                             "type":  "main",
+                                                             "index":  0
+                                                         }
+                                                     ]
+                                                 ]
+                                    }
+                    },
+    "settings":  {
+                     "executionOrder":  "v1"
+                 },
+    "active":  false
+}
