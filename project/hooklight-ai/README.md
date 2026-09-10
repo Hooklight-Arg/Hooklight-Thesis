@@ -10,6 +10,7 @@ Modulo de inteligencia defensiva para Hooklight.
 - Base para integracion con n8n, Gmail y Outlook.
 - Formulario institucional para responsables autorizados.
 - Catalogo de marcas con coincidencias, investigacion web y fallback local.
+- Entrega automatica de campanas programadas hacia Mailpit exclusivamente en LOCAL.
 
 ## Ejecutar localmente
 
@@ -51,7 +52,12 @@ HOOKLIGHT_OIDC_CLIENT_ID=
 HOOKLIGHT_OIDC_CLIENT_SECRET=
 HOOKLIGHT_AUTH_SIGNING_SECRET=
 HOOKLIGHT_DATABASE_URL=
+HOOKLIGHT_EMAIL_TRANSPORT=mailpit
+HOOKLIGHT_LOCAL_DELIVERY_WORKER_ENABLED=true
+HOOKLIGHT_LOCAL_DELIVERY_POLL_SECONDS=2
 ```
+
+El worker local procesa una entrega vencida por vez y solo se habilita con entorno `local`, transporte `mailpit` y el interruptor explicito activo. Nunca usa Mailgun ni entrega correos a Internet.
 
 ## Endpoints
 

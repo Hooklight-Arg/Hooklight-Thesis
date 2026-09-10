@@ -54,6 +54,20 @@ Abrir [http://127.0.0.1:8010/operator/](http://127.0.0.1:8010/operator/) e ingre
 
 La sesión usa un token corto guardado sólo en `sessionStorage`, por lo que se elimina al cerrar la pestaña. El selector de organización mantiene todas las consultas bajo una única organización y RLS.
 
+## 4. Envío automático seguro en LOCAL
+
+Cuando una campaña fue autorizada por una persona y llega la hora programada, la API reclama una entrega pendiente por vez y la envía automáticamente a Mailpit. El mensaje no sale a Internet.
+
+El worker solo se inicia cuando coinciden estas tres condiciones:
+
+- `HOOKLIGHT_ENVIRONMENT=local`;
+- `HOOKLIGHT_EMAIL_TRANSPORT=mailpit`;
+- `HOOKLIGHT_LOCAL_DELIVERY_WORKER_ENABLED=true`.
+
+El intervalo se controla con `HOOKLIGHT_LOCAL_DELIVERY_POLL_SECONDS` y por defecto es de dos segundos. Si Mailpit rechaza el mensaje, la entrega queda registrada como fallida. Si Mailpit lo captura pero la base no puede confirmar el envío, la entrega queda reclamada para evitar un reenvío automático duplicado y permitir una revisión operativa.
+
+Los workflows de n8n no necesitan activarse para este recorrido LOCAL.
+
 ## Token técnico LOCAL
 
 Sólo para diagnóstico, se puede emitir un token de 60 a 900 segundos:

@@ -1,3 +1,4 @@
+import asyncio
 from contextlib import asynccontextmanager
 from pathlib import Path
 from uuid import UUID
@@ -35,6 +36,7 @@ from .brand_enricher import enrich_brand
 from .brand_matching import match_brand
 from .intake_service import submit_approval, submit_intake
 from .local_services import load_local_service_status
+from .local_delivery_worker import local_delivery_worker_enabled, run_local_delivery_worker
 from .email_transport import capture_email_in_mailpit
 from .final_report import FinalReportError, build_campaign_final_report_pdf, load_campaign_final_report
 from .models import (
@@ -106,7 +108,16 @@ from .runtime_config import runtime_readiness, validate_startup_configuration
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     validate_startup_configuration()
-    yield
+    stop_event = asyncio.Event()
+    worker_task = None
+    if local_delivery_worker_enabled():
+        worker_task = asyncio.create_task(run_local_delivery_worker(stop_event))
+    try:
+        yield
+    finally:
+        if worker_task is not None:
+            stop_event.set()
+            await worker_task
 
 app = FastAPI(
     title="Hooklight IA API",
