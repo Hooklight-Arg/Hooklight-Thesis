@@ -1499,6 +1499,7 @@ h1 em {
 .status-pilot { color: #4f34bd; background: var(--violet-pale); }
 .status-soon { color: #9d4718; background: #fff0e7; }
 .status-prototype { color: #156a55; background: #e5f8f2; }
+.status-available { color: #075f45; background: #dff8ed; }
 .solution-card h3 {
   margin: 0;
   font-size: clamp(22px, 1.85vw, 26px);
@@ -1733,6 +1734,7 @@ h1 em {
 :root[data-theme="dark"] .solution-card-footer p span { color: var(--ink-soft); }
 :root[data-theme="dark"] .solution-card-footer p span { background: #35414c; }
 :root[data-theme="dark"] .status-soon { color: #efb28d; background: #47332d; }
+:root[data-theme="dark"] .status-available { color: #9ce5cb; background: #173f35; }
 :root[data-theme="dark"] .plans-section {
   background:
     radial-gradient(circle at 12% 24%, rgba(83, 221, 188, 0.13), transparent 28%),

@@ -62,6 +62,14 @@ def configured_extension_origins() -> list[str]:
     return [f"chrome-extension://{extension_id}" for extension_id in sorted(extension_ids) if re.fullmatch(r"[a-p]{32}", extension_id)]
 
 
+def configured_cors_origins() -> list[str]:
+    origins = set(configured_extension_origins())
+    origins.update(value.strip() for value in os.getenv("HOOKLIGHT_WEB_ORIGINS", "").split(",") if value.strip())
+    if is_local_environment():
+        origins.update({"http://127.0.0.1:8765", "http://localhost:8765"})
+    return sorted(origins)
+
+
 def public_oidc_config() -> OIDCAuthConfigResponse:
     authorization_endpoint = _required_setting("HOOKLIGHT_OIDC_AUTHORIZATION_ENDPOINT")
     client_id = _required_setting("HOOKLIGHT_OIDC_CLIENT_ID")

@@ -291,6 +291,37 @@ class EmailAnalysisResponse(BaseModel):
     preventive_advice: list[str]
 
 
+class VerifyConsultationRequest(BaseModel):
+    consultation_type: str = Field(..., pattern="^(message|email|link|receipt)$")
+    sender: str = Field(default="", max_length=320)
+    subject: str = Field(default="", max_length=240)
+    content: str = Field(..., min_length=4, max_length=12000)
+    links: list[str] = Field(default_factory=list, max_length=10)
+    attachment_names: list[str] = Field(default_factory=list, max_length=10)
+    voluntary_submission: bool
+
+    @model_validator(mode="after")
+    def require_voluntary_submission(self):
+        if not self.voluntary_submission:
+            raise ValueError("La consulta solo puede analizar contenido compartido voluntariamente.")
+        return self
+
+
+class VerifyQuotaResponse(BaseModel):
+    plan: str
+    remaining: int | None
+    plus_expires_at: datetime | None = None
+    next_available_at: datetime | None = None
+
+
+class VerifyConsultationResponse(BaseModel):
+    consultation_id: UUID
+    analysis: EmailAnalysisResponse
+    quota: VerifyQuotaResponse
+    content_retained: bool = False
+    privacy_notice: str = "El contenido se analizó en memoria y no fue conservado."
+
+
 class OIDCAuthConfigResponse(BaseModel):
     authorization_endpoint: str
     client_id: str

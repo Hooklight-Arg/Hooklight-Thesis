@@ -36,3 +36,4 @@ def rate_limit(*, namespace: str, limit: int, window_seconds: int) -> Callable[[
 limit_auth_exchange = rate_limit(namespace="oidc-exchange", limit=10, window_seconds=300)
 limit_local_login = rate_limit(namespace="local-login", limit=10, window_seconds=300)
 limit_email_analysis = rate_limit(namespace="email-analysis", limit=30, window_seconds=60)
+limit_verify_consultation = rate_limit(namespace="verify-consultation", limit=10, window_seconds=60)

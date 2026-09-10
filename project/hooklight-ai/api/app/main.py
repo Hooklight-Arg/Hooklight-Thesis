@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 from .auth import (
     AuthPrincipal,
     authenticate_local_user,
-    configured_extension_origins,
+    configured_cors_origins,
     exchange_oidc_code,
     principal_response,
     public_auth_capabilities,
@@ -77,6 +77,9 @@ from .models import (
     OperatorOrganizationSwitchRequest,
     OperatorScheduleRequest,
     OperatorSystemReviewRequest,
+    VerifyConsultationRequest,
+    VerifyConsultationResponse,
+    VerifyQuotaResponse,
 )
 from .operator_repository import (
     OperatorRepositoryError,
@@ -101,8 +104,10 @@ from .operator_service import (
 )
 from .risk_engine import analyze_email_risk
 from .participant_import import parse_participants_workbook
-from .rate_limit import limit_auth_exchange, limit_email_analysis, limit_local_login
+from .rate_limit import limit_auth_exchange, limit_email_analysis, limit_local_login, limit_verify_consultation
 from .runtime_config import runtime_readiness, validate_startup_configuration
+from .verify_repository import VerifyQuotaExceededError
+from .verify_service import create_verify_consultation, verify_quota
 
 
 @asynccontextmanager
@@ -128,9 +133,9 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=configured_extension_origins(),
+    allow_origins=configured_cors_origins(),
     allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type"],
+    allow_headers=["Authorization", "Content-Type", "X-Hooklight-Verify-Visitor"],
 )
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -603,3 +608,29 @@ def emails_analyze(
     _principal: AuthPrincipal = Depends(require_email_analysis_access),
 ) -> EmailAnalysisResponse:
     return analyze_email_risk(payload)
+
+
+@app.get("/v1/verify/quota", response_model=VerifyQuotaResponse)
+def public_verify_quota(
+    visitor_id: UUID = Header(alias="X-Hooklight-Verify-Visitor"),
+) -> VerifyQuotaResponse:
+    return verify_quota(visitor_id)
+
+
+@app.post(
+    "/v1/verify/consultations",
+    response_model=VerifyConsultationResponse,
+    dependencies=[Depends(limit_verify_consultation)],
+)
+def public_verify_consultation(
+    payload: VerifyConsultationRequest,
+    visitor_id: UUID = Header(alias="X-Hooklight-Verify-Visitor"),
+) -> VerifyConsultationResponse:
+    try:
+        return create_verify_consultation(visitor_id, payload)
+    except VerifyQuotaExceededError as exc:
+        raise HTTPException(
+            status_code=429,
+            detail=str(exc),
+            headers={"Retry-After": str(exc.retry_after_seconds)},
+        ) from exc
