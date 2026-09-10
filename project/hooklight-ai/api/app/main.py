@@ -24,6 +24,13 @@ from .auth import (
     require_operator_read_access,
     switch_operator_organization,
 )
+from .academy_repository import AcademyRepositoryError
+from .academy_service import (
+    organization_academy_overview,
+    personal_academy_path,
+    submit_organization_attempt,
+    submit_personal_attempt,
+)
 from .campaign_schedule_repository import CampaignSchedulePersistenceError, persist_campaign_schedule
 from .campaign_generator import (
     build_batch_approval_recommendation,
@@ -77,6 +84,10 @@ from .models import (
     OperatorOrganizationSwitchRequest,
     OperatorScheduleRequest,
     OperatorSystemReviewRequest,
+    AcademyAttemptRequest,
+    AcademyAttemptResponse,
+    AcademyOrganizationOverviewResponse,
+    AcademyPathResponse,
     VerifyConsultationRequest,
     VerifyConsultationResponse,
     VerifyQuotaResponse,
@@ -135,7 +146,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=configured_cors_origins(),
     allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "X-Hooklight-Verify-Visitor"],
+    allow_headers=["Authorization", "Content-Type", "X-Hooklight-Verify-Visitor", "X-Hooklight-Academy-Learner"],
 )
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -634,3 +645,51 @@ def public_verify_consultation(
             detail=str(exc),
             headers={"Retry-After": str(exc.retry_after_seconds)},
         ) from exc
+
+
+@app.get("/v1/academy/path", response_model=AcademyPathResponse)
+def public_academy_path(
+    learner_id: UUID = Header(alias="X-Hooklight-Academy-Learner"),
+) -> AcademyPathResponse:
+    try:
+        return personal_academy_path(learner_id)
+    except AcademyRepositoryError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.post("/v1/academy/lessons/{lesson_slug}/attempts", response_model=AcademyAttemptResponse)
+def public_academy_attempt(
+    lesson_slug: str,
+    payload: AcademyAttemptRequest,
+    learner_id: UUID = Header(alias="X-Hooklight-Academy-Learner"),
+) -> AcademyAttemptResponse:
+    try:
+        return submit_personal_attempt(learner_id, lesson_slug, payload)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="El contenido de Academy no existe.") from exc
+    except AcademyRepositoryError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.get("/v1/academy/organization/overview", response_model=AcademyOrganizationOverviewResponse)
+def academy_organization_overview(
+    principal: AuthPrincipal = Depends(require_operator_read_access),
+) -> AcademyOrganizationOverviewResponse:
+    try:
+        return organization_academy_overview(principal)
+    except AcademyRepositoryError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.post("/v1/academy/organization/lessons/{lesson_slug}/attempts", response_model=AcademyAttemptResponse)
+def academy_organization_attempt(
+    lesson_slug: str,
+    payload: AcademyAttemptRequest,
+    principal: AuthPrincipal = Depends(require_authenticated_user),
+) -> AcademyAttemptResponse:
+    try:
+        return submit_organization_attempt(principal, lesson_slug, payload)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="El contenido de Academy no existe.") from exc
+    except AcademyRepositoryError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc

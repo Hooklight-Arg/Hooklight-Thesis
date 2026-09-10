@@ -322,6 +322,65 @@ class VerifyConsultationResponse(BaseModel):
     privacy_notice: str = "El contenido se analizó en memoria y no fue conservado."
 
 
+class AcademyExerciseResponse(BaseModel):
+    id: str
+    prompt: str
+    options: list[str]
+
+
+class AcademyLessonResponse(BaseModel):
+    slug: str
+    title: str
+    summary: str
+    duration_minutes: int
+    topics: list[str]
+    exercise: AcademyExerciseResponse
+    completed: bool = False
+    attempts: int = 0
+
+
+class AcademyRecommendationResponse(BaseModel):
+    lesson_slug: str
+    source: str
+    reason: str
+    priority: str = Field(..., pattern="^(baja|media|alta)$")
+
+
+class AcademyPathResponse(BaseModel):
+    audience: str
+    lessons: list[AcademyLessonResponse]
+    recommendations: list[AcademyRecommendationResponse]
+    completed_lessons: int
+    total_lessons: int
+    completion_percent: int
+    privacy_notice: str
+
+
+class AcademyAttemptRequest(BaseModel):
+    answer: str = Field(..., min_length=1, max_length=120)
+
+
+class AcademyAttemptResponse(BaseModel):
+    correct: bool
+    explanation: str
+    attempts: int
+    completed: bool
+    path: AcademyPathResponse
+
+
+class AcademyOrganizationOverviewResponse(BaseModel):
+    organization_name: str
+    active_learners: int
+    attempted_exercises: int
+    completed_exercises: int
+    completion_percent: int
+    simulator_click_rate_percent: int
+    verify_risk_counts: dict[str, int]
+    recommendations: list[AcademyRecommendationResponse]
+    lesson_metrics: list[dict[str, object]]
+    privacy_notice: str
+
+
 class OIDCAuthConfigResponse(BaseModel):
     authorization_endpoint: str
     client_id: str

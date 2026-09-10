@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light">
   <title>Hooklight Simulator · Panel operativo</title>
-  <link rel="stylesheet" href="/operator/operator.css?v=20260909c">
+  <link rel="stylesheet" href="/operator/operator.css?v=20260910a">
 </head>
 <body>
   <div id="auth-view" class="auth-shell">
@@ -56,6 +56,7 @@
         <button class="nav-item" data-section="drafts">Borradores</button>
         <button class="nav-item" data-section="schedule">Agenda y activación</button>
         <button class="nav-item" data-section="monitoring">Monitoreo e informe</button>
+        <button class="nav-item" data-section="academy">Academy</button>
         <button class="nav-item" data-section="audit">Auditoría</button>
         <button class="nav-item" data-section="guard">Guard <span class="badge">Próximo</span></button>
       </nav>
@@ -94,6 +95,13 @@
           <div id="monitoring-content" class="empty-state">Consultá una campaña para ver entregas, aperturas, clics, rebotes y cierre.</div>
         </section>
 
+        <section id="section-academy" class="panel-section">
+          <div class="section-heading"><div><p class="eyebrow">APRENDIZAJE ADAPTATIVO</p><h1>Academy por organización</h1></div><button class="button secondary" data-action="load-academy">Actualizar</button></div>
+          <article class="notice safe"><strong>Sin rankings punitivos.</strong><span>Las tendencias se muestran de forma agregada. Las casillas compartidas se miden por casilla y proceso, no por persona.</span></article>
+          <div id="academy-metrics" class="metric-grid"></div>
+          <div class="academy-operator-grid"><section class="detail-panel"><h2>Próximos contenidos</h2><div id="academy-recommendations" class="academy-recommendations empty-state">Abrí esta sección para consultar recomendaciones.</div></section><section class="detail-panel"><h2>Avance por tema</h2><div id="academy-topic-metrics" class="empty-state">Todavía no hay progreso registrado.</div></section></div>
+        </section>
+
         <section id="section-audit" class="panel-section">
           <div class="section-heading"><div><p class="eyebrow">TRAZABILIDAD</p><h1>Auditoría</h1></div><button class="button secondary" data-action="load-audit">Actualizar</button></div>
           <div id="audit-list" class="table-wrap empty-state">Todavía no se cargó el historial.</div>
@@ -130,6 +138,6 @@
     </form>
   </dialog>
 
-  <script src="/operator/operator.js?v=20260909d" defer></script>
+  <script src="/operator/operator.js?v=20260910a" defer></script>
 </body>
 </html>

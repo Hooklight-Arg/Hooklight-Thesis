@@ -216,7 +216,30 @@ function activateSection(name) {
   document.querySelector("#sidebar").classList.remove("open");
   document.querySelector("#menu-button").setAttribute("aria-expanded", "false");
   if (name === "intakes") loadIntakes().catch(handleError);
+  if (name === "academy") loadAcademy().catch(handleError);
   if (name === "audit") loadAudit().catch(handleError);
+}
+
+async function loadAcademy() {
+  const result = await api("/v1/academy/organization/overview");
+  const metrics = [
+    [result.active_learners, "Participantes activos"],
+    [result.completion_percent + "%", "Ejercicios completados"],
+    [result.simulator_click_rate_percent + "%", "Interacción agregada Simulator"],
+    [(result.verify_risk_counts.Alto || 0) + (result.verify_risk_counts.Critico || 0), "Análisis Verify de riesgo alto"],
+  ];
+  document.querySelector("#academy-metrics").innerHTML = metrics.map(([value, label]) => `<article class="metric-card"><strong>${escapeHtml(value)}</strong><span>${escapeHtml(label)}</span></article>`).join("");
+  const recommendations = document.querySelector("#academy-recommendations");
+  recommendations.className = "academy-recommendations";
+  recommendations.innerHTML = result.recommendations.map((item) => `<article class="academy-recommendation"><strong>${escapeHtml(item.lesson_slug.replaceAll("-", " "))}</strong><span>${escapeHtml(item.source)} · ${escapeHtml(item.reason)}</span></article>`).join("");
+  const topics = document.querySelector("#academy-topic-metrics");
+  if (!result.lesson_metrics.length) {
+    topics.className = "empty-state";
+    topics.textContent = "Todavía no hay progreso registrado.";
+    return;
+  }
+  topics.className = "";
+  topics.innerHTML = result.lesson_metrics.map((item) => `<div class="academy-topic-row"><span>${escapeHtml(item.lesson_slug.replaceAll("-", " "))}</span><strong>${escapeHtml(item.completed_exercises)} / ${escapeHtml(item.attempted_exercises)}</strong></div>`).join("");
 }
 
 async function loadIntakes() {
@@ -401,6 +424,7 @@ document.addEventListener("click", (event) => {
   const action = event.target.closest("[data-action]")?.dataset.action;
   if (action === "refresh-overview") loadOverview().catch(handleError);
   if (action === "load-intakes") loadIntakes().catch(handleError);
+  if (action === "load-academy") loadAcademy().catch(handleError);
   if (action === "load-audit") loadAudit().catch(handleError);
   const intakeButton = event.target.closest("[data-intake-id]:not([data-intake-review])");
   if (intakeButton) loadIntakeDetail(intakeButton.dataset.intakeId).catch(handleError);
