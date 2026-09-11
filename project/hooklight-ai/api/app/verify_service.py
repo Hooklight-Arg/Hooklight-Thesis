@@ -5,12 +5,15 @@ from .models import (
     EmailAnalysisRequest,
     VerifyConsultationRequest,
     VerifyConsultationResponse,
+    VerifyPlanChangeRequest,
+    VerifyPlanChangeResponse,
     VerifyQuotaResponse,
 )
 from .risk_engine import analyze_email_risk
 from .verify_repository import (
     VerifyUsage,
     content_hash,
+    change_verify_plan,
     load_verify_usage,
     save_verify_consultation,
     visitor_hash,
@@ -55,6 +58,10 @@ def create_verify_consultation(visitor_id: UUID, payload: VerifyConsultationRequ
         analysis=analysis,
         quota=_quota_response(usage),
     )
+
+
+def update_verify_plan(principal, payload: VerifyPlanChangeRequest) -> VerifyPlanChangeResponse:
+    return change_verify_plan(_database_url(), principal, payload)
 
 
 def _quota_response(usage: VerifyUsage) -> VerifyQuotaResponse:

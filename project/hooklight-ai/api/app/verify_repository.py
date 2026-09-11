@@ -4,9 +4,10 @@ import json
 import os
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from uuid import UUID
+from uuid import UUID, uuid4
 
-from .models import EmailAnalysisResponse
+from .auth import AuthPrincipal
+from .models import EmailAnalysisResponse, VerifyPlanChangeRequest, VerifyPlanChangeResponse, VerifyQuotaResponse
 
 
 FREE_WINDOW_DAYS = 7
@@ -88,6 +89,68 @@ def save_verify_consultation(
                 ),
             )
             return _usage_for_update(cursor, hashed_visitor, lock=False)
+
+
+def change_verify_plan(
+    database_url: str,
+    principal: AuthPrincipal,
+    payload: VerifyPlanChangeRequest,
+) -> VerifyPlanChangeResponse:
+    hashed_visitor = visitor_hash(payload.visitor_id)
+    import psycopg
+
+    with psycopg.connect(database_url) as connection:
+        with connection.cursor() as cursor:
+            _ensure_account(cursor, hashed_visitor)
+            cursor.execute(
+                "SELECT plan FROM verify_accounts WHERE visitor_hash = %s FOR UPDATE",
+                (hashed_visitor,),
+            )
+            previous_plan = cursor.fetchone()[0]
+            if payload.action == "activate_plus":
+                cursor.execute(
+                    """
+                    UPDATE verify_accounts SET plan = 'plus',
+                      plus_expires_at = GREATEST(COALESCE(plus_expires_at, NOW()), NOW()) + INTERVAL '30 days',
+                      updated_at = NOW()
+                    WHERE visitor_hash = %s
+                    RETURNING plus_expires_at
+                    """,
+                    (hashed_visitor,),
+                )
+                plus_expires_at = cursor.fetchone()[0]
+                new_plan = "plus"
+            else:
+                cursor.execute(
+                    "UPDATE verify_accounts SET plan = 'free', plus_expires_at = NULL, updated_at = NOW() WHERE visitor_hash = %s",
+                    (hashed_visitor,),
+                )
+                plus_expires_at = None
+                new_plan = "free"
+            cursor.execute(
+                """
+                INSERT INTO verify_plan_changes (
+                  id, visitor_hash, actor_user_id, actor_email, action,
+                  previous_plan, new_plan, plus_expires_at, commercial_reference
+                ) VALUES (%s, %s, %s::uuid, %s, %s, %s, %s, %s, %s)
+                """,
+                (
+                    uuid4(), hashed_visitor, principal.user_id, principal.email, payload.action,
+                    previous_plan, new_plan, plus_expires_at, payload.commercial_reference.strip(),
+                ),
+            )
+            usage = _usage_for_update(cursor, hashed_visitor, lock=False)
+            return VerifyPlanChangeResponse(
+                visitor_hash_prefix=hashed_visitor[:12],
+                quota=VerifyQuotaResponse(
+                    plan=usage.plan,
+                    remaining=usage.remaining,
+                    plus_expires_at=usage.plus_expires_at,
+                    next_available_at=usage.next_available_at,
+                ),
+                action=payload.action,
+                commercial_reference=payload.commercial_reference.strip(),
+            )
 
 
 def _ensure_account(cursor, hashed_visitor: str) -> None:

@@ -1,14 +1,20 @@
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from uuid import UUID
 
 import pytest
 from pydantic import ValidationError
+from fastapi.testclient import TestClient
 
-from app.models import VerifyConsultationRequest
+from app.auth import issue_access_token
+from app.auth_repository import Membership
+from app.main import app
+from app.models import VerifyConsultationRequest, VerifyPlanChangeRequest, VerifyPlanChangeResponse, VerifyQuotaResponse
 from app import verify_repository, verify_service
 
 
 VISITOR_ID = UUID("66666666-6666-4666-8666-666666666666")
+client = TestClient(app)
 
 
 def request_payload(**changes):
@@ -68,3 +74,58 @@ def test_active_plus_has_no_commercial_quota_but_keeps_abuse_control():
         verify_repository._enforce_quota(
             verify_repository.VerifyUsage("plus", now + timedelta(days=20), None, now + timedelta(hours=1))
         )
+
+
+def plan_headers(role: str):
+    membership = Membership(
+        user_id="11111111-1111-4111-8111-111111111111",
+        email="admin@hooklight.test",
+        organization_id="22222222-2222-4222-8222-222222222222",
+        organization_name="Hooklight",
+        role=role,
+        analysis_enabled=False,
+    )
+    return {"Authorization": f"Bearer {issue_access_token(membership, lifetime=300)}"}
+
+
+def test_plus_change_requires_matching_literal_confirmation():
+    with pytest.raises(ValidationError):
+        VerifyPlanChangeRequest(
+            visitor_id=VISITOR_ID,
+            action="activate_plus",
+            confirmation="REVOCAR_PLUS",
+            commercial_reference="PAGO-001",
+        )
+
+
+def test_only_platform_admin_can_activate_plus(monkeypatch):
+    payload = {
+        "visitor_id": str(VISITOR_ID), "action": "activate_plus",
+        "confirmation": "ACTIVAR_PLUS", "commercial_reference": "PAGO-001",
+    }
+    assert client.post("/v1/operator/verify/plan", headers=plan_headers("partner_admin"), json=payload).status_code == 403
+
+    expected = VerifyPlanChangeResponse(
+        visitor_hash_prefix="abcdef123456",
+        quota=VerifyQuotaResponse(
+            plan="plus", remaining=None,
+            plus_expires_at=datetime.now(timezone.utc) + timedelta(days=30), next_available_at=None,
+        ),
+        action="activate_plus", commercial_reference="PAGO-001",
+    )
+    monkeypatch.setattr("app.main.update_verify_plan", lambda _principal, _payload: expected)
+    response = client.post("/v1/operator/verify/plan", headers=plan_headers("platform_admin"), json=payload)
+    assert response.status_code == 200
+    assert response.json()["quota"]["plan"] == "plus"
+    assert response.json()["visitor_hash_prefix"] == "abcdef123456"
+
+
+def test_plus_activation_is_monthly_audited_and_keeps_raw_visitor_private():
+    root = Path(__file__).resolve().parents[4]
+    migration = (root / "project" / "sql" / "schema" / "025_create_verify_plus_plan_audit.sql").read_text(encoding="utf-8")
+    repository = (root / "project" / "hooklight-ai" / "api" / "app" / "verify_repository.py").read_text(encoding="utf-8")
+    assert "verify_plan_changes" in migration
+    assert "commercial_reference" in migration
+    assert "INTERVAL '30 days'" in repository
+    assert "visitor_hash(payload.visitor_id)" in repository
+    assert "INSERT INTO verify_plan_changes" in repository

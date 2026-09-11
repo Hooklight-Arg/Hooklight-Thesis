@@ -322,6 +322,27 @@ class VerifyConsultationResponse(BaseModel):
     privacy_notice: str = "El contenido se analizó en memoria y no fue conservado."
 
 
+class VerifyPlanChangeRequest(BaseModel):
+    visitor_id: UUID
+    action: str = Field(..., pattern="^(activate_plus|revoke_plus)$")
+    confirmation: str = Field(..., pattern="^(ACTIVAR_PLUS|REVOCAR_PLUS)$")
+    commercial_reference: str = Field(..., min_length=3, max_length=240)
+
+    @model_validator(mode="after")
+    def validate_plan_confirmation(self):
+        expected = "ACTIVAR_PLUS" if self.action == "activate_plus" else "REVOCAR_PLUS"
+        if self.confirmation != expected:
+            raise ValueError(f"La confirmacion debe ser {expected}.")
+        return self
+
+
+class VerifyPlanChangeResponse(BaseModel):
+    visitor_hash_prefix: str
+    quota: VerifyQuotaResponse
+    action: str
+    commercial_reference: str
+
+
 class AcademyExerciseResponse(BaseModel):
     id: str
     prompt: str

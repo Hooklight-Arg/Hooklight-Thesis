@@ -266,6 +266,16 @@ def require_partner_admin_access(authorization: str | None = Header(default=None
     return principal
 
 
+def require_platform_admin_access(authorization: str | None = Header(default=None)) -> AuthPrincipal:
+    principal = require_authenticated_user(authorization)
+    if principal.role != "platform_admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Platform administrator permission is required",
+        )
+    return principal
+
+
 def issue_access_token(
     membership: Membership, *, lifetime: int | None = None, token_kind: str = "user"
 ) -> str:

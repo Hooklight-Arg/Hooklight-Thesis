@@ -24,6 +24,7 @@ from .auth import (
     require_partner_admin_access,
     require_partner_manage_access,
     require_partner_read_access,
+    require_platform_admin_access,
     switch_operator_organization,
 )
 from .academy_repository import AcademyRepositoryError
@@ -102,6 +103,8 @@ from .models import (
     VerifyConsultationRequest,
     VerifyConsultationResponse,
     VerifyQuotaResponse,
+    VerifyPlanChangeRequest,
+    VerifyPlanChangeResponse,
     PartnerAuthorizationCreateRequest,
     PartnerClientCreateRequest,
     PartnerOnboardingUpdateRequest,
@@ -143,7 +146,7 @@ from .participant_import import parse_participants_workbook
 from .rate_limit import limit_auth_exchange, limit_email_analysis, limit_local_login, limit_verify_consultation
 from .runtime_config import runtime_readiness, validate_startup_configuration
 from .verify_repository import VerifyQuotaExceededError
-from .verify_service import create_verify_consultation, verify_quota
+from .verify_service import create_verify_consultation, update_verify_plan, verify_quota
 
 
 @asynccontextmanager
@@ -757,6 +760,17 @@ def public_verify_quota(
     visitor_id: UUID = Header(alias="X-Hooklight-Verify-Visitor"),
 ) -> VerifyQuotaResponse:
     return verify_quota(visitor_id)
+
+
+@app.post("/v1/operator/verify/plan", response_model=VerifyPlanChangeResponse)
+def operator_verify_plan(
+    payload: VerifyPlanChangeRequest,
+    principal: AuthPrincipal = Depends(require_platform_admin_access),
+) -> VerifyPlanChangeResponse:
+    try:
+        return update_verify_plan(principal, payload)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
 @app.post(
