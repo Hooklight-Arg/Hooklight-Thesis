@@ -69,7 +69,9 @@ def load_operator_overview(principal: AuthPrincipal) -> dict[str, object]:
               (SELECT COUNT(*) FROM participants WHERE recipient_type = 'shared_mailbox') AS shared_count,
               (SELECT COUNT(*) FROM company_systems WHERE approval_status NOT IN ('approved', 'rejected')) AS pending_systems,
               (SELECT COUNT(*) FROM ai_campaign_drafts WHERE approval_status IN ('draft', 'correction_requested')) AS pending_drafts,
-              (SELECT COUNT(*) FROM campaigns WHERE status IN ('draft', 'approved', 'scheduled', 'running')) AS open_campaigns
+              (SELECT COUNT(*) FROM campaigns WHERE status IN ('draft', 'approved', 'scheduled', 'running')) AS open_campaigns,
+              COALESCE((SELECT email_analysis_enabled FROM organization_entitlements LIMIT 1), FALSE) AS guard_permission_enabled,
+              EXISTS (SELECT 1 FROM campaigns WHERE is_active = TRUE OR status = 'running') AS guard_campaign_active
             """
         )
         counts = cursor.fetchone()
@@ -81,9 +83,10 @@ def load_operator_overview(principal: AuthPrincipal) -> dict[str, object]:
         "operator": {"email": principal.email, "role": principal.role},
         "counts": counts,
         "guard": {
-            "status": "prepared_not_developed",
-            "analysis_enabled": principal.analysis_enabled,
-            "controls_available": False,
+            "status": "blocked_campaign" if counts["guard_campaign_active"] else ("available" if counts["guard_permission_enabled"] else "disabled"),
+            "analysis_enabled": bool(counts["guard_permission_enabled"]),
+            "campaign_active": bool(counts["guard_campaign_active"]),
+            "controls_available": principal.role in {"platform_admin", "campaign_manager"},
         },
     }
 

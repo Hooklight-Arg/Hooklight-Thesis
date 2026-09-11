@@ -381,6 +381,33 @@ class AcademyOrganizationOverviewResponse(BaseModel):
     privacy_notice: str
 
 
+class GuardStatusResponse(BaseModel):
+    available: bool
+    permission_enabled: bool
+    campaign_active: bool
+    blocked_reason: str | None = None
+    analysis_scope: str = "selected_email_only"
+    content_retained: bool = False
+
+
+class GuardAuthorizationRequest(BaseModel):
+    enabled: bool
+    confirmation: str = Field(..., pattern="^(HABILITAR|DESHABILITAR)$")
+    reason: str = Field(..., min_length=5, max_length=500)
+
+    @model_validator(mode="after")
+    def validate_guard_confirmation(self):
+        expected = "HABILITAR" if self.enabled else "DESHABILITAR"
+        if self.confirmation != expected:
+            raise ValueError(f"La confirmación debe ser {expected}.")
+        return self
+
+
+class GuardAuthorizationResponse(BaseModel):
+    status: GuardStatusResponse
+    message: str
+
+
 class OIDCAuthConfigResponse(BaseModel):
     authorization_endpoint: str
     client_id: str

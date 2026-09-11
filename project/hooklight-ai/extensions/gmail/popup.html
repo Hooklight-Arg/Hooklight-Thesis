@@ -8,12 +8,14 @@
   </head>
   <body>
     <main>
-      <h1>Hooklight</h1>
+      <div class="title-row"><h1>Hooklight Guard</h1><span id="environment">LOCAL</span></div>
       <p id="status">Comprobando acceso…</p>
       <p id="detail" class="detail"></p>
+      <p class="scope">Solo analiza el correo que abrís y elegís con el botón de Guard. No recorre tu bandeja.</p>
       <button id="login" type="button" hidden>Iniciar sesión</button>
       <button id="logout" class="secondary" type="button" hidden>Cerrar sesión</button>
     </main>
+    <script src="guard_config.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>

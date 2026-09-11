@@ -2,6 +2,7 @@ const statusElement = document.querySelector("#status");
 const detailElement = document.querySelector("#detail");
 const loginButton = document.querySelector("#login");
 const logoutButton = document.querySelector("#logout");
+document.querySelector("#environment").textContent = self.HOOKLIGHT_GUARD_CONFIG.environment;
 
 async function refresh() {
   setBusy(true);
@@ -9,7 +10,7 @@ async function refresh() {
   setBusy(false);
   if (!response?.ok || !response.data?.authenticated) {
     statusElement.textContent = "Iniciá sesión para usar Hooklight.";
-    detailElement.textContent = "El acceso sólo se habilita para organizaciones autorizadas.";
+    detailElement.textContent = response?.error || "El acceso requiere una cuenta personal u organizacional autorizada.";
     loginButton.hidden = false;
     logoutButton.hidden = true;
     return;
@@ -17,9 +18,10 @@ async function refresh() {
 
   const user = response.data.user;
   statusElement.textContent = user.email;
-  detailElement.textContent = response.data.analysis_enabled
-    ? `Análisis defensivo habilitado para ${user.organization_name}.`
-    : "El detector permanecerá desactivado hasta que Hooklight finalice la simulación y la organización contrate su habilitación.";
+  detailElement.textContent = response.data.available
+    ? `Listo para analizar un correo elegido en ${user.organization_name}.`
+    : response.data.blocked_reason || "Guard no está disponible para esta cuenta.";
+  detailElement.classList.toggle("blocked", !response.data.available);
   loginButton.hidden = true;
   logoutButton.hidden = false;
 }

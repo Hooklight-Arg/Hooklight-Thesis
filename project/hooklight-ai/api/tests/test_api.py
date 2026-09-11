@@ -492,7 +492,11 @@ def test_final_report_endpoint_returns_pdf_after_results_close(monkeypatch):
     assert len(response.content) > 1500
 
 
-def test_email_analysis_scores_common_phishing_signals():
+def test_email_analysis_scores_common_phishing_signals(monkeypatch):
+    from app.models import GuardStatusResponse
+
+    monkeypatch.setattr("app.main.load_guard_status", lambda *_args: GuardStatusResponse(available=True, permission_enabled=True, campaign_active=False))
+    monkeypatch.setattr("app.main.save_guard_analysis", lambda *_args: None)
     response = client.post("/v1/emails/analyze", headers=auth_headers(), json={
         "sender": "soporte@seguridad-ejemplo.test",
         "subject": "Urgente: verificar ahora",
@@ -507,7 +511,11 @@ def test_email_analysis_scores_common_phishing_signals():
     assert {reason["code"] for reason in body["reasons"]} >= {"urgent_language", "sensitive_request", "dangerous_attachment"}
 
 
-def test_email_analysis_detects_action_link_and_trusted_identity():
+def test_email_analysis_detects_action_link_and_trusted_identity(monkeypatch):
+    from app.models import GuardStatusResponse
+
+    monkeypatch.setattr("app.main.load_guard_status", lambda *_args: GuardStatusResponse(available=True, permission_enabled=True, campaign_active=False))
+    monkeypatch.setattr("app.main.save_guard_analysis", lambda *_args: None)
     response = client.post("/v1/emails/analyze", headers=auth_headers(), json={
         "sender": "Mesa de Ayuda Interna <no-reply@mg.hooklight.org>",
         "subject": "Revision pendiente para Seguridad",
@@ -522,12 +530,18 @@ def test_email_analysis_detects_action_link_and_trusted_identity():
     assert {reason["code"] for reason in body["reasons"]} >= {"links_present", "action_link", "trusted_identity"}
 
 
-def test_email_analysis_requires_login_and_post_campaign_enablement():
+def test_email_analysis_requires_login_and_post_campaign_enablement(monkeypatch):
+    from app.models import GuardStatusResponse
+
     payload = {"sender": "demo@example.com", "subject": "Prueba", "body": "Contenido"}
     assert client.post("/v1/emails/analyze", json=payload).status_code == 401
+    monkeypatch.setattr("app.main.load_guard_status", lambda *_args: GuardStatusResponse(
+        available=False, permission_enabled=False, campaign_active=False,
+        blocked_reason="Guard no está habilitado para esta cuenta u organización.",
+    ))
     disabled = client.post("/v1/emails/analyze", headers=auth_headers(analysis_enabled=False), json=payload)
     assert disabled.status_code == 403
-    assert "not enabled" in disabled.json()["detail"]
+    assert "no está habilitado" in disabled.json()["detail"]
 
 
 def test_auth_config_exposes_only_public_browser_values():

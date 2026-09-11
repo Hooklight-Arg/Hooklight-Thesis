@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light">
   <title>Hooklight Simulator · Panel operativo</title>
-  <link rel="stylesheet" href="/operator/operator.css?v=20260910a">
+  <link rel="stylesheet" href="/operator/operator.css?v=20260910b">
 </head>
 <body>
   <div id="auth-view" class="auth-shell">
@@ -58,7 +58,7 @@
         <button class="nav-item" data-section="monitoring">Monitoreo e informe</button>
         <button class="nav-item" data-section="academy">Academy</button>
         <button class="nav-item" data-section="audit">Auditoría</button>
-        <button class="nav-item" data-section="guard">Guard <span class="badge">Próximo</span></button>
+        <button class="nav-item" data-section="guard">Guard <span class="badge">LOCAL</span></button>
       </nav>
 
       <main class="content">
@@ -108,8 +108,9 @@
         </section>
 
         <section id="section-guard" class="panel-section">
-          <div class="section-heading"><div><p class="eyebrow">PRÓXIMO BLOQUE</p><h1>Hooklight Guard</h1></div></div>
-          <article class="guard-placeholder"><span class="status-dot"></span><div><strong>Control preparado, producto no desarrollado</strong><p>Este espacio mostrará la habilitación de Guard por organización. No analiza bandejas ni activa ninguna integración.</p><p id="guard-status"></p></div></article>
+          <div class="section-heading"><div><p class="eyebrow">DEFENSA POSTERIOR A LA SIMULACIÓN</p><h1>Hooklight Guard</h1></div><button class="button secondary" data-action="load-guard">Actualizar</button></div>
+          <article class="guard-placeholder"><span id="guard-status-dot" class="status-dot"></span><div><strong id="guard-status-title">Comprobando estado</strong><p id="guard-status">Guard analiza únicamente el correo que la persona elige en Gmail.</p></div></article>
+          <article class="detail-panel guard-controls"><h2>Autorización</h2><p>El permiso se valida nuevamente en cada análisis. Si Simulator tiene una campaña activa, Guard se bloquea aunque estuviera autorizado.</p><div><button class="button approve" data-action="enable-guard">Habilitar Guard</button><button class="button danger" data-action="disable-guard">Deshabilitar Guard</button></div><small id="guard-control-help">Solo platform_admin y campaign_manager pueden cambiar este permiso.</small></article>
         </section>
       </main>
     </div>
@@ -138,6 +139,6 @@
     </form>
   </dialog>
 
-  <script src="/operator/operator.js?v=20260910a" defer></script>
+  <script src="/operator/operator.js?v=20260910b" defer></script>
 </body>
 </html>

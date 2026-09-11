@@ -1,4 +1,6 @@
-const API_BASE_URL = "https://api.hooklight.org/v1";
+importScripts("guard_config.js");
+
+const API_BASE_URL = self.HOOKLIGHT_GUARD_CONFIG.apiBaseUrl;
 const SESSION_KEY = "hooklightSession";
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
@@ -19,10 +21,11 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
 async function authStatus() {
   const session = await readSession();
-  if (!session) return { authenticated: false, analysis_enabled: false };
+  if (!session) return { authenticated: false, available: false, permission_enabled: false, campaign_active: false };
+  const guard = await fetchGuardStatus(session);
   return {
     authenticated: true,
-    analysis_enabled: session.user?.analysis_enabled === true,
+    ...guard,
     user: session.user,
   };
 }
@@ -76,15 +79,14 @@ async function login() {
 
 async function logout() {
   await chrome.storage.session.remove(SESSION_KEY);
-  return { authenticated: false, analysis_enabled: false };
+  return { authenticated: false, available: false, permission_enabled: false, campaign_active: false };
 }
 
 async function analyzeEmail(payload) {
   const session = await readSession();
   if (!session) throw new Error("Iniciá sesión en la extensión de Hooklight.");
-  if (session.user?.analysis_enabled !== true) {
-    throw new Error("El análisis defensivo todavía no está habilitado para esta organización.");
-  }
+  const guard = await fetchGuardStatus(session);
+  if (!guard.available) throw new Error(guard.blocked_reason || "Guard no está disponible.");
 
   const response = await fetch(`${API_BASE_URL}/emails/analyze`, {
     method: "POST",
@@ -100,6 +102,20 @@ async function analyzeEmail(payload) {
   }
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(body.detail || `Hooklight respondió HTTP ${response.status}.`);
+  return body;
+}
+
+async function fetchGuardStatus(session) {
+  const response = await fetch(`${API_BASE_URL}/guard/status`, {
+    method: "GET",
+    headers: { "Authorization": `Bearer ${session.access_token}` },
+  });
+  if (response.status === 401) {
+    await chrome.storage.session.remove(SESSION_KEY);
+    throw new Error("La sesión venció. Volvé a iniciar sesión en Hooklight.");
+  }
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(body.detail || "No se pudo comprobar el permiso de Guard.");
   return body;
 }
 

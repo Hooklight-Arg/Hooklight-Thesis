@@ -49,6 +49,19 @@
   padding-left: 18px;
 }
 
+.hooklight-panel h4 {
+  margin: 16px 0 6px;
+  color: #173f73;
+}
+
+.hooklight-panel small {
+  display: block;
+  margin-top: 14px;
+  border-top: 1px solid #dce5f0;
+  padding-top: 11px;
+  color: #52657d;
+}
+
 .hooklight-close {
   position: absolute;
   top: 8px;

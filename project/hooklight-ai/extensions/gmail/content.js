@@ -7,13 +7,23 @@
   }
 
   function currentEmail() {
-    const body = text(".a3s.aiL, .a3s");
-    const senderNodes = [...document.querySelectorAll(".gD")].filter((node) => node.offsetParent !== null);
-    const senderNode = senderNodes.at(-1);
+    const visibleBodies = [...document.querySelectorAll(".a3s.aiL, .a3s")]
+      .filter((node) => node.offsetParent !== null && node.innerText.trim());
+    if (visibleBodies.length !== 1) {
+      return {
+        error: visibleBodies.length === 0
+          ? "Abrí un correo de Gmail antes de analizarlo."
+          : "Dejá expandido un solo mensaje del hilo para elegirlo sin mezclar contenido.",
+      };
+    }
+    const bodyNode = visibleBodies[0];
+    const messageContainer = bodyNode.closest(".adn, .gs") || bodyNode.parentElement || bodyNode;
+    const senderNode = [...messageContainer.querySelectorAll(".gD")]
+      .filter((node) => node.offsetParent !== null)
+      .at(-1);
     const senderEmail = senderNode?.getAttribute("email") || "";
     const senderName = senderNode?.innerText?.trim() || "";
-    const links = [...document.querySelectorAll(".a3s.aiL a[href], .a3s a[href]")]
-      .filter((node) => node.offsetParent !== null)
+    const links = [...bodyNode.querySelectorAll("a[href]")]
       .map((node) => node.href)
       .filter(Boolean)
       .slice(0, 25);
@@ -21,9 +31,9 @@
     return {
       sender: senderName && senderEmail ? `${senderName} <${senderEmail}>` : senderEmail || senderName,
       subject: text("h2.hP"),
-      body,
+      body: bodyNode.innerText.trim(),
       links: [...new Set(links)],
-      attachments: [...document.querySelectorAll(".aQH .aV3, .aZo")]
+      attachments: [...messageContainer.querySelectorAll(".aQH .aV3, .aZo")]
         .map((node) => node.innerText.trim())
         .filter(Boolean)
         .slice(0, 15),
@@ -39,7 +49,9 @@
       <strong>Riesgo ${escapeHtml(result.risk_level)}</strong>
       <span class="hooklight-score">${Number(result.risk_score) || 0}/100</span>
       <p>${escapeHtml(result.suggested_action || "Revisar el mensaje antes de actuar.")}</p>
-      ${reasons ? `<ul>${reasons}</ul>` : ""}
+      ${reasons ? `<h4>Señales observadas</h4><ul>${reasons}</ul>` : ""}
+      ${(result.preventive_advice || []).length ? `<h4>Qué hacer ahora</h4><ul>${result.preventive_advice.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>` : ""}
+      <small>Guard analizó únicamente este mensaje abierto. No recorrió tu bandeja ni conservó su contenido.</small>
     `;
     panel.querySelector(".hooklight-close").addEventListener("click", () => panel.hidden = true);
   }
@@ -55,8 +67,8 @@
     panel.hidden = false;
     panel.innerHTML = "Analizando correo abierto…";
 
-    if (!email.subject && !email.body) {
-      panel.innerHTML = "Abrí un correo de Gmail antes de analizarlo.";
+    if (email.error) {
+      panel.innerHTML = escapeHtml(email.error);
       return;
     }
 
@@ -94,7 +106,7 @@
 
   async function refreshAvailability() {
     const response = await chrome.runtime.sendMessage({ type: "HOOKLIGHT_AUTH_STATUS" }).catch(() => null);
-    if (response?.ok && response.data?.authenticated && response.data?.analysis_enabled) mount();
+    if (response?.ok && response.data?.authenticated && response.data?.available) mount();
     else unmount();
   }
 

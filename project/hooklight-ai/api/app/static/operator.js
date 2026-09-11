@@ -206,7 +206,9 @@ async function loadOverview() {
     [result.counts.individual_count, "Personas autorizadas"], [result.counts.shared_count, "Casillas compartidas"],
   ];
   document.querySelector("#overview-cards").innerHTML = metrics.map(([value, label]) => `<article class="metric-card"><strong>${escapeHtml(value)}</strong><span>${escapeHtml(label)}</span></article>`).join("");
-  document.querySelector("#guard-status").textContent = result.guard.analysis_enabled ? "El permiso de análisis existe, pero el control operativo continúa deshabilitado." : "Guard está deshabilitado para esta organización.";
+  document.querySelector("#guard-status").textContent = result.guard.campaign_active
+    ? "Guard está bloqueado porque Simulator tiene una campaña activa."
+    : result.guard.analysis_enabled ? "Guard está habilitado para esta organización." : "Guard está deshabilitado para esta organización.";
 }
 
 function activateSection(name) {
@@ -217,7 +219,41 @@ function activateSection(name) {
   document.querySelector("#menu-button").setAttribute("aria-expanded", "false");
   if (name === "intakes") loadIntakes().catch(handleError);
   if (name === "academy") loadAcademy().catch(handleError);
+  if (name === "guard") loadGuard().catch(handleError);
   if (name === "audit") loadAudit().catch(handleError);
+}
+
+async function loadGuard() {
+  const status = await api("/v1/guard/status");
+  const dot = document.querySelector("#guard-status-dot");
+  dot.className = `status-dot ${status.available ? "available" : "blocked"}`;
+  document.querySelector("#guard-status-title").textContent = status.available ? "Guard disponible" : (status.campaign_active ? "Bloqueado por Simulator" : "Guard deshabilitado");
+  document.querySelector("#guard-status").textContent = status.available
+    ? "La extensión puede analizar únicamente el correo que la persona elija."
+    : status.blocked_reason;
+  const mayManage = ["platform_admin", "campaign_manager"].includes(state.user.role);
+  document.querySelector('[data-action="enable-guard"]').disabled = !mayManage || status.available || status.campaign_active;
+  document.querySelector('[data-action="disable-guard"]').disabled = !mayManage || !status.permission_enabled;
+  document.querySelector("#guard-control-help").textContent = status.campaign_active
+    ? "Primero debe finalizar o desactivarse la campaña de Simulator."
+    : "Cada cambio queda registrado en la auditoría de la organización.";
+}
+
+async function updateGuardAuthorization(enabled) {
+  const reason = await requestOperatorInput({
+    title: enabled ? "Habilitar Guard" : "Deshabilitar Guard",
+    label: "Motivo de la autorización",
+    required: true,
+    minLength: 5,
+    confirmLabel: enabled ? "Habilitar" : "Deshabilitar",
+  });
+  if (reason === null) return;
+  const result = await api("/v1/operator/guard/authorization", {
+    method: "POST",
+    body: JSON.stringify({ enabled, confirmation: enabled ? "HABILITAR" : "DESHABILITAR", reason }),
+  });
+  showMessage(result.message, true);
+  await Promise.all([loadGuard(), loadOverview()]);
 }
 
 async function loadAcademy() {
@@ -425,6 +461,9 @@ document.addEventListener("click", (event) => {
   if (action === "refresh-overview") loadOverview().catch(handleError);
   if (action === "load-intakes") loadIntakes().catch(handleError);
   if (action === "load-academy") loadAcademy().catch(handleError);
+  if (action === "load-guard") loadGuard().catch(handleError);
+  if (action === "enable-guard") updateGuardAuthorization(true).catch(handleError);
+  if (action === "disable-guard") updateGuardAuthorization(false).catch(handleError);
   if (action === "load-audit") loadAudit().catch(handleError);
   const intakeButton = event.target.closest("[data-intake-id]:not([data-intake-review])");
   if (intakeButton) loadIntakeDetail(intakeButton.dataset.intakeId).catch(handleError);

@@ -18,7 +18,6 @@ from .auth import (
     operator_organizations,
     require_authenticated_user,
     require_campaign_management_access,
-    require_email_analysis_access,
     require_operator_approval_access,
     require_operator_manage_access,
     require_operator_read_access,
@@ -46,6 +45,12 @@ from .local_services import load_local_service_status
 from .local_delivery_worker import local_delivery_worker_enabled, run_local_delivery_worker
 from .email_transport import capture_email_in_mailpit
 from .final_report import FinalReportError, build_campaign_final_report_pdf, load_campaign_final_report
+from .guard_repository import (
+    GuardRepositoryError,
+    load_guard_status,
+    save_guard_analysis,
+    set_guard_authorization,
+)
 from .models import (
     BrandEnrichmentRequest,
     BrandEnrichmentResponse,
@@ -67,6 +72,9 @@ from .models import (
     GeneratedCampaign,
     GeneratedCampaignDraftResponse,
     GeneratedCampaignVariantSetResponse,
+    GuardAuthorizationRequest,
+    GuardAuthorizationResponse,
+    GuardStatusResponse,
     InstitutionalParticipantRow,
     IntakeSubmissionRequest,
     IntakeSubmissionResponse,
@@ -613,12 +621,43 @@ def operator_audit(
     return _operator_result(lambda: {"items": list_security_audit(principal, campaign_id)})
 
 
+@app.get("/v1/guard/status", response_model=GuardStatusResponse)
+def guard_status(principal: AuthPrincipal = Depends(require_authenticated_user)) -> GuardStatusResponse:
+    try:
+        return load_guard_status(principal)
+    except GuardRepositoryError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+@app.post("/v1/operator/guard/authorization", response_model=GuardAuthorizationResponse)
+def operator_guard_authorization(
+    payload: GuardAuthorizationRequest,
+    principal: AuthPrincipal = Depends(require_operator_manage_access),
+) -> GuardAuthorizationResponse:
+    try:
+        status = set_guard_authorization(principal, enabled=payload.enabled, reason=payload.reason)
+    except GuardRepositoryError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+    return GuardAuthorizationResponse(
+        status=status,
+        message="Guard quedó habilitado." if payload.enabled else "Guard quedó deshabilitado.",
+    )
+
+
 @app.post("/v1/emails/analyze", response_model=EmailAnalysisResponse, dependencies=[Depends(limit_email_analysis)])
 def emails_analyze(
     payload: EmailAnalysisRequest,
-    _principal: AuthPrincipal = Depends(require_email_analysis_access),
+    principal: AuthPrincipal = Depends(require_authenticated_user),
 ) -> EmailAnalysisResponse:
-    return analyze_email_risk(payload)
+    try:
+        status = load_guard_status(principal)
+        if not status.available:
+            raise GuardRepositoryError(status.blocked_reason or "Guard no está disponible.", status_code=409 if status.campaign_active else 403)
+        analysis = analyze_email_risk(payload)
+        save_guard_analysis(principal, payload, analysis)
+        return analysis
+    except GuardRepositoryError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
 
 @app.get("/v1/verify/quota", response_model=VerifyQuotaResponse)

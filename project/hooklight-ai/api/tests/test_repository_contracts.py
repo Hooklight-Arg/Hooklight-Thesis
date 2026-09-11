@@ -40,17 +40,19 @@ def test_production_files_do_not_embed_known_local_secrets():
             assert value not in text, f"Se encontro material sensible en {path.name}"
 
 
-def test_gmail_extension_uses_only_production_api_and_oidc():
+def test_gmail_extension_uses_explicit_local_api_oidc_and_minimum_permissions():
     extension_dir = ROOT / "project" / "hooklight-ai" / "extensions" / "gmail"
     files = [path for path in extension_dir.iterdir() if path.is_file()]
     combined = "\n".join(path.read_text(encoding="utf-8") for path in files)
     manifest = json.loads((extension_dir / "manifest.json").read_text(encoding="utf-8"))
 
-    assert "localhost" not in combined.lower()
-    assert "127.0.0.1" not in combined
-    assert manifest["host_permissions"] == ["https://api.hooklight.org/*"]
-    assert {"identity", "storage"}.issubset(set(manifest["permissions"]))
-    assert "https://api.hooklight.org/v1" in combined
+    assert set(manifest["host_permissions"]) == {
+        "https://api.hooklight.org/*", "http://127.0.0.1:8010/*", "http://localhost:8010/*",
+    }
+    assert set(manifest["permissions"]) == {"identity", "storage"}
+    assert "gmail.readonly" not in combined.lower()
+    assert "http://127.0.0.1:8010/v1" in combined
+    assert "launchWebAuthFlow" in combined
     assert "HOOKLIGHT_AUTH_SIGNING_SECRET" not in (extension_dir / "background.js").read_text(encoding="utf-8")
 
 
@@ -282,4 +284,5 @@ def test_operator_panel_requires_human_activation_audit_and_bounce_metrics():
     assert "hooklight.organization_id" in operator_repository
     assert "include_individual_detail" in operator_repository
     assert "Guard" in panel
-    assert "próximo bloque" in panel.lower()
+    assert "analiza únicamente el correo" in panel.lower()
+    assert "bloquea" in panel.lower()
