@@ -18,7 +18,10 @@ def main() -> None:
         membership = find_local_membership_by_email(args.email.strip().lower())
     except AuthRepositoryError as exc:
         raise SystemExit(str(exc)) from exc
-    if membership is None or membership.role not in {"platform_admin", "campaign_manager", "approver", "analyst"}:
+    if membership is None or membership.role not in {
+        "platform_admin", "campaign_manager", "approver", "analyst",
+        "partner_admin", "partner_manager", "partner_analyst",
+    }:
         raise SystemExit("No existe un operador LOCAL activo con ese correo.")
     print(issue_access_token(membership, lifetime=lifetime, token_kind="technical"))
     print(f"Token técnico LOCAL válido por {lifetime} segundos. No lo guardes en archivos.")

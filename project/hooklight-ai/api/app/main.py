@@ -21,6 +21,9 @@ from .auth import (
     require_operator_approval_access,
     require_operator_manage_access,
     require_operator_read_access,
+    require_partner_admin_access,
+    require_partner_manage_access,
+    require_partner_read_access,
     switch_operator_organization,
 )
 from .academy_repository import AcademyRepositoryError
@@ -99,6 +102,11 @@ from .models import (
     VerifyConsultationRequest,
     VerifyConsultationResponse,
     VerifyQuotaResponse,
+    PartnerAuthorizationCreateRequest,
+    PartnerClientCreateRequest,
+    PartnerOnboardingUpdateRequest,
+    PartnerProductUpdateRequest,
+    PartnerTeamMemberRequest,
 )
 from .operator_repository import (
     OperatorRepositoryError,
@@ -120,6 +128,15 @@ from .operator_service import (
     commit_operator_schedule,
     generate_operator_campaign_drafts,
     preview_operator_schedule,
+)
+from .partner_repository import (
+    PartnerRepositoryError,
+    create_partner_authorization,
+    create_partner_client,
+    load_partner_overview,
+    update_partner_onboarding,
+    update_partner_product,
+    upsert_partner_team_member,
 )
 from .risk_engine import analyze_email_risk
 from .participant_import import parse_participants_workbook
@@ -320,6 +337,26 @@ def operator_javascript() -> FileResponse:
     return FileResponse(STATIC_DIR / "operator.js", media_type="text/javascript")
 
 
+@app.get("/partner", include_in_schema=False)
+def partner_redirect() -> RedirectResponse:
+    return RedirectResponse(url="/partner/", status_code=307)
+
+
+@app.get("/partner/", include_in_schema=False)
+def partner_panel() -> FileResponse:
+    return FileResponse(STATIC_DIR / "partner.html")
+
+
+@app.get("/partner/partner.css", include_in_schema=False)
+def partner_css() -> FileResponse:
+    return FileResponse(STATIC_DIR / "partner.css", media_type="text/css")
+
+
+@app.get("/partner/partner.js", include_in_schema=False)
+def partner_javascript() -> FileResponse:
+    return FileResponse(STATIC_DIR / "partner.js", media_type="text/javascript")
+
+
 @app.post("/intake/participants/parse", include_in_schema=False)
 async def intake_participants_parse(request: Request) -> dict[str, object]:
     content_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
@@ -462,6 +499,61 @@ def _operator_result(callback):
         return callback()
     except (OperatorRepositoryError, CampaignSchedulePersistenceError) as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+def _partner_result(callback):
+    try:
+        return callback()
+    except PartnerRepositoryError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+@app.get("/v1/partner/overview")
+def partner_overview(principal: AuthPrincipal = Depends(require_partner_read_access)):
+    return _partner_result(lambda: load_partner_overview(principal))
+
+
+@app.post("/v1/partner/organizations", status_code=201)
+def partner_create_organization(
+    payload: PartnerClientCreateRequest,
+    principal: AuthPrincipal = Depends(require_partner_manage_access),
+):
+    return _partner_result(lambda: create_partner_client(principal, payload))
+
+
+@app.patch("/v1/partner/organizations/{client_id}/onboarding")
+def partner_update_onboarding(
+    client_id: UUID,
+    payload: PartnerOnboardingUpdateRequest,
+    principal: AuthPrincipal = Depends(require_partner_manage_access),
+):
+    return _partner_result(lambda: update_partner_onboarding(principal, str(client_id), payload))
+
+
+@app.put("/v1/partner/organizations/{client_id}/products")
+def partner_update_product(
+    client_id: UUID,
+    payload: PartnerProductUpdateRequest,
+    principal: AuthPrincipal = Depends(require_partner_manage_access),
+):
+    return _partner_result(lambda: update_partner_product(principal, str(client_id), payload))
+
+
+@app.post("/v1/partner/organizations/{client_id}/authorizations", status_code=201)
+def partner_create_authorization(
+    client_id: UUID,
+    payload: PartnerAuthorizationCreateRequest,
+    principal: AuthPrincipal = Depends(require_partner_manage_access),
+):
+    return _partner_result(lambda: create_partner_authorization(principal, str(client_id), payload))
+
+
+@app.put("/v1/partner/team")
+def partner_update_team(
+    payload: PartnerTeamMemberRequest,
+    principal: AuthPrincipal = Depends(require_partner_admin_access),
+):
+    return _partner_result(lambda: upsert_partner_team_member(principal, payload))
 
 
 @app.get("/v1/operator/overview")

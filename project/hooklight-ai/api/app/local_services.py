@@ -43,6 +43,7 @@ def load_local_service_status() -> dict[str, object]:
         services = {name: future.result() for name, future in futures.items()}
 
     services["simulator"] = core_ready
+    services["partner"] = core_ready
     services["intake"] = core_ready
     services["delivery_worker"] = local_delivery_worker_enabled()
     return {

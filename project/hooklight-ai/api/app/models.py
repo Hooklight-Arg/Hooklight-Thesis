@@ -408,6 +408,63 @@ class GuardAuthorizationResponse(BaseModel):
     message: str
 
 
+class PartnerClientCreateRequest(BaseModel):
+    legal_name: str = Field(..., min_length=2, max_length=180)
+    trade_name: str | None = Field(default=None, max_length=180)
+    industry: str = Field(..., min_length=2, max_length=120)
+    size_band: str = Field(..., pattern="^(micro|small|medium|large)$")
+    contact_name: str = Field(..., min_length=2, max_length=160)
+    contact_email: EmailStr
+    contact_phone: str | None = Field(default=None, max_length=80)
+    notes: str | None = Field(default=None, max_length=2000)
+
+
+class PartnerOnboardingUpdateRequest(BaseModel):
+    status: str = Field(..., pattern="^(draft|contacted|collecting|authorization_pending|ready|active|suspended)$")
+    notes: str | None = Field(default=None, max_length=2000)
+
+
+class PartnerProductUpdateRequest(BaseModel):
+    product_code: str = Field(..., pattern="^(simulator|verify|academy|guard)$")
+    status: str = Field(..., pattern="^(proposed|trial|active|paused|closed)$")
+    commercial_reference: str | None = Field(default=None, max_length=240)
+    starts_at: datetime | None = None
+    ends_at: datetime | None = None
+
+    @model_validator(mode="after")
+    def validate_product_dates(self):
+        if self.starts_at and self.ends_at and self.ends_at < self.starts_at:
+            raise ValueError("La fecha de fin no puede ser anterior al inicio.")
+        return self
+
+
+class PartnerAuthorizationCreateRequest(BaseModel):
+    product_code: str = Field(..., pattern="^(simulator|verify|academy|guard)$")
+    authority_name: str = Field(..., min_length=2, max_length=160)
+    authority_role: str = Field(..., min_length=2, max_length=120)
+    authority_email: EmailStr
+    authorized_scope: str = Field(..., min_length=5, max_length=2000)
+    status: str = Field(default="pending", pattern="^(pending|approved|rejected|revoked|expired)$")
+    valid_from: date | None = None
+    valid_until: date | None = None
+    evidence_reference: str | None = Field(default=None, max_length=500)
+
+    @model_validator(mode="after")
+    def validate_authorization_dates(self):
+        if self.status == "approved" and (not self.valid_from or not self.valid_until):
+            raise ValueError("Una autorizacion aprobada requiere fecha de inicio y fin.")
+        if self.valid_from and self.valid_until and self.valid_until < self.valid_from:
+            raise ValueError("La fecha de fin no puede ser anterior al inicio.")
+        return self
+
+
+class PartnerTeamMemberRequest(BaseModel):
+    email: EmailStr
+    display_name: str = Field(..., min_length=2, max_length=160)
+    role: str = Field(..., pattern="^(partner_admin|partner_manager|partner_analyst)$")
+    status: str = Field(default="invited", pattern="^(invited|active|suspended)$")
+
+
 class OIDCAuthConfigResponse(BaseModel):
     authorization_endpoint: str
     client_id: str

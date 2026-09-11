@@ -40,7 +40,10 @@ from .runtime_config import (
 
 
 CHROME_REDIRECT_RE = re.compile(r"^https://([a-p]{32})\.chromiumapp\.org/oidc/?$")
-ALLOWED_ROLES = {"platform_admin", "campaign_manager", "approver", "analyst", "member"}
+ALLOWED_ROLES = {
+    "platform_admin", "campaign_manager", "approver", "analyst", "member",
+    "partner_admin", "partner_manager", "partner_analyst",
+}
 
 
 @dataclass(frozen=True)
@@ -100,7 +103,10 @@ def authenticate_local_user(payload: LocalLoginRequest) -> OIDCExchangeResponse:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     if membership is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Email or password is invalid")
-    if membership.role not in {"platform_admin", "campaign_manager", "approver", "analyst"}:
+    if membership.role not in {
+        "platform_admin", "campaign_manager", "approver", "analyst",
+        "partner_admin", "partner_manager", "partner_analyst",
+    }:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Operator panel access is required")
     lifetime = _token_lifetime_seconds()
     return OIDCExchangeResponse(
@@ -226,6 +232,36 @@ def require_operator_approval_access(authorization: str | None = Header(default=
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Operator approval permission is required",
+        )
+    return principal
+
+
+def require_partner_read_access(authorization: str | None = Header(default=None)) -> AuthPrincipal:
+    principal = require_authenticated_user(authorization)
+    if principal.role not in {"platform_admin", "partner_admin", "partner_manager", "partner_analyst"}:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Partner access is required",
+        )
+    return principal
+
+
+def require_partner_manage_access(authorization: str | None = Header(default=None)) -> AuthPrincipal:
+    principal = require_authenticated_user(authorization)
+    if principal.role not in {"platform_admin", "partner_admin", "partner_manager"}:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Partner management permission is required",
+        )
+    return principal
+
+
+def require_partner_admin_access(authorization: str | None = Header(default=None)) -> AuthPrincipal:
+    principal = require_authenticated_user(authorization)
+    if principal.role not in {"platform_admin", "partner_admin"}:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Partner administrator permission is required",
         )
     return principal
 

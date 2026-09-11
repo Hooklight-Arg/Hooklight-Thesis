@@ -1,0 +1,230 @@
+import json
+import os
+from contextlib import contextmanager
+from uuid import uuid4
+
+from .auth import AuthPrincipal
+from .models import (
+    PartnerAuthorizationCreateRequest,
+    PartnerClientCreateRequest,
+    PartnerOnboardingUpdateRequest,
+    PartnerProductUpdateRequest,
+    PartnerTeamMemberRequest,
+)
+
+
+class PartnerRepositoryError(RuntimeError):
+    def __init__(self, message: str, status_code: int = 503):
+        super().__init__(message)
+        self.status_code = status_code
+
+
+def load_partner_overview(principal: AuthPrincipal) -> dict[str, object]:
+    with _partner_cursor(principal) as cursor:
+        cursor.execute("""
+            SELECT COUNT(*) AS clients,
+                   COUNT(*) FILTER (WHERE onboarding_status = 'active') AS active_clients,
+                   COUNT(*) FILTER (WHERE onboarding_status IN ('draft', 'contacted', 'collecting', 'authorization_pending')) AS onboarding_clients
+            FROM partner_clients
+        """)
+        counts = dict(cursor.fetchone())
+        cursor.execute("""
+            SELECT COUNT(*) AS products,
+                   COUNT(*) FILTER (WHERE status IN ('trial', 'active')) AS enabled_products
+            FROM partner_client_products
+        """)
+        counts.update(dict(cursor.fetchone()))
+        cursor.execute("SELECT COUNT(*) AS pending_authorizations FROM partner_client_authorizations WHERE status = 'pending'")
+        counts.update(dict(cursor.fetchone()))
+        cursor.execute("SELECT COUNT(*) AS active_team_members FROM partner_team_members WHERE status = 'active'")
+        counts.update(dict(cursor.fetchone()))
+        cursor.execute("""
+            SELECT client.id::text, client.legal_name, client.trade_name, client.industry,
+                   client.size_band, client.contact_name, client.contact_email,
+                   client.contact_phone, client.onboarding_status, client.notes,
+                   client.created_at, client.updated_at,
+                   COALESCE(jsonb_agg(DISTINCT jsonb_build_object(
+                     'product_code', product.product_code, 'status', product.status,
+                     'commercial_reference', product.commercial_reference,
+                     'starts_at', product.starts_at, 'ends_at', product.ends_at
+                   )) FILTER (WHERE product.id IS NOT NULL), '[]'::jsonb) AS products,
+                   COUNT(DISTINCT auth_record.id) FILTER (WHERE auth_record.status = 'approved') AS approved_authorizations,
+                   COUNT(DISTINCT auth_record.id) FILTER (WHERE auth_record.status = 'pending') AS pending_authorizations
+            FROM partner_clients client
+            LEFT JOIN partner_client_products product ON product.client_id = client.id
+              AND product.partner_organization_id = client.partner_organization_id
+            LEFT JOIN partner_client_authorizations auth_record ON auth_record.client_id = client.id
+              AND auth_record.partner_organization_id = client.partner_organization_id
+            GROUP BY client.id
+            ORDER BY client.updated_at DESC, client.legal_name
+        """)
+        clients = list(cursor.fetchall())
+        cursor.execute("""
+            SELECT id::text, email, display_name, role, status, created_at, updated_at
+            FROM partner_team_members ORDER BY status, display_name
+        """)
+        team = list(cursor.fetchall())
+        cursor.execute("""
+            SELECT auth_record.id::text, auth_record.client_id::text, client.legal_name AS client_name,
+                   auth_record.product_code, auth_record.authority_name, auth_record.authority_role,
+                   auth_record.authority_email, auth_record.authorized_scope, auth_record.status,
+                   auth_record.valid_from, auth_record.valid_until, auth_record.evidence_reference,
+                   auth_record.created_at
+            FROM partner_client_authorizations auth_record
+            JOIN partner_clients client ON client.id = auth_record.client_id
+              AND client.partner_organization_id = auth_record.partner_organization_id
+            ORDER BY auth_record.created_at DESC
+        """)
+        return {
+            "partner": {"organization_id": principal.organization_id, "organization_name": principal.organization_name},
+            "metrics": counts,
+            "clients": clients,
+            "team": team,
+            "authorizations": list(cursor.fetchall()),
+            "isolation": "Cada consulta se ejecuta con RLS y el contexto de la organizacion partner autenticada.",
+        }
+
+
+def create_partner_client(principal: AuthPrincipal, payload: PartnerClientCreateRequest) -> dict[str, object]:
+    client_id = str(uuid4())
+    with _partner_cursor(principal) as cursor:
+        cursor.execute("""
+            INSERT INTO partner_clients (
+              id, partner_organization_id, legal_name, trade_name, industry, size_band,
+              contact_name, contact_email, contact_phone, notes, created_by
+            ) VALUES (%s::uuid, %s::uuid, %s, %s, %s, %s, %s, %s, %s, %s, %s::uuid)
+            RETURNING id::text, legal_name, onboarding_status, created_at
+        """, (
+            client_id, principal.organization_id, payload.legal_name.strip(),
+            payload.trade_name.strip() if payload.trade_name else None, payload.industry.strip(), payload.size_band,
+            payload.contact_name.strip(), str(payload.contact_email).lower(), payload.contact_phone, payload.notes,
+            principal.user_id,
+        ))
+        result = dict(cursor.fetchone())
+        _audit(cursor, principal, "partner.client.created", "partner_client", client_id, {"legal_name": payload.legal_name})
+        return result
+
+
+def update_partner_onboarding(principal: AuthPrincipal, client_id: str, payload: PartnerOnboardingUpdateRequest) -> dict[str, object]:
+    with _partner_cursor(principal) as cursor:
+        cursor.execute("""
+            UPDATE partner_clients SET onboarding_status = %s,
+              notes = COALESCE(%s, notes), updated_at = NOW()
+            WHERE id = %s::uuid RETURNING id::text, legal_name, onboarding_status, notes, updated_at
+        """, (payload.status, payload.notes, client_id))
+        row = cursor.fetchone()
+        if not row:
+            raise PartnerRepositoryError("La organizacion cliente no existe en este Partner.", 404)
+        _audit(cursor, principal, "partner.onboarding.updated", "partner_client", client_id, {"status": payload.status})
+        return dict(row)
+
+
+def update_partner_product(principal: AuthPrincipal, client_id: str, payload: PartnerProductUpdateRequest) -> dict[str, object]:
+    with _partner_cursor(principal) as cursor:
+        cursor.execute("SELECT 1 FROM partner_clients WHERE id = %s::uuid", (client_id,))
+        if not cursor.fetchone():
+            raise PartnerRepositoryError("La organizacion cliente no existe en este Partner.", 404)
+        cursor.execute("""
+            INSERT INTO partner_client_products (
+              id, partner_organization_id, client_id, product_code, status,
+              commercial_reference, starts_at, ends_at
+            ) VALUES (%s::uuid, %s::uuid, %s::uuid, %s, %s, %s, %s, %s)
+            ON CONFLICT (partner_organization_id, client_id, product_code) DO UPDATE SET
+              status = EXCLUDED.status, commercial_reference = EXCLUDED.commercial_reference,
+              starts_at = EXCLUDED.starts_at, ends_at = EXCLUDED.ends_at, updated_at = NOW()
+            RETURNING id::text, client_id::text, product_code, status, commercial_reference, starts_at, ends_at
+        """, (str(uuid4()), principal.organization_id, client_id, payload.product_code, payload.status,
+              payload.commercial_reference, payload.starts_at, payload.ends_at))
+        result = dict(cursor.fetchone())
+        _audit(cursor, principal, "partner.product.updated", "partner_client", client_id,
+               {"product_code": payload.product_code, "status": payload.status})
+        return result
+
+
+def create_partner_authorization(principal: AuthPrincipal, client_id: str, payload: PartnerAuthorizationCreateRequest) -> dict[str, object]:
+    authorization_id = str(uuid4())
+    with _partner_cursor(principal) as cursor:
+        cursor.execute("SELECT 1 FROM partner_clients WHERE id = %s::uuid", (client_id,))
+        if not cursor.fetchone():
+            raise PartnerRepositoryError("La organizacion cliente no existe en este Partner.", 404)
+        cursor.execute("""
+            INSERT INTO partner_client_authorizations (
+              id, partner_organization_id, client_id, product_code, authority_name, authority_role,
+              authority_email, authorized_scope, status, valid_from, valid_until, evidence_reference, recorded_by
+            ) VALUES (%s::uuid, %s::uuid, %s::uuid, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s::uuid)
+            RETURNING id::text, client_id::text, product_code, status, valid_from, valid_until, created_at
+        """, (authorization_id, principal.organization_id, client_id, payload.product_code,
+              payload.authority_name.strip(), payload.authority_role.strip(), str(payload.authority_email).lower(),
+              payload.authorized_scope.strip(), payload.status, payload.valid_from, payload.valid_until,
+              payload.evidence_reference, principal.user_id))
+        result = dict(cursor.fetchone())
+        _audit(cursor, principal, "partner.authorization.recorded", "partner_authorization", authorization_id,
+               {"client_id": client_id, "product_code": payload.product_code, "status": payload.status})
+        return result
+
+
+def upsert_partner_team_member(principal: AuthPrincipal, payload: PartnerTeamMemberRequest) -> dict[str, object]:
+    member_id = str(uuid4())
+    invited_user_id = str(uuid4())
+    invited_membership_id = str(uuid4())
+    invited_issuer = os.getenv("HOOKLIGHT_OIDC_ISSUER", "").strip().rstrip("/") or "hooklight-local"
+    with _partner_cursor(principal) as cursor:
+        cursor.execute("""
+            INSERT INTO partner_team_members (
+              id, partner_organization_id, app_user_id, email, display_name, role, status, invited_by
+            ) VALUES (%s::uuid, %s::uuid, %s, %s, %s, %s, %s, %s::uuid)
+            ON CONFLICT (partner_organization_id, email) DO UPDATE SET
+              app_user_id = COALESCE(EXCLUDED.app_user_id, partner_team_members.app_user_id),
+              display_name = EXCLUDED.display_name, role = EXCLUDED.role,
+              status = EXCLUDED.status, updated_at = NOW()
+            RETURNING id::text, email, display_name, role, status, app_user_id::text, updated_at
+        """, (member_id, principal.organization_id, None, str(payload.email).lower(),
+              payload.display_name.strip(), payload.role, payload.status, principal.user_id))
+        result = dict(cursor.fetchone())
+        cursor.execute(
+            "SELECT hooklight_partner_provision_member(%s::uuid, %s::uuid, %s::uuid, %s, %s, %s, %s, %s)",
+            (
+                principal.user_id, invited_user_id, invited_membership_id,
+                str(payload.email).lower(), payload.display_name.strip(), invited_issuer,
+                payload.role, payload.status != "suspended",
+            ),
+        )
+        linked_user_id = str(cursor.fetchone()["hooklight_partner_provision_member"])
+        cursor.execute(
+            "UPDATE partner_team_members SET app_user_id = %s::uuid WHERE id = %s::uuid",
+            (linked_user_id, result["id"]),
+        )
+        result["app_user_id"] = linked_user_id
+        _audit(cursor, principal, "partner.team.updated", "partner_team_member", result["id"],
+               {"role": payload.role, "status": payload.status})
+        return result
+
+
+def _audit(cursor, principal: AuthPrincipal, action: str, resource_type: str, resource_id: str, details: dict[str, object]) -> None:
+    cursor.execute("""
+        INSERT INTO partner_audit_logs (
+          id, partner_organization_id, actor_user_id, actor_email, actor_role,
+          action, resource_type, resource_id, details
+        ) VALUES (%s::uuid, %s::uuid, %s::uuid, %s, %s, %s, %s, %s::uuid, %s::jsonb)
+    """, (str(uuid4()), principal.organization_id, principal.user_id, principal.email, principal.role,
+          action, resource_type, resource_id, json.dumps(details)))
+
+
+@contextmanager
+def _partner_cursor(principal: AuthPrincipal):
+    database_url = os.getenv("HOOKLIGHT_DATABASE_URL", "").strip()
+    if not database_url:
+        raise PartnerRepositoryError("La base de datos de Partner no esta configurada.")
+    try:
+        import psycopg
+        from psycopg.rows import dict_row
+
+        with psycopg.connect(database_url, row_factory=dict_row) as connection:
+            with connection.cursor() as cursor:
+                cursor.execute("SET LOCAL ROLE hooklight_rls_runtime")
+                cursor.execute("SELECT set_config('hooklight.organization_id', %s, TRUE)", (principal.organization_id,))
+                yield cursor
+    except PartnerRepositoryError:
+        raise
+    except Exception as exc:
+        raise PartnerRepositoryError("No se pudo operar Partner para la organizacion autenticada.") from exc
