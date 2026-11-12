@@ -60,10 +60,13 @@ services:
     restart: unless-stopped
     environment:
       MP_MAX_MESSAGES: 1000
+      MP_DATABASE: /data/mailpit.db
       MP_SMTP_AUTH_ACCEPT_ANY: "0"
       MP_SMTP_AUTH_ALLOW_INSECURE: "0"
     ports:
       - "127.0.0.1:8025:8025"
+    volumes:
+      - mailpit_data:/data
     networks:
       - tesis_network
 
@@ -87,12 +90,11 @@ services:
   cloudflare:
     image: cloudflare/cloudflared:2024.8.2
     container_name: cloudflare
-    restart: unless-stopped
-    command: tunnel --no-autoupdate --protocol http2 run
-    environment:
-      TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+    restart: "no"
+    profiles: ["live-test"]
+    command: tunnel --no-autoupdate --protocol http2 --url http://hooklight-tracking-gateway:8080
     depends_on:
-      - n8n
+      - hooklight-tracking-gateway
     networks:
       - tesis_network
 
@@ -106,14 +108,15 @@ services:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
       GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_SECURITY_ALLOW_EMBEDDING: "true"
       GF_SERVER_ROOT_URL: "http://localhost:3000"
       HOOKLIGHT_DB: ${HOOKLIGHT_DB:-hooklight_app}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       #############################################
-      GF_AUTH_ANONYMOUS_ENABLED: "true"  # Activa el acceso sin login. Cualquiera puede entrar
-      GF_AUTH_ANONYMOUS_ORG_NAME: "Main Org." # Define a qué organización de Grafana entra ese usuario anónimo
-      GF_AUTH_ANONYMOUS_ORG_ROLE: "Viewer" # Rol del usuario anónimo (solo ver (sin editar))
+      GF_AUTH_ANONYMOUS_ENABLED: "false"  # Herramienta tecnica: requiere administrador.
+      GF_AUTH_ANONYMOUS_ORG_NAME: "Main Org." # Define a quÃ© organizaciÃ³n de Grafana entra ese usuario anÃ³nimo
+      GF_AUTH_ANONYMOUS_ORG_ROLE: "Viewer" # Rol del usuario anÃ³nimo (solo ver (sin editar))
       GF_USERS_VIEWERS_CAN_EDIT: "false"
 
     depends_on:
@@ -127,6 +130,7 @@ services:
       - tesis_network
 
 volumes:
+  mailpit_data:
   phishing-simulation_postgres_data:
     external: true
   pgadmin_data:
