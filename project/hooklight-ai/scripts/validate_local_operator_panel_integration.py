@@ -228,7 +228,8 @@ def seed_database():
                 ) VALUES (%s::uuid, 'Persona Demo', 'persona@cliente.example.com', TRUE,
                   %s::uuid, 'Persona', 'Demo', 'Administracion', 'Analista', '25-34',
                   'individual', %s::uuid)
-                ON CONFLICT (email) DO UPDATE SET organization_id = EXCLUDED.organization_id,
+                ON CONFLICT (organization_id, email) WHERE organization_id IS NOT NULL
+                DO UPDATE SET
                   intake_submission_id = EXCLUDED.intake_submission_id, recipient_type = 'individual'
                 """,
                 (PERSON_ID, CLIENT_ORG_ID, INTAKE_ID),
@@ -242,7 +243,8 @@ def seed_database():
                 ) VALUES (%s::uuid, 'Administracion', 'administracion@cliente.example.com', TRUE,
                   %s::uuid, 'Administracion', 'Administracion', 'Casilla compartida',
                   'shared_mailbox', 'Administracion', 'single_area', 4, %s::uuid)
-                ON CONFLICT (email) DO UPDATE SET organization_id = EXCLUDED.organization_id,
+                ON CONFLICT (organization_id, email) WHERE organization_id IS NOT NULL
+                DO UPDATE SET
                   intake_submission_id = EXCLUDED.intake_submission_id,
                   recipient_type = 'shared_mailbox', shared_mailbox_label = 'Administracion',
                   shared_mailbox_usage_scope = 'single_area', shared_mailbox_estimated_users = 4
