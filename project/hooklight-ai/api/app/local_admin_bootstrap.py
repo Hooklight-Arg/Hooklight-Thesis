@@ -1,3 +1,4 @@
+from .admin_audit import connect as audited_connect
 import argparse
 import getpass
 import os
@@ -21,16 +22,14 @@ def local_admin_exists() -> bool:
 
     import psycopg
 
-    with psycopg.connect(database_url) as connection:
+    with audited_connect(database_url) as connection:
         row = connection.execute(
             """
             SELECT EXISTS (
               SELECT 1
               FROM app_users u
-              JOIN organization_memberships m ON m.user_id = u.id
               WHERE u.oidc_issuer = 'hooklight-local'
-                AND m.role = 'platform_admin'
-                AND m.is_active = TRUE
+                AND hooklight_platform_role(u.id) = 'platform_admin'
                 AND u.is_active = TRUE
             )
             """
@@ -69,15 +68,14 @@ def bootstrap_local_admin(
 
     import psycopg
 
-    with psycopg.connect(database_url) as connection:
+    with audited_connect(database_url) as connection:
         with connection.cursor() as cursor:
             cursor.execute(
                 """
                 SELECT u.email
                 FROM app_users u
-                JOIN organization_memberships m ON m.user_id = u.id
                 WHERE u.oidc_issuer = 'hooklight-local'
-                  AND m.role = 'platform_admin' AND m.is_active = TRUE
+                  AND hooklight_platform_role(u.id) = 'platform_admin'
                 LIMIT 1
                 """
             )
@@ -106,25 +104,16 @@ def bootstrap_local_admin(
                 """
                 INSERT INTO app_users (
                   id, oidc_issuer, oidc_subject, email, display_name, is_active,
-                  local_password_hash, local_password_changed_at
-                ) VALUES (%s, 'hooklight-local', NULL, %s, %s, TRUE, %s, NOW())
+                  local_password_hash, local_password_changed_at, platform_role, platform_operator_active
+                ) VALUES (%s, 'hooklight-local', NULL, %s, %s, TRUE, %s, NOW(), 'platform_admin', TRUE)
                 ON CONFLICT (id) DO UPDATE SET
                   email = EXCLUDED.email,
                   display_name = EXCLUDED.display_name,
-                  is_active = TRUE,
+                  is_active = TRUE, platform_role = 'platform_admin', platform_operator_active = TRUE,
                   local_password_hash = EXCLUDED.local_password_hash,
                   local_password_changed_at = NOW()
                 """,
                 (user_id, normalized_email, display_name.strip() or "Administrador Hooklight", password_hash),
-            )
-            cursor.execute(
-                """
-                INSERT INTO organization_memberships (id, user_id, organization_id, role, is_active)
-                VALUES (%s, %s, %s, 'platform_admin', TRUE)
-                ON CONFLICT (user_id, organization_id) DO UPDATE SET
-                  role = 'platform_admin', is_active = TRUE, updated_at = NOW()
-                """,
-                (membership_id, user_id, INTERNAL_ORGANIZATION_ID),
             )
             cursor.execute(
                 """

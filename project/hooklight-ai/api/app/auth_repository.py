@@ -1,298 +1,113 @@
+"""Identity and one-client contexts; tenant reads still run under FORCE RLS."""
 import os
 from dataclasses import dataclass
-
+from .admin_audit import connect as audited_connect
 from .passwords import verify_password
-
 
 class AuthRepositoryError(RuntimeError):
     pass
-
 
 @dataclass(frozen=True)
 class Membership:
     user_id: str
     email: str
-    organization_id: str
-    organization_name: str
+    organization_id: str | None
+    organization_name: str | None
     role: str
     analysis_enabled: bool
 
+def _organization(c, user_id, email, organization_id):
+    # The definer returns authorized IDs/names only. No tenant data query precedes this check.
+    row=c.execute('''SELECT organization_id::text,organization_name FROM hooklight_operator_organizations(%s::uuid,true)
+      WHERE organization_id=%s::uuid''',(user_id,organization_id)).fetchone()
+    if row is None:return None
+    role=c.execute('SELECT hooklight_platform_role(%s::uuid)',(user_id,)).fetchone()[0]
+    if role is None:
+        member=c.execute("""SELECT role FROM organization_memberships WHERE user_id=%s AND organization_id=%s
+          AND is_active AND role IN ('member','partner_admin','partner_manager','partner_analyst')""",(user_id,organization_id)).fetchone()
+        if not member:return None
+        role=member[0]
+    c.execute("SELECT set_config('hooklight.organization_id',%s,true)",(str(organization_id),))
+    c.execute('SET LOCAL ROLE hooklight_rls_runtime')
+    entitlement=c.execute('SELECT email_analysis_enabled FROM organization_entitlements WHERE organization_id=%s',(organization_id,)).fetchone()
+    c.execute('RESET ROLE')
+    return Membership(str(user_id),email,row[0],row[1],role,bool(entitlement[0]) if entitlement else False)
 
-def find_local_membership(*, email: str, password: str) -> Membership | None:
-    database_url = os.getenv("HOOKLIGHT_DATABASE_URL", "").strip()
-    if not database_url:
-        raise AuthRepositoryError("HOOKLIGHT_DATABASE_URL is not configured")
+def _context(c,user_id,email,context,organization_id=None):
+    role=c.execute('SELECT hooklight_platform_role(%s::uuid)',(user_id,)).fetchone()[0]
+    if context in {'global','auto'} and organization_id is None:
+        if role=='platform_admin':return Membership(str(user_id),email,None,None,role,False)
+        if context=='global':return None
+    if organization_id is None:
+        row=c.execute('SELECT organization_id FROM hooklight_operator_organizations(%s::uuid) LIMIT 1',(user_id,)).fetchone()
+        if row is None:
+            return None
+        organization_id=row[0]
+    return _organization(c,user_id,email,str(organization_id))
 
+def find_local_membership(*,email,password,context='organization'):
     try:
-        import psycopg
+        with audited_connect(os.environ['HOOKLIGHT_DATABASE_URL']) as c:
+            row=c.execute("""SELECT id::text,email,local_password_hash FROM app_users WHERE is_active
+              AND oidc_issuer='hooklight-local' AND lower(email)=lower(%s) FOR UPDATE""",(email,)).fetchone()
+            if row is None or not row[2] or not verify_password(password,row[2]):return None
+            membership=_context(c,row[0],row[1],context)
+            if membership:c.execute('UPDATE app_users SET last_login_at=now() WHERE id=%s',(row[0],))
+            return membership
+    except Exception as exc:raise AuthRepositoryError('Could not resolve the local Hooklight identity') from exc
 
-        with psycopg.connect(database_url) as connection:
-            with connection.cursor() as cursor:
-                cursor.execute(
-                    """
-                    SELECT u.id::text, u.email, u.local_password_hash
-                    FROM app_users u
-                    WHERE u.is_active = TRUE
-                      AND u.oidc_issuer = 'hooklight-local'
-                      AND LOWER(u.email) = LOWER(%s)
-                    FOR UPDATE OF u
-                    """,
-                    (email,),
-                )
-                user = cursor.fetchone()
-                if user is None or not user[2] or not verify_password(password, user[2]):
-                    return None
-                cursor.execute(
-                    """
-                    SELECT m.organization_id::text, m.role
-                    FROM organization_memberships m
-                    WHERE m.user_id = %s::uuid AND m.is_active = TRUE
-                    ORDER BY (m.role = 'platform_admin') DESC, m.created_at
-                    """,
-                    (user[0],),
-                )
-                memberships = cursor.fetchall()
-                if not memberships:
-                    return None
-                if len(memberships) > 1 and memberships[0][1] != "platform_admin":
-                    raise AuthRepositoryError("The user belongs to more than one organization")
-                organization_id, role = memberships[0]
-                cursor.execute("SELECT set_config('hooklight.organization_id', %s, TRUE)", (organization_id,))
-                cursor.execute("SELECT name FROM organizations WHERE id = %s::uuid", (organization_id,))
-                organization = cursor.fetchone()
-                if organization is None:
-                    return None
-                cursor.execute("UPDATE app_users SET last_login_at = NOW() WHERE id = %s::uuid", (user[0],))
-                cursor.execute(
-                    "SELECT COALESCE(email_analysis_enabled, FALSE) FROM organization_entitlements WHERE organization_id = %s::uuid",
-                    (organization_id,),
-                )
-                entitlement = cursor.fetchone()
-                return Membership(
-                    user_id=user[0],
-                    email=user[1],
-                    organization_id=organization_id,
-                    organization_name=organization[0],
-                    role=role,
-                    analysis_enabled=bool(entitlement[0]) if entitlement else False,
-                )
-    except AuthRepositoryError:
-        raise
-    except Exception as exc:
-        raise AuthRepositoryError("Could not resolve the local Hooklight membership") from exc
-
-
-def find_local_membership_by_email(email: str) -> Membership | None:
-    database_url = os.getenv("HOOKLIGHT_DATABASE_URL", "").strip()
-    if not database_url:
-        raise AuthRepositoryError("HOOKLIGHT_DATABASE_URL is not configured")
+def find_local_membership_by_email(email):
     try:
-        import psycopg
+        with audited_connect(os.environ['HOOKLIGHT_DATABASE_URL']) as c:
+            row=c.execute("SELECT id::text,email FROM app_users WHERE is_active AND oidc_issuer='hooklight-local' AND lower(email)=lower(%s)",(email,)).fetchone()
+            return _context(c,*row,'organization') if row else None
+    except Exception as exc:raise AuthRepositoryError('Could not resolve the local Hooklight identity') from exc
 
-        with psycopg.connect(database_url) as connection:
-            with connection.cursor() as cursor:
-                cursor.execute(
-                    """
-                    SELECT u.id::text, u.email, m.organization_id::text, m.role
-                    FROM app_users u
-                    JOIN organization_memberships m ON m.user_id = u.id AND m.is_active = TRUE
-                    WHERE u.is_active = TRUE AND u.oidc_issuer = 'hooklight-local'
-                      AND LOWER(u.email) = LOWER(%s)
-                    ORDER BY (m.role = 'platform_admin') DESC, m.created_at
-                    LIMIT 1
-                    """,
-                    (email,),
-                )
-                row = cursor.fetchone()
-                if row is None:
-                    return None
-                cursor.execute("SELECT set_config('hooklight.organization_id', %s, TRUE)", (row[2],))
-                cursor.execute("SELECT name FROM organizations WHERE id = %s::uuid", (row[2],))
-                organization = cursor.fetchone()
-                if organization is None:
-                    return None
-                cursor.execute(
-                    "SELECT COALESCE(email_analysis_enabled, FALSE) FROM organization_entitlements WHERE organization_id = %s::uuid",
-                    (row[2],),
-                )
-                entitlement = cursor.fetchone()
-                return Membership(row[0], row[1], row[2], organization[0], row[3], bool(entitlement[0]) if entitlement else False)
-    except Exception as exc:
-        raise AuthRepositoryError("Could not resolve the local Hooklight membership") from exc
-
-
-def find_active_membership(
-    *,
-    issuer: str,
-    subject: str,
-    email: str,
-    organization_id: str | None = None,
-) -> Membership | None:
-    database_url = os.getenv("HOOKLIGHT_DATABASE_URL", "").strip()
-    if not database_url:
-        raise AuthRepositoryError("HOOKLIGHT_DATABASE_URL is not configured")
-
+def find_active_membership(*,issuer,subject,email,organization_id=None,context='organization'):
     try:
-        import psycopg
-    except ImportError as exc:  # pragma: no cover - covered by the production image
-        raise AuthRepositoryError("PostgreSQL driver is not installed") from exc
+        with audited_connect(os.environ['HOOKLIGHT_DATABASE_URL']) as c:
+            row=c.execute('''SELECT id::text,email FROM app_users WHERE is_active AND oidc_issuer=%s
+              AND (oidc_subject=%s OR (oidc_subject IS NULL AND lower(email)=lower(%s))) FOR UPDATE''',(issuer,subject,email)).fetchone()
+            if not row:return None
+            if context in {'global','auto'} and organization_id is not None:return None
+            membership=_context(c,*row,context,organization_id)
+            if membership:c.execute('UPDATE app_users SET oidc_subject=%s,last_login_at=now() WHERE id=%s',(subject,row[0]))
+            return membership
+    except Exception as exc:raise AuthRepositoryError('Could not resolve the Hooklight identity') from exc
 
-    query = """
-        SELECT
-          u.id::text,
-          u.email,
-          m.organization_id::text,
-          m.role,
-          COALESCE(e.email_analysis_enabled, FALSE),
-          u.oidc_subject
-        FROM app_users u
-        JOIN organization_memberships m ON m.user_id = u.id AND m.is_active = TRUE
-        LEFT JOIN organization_entitlements e ON e.organization_id = m.organization_id
-        WHERE u.is_active = TRUE
-          AND u.oidc_issuer = %s
-          AND (u.oidc_subject = %s OR (u.oidc_subject IS NULL AND LOWER(u.email) = LOWER(%s)))
-          AND (%s::uuid IS NULL OR m.organization_id = %s::uuid)
-        ORDER BY m.created_at
-        FOR UPDATE OF u
-    """
-
+def resolve_global_membership(*,user_id,email):
     try:
-        with psycopg.connect(database_url) as connection:
-            with connection.cursor() as cursor:
-                cursor.execute(query, (issuer, subject, email, organization_id, organization_id))
-                rows = cursor.fetchall()
-                if not rows:
-                    return None
-                if len(rows) > 1 and organization_id is None:
-                    raise AuthRepositoryError("The user belongs to more than one organization")
+        with audited_connect(os.environ['HOOKLIGHT_DATABASE_URL']) as c:
+            row=c.execute('''SELECT id::text,email FROM app_users WHERE id=%s AND lower(email)=lower(%s)
+              AND hooklight_platform_role(id)='platform_admin' ''',(user_id,email)).fetchone()
+            return Membership(*row,None,None,'platform_admin',False) if row else None
+    except Exception as exc:raise AuthRepositoryError('Could not verify global authority') from exc
 
-                row = rows[0]
-                if row[5] is None:
-                    cursor.execute(
-                        "UPDATE app_users SET oidc_subject = %s, last_login_at = NOW() WHERE id = %s::uuid",
-                        (subject, row[0]),
-                    )
-                else:
-                    cursor.execute(
-                        "UPDATE app_users SET last_login_at = NOW() WHERE id = %s::uuid",
-                        (row[0],),
-                    )
-
-                cursor.execute("SELECT set_config('hooklight.organization_id', %s, TRUE)", (row[2],))
-                cursor.execute("SELECT name FROM organizations WHERE id = %s::uuid", (row[2],))
-                organization = cursor.fetchone()
-                if organization is None:
-                    raise AuthRepositoryError("Hooklight organization is not available")
-
-                return Membership(
-                    user_id=row[0],
-                    email=row[1],
-                    organization_id=row[2],
-                    organization_name=organization[0],
-                    role=row[3],
-                    analysis_enabled=bool(row[4]),
-                )
-    except AuthRepositoryError:
-        raise
-    except Exception as exc:
-        raise AuthRepositoryError("Could not resolve the Hooklight membership") from exc
-
-
-def list_accessible_organizations(user_id: str) -> list[dict[str, str]]:
-    database_url = os.getenv("HOOKLIGHT_DATABASE_URL", "").strip()
-    if not database_url:
-        raise AuthRepositoryError("HOOKLIGHT_DATABASE_URL is not configured")
+def list_accessible_organizations(user_id):
     try:
-        import psycopg
+        with audited_connect(os.environ['HOOKLIGHT_DATABASE_URL']) as c:
+            return [dict(organization_id=r[0],organization_name=r[1]) for r in c.execute(
+              'SELECT organization_id::text,organization_name FROM hooklight_operator_organizations(%s::uuid)',(user_id,))]
+    except Exception as exc:raise AuthRepositoryError('Could not list Hooklight organizations') from exc
 
-        with psycopg.connect(database_url) as connection:
-            with connection.cursor() as cursor:
-                cursor.execute(
-                    "SELECT organization_id::text, organization_name "
-                    "FROM hooklight_operator_organizations(%s::uuid)",
-                    (user_id,),
-                )
-                return [
-                    {"organization_id": row[0], "organization_name": row[1]}
-                    for row in cursor.fetchall()
-                ]
-    except Exception as exc:
-        raise AuthRepositoryError("Could not list Hooklight organizations") from exc
-
-
-def switch_active_organization(
-    *,
-    user_id: str,
-    email: str,
-    organization_id: str,
-) -> Membership | None:
-    database_url = os.getenv("HOOKLIGHT_DATABASE_URL", "").strip()
-    if not database_url:
-        raise AuthRepositoryError("HOOKLIGHT_DATABASE_URL is not configured")
+def switch_active_organization(*,user_id,email,organization_id):
     try:
-        import psycopg
+        with audited_connect(os.environ['HOOKLIGHT_DATABASE_URL']) as c:
+            if not c.execute('SELECT 1 FROM app_users WHERE id=%s AND is_active AND lower(email)=lower(%s)',(user_id,email)).fetchone():return None
+            return _organization(c,user_id,email,organization_id)
+    except Exception as exc:raise AuthRepositoryError('Could not switch the Hooklight organization') from exc
 
-        with psycopg.connect(database_url) as connection:
-            with connection.cursor() as cursor:
-                cursor.execute(
-                    """
-                    SELECT EXISTS (
-                      SELECT 1 FROM organization_memberships
-                      WHERE user_id = %s::uuid AND is_active = TRUE AND role = 'platform_admin'
-                    )
-                    """,
-                    (user_id,),
-                )
-                is_platform_admin = bool(cursor.fetchone()[0])
-                if is_platform_admin:
-                    cursor.execute(
-                        """
-                        SELECT organization_id::text, organization_name
-                        FROM hooklight_operator_organizations(%s::uuid)
-                        WHERE organization_id = %s::uuid
-                        """,
-                        (user_id, organization_id),
-                    )
-                    organization = cursor.fetchone()
-                    role = "platform_admin"
-                else:
-                    cursor.execute(
-                        """
-                        SELECT membership.organization_id::text, membership.role
-                        FROM organization_memberships membership
-                        WHERE membership.user_id = %s::uuid
-                          AND membership.organization_id = %s::uuid
-                          AND membership.is_active = TRUE
-                        """,
-                        (user_id, organization_id),
-                    )
-                    membership = cursor.fetchone()
-                    if membership is None:
-                        return None
-                    role = membership[1]
-                    cursor.execute("SELECT set_config('hooklight.organization_id', %s, TRUE)", (organization_id,))
-                    cursor.execute(
-                        "SELECT id::text, name FROM organizations WHERE id = %s::uuid",
-                        (organization_id,),
-                    )
-                    organization = cursor.fetchone()
-                if organization is None:
-                    return None
-                if is_platform_admin:
-                    cursor.execute("SELECT set_config('hooklight.organization_id', %s, TRUE)", (organization_id,))
-                cursor.execute(
-                    "SELECT COALESCE(email_analysis_enabled, FALSE) "
-                    "FROM organization_entitlements WHERE organization_id = %s::uuid",
-                    (organization_id,),
-                )
-                entitlement = cursor.fetchone()
-                return Membership(
-                    user_id=user_id,
-                    email=email,
-                    organization_id=organization[0],
-                    organization_name=organization[1],
-                    role=role,
-                    analysis_enabled=bool(entitlement[0]) if entitlement else False,
-                )
-    except Exception as exc:
-        raise AuthRepositoryError("Could not switch the Hooklight organization") from exc
+
+def record_organization_entry(membership):
+    try:
+        import json
+        from uuid import uuid4
+        with audited_connect(os.environ['HOOKLIGHT_DATABASE_URL']) as c:
+            # Recheck immediately before recording the selected client.
+            current=_organization(c,membership.user_id,membership.email,membership.organization_id)
+            if current is None or current.role!=membership.role:raise AuthRepositoryError('Organization access changed')
+            c.execute('SET LOCAL ROLE hooklight_rls_runtime')
+            c.execute("""INSERT INTO security_audit_logs(id,organization_id,actor_user_id,actor_email,actor_role,action,resource_type,resource_id,details)
+              VALUES(%s,%s,%s,%s,%s,'operator_entered_client','organization',%s,%s::jsonb)""",
+              (uuid4(),current.organization_id,current.user_id,current.email,current.role,current.organization_id,json.dumps({'one_client_context':True})))
+    except Exception as exc:raise AuthRepositoryError('Could not audit client entry') from exc

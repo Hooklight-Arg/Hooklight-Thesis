@@ -19,6 +19,7 @@ from .auth_repository import (
     find_local_membership,
     list_accessible_organizations,
     switch_active_organization,
+    resolve_global_membership,
 )
 from .models import (
     AuthCapabilitiesResponse,
@@ -50,10 +51,11 @@ ALLOWED_ROLES = {
 class AuthPrincipal:
     user_id: str
     email: str
-    organization_id: str
-    organization_name: str
+    organization_id: str | None
+    organization_name: str | None
     role: str
     analysis_enabled: bool
+    token_kind: str = 'user'
 
 
 def configured_extension_origins() -> list[str]:
@@ -98,14 +100,15 @@ def authenticate_local_user(payload: LocalLoginRequest) -> OIDCExchangeResponse:
     if not local_login_enabled():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Local login is not available")
     try:
-        membership = find_local_membership(email=str(payload.email).lower(), password=payload.password)
+        options = {'context': payload.context} if payload.context in {'global', 'auto'} else {}
+        membership = find_local_membership(email=str(payload.email).lower(), password=payload.password, **options)
     except AuthRepositoryError as exc:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     if membership is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Email or password is invalid")
     if membership.role not in {
         "platform_admin", "campaign_manager", "approver", "analyst",
-        "partner_admin", "partner_manager", "partner_analyst",
+        "partner_admin", "partner_manager", "partner_analyst", "member",
     }:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Operator panel access is required")
     lifetime = _token_lifetime_seconds()
@@ -117,6 +120,8 @@ def authenticate_local_user(payload: LocalLoginRequest) -> OIDCExchangeResponse:
 
 
 def exchange_oidc_code(payload: OIDCExchangeRequest) -> OIDCExchangeResponse:
+    if payload.context in {'global', 'auto'} and payload.organization_id is not None:
+        raise HTTPException(status_code=422,detail='El contexto global no acepta una organización.')
     extension_match = CHROME_REDIRECT_RE.fullmatch(payload.redirect_uri)
     operator_redirect_uri = os.getenv("HOOKLIGHT_OPERATOR_REDIRECT_URI", "").strip()
     if extension_match:
@@ -162,6 +167,7 @@ def exchange_oidc_code(payload: OIDCExchangeRequest) -> OIDCExchangeResponse:
             subject=subject,
             email=email,
             organization_id=str(payload.organization_id) if payload.organization_id else None,
+            **({'context': payload.context} if payload.context in {'global', 'auto'} else {}),
         )
     except AuthRepositoryError as exc:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
@@ -183,11 +189,47 @@ def exchange_oidc_code(payload: OIDCExchangeRequest) -> OIDCExchangeResponse:
 def require_authenticated_user(authorization: str | None = Header(default=None)) -> AuthPrincipal:
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication is required")
-    return verify_access_token(authorization.removeprefix("Bearer ").strip())
+    principal = verify_access_token(authorization.removeprefix("Bearer ").strip())
+    try:
+        membership = resolve_session_membership(principal)
+    except AuthRepositoryError as exc:
+        raise HTTPException(status_code=503, detail="No se pudo verificar la sesion.") from exc
+    if membership is None or membership.role != principal.role:
+        raise HTTPException(status_code=401, detail="La sesion fue revocada o sus permisos cambiaron.")
+    return AuthPrincipal(membership.user_id, membership.email, membership.organization_id,
+                         membership.organization_name, membership.role, membership.analysis_enabled,principal.token_kind)
+
+
+def resolve_session_membership(principal: AuthPrincipal) -> Membership | None:
+    """Read current membership on every request, including entitlement revocations."""
+    if principal.organization_id is None:
+        return resolve_global_membership(user_id=principal.user_id,email=principal.email)
+    return switch_active_organization(user_id=principal.user_id, email=principal.email,
+                                      organization_id=principal.organization_id)
+
+
+def require_organization_context(principal: AuthPrincipal):
+    if principal.organization_id is None:
+        raise HTTPException(status_code=403,detail='Esta operación requiere contexto de organización explícito.')
+
+
+def global_operator_context(principal: AuthPrincipal) -> OIDCExchangeResponse:
+    if principal.role != 'platform_admin' or principal.token_kind != 'user':
+        raise HTTPException(status_code=403,detail='Global requiere platform_admin humano autenticado.')
+    try:
+        membership = resolve_global_membership(user_id=principal.user_id,email=principal.email)
+    except AuthRepositoryError as exc:
+        raise HTTPException(status_code=503,detail='No se pudo verificar autoridad global.') from exc
+    if membership is None:
+        raise HTTPException(status_code=403,detail='Global requiere platform_admin.')
+    lifetime = _token_lifetime_seconds()
+    return OIDCExchangeResponse(access_token=issue_access_token(membership,lifetime=lifetime),
+        expires_in=lifetime,user=_membership_response(membership))
 
 
 def require_email_analysis_access(authorization: str | None = Header(default=None)) -> AuthPrincipal:
     principal = require_authenticated_user(authorization)
+    require_organization_context(principal)
     if not principal.analysis_enabled:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -198,6 +240,7 @@ def require_email_analysis_access(authorization: str | None = Header(default=Non
 
 def require_campaign_management_access(authorization: str | None = Header(default=None)) -> AuthPrincipal:
     principal = require_authenticated_user(authorization)
+    require_organization_context(principal)
     if principal.role not in {"platform_admin", "campaign_manager", "approver"}:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -218,6 +261,7 @@ def require_operator_read_access(authorization: str | None = Header(default=None
 
 def require_operator_manage_access(authorization: str | None = Header(default=None)) -> AuthPrincipal:
     principal = require_authenticated_user(authorization)
+    require_organization_context(principal)
     if principal.role not in {"platform_admin", "campaign_manager"}:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -226,8 +270,16 @@ def require_operator_manage_access(authorization: str | None = Header(default=No
     return principal
 
 
+def require_operator_internal_access(authorization: str | None = Header(default=None)) -> AuthPrincipal:
+    principal = require_operator_read_access(authorization)
+    if principal.role == 'analyst':
+        raise HTTPException(status_code=403, detail='La vista cliente solo permite resultados e informes.')
+    return principal
+
+
 def require_operator_approval_access(authorization: str | None = Header(default=None)) -> AuthPrincipal:
     principal = require_authenticated_user(authorization)
+    require_organization_context(principal)
     if principal.role not in {"platform_admin", "approver"}:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -248,6 +300,7 @@ def require_partner_read_access(authorization: str | None = Header(default=None)
 
 def require_partner_manage_access(authorization: str | None = Header(default=None)) -> AuthPrincipal:
     principal = require_authenticated_user(authorization)
+    require_organization_context(principal)
     if principal.role not in {"platform_admin", "partner_admin", "partner_manager"}:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -258,6 +311,7 @@ def require_partner_manage_access(authorization: str | None = Header(default=Non
 
 def require_partner_admin_access(authorization: str | None = Header(default=None)) -> AuthPrincipal:
     principal = require_authenticated_user(authorization)
+    require_organization_context(principal)
     if principal.role not in {"platform_admin", "partner_admin"}:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -281,6 +335,9 @@ def issue_access_token(
 ) -> str:
     if token_kind not in {"user", "technical"}:
         raise ValueError("Unsupported token kind")
+    if membership.organization_id is None and (membership.role != 'platform_admin' or token_kind != 'user'
+            or membership.organization_name is not None):
+        raise ValueError('Global requires a platform administrator user')
     now = int(time.time())
     claims = {
         "iss": "hooklight-auth",
@@ -292,9 +349,12 @@ def issue_access_token(
         "role": membership.role,
         "analysis_enabled": membership.analysis_enabled,
         "token_kind": token_kind,
+        "context": 'global' if membership.organization_id is None else 'organization',
         "iat": now,
-        "exp": now + (lifetime or _token_lifetime_seconds()),
+        "exp": now + (lifetime or _token_lifetime_seconds(token_kind=token_kind)),
     }
+    if is_local_environment() and token_kind=='user':
+        claims['credential_stamp']=_credential_stamp(membership.user_id)
     header = {"alg": "HS256", "typ": "JWT"}
     encoded_header = _base64url(json.dumps(header, separators=(",", ":")).encode("utf-8"))
     encoded_claims = _base64url(json.dumps(claims, separators=(",", ":")).encode("utf-8"))
@@ -329,10 +389,22 @@ def verify_access_token(token: str) -> AuthPrincipal:
     if token_kind == "technical" and not technical_token_enabled():
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Technical tokens are only available locally")
 
-    required_claims = ("sub", "email", "organization_id", "organization_name")
+    global_context = claims.get('context') == 'global'
+    if global_context and (claims.get('role') != 'platform_admin' or token_kind != 'user'
+            or 'organization_id' not in claims or 'organization_name' not in claims
+            or claims.get('organization_id') is not None or claims.get('organization_name') is not None):
+        raise HTTPException(status_code=401,detail='Invalid global context')
+    required_claims = ('sub','email') if global_context else ("sub", "email", "organization_id", "organization_name")
     if any(not isinstance(claims.get(name), str) or not claims[name] for name in required_claims):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Access token is invalid")
 
+    if is_local_environment() and token_kind=='user':
+        stamp=_credential_stamp(claims['sub'])
+        if claims.get('credential_stamp')!=stamp:
+            # Legacy sessions are allowed only if issued after the credential's last change.
+            from datetime import datetime
+            if 'credential_stamp' in claims or (stamp and datetime.fromisoformat(stamp).timestamp()>claims.get('iat',0)):
+                raise HTTPException(401,'La contraseña cambió. Iniciá sesión nuevamente.')
     return AuthPrincipal(
         user_id=claims["sub"],
         email=claims["email"],
@@ -340,6 +412,7 @@ def verify_access_token(token: str) -> AuthPrincipal:
         organization_name=claims["organization_name"],
         role=claims["role"],
         analysis_enabled=claims.get("analysis_enabled") is True,
+        token_kind=token_kind,
     )
 
 
@@ -374,9 +447,14 @@ def switch_operator_organization(
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     if membership is None:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Organization access is not allowed")
-    lifetime = _token_lifetime_seconds()
+    from .auth_repository import record_organization_entry
+    try:
+        record_organization_entry(membership)
+    except AuthRepositoryError as exc:
+        raise HTTPException(status_code=503, detail='No se pudo registrar la entrada al cliente.') from exc
+    lifetime = _token_lifetime_seconds(token_kind=principal.token_kind)
     return OIDCExchangeResponse(
-        access_token=issue_access_token(membership, lifetime=lifetime),
+        access_token=issue_access_token(membership, lifetime=lifetime, token_kind=principal.token_kind),
         expires_in=lifetime,
         user=_membership_response(membership),
     )
@@ -421,12 +499,18 @@ def _signing_secret() -> bytes:
     return value
 
 
-def _token_lifetime_seconds() -> int:
+def _token_lifetime_seconds(*, token_kind: str = "user") -> int:
+    # Local human sessions last 20 minutes; production and technical tokens
+    # retain their short lifetime. Membership is still checked on every request.
+    local_session = is_local_environment() and token_kind == "user"
+    setting = "HOOKLIGHT_LOCAL_SESSION_SECONDS" if local_session else "HOOKLIGHT_ACCESS_TOKEN_SECONDS"
+    default = 1200 if local_session else 300
+    maximum = 1200 if local_session else 900
     try:
-        requested = int(os.getenv("HOOKLIGHT_ACCESS_TOKEN_SECONDS", "300"))
+        requested = int(os.getenv(setting, str(default)))
     except ValueError:
-        requested = 300
-    return min(900, max(60, requested))
+        requested = default
+    return min(maximum, max(60, requested))
 
 
 def _post_form_json(url: str, values: dict[str, str]) -> dict:
@@ -458,3 +542,14 @@ def _base64url(value: bytes) -> str:
 def _base64url_decode(value: str) -> bytes:
     padding = "=" * (-len(value) % 4)
     return base64.urlsafe_b64decode(value + padding)
+
+def _credential_stamp(user_id):
+    from .admin_audit import connect
+    try:
+        with connect(os.environ['HOOKLIGHT_DATABASE_URL'],connect_timeout=3) as c:
+            c.read_only=True
+            row=c.execute('SELECT local_password_changed_at FROM app_users WHERE id=%s AND is_active',(user_id,)).fetchone()
+            if not row:raise HTTPException(401,'Cuenta inactiva.')
+            return row[0].isoformat() if row[0] else ''
+    except HTTPException:raise
+    except Exception as exc:raise HTTPException(503,'No se pudo verificar la sesión.') from exc
