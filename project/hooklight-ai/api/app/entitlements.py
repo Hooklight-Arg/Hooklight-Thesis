@@ -1,0 +1,386 @@
+"""Subscription authority. No UI flag or visitor UUID grants paid access."""
+import json
+import os
+from contextlib import contextmanager
+from datetime import timedelta
+from uuid import UUID, uuid4
+
+import psycopg
+from psycopg.rows import dict_row
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from .auth import (AuthPrincipal, require_authenticated_user, issue_access_token,
+                   _membership_response)
+from .auth_repository import Membership
+from .models import AcademyAttemptRequest
+
+PRODUCTS={'verify','guard','simulation','academy','metrics','partners'}
+router=APIRouter()
+
+@contextmanager
+def database():
+    try:
+        from .admin_audit import connect
+        with connect(os.environ['HOOKLIGHT_DATABASE_URL'],row_factory=dict_row) as c:
+            yield c
+    except psycopg.Error as exc:
+        raise HTTPException(503,'No se pudo verificar el plan. Intentá nuevamente.') from exc
+
+def admin(principal: AuthPrincipal=Depends(require_authenticated_user)):
+    if principal.role!='platform_admin' or principal.token_kind!='user':
+        raise HTTPException(403,'Solo platform_admin puede administrar planes y productos.')
+    return principal
+
+@router.get('/v1/administration/entitlements/guard-extension',include_in_schema=False)
+def existing_guard_extension(p=Depends(admin)):
+    from pathlib import Path
+    with database() as c:authority(c,p)
+    return FileResponse(Path(__file__).parent/'static/hooklight-guard-original.zip',
+        media_type='application/zip',filename='hooklight-guard-gmail.zip')
+
+def authority(c,p):
+    row=c.execute('''SELECT 1 FROM app_users u WHERE u.id=%s AND lower(u.email)=lower(%s) AND hooklight_platform_role(u.id)='platform_admin' ''',(p.user_id,p.email)).fetchone()
+    if not row or p.token_kind!='user': raise HTTPException(403,'La autoridad administrativa fue revocada.')
+
+def snapshot(c,*,organization_id=None,user_id=None):
+    # Context is explicit. An organization never inherits an operator's personal plan.
+    if organization_id:
+        row=c.execute('SELECT * FROM entitlement_subscribers WHERE organization_id=%s',(organization_id,)).fetchone()
+    else:
+        row=c.execute('SELECT * FROM entitlement_subscribers WHERE user_id=%s',(user_id,)).fetchone()
+    if not row or not row['active'] or not row['plan_code']:
+        return dict(subscriber=row,plan=None,products=[])
+    plan=c.execute('SELECT * FROM entitlement_plans WHERE code=%s',(row['plan_code'],)).fetchone()
+    products=[r['code'] for r in c.execute('''SELECT p.code FROM entitlement_products p
+        JOIN entitlement_plan_products pp ON pp.product_code=p.code
+        WHERE pp.plan_code=%s AND p.enabled ORDER BY p.code''',(row['plan_code'],))]
+    return dict(subscriber=row,plan=plan,products=products)
+
+def effective(principal):
+    with database() as c:
+        return snapshot(c,organization_id=principal.organization_id,user_id=principal.user_id)
+
+def require_product(principal,product):
+    if product not in effective(principal)['products']:
+        raise HTTPException(403,f'El plan del suscriptor no incluye {product}.')
+    return principal
+
+def require_organization_product(organization_id,product):
+    with database() as c:
+        if product not in snapshot(c,organization_id=organization_id)['products']:
+            raise HTTPException(403,f'El plan del suscriptor no incluye {product}.')
+
+def require_campaign_product(campaign_id,product='simulation'):
+    with database() as c:
+        row=c.execute('SELECT organization_id FROM campaigns WHERE id=%s',(campaign_id,)).fetchone()
+        if not row: raise HTTPException(404,'Campaña inexistente.')
+        if product not in snapshot(c,organization_id=row['organization_id'])['products']:
+            raise HTTPException(403,f'El plan del suscriptor no incluye {product}.')
+
+def personal_membership(user_id,email):
+    with database() as c:
+        row=c.execute('''SELECT u.id::text,u.email FROM app_users u
+            JOIN entitlement_subscribers s ON s.user_id=u.id AND s.kind='person'
+            WHERE u.id=%s AND lower(u.email)=lower(%s) AND u.is_active''',(user_id,email)).fetchone()
+        if row:
+            allowed='guard' in snapshot(c,user_id=user_id)['products']
+            return Membership(row['id'],row['email'],None,None,'member',allowed)
+    return None
+
+@router.post('/v1/auth/context/personal')
+def personal_context(p=Depends(require_authenticated_user)):
+    member=personal_membership(p.user_id,p.email)
+    if not member or p.token_kind!='user': raise HTTPException(403,'No tenés un suscriptor personal.')
+    return dict(access_token=issue_access_token(member),token_type='bearer',expires_in=3600,user=_membership_response(member))
+
+@router.get('/v1/entitlements/me')
+def my_entitlements(p=Depends(require_authenticated_user)):
+    return effective(p)
+
+@router.get('/v1/subscriber/contexts')
+def subscriber_contexts(p=Depends(require_authenticated_user)):
+    from .auth_repository import list_accessible_organizations
+    with database() as c:
+        personal=c.execute('SELECT 1 FROM entitlement_subscribers WHERE user_id=%s',(p.user_id,)).fetchone() is not None
+    return dict(personal=personal,organizations=list_accessible_organizations(p.user_id))
+
+@router.get('/v1/subscriber/academy/path')
+def subscriber_academy(p=Depends(require_authenticated_user)):
+    require_product(p,'academy')
+    from .academy_service import subscriber_academy_path
+    return subscriber_academy_path(p)
+
+@router.post('/v1/subscriber/academy/lessons/{slug}/attempts')
+def subscriber_academy_attempt(slug:str,payload:AcademyAttemptRequest,p=Depends(require_authenticated_user)):
+    require_product(p,'academy')
+    from .academy_service import submit_personal_attempt,submit_organization_attempt
+    from .academy_repository import AcademyRepositoryError
+    try:
+        if p.organization_id is None:
+            result=submit_personal_attempt(UUID(p.user_id),slug,payload)
+            from .academy_service import subscriber_academy_path
+            return result.model_copy(update={'path':subscriber_academy_path(p)})
+        return submit_organization_attempt(p,slug,payload)
+    except KeyError as exc:raise HTTPException(404,'El ejercicio no existe.') from exc
+    except AcademyRepositoryError as exc:raise HTTPException(503,str(exc)) from exc
+
+class Input(BaseModel):
+    model_config=ConfigDict(extra='forbid')
+    reason: str=Field(min_length=3,max_length=300)
+
+class PlanInput(Input):
+    revision: int=Field(ge=1)
+    price_ars: int|None=Field(default=None,ge=0,le=100000000)
+    billing_note: str=Field(min_length=1,max_length=120)
+    products: list[str]=Field(max_length=6)
+    verify_limit: int=Field(ge=1,le=10000)
+    verify_window_hours: int=Field(ge=1,le=8760)
+
+    @model_validator(mode='after')
+    def known(self):
+        if not set(self.products)<=PRODUCTS or len(set(self.products))!=len(self.products):
+            raise ValueError('Productos inválidos o repetidos.')
+        return self
+
+class ProductInput(Input):
+    revision: int=Field(ge=1)
+    enabled: bool
+
+class SubscriberInput(Input):
+    kind: str=Field(pattern='^(person|company|partner)$')
+    user_id: UUID|None=None
+    organization_id: UUID|None=None
+    plan_code: str|None=Field(default=None,pattern='^(free|plus|pro|clients)$')
+    @model_validator(mode='after')
+    def subject(self):
+        if (self.kind=='person' and (self.user_id is None or self.organization_id is not None)) or (
+            self.kind!='person' and (self.organization_id is None or self.user_id is not None)):
+            raise ValueError('Elegí una identidad del tipo de suscriptor indicado.')
+        return self
+
+class ChangeInput(Input):
+    revision: int=Field(ge=1)
+    plan_code: str|None=Field(default=None,pattern='^(free|plus|pro|clients)$')
+    active: bool=True
+
+def audit(c,p,action,key,before,after,reason):
+    c.execute('''INSERT INTO entitlement_audit(actor_user_id,action,resource,before_value,after_value,reason)
+        VALUES(%s,%s,%s,%s::jsonb,%s::jsonb,%s)''',
+        (p.user_id,action,key,json.dumps(before,default=str),json.dumps(after,default=str),reason))
+
+def synchronize(c):
+    # Preserve every legacy notes/commercial field. Only enrolled organizations.
+    c.execute('''INSERT INTO organization_entitlements(organization_id,subscription_id,email_analysis_enabled)
+        SELECT organization_id,id,hooklight_subscription_guard(id) FROM entitlement_subscribers WHERE organization_id IS NOT NULL
+        ON CONFLICT(organization_id) DO UPDATE SET subscription_id=EXCLUDED.subscription_id,
+          email_analysis_enabled=EXCLUDED.email_analysis_enabled,updated_at=now()''')
+
+def lock_catalog(c):
+    c.execute('SELECT pg_advisory_xact_lock(681102)')
+
+def compatible(c,plan,kind):
+    if plan is not None:
+        row=c.execute('SELECT audience FROM entitlement_plans WHERE code=%s',(plan,)).fetchone()
+        if not row or row['audience']!=kind: raise HTTPException(422,'El plan no corresponde al tipo de suscriptor.')
+
+@router.get('/v1/administration/entitlements')
+def catalog(p=Depends(admin)):
+    with database() as c:
+        authority(c,p)
+        products=c.execute("SELECT * FROM entitlement_products ORDER BY array_position(ARRAY['verify','guard','simulation','academy','metrics','partners'],code)").fetchall()
+        plans=c.execute("SELECT * FROM entitlement_plans ORDER BY array_position(ARRAY['free','plus','pro','clients'],code)").fetchall()
+        for plan in plans:
+            plan['products']=[r['product_code'] for r in c.execute('SELECT product_code FROM entitlement_plan_products WHERE plan_code=%s ORDER BY product_code',(plan['code'],))]
+        subscribers=c.execute('''SELECT s.*,coalesce(u.display_name,u.email,o.name) AS name FROM entitlement_subscribers s
+            LEFT JOIN app_users u ON u.id=s.user_id LEFT JOIN organizations o ON o.id=s.organization_id WHERE s.organization_id IS NULL OR hooklight_client_visible(o.id) ORDER BY name,s.id''').fetchall()
+        for s in subscribers:
+            s['products']=snapshot(c,organization_id=s['organization_id'],user_id=s['user_id'])['products']
+        identities=c.execute('''SELECT id,'person' AS kind,coalesce(display_name,email) AS name FROM app_users WHERE is_active
+            UNION ALL SELECT id,'company',name FROM organizations WHERE hooklight_client_visible(id) ORDER BY name''').fetchall()
+        from .runtime_config import is_local_environment
+        public_web_base_url=os.getenv('HOOKLIGHT_PUBLIC_WEB_BASE_URL','http://127.0.0.1:8765' if is_local_environment() else '').rstrip('/')
+        migration=c.execute("SELECT summary FROM entitlement_migrations WHERE migration_key='p2_default_plans_20261105'").fetchone()
+        return dict(products=products,plans=plans,subscribers=subscribers,identities=identities,public_web_base_url=public_web_base_url,migration=migration['summary'] if migration else None)
+
+@router.put('/v1/administration/entitlements/plans/{code}')
+def edit_plan(code:str,payload:PlanInput,p=Depends(admin)):
+    with database() as c:
+        authority(c,p);lock_catalog(c)
+        before=c.execute('SELECT * FROM entitlement_plans WHERE code=%s FOR UPDATE',(code,)).fetchone()
+        if not before: raise HTTPException(404,'Plan inexistente.')
+        if before['revision']!=payload.revision: raise HTTPException(409,'El plan cambió. Recargá antes de guardar.')
+        before['products']=[r['product_code'] for r in c.execute('SELECT product_code FROM entitlement_plan_products WHERE plan_code=%s ORDER BY product_code',(code,))]
+        if code=='free' and payload.price_ars!=0: raise HTTPException(422,'Gratis debe conservar precio cero.')
+        # Do not let a personal plan grant campaign/partner privileges accidentally.
+        if before['audience']=='person' and set(payload.products)&{'simulation','metrics','partners'}:
+            raise HTTPException(422,'Los productos organizacionales requieren Empresa o Partner.')
+        if before['audience']=='company' and 'partners' in payload.products:
+            raise HTTPException(422,'Operación partners requiere el plan Clientes.')
+        c.execute('''UPDATE entitlement_plans SET price_ars=%s,billing_note=%s,verify_limit=%s,
+            verify_window_hours=%s,revision=revision+1 WHERE code=%s''',
+            (payload.price_ars,payload.billing_note,payload.verify_limit,payload.verify_window_hours,code))
+        c.execute('DELETE FROM entitlement_plan_products WHERE plan_code=%s',(code,))
+        for product in payload.products:
+            c.execute('INSERT INTO entitlement_plan_products VALUES(%s,%s)',(code,product))
+        synchronize(c)
+        audit(c,p,'plan_updated',code,before,payload.model_dump(),payload.reason)
+    return {'saved':True}
+
+@router.put('/v1/administration/entitlements/products/{code}')
+def edit_product(code:str,payload:ProductInput,p=Depends(admin)):
+    with database() as c:
+        authority(c,p);lock_catalog(c)
+        before=c.execute('SELECT * FROM entitlement_products WHERE code=%s FOR UPDATE',(code,)).fetchone()
+        if not before: raise HTTPException(404,'Producto inexistente.')
+        if before['revision']!=payload.revision: raise HTTPException(409,'El producto cambió. Recargá antes de guardar.')
+        c.execute('UPDATE entitlement_products SET enabled=%s,revision=revision+1 WHERE code=%s',(payload.enabled,code))
+        synchronize(c)
+        audit(c,p,'product_updated',code,before,payload.model_dump(),payload.reason)
+    return {'saved':True}
+
+@router.post('/v1/administration/entitlements/subscribers',status_code=201)
+def create_subscriber(payload:SubscriberInput,p=Depends(admin)):
+    with database() as c:
+        authority(c,p);lock_catalog(c);compatible(c,payload.plan_code,payload.kind)
+        table='app_users' if payload.kind=='person' else 'organizations'
+        identity=payload.user_id if payload.kind=='person' else payload.organization_id
+        row=c.execute(f'SELECT id FROM {table} WHERE id=%s',(identity,)).fetchone()
+        if not row: raise HTTPException(404,'Identidad inexistente.')
+        existing=c.execute('SELECT 1 FROM entitlement_subscribers WHERE user_id=%s OR organization_id=%s',(payload.user_id,payload.organization_id)).fetchone()
+        if existing: raise HTTPException(409,'La identidad ya tiene un suscriptor.')
+        sid=uuid4()
+        c.execute('''INSERT INTO entitlement_subscribers(id,kind,user_id,organization_id,plan_code) VALUES(%s,%s,%s,%s,%s)''',
+            (sid,payload.kind,payload.user_id,payload.organization_id,payload.plan_code))
+        synchronize(c);audit(c,p,'subscriber_created',str(sid),None,payload.model_dump(),payload.reason)
+    return {'id':sid}
+
+@router.put('/v1/administration/entitlements/subscribers/{sid}')
+def change_subscriber(sid:UUID,payload:ChangeInput,p=Depends(admin)):
+    with database() as c:
+        authority(c,p);lock_catalog(c)
+        before=c.execute('SELECT * FROM entitlement_subscribers WHERE id=%s FOR UPDATE',(sid,)).fetchone()
+        if not before: raise HTTPException(404,'Suscriptor inexistente.')
+        if before['revision']!=payload.revision: raise HTTPException(409,'El suscriptor cambió. Recargá antes de guardar.')
+        compatible(c,payload.plan_code,before['kind'])
+        c.execute('UPDATE entitlement_subscribers SET plan_code=%s,active=%s,revision=revision+1,updated_at=now() WHERE id=%s',
+            (payload.plan_code,payload.active,sid))
+        synchronize(c);audit(c,p,'subscriber_updated',str(sid),before,payload.model_dump(),payload.reason)
+    return {'saved':True}
+
+@router.get('/v1/administration/entitlements/audit')
+def audit_list(p=Depends(admin)):
+    with database() as c:
+        authority(c,p)
+        return c.execute('SELECT * FROM entitlement_audit ORDER BY id DESC LIMIT 100').fetchall()
+
+def verify_subject(c,authorization,visitor_id):
+    from .verify_repository import visitor_hash,content_hash
+    if authorization:
+        p=require_authenticated_user(authorization)
+        ent=snapshot(c,organization_id=p.organization_id,user_id=p.user_id)
+        if 'verify' not in ent['products']: raise HTTPException(403,'Verificación no incluida en el plan.')
+        return content_hash('subscriber',str(ent['subscriber']['id'])),ent['plan']
+    if visitor_id is None: raise HTTPException(422,'Se requiere una sesión o identificador de visitante.')
+    # Anonymous receives only public Gratis. A visitor UUID never receives Plus.
+    plan=c.execute("SELECT * FROM entitlement_plans WHERE code='free'").fetchone()
+    enabled=c.execute("SELECT 1 FROM entitlement_plan_products pp JOIN entitlement_products p ON p.code=pp.product_code WHERE pp.plan_code='free' AND p.code='verify' AND p.enabled").fetchone()
+    if not enabled: raise HTTPException(403,'Verificación Gratis no disponible.')
+    return visitor_hash(visitor_id),plan
+
+def quota(c,subject,plan):
+    from .models import VerifyQuotaResponse
+    row=c.execute('''SELECT count(*) AS used,min(created_at) AS oldest FROM verify_consultations
+        WHERE visitor_hash=%s AND created_at>now()-make_interval(hours=>%s)''',(subject,plan['verify_window_hours'])).fetchone()
+    return VerifyQuotaResponse(plan=plan['code'],limit=plan['verify_limit'],window_hours=plan['verify_window_hours'],remaining=max(0,plan['verify_limit']-row['used']),
+        next_available_at=row['oldest']+timedelta(hours=plan['verify_window_hours']) if row['used']>=plan['verify_limit'] else None)
+
+def subscription_verify_quota(authorization,visitor_id):
+    with database() as c:
+        subject,plan=verify_subject(c,authorization,visitor_id)
+        return quota(c,subject,plan)
+
+def subscription_verify_consultation(authorization,visitor_id,payload):
+    from .models import EmailAnalysisRequest,VerifyConsultationResponse
+    from .risk_engine import analyze_email_risk
+    from .verify_repository import content_hash
+    from .verify_service import VERIFY_ACTIONS
+    with database() as c:
+        # Serialize quota, subscriber/plan edits and consultation insert together.
+        lock_catalog(c)
+        subject,plan=verify_subject(c,authorization,visitor_id)
+        c.execute('INSERT INTO verify_accounts(visitor_hash) VALUES(%s) ON CONFLICT DO NOTHING',(subject,))
+        c.execute('SELECT visitor_hash FROM verify_accounts WHERE visitor_hash=%s FOR UPDATE',(subject,))
+        available=quota(c,subject,plan)
+        if available.remaining==0:
+            from datetime import datetime, timezone
+            retry=max(1,int((available.next_available_at-datetime.now(timezone.utc)).total_seconds())+1)
+            raise HTTPException(429,'Cuota de Verify agotada. Podés volver a consultar cuando se libere la ventana de tu plan.',headers={'Retry-After':str(retry)})
+        analysis=analyze_email_risk(EmailAnalysisRequest(sender=payload.sender,subject=payload.subject,body=payload.content,
+            links=payload.links,attachments=payload.attachment_names))
+        analysis=analysis.model_copy(update={'suggested_action':VERIFY_ACTIONS[analysis.risk_level]})
+        cid=uuid4()
+        learning_hash=None
+        if authorization:
+            from .academy_repository import learning_subject_hash
+            learning_hash=learning_subject_hash(require_authenticated_user(authorization).user_id)
+        c.execute('''INSERT INTO verify_consultations(id,visitor_hash,consultation_type,risk_level,risk_score,signal_codes,content_hash,analysis_details,learning_subject_hash)
+            VALUES(%s,%s,%s,%s,%s,%s::jsonb,%s,%s::jsonb,%s)''',(cid,subject,payload.consultation_type,analysis.risk_level,analysis.risk_score,
+            json.dumps([r.code for r in analysis.reasons]),content_hash(payload.sender,payload.subject,payload.content,*payload.links,*payload.attachment_names),analysis.model_dump_json(),learning_hash))
+        return VerifyConsultationResponse(consultation_id=cid,analysis=analysis,quota=quota(c,subject,plan))
+
+def guard_permission(principal):
+    return 'guard' in effective(principal)['products']
+
+def prevent_legacy_guard_write(principal):
+    if principal.role!='platform_admin' or principal.token_kind!='user': raise HTTPException(403,'Solo platform_admin.')
+    with database() as c:
+        if c.execute('SELECT 1 FROM entitlement_subscribers WHERE organization_id=%s',(principal.organization_id,)).fetchone():
+            raise HTTPException(409,'Guard se administra desde el plan del suscriptor.')
+
+def route_product(path,method):
+    """Business product boundaries, including aliases; tracking/auth remain open."""
+    if path.startswith('/v1/administration/') or path.startswith('/v1/entitlements/') or path.startswith('/v1/auth/'): return None
+    if method=='DELETE' or path.endswith(('/deactivate','/finish','/close-results')): return None
+    if path.startswith('/v1/academy/'): return 'academy'
+    if path.startswith('/v1/emails/analyze'): return 'guard'
+    if path.startswith('/v1/partner/'): return 'partners'
+    if ('/metrics' in path or '/report' in path or path.endswith('/final-report')) and path.startswith('/v1/'): return 'metrics'
+    if method not in {'GET','HEAD','OPTIONS'} and (
+        path.startswith('/campaigns/') or path.startswith('/v1/campaigns/') or
+        (path.startswith('/v1/operator/') and any(s in path for s in ('/campaigns','/drafts/','/systems/','/live-tests','/local-tests','/local/authorized-tests')))):
+        return 'simulation'
+    return None
+
+def gate_request(request:Request):
+    product=route_product(request.url.path,request.method)
+    if not product:return
+    principal=require_authenticated_user(request.headers.get('authorization'))
+    # Preserve the platform administrator's existing global operational read view.
+    # Tenant-scoped metrics still require that tenant's plan and original role.
+    if product=='metrics' and request.method=='GET' and principal.role=='platform_admin' and principal.organization_id is None:
+        return
+    # Personal learning is bound to the authenticated identity, never a chosen learner UUID.
+    if product=='academy' and '/organization/' not in request.url.path and principal.organization_id is not None:
+        raise HTTPException(403,'Elegí tu contexto personal para Academia personal.')
+    organization_id=principal.organization_id
+    # Global admin routes must gate the resource's actual tenant, not the caller's.
+    import re
+    match=re.search(r'/organizations/([0-9a-fA-F-]{36})',request.url.path)
+    campaign=re.search(r'/campaigns/([^/]+)',request.url.path)
+    if match:
+        organization_id=match[1]
+    elif campaign and campaign[1] not in {'schedule','generate','generate-batch','generate-from-row','generate-variants-from-row'}:
+        with database() as c:
+            row=c.execute('SELECT organization_id FROM campaigns WHERE id=%s',(campaign[1],)).fetchone()
+            if not row: raise HTTPException(404,'Campaña inexistente.')
+            organization_id=str(row['organization_id'])
+    if organization_id:
+        require_organization_product(organization_id,product)
+    else:
+        require_product(principal,product)
+    if product=='academy' and '/organization/' not in request.url.path:
+        # Routes receive the UUID, while the repository hashes it with its own secret.
+        if request.headers.get('X-Hooklight-Academy-Learner')!=principal.user_id:
+            raise HTTPException(403,'El identificador de aprendizaje debe corresponder a tu sesión.')
