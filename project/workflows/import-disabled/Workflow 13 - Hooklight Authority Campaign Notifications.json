@@ -1,0 +1,194 @@
+{
+  "name": "Hooklight Authority Campaign Notifications",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "hooklight-authority-notification",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "authority-notification-0",
+      "name": "Authority Notification Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "hooklight-authority-notification",
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://hooklight-ai:8010/internal/n8n/authority-notifications/prepare",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Hooklight-Orchestration",
+              "value": "={{ $json.headers[\"x-hooklight-orchestration\"] }}"
+            },
+            {
+              "name": "X-Hooklight-Orchestrated-By",
+              "value": "hooklight-local-orchestrator-v1"
+            },
+            {
+              "name": "X-Hooklight-Mailgun-Credential-ID",
+              "value": "xLPVFF4JgAZRyYsn"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "authority-notification-1",
+      "name": "Release Authority Notification Once",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        0
+      ],
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "jsCode": "const p=$json; const item={json:p}; if(p.attachment_pdf_base64){item.binary={report:{data:p.attachment_pdf_base64,mimeType:'application/pdf',fileName:'Informe-de-resultados-Hooklight.pdf'}};} return [item];"
+      },
+      "id": "authority-attachment",
+      "name": "Attach Institutional PDF",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        0
+      ],
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ String($json.sender_name).replace(/[\\r\\n<>]/g, ' ').slice(0, 80) + ' <' + $json.sender_email + '>' }}",
+        "toEmail": "={{ $json.to_email }}",
+        "subject": "={{ $json.subject }}",
+        "html": "={{ $json.html_body }}",
+        "ccEmail": "",
+        "bccEmail": "",
+        "text": "={{ $json.text_body }}",
+        "attachments": "={{ $binary && $binary.report ? 'report' : '' }}"
+      },
+      "id": "authority-notification-2",
+      "name": "Send Authority Notification Once",
+      "type": "n8n-nodes-base.mailgun",
+      "typeVersion": 1,
+      "position": [
+        780,
+        0
+      ],
+      "continueOnFail": true,
+      "credentials": {
+        "mailgunApi": {
+          "id": "xLPVFF4JgAZRyYsn",
+          "name": "Mailgun account"
+        }
+      },
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://hooklight-ai:8010/internal/n8n/authority-notifications/complete",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Hooklight-Orchestrated-By",
+              "value": "hooklight-local-orchestrator-v1"
+            },
+            {
+              "name": "X-Hooklight-Orchestration",
+              "value": "={{ $('Release Authority Notification Once').item.json.completion_capability }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({notification_email_id:$('Release Authority Notification Once').item.json.notification_email_id,accepted:!$json.error && Boolean($json.id),provider_message_id:$json.id || null}) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "authority-notification-3",
+      "name": "Confirm Authority Notification",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1040,
+        0
+      ],
+      "retryOnFail": false
+    }
+  ],
+  "connections": {
+    "Authority Notification Webhook": {
+      "main": [
+        [
+          {
+            "node": "Release Authority Notification Once",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Release Authority Notification Once": {
+      "main": [
+        [
+          {
+            "node": "Attach Institutional PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Authority Notification Once": {
+      "main": [
+        [
+          {
+            "node": "Confirm Authority Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attach Institutional PDF": {
+      "main": [
+        [
+          {
+            "node": "Send Authority Notification Once",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  },
+  "pinData": {},
+  "id": "hooklight-authority-notification-v1",
+  "versionId": "c233c791-09a9-4bde-a97a-96d69ff17bad"
+}

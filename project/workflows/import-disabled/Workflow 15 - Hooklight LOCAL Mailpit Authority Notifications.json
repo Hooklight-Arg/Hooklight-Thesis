@@ -1,0 +1,42 @@
+{
+  "id": "hooklight-mailpit-authority-v1",
+  "versionId": "27151e51-6e24-44c9-a51f-9fe34c4dc498",
+  "name": "Hooklight LOCAL Mailpit Authority Notifications",
+  "active": false,
+  "nodes": [
+    {
+      "id": "mailpit-authority-webhook",
+      "name": "Authority Notification Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "hooklight-mailpit-authority",
+      "parameters": {"httpMethod": "POST", "path": "hooklight-authority-notification", "responseMode": "lastNode", "options": {}},
+      "retryOnFail": false
+    },
+    {
+      "id": "mailpit-authority-capture",
+      "name": "Capture Exact Authority Notification in Mailpit Once",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [300, 0],
+      "parameters": {
+        "method": "POST",
+        "url": "http://hooklight-ai:8010/internal/n8n/authority-notifications/mailpit",
+        "sendHeaders": true,
+        "headerParameters": {"parameters": [
+          {"name": "X-Hooklight-Orchestration", "value": "={{ $json.headers[\"x-hooklight-orchestration\"] }}"},
+          {"name": "X-Hooklight-Orchestrated-By", "value": "hooklight-local-orchestrator-v1"}
+        ]},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {"timeout": 60000}
+      },
+      "retryOnFail": false
+    }
+  ],
+  "connections": {"Authority Notification Webhook": {"main": [[{"node": "Capture Exact Authority Notification in Mailpit Once", "type": "main", "index": 0}]]}},
+  "settings": {"executionOrder": "v1", "saveDataSuccessExecution": "none", "saveDataErrorExecution": "none", "saveManualExecutions": false},
+  "pinData": {}
+}
