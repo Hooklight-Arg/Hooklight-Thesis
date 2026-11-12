@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="__LOCAL_AWARENESS_CSP__">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<title>Una pausa que protege · Hooklight</title>
+<style>
+:root{color-scheme:dark;--bg:#11151d;--text:#f2f4f7;--muted:#b7c0ca;--line:#343b48;--violet:#b7a7ff;--green:#70d8b6;--orange:#efa77e;font-family:"Segoe UI",Arial,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-size:17px;line-height:1.6}body:has(.cinematic.running){overflow:hidden}
+.shell{width:min(1160px,calc(100% - 64px));margin:auto}.topbar{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:27px 0;border-bottom:1px solid var(--line)}.brand{font-size:23px;font-weight:800;letter-spacing:-1px}.brand span{color:var(--orange)}.context{font-size:11px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase}.context i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green);margin-right:9px}
+main{background:radial-gradient(ellipse at 85% 5%,#6750e81a,transparent 47%)}.hero{display:grid;grid-template-columns:1.2fr 1fr;gap:65px;align-items:center;padding:66px 0 52px}.eyebrow{font-size:11px;letter-spacing:2px;font-weight:700;color:var(--green);margin:0 0 20px}h1{font-size:clamp(43px,5.3vw,70px);line-height:1.05;letter-spacing:-3px;margin:0 0 24px;font-weight:650}h1 span{color:var(--violet)}.lead{max-width:530px;color:var(--muted);font-size:18px;margin:0}.lead strong{color:var(--text);font-weight:600}.assurance{display:flex;gap:12px;align-items:flex-start;margin-top:25px;color:var(--green);font-size:13px}.check{flex-shrink:0;width:22px;height:22px;border:1px solid #70d8b64d;border-radius:50%;display:grid;place-items:center;line-height:1}
+.lesson{border:1px solid #524b69;border-radius:22px;background:linear-gradient(145deg,#282337,#1a2029);padding:29px;position:relative}.lesson-top{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:11px;letter-spacing:1.3px}.lesson-tag{color:var(--orange);border:1px solid #efa77e55;border-radius:20px;padding:4px 9px;font-size:10px}.mail{margin:25px 0;border:1px solid #444251;border-radius:13px;padding:19px;background:#11151d99}.mail-from{color:var(--muted);font-size:12px}.mail-from span{color:var(--orange);border-bottom:1px dashed var(--orange)}.mail h2{font-size:21px;line-height:1.25;letter-spacing:-.5px;margin:15px 0 10px}.mail p{font-size:14px;color:var(--muted);margin:0}.fake-link{display:inline-block;margin-top:18px;color:var(--violet);font-size:13px;text-decoration:underline;text-underline-offset:5px}.lesson-note{font-size:14px;color:var(--muted);margin:0}.lesson-note strong{color:var(--text)}
+.learn{padding-bottom:40px}.section-heading{display:flex;justify-content:space-between;gap:20px;align-items:baseline;margin-bottom:21px}.section-heading h2{font-size:27px;letter-spacing:-.7px;margin:0}.section-heading p{color:var(--muted);font-size:13px;margin:0}.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.step{border:1px solid var(--line);border-radius:18px;padding:24px;background:#1c222c}.number{font-size:12px;color:var(--violet);font-weight:700;letter-spacing:1px}.step h3{font-size:20px;letter-spacing:-.4px;margin:16px 0 8px}.step p{font-size:14px;line-height:1.65;color:var(--muted);margin:0}.report{display:flex;align-items:flex-start;gap:16px;padding:22px 25px;border:1px solid #70d8b640;border-radius:16px;margin-top:20px;background:#70d8b608}.report .symbol{font-size:25px;color:var(--green);line-height:1.2}.report h3{margin:0 0 5px;font-size:16px}.report p{margin:0;font-size:14px;color:var(--muted)}footer{display:flex;justify-content:space-between;gap:15px;padding:23px 0 30px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}footer strong{font-weight:500;color:var(--green)}
+/* Decorative signal loss and terminal: no commands, capture or network access. */
+.cinematic{display:none;position:fixed;inset:0;z-index:100;overflow:hidden;background:#020403;color:#32f982;font:18px/1.8 Consolas,"Courier New",monospace;isolation:isolate;cursor:none;user-select:none}
+.cinematic.running{display:block;animation:scene-end 7s steps(1,end) forwards}
+.signal-loss{position:absolute;inset:0;background:#030507;animation:glitch-end 2s steps(1,end) forwards}
+.signal-loss canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+.signal-loss::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 3px,#0005 3px 4px);pointer-events:none}
+.hack-terminal{position:absolute;inset:0;padding:clamp(22px,4vw,54px);background:#020403;visibility:hidden;animation:terminal-start 2s steps(1,end) forwards;text-shadow:0 0 7px #32f98238}
+.terminal-line{margin:0 0 9px;max-width:100%;overflow-wrap:anywhere}
+.terminal-line .typed{display:inline-block;max-width:100%;clip-path:inset(0 100% 0 0);animation:terminal-type .8s steps(37,end) forwards;animation-delay:2.1s}
+.terminal-line:nth-child(2) .typed{animation-delay:3.15s}
+.terminal-line:nth-child(3) .typed{animation-delay:4.2s}
+.terminal-line:nth-child(4) .typed{animation-delay:5.25s;color:#a7ffcd}
+.terminal-caret{display:inline-block;width:.6em;height:1.1em;background:#32f982;vertical-align:-.15em;margin-left:5px}
+.terminal-prompt{visibility:hidden;animation:terminal-prompt 6.05s steps(1,end) forwards}
+.scene-disclosure{position:absolute;bottom:16px;left:clamp(22px,4vw,54px);font:9px/1.4 Consolas,monospace;letter-spacing:1px;color:#518165}
+@keyframes scene-end{0%{visibility:visible}100%{visibility:hidden}}
+@keyframes glitch-end{0%{visibility:visible}100%{visibility:hidden}}
+@keyframes terminal-start{0%{visibility:hidden}100%{visibility:visible}}
+@keyframes terminal-type{to{clip-path:inset(0 0 0 0)}}
+@keyframes terminal-prompt{to{visibility:visible}}
+@media(max-width:700px){.cinematic{font-size:13px;line-height:1.85}.hack-terminal{padding:25px 18px}.terminal-line{margin-bottom:13px}.scene-disclosure{left:18px;font-size:8px}}
+@media(max-width:700px){.shell{width:calc(100% - 40px)}.topbar{padding:21px 0;gap:10px}.brand{font-size:21px}.context{font-size:9px;letter-spacing:.8px}.hero{grid-template-columns:1fr;gap:29px;padding:39px 0 35px}h1{font-size:47px;letter-spacing:-2px}.eyebrow{font-size:10px;margin-bottom:17px}.lead{font-size:16px}.assurance{font-size:12px;margin-top:19px}.lesson{padding:21px;border-radius:18px}.mail{margin:20px 0}.section-heading{display:block}.section-heading h2{font-size:25px}.section-heading p{margin-top:8px}.steps{grid-template-columns:1fr;gap:12px}.step{padding:21px}.step h3{margin-top:10px}.report{padding:20px;gap:12px}footer{flex-direction:column;gap:7px}}
+@media(prefers-reduced-motion:reduce){.cinematic,.cinematic.running{display:none!important}.cinematic *{animation:none!important}body:has(.cinematic.running){overflow:auto}}
+@media print{.cinematic{display:none!important}body{background:white;color:#111}.shell{width:100%}.hero{padding-top:20px}}
+</style>
+</head>
+<body>
+<div class="cinematic" id="cinematic" aria-hidden="true">
+  <div class="signal-loss"><canvas id="glitch-canvas"></canvas></div>
+  <div class="hack-terminal">
+    <p class="terminal-line"><span class="typed">&gt; Estableciendo conexión remota... [OK]</span></p>
+    <p class="terminal-line"><span class="typed">&gt; Desencriptando credenciales... [OK]</span></p>
+    <p class="terminal-line"><span class="typed">&gt; Ingresando al sistema... [OK]</span></p>
+    <p class="terminal-line"><span class="typed">&gt; Acceso al sistema concedido.</span></p>
+    <div class="terminal-prompt">&gt;<i class="terminal-caret"></i></div>
+    <div class="scene-disclosure">HOOKLIGHT / SIMULACIÓN</div>
+  </div>
+</div>
+<header class="shell topbar"><div class="brand">HOOK<span>LIGHT</span></div><div class="context"><i></i>Aprender para prevenir</div></header>
+<main id="awareness" class="shell">
+  <section class="hero" aria-labelledby="title">
+    <div><p class="eyebrow">SIMULACIÓN DE PHISHING · CONCIENTIZACIÓN</p><h1 id="title">Esta vez, fue<br>una <span>simulación.</span></h1><p class="lead">El correo era parte de un ejercicio de Hooklight. <strong>La escena de acceso remoto fue ficticia:</strong> esta página no accede a tus archivos ni controla tu equipo.</p><div class="assurance"><span class="check" aria-hidden="true">✓</span><span>No ingreses contraseñas. Acá sólo vamos a aprender.</span></div></div>
+    <aside class="lesson" aria-label="Ejemplo educativo de señales de phishing"><div class="lesson-top"><span>LEÉ LAS SEÑALES</span><span class="lesson-tag">EJEMPLO</span></div><div class="mail"><div class="mail-from">De: Soporte &lt;<span>aviso@acceso.example</span>&gt;</div><h2>Tu acceso vence hoy.</h2><p>Confirmá tus datos ahora para evitar el bloqueo de tu cuenta.</p><span class="fake-link">Verificar mi cuenta ↗</span></div><p class="lesson-note"><strong>Urgencia + un pedido inesperado.</strong><br>Un mensaje convincente también puede ser una trampa. Este ejemplo no es un enlace.</p></aside>
+  </section>
+  <section class="learn" aria-labelledby="learn-title"><div class="section-heading"><h2 id="learn-title">La próxima vez, hacé una pausa.</h2><p>Tres hábitos que cambian la respuesta.</p></div><div class="steps">
+    <article class="step"><span class="number">01 / OBSERVÁ</span><h3>Revisá el remitente.</h3><p>Mirá la dirección completa y el dominio. El nombre visible o un logo conocido no prueban quién envió el correo.</p></article>
+    <article class="step"><span class="number">02 / VERIFICÁ</span><h3>Elegí otro camino.</h3><p>Entrá desde la app o escribí la dirección oficial. Confirmá el pedido por un canal conocido, sin usar el enlace del mensaje.</p></article>
+    <article class="step"><span class="number">03 / REPORTÁ</span><h3>Avisá a tu equipo.</h3><p>Usá el canal de seguridad de tu organización. Reportar una sospecha a tiempo ayuda a proteger a todas las personas.</p></article>
+  </div><aside class="report"><span class="symbol" aria-hidden="true">↗</span><div><h3>¿Ya hiciste clic en un correo sospechoso real?</h3><p>Detené la interacción y avisá a soporte o seguridad. Si ingresaste una contraseña, cambiala desde el sitio oficial y seguí las indicaciones de tu equipo.</p></div></aside></section>
+</main>
+<footer class="shell"><span>Hooklight · Seguridad que se aprende.</span><strong>Un ejercicio para aprender, sin culpas.</strong></footer>
+<script>
+(() => {
+  "use strict";
+  const scene = document.getElementById("cinematic");
+  const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  if (!scene || motion.matches) return;
+  const GLITCH_MS = 2000;
+  const TOTAL_MS = 7000;
+  const canvas = document.getElementById("glitch-canvas");
+  const context = canvas?.getContext("2d", { alpha: false });
+  let frameId = 0;
+  let finished = false;
+  let lastDraw = -100;
+  const started = performance.now();
+  let finishTimer;
+  let glitchTimer;
+
+  const stopGlitch = () => {
+    window.cancelAnimationFrame(frameId);
+    frameId = 0;
+  };
+  const onKey = (event) => { if (event.key === "Escape") finish(); };
+  const onMotion = (event) => { if (event.matches) finish(); };
+  const onAnimationEnd = (event) => {
+    if (event.target === scene && event.animationName === "scene-end") finish();
+  };
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    stopGlitch();
+    window.clearTimeout(finishTimer);
+    window.clearTimeout(glitchTimer);
+    document.removeEventListener("keydown", onKey);
+    motion.removeEventListener("change", onMotion);
+    scene.removeEventListener("animationend", onAnimationEnd);
+    scene.remove();
+  };
+
+  const drawSignal = () => {
+    const width = canvas.width;
+    const height = canvas.height;
+    context.fillStyle = "#030507";
+    context.fillRect(0, 0, width, height);
+    const colors = ["#1690a8", "#a22496", "#353ab4", "#406d77", "#782960", "#164544"];
+    // Small colored regions move over a steady dark base; no full-screen flashes.
+    for (let i = 0; i < 45; i++) {
+      const y = Math.floor(Math.random() * height);
+      const x = Math.floor(Math.random() * width);
+      const stripWidth = 12 + Math.random() * width * .34;
+      const stripHeight = i < 8 ? 2 + Math.random() * 3 : 1 + Math.random() * 13;
+      context.fillStyle = colors[i % colors.length];
+      context.fillRect(x, y, stripWidth, stripHeight);
+      context.fillStyle = "#12251b";
+      context.fillRect(x - 18, y + stripHeight, stripWidth * .8, 2);
+    }
+    for (let i = 0; i < 700; i++) {
+      const shade = 18 + Math.floor(Math.random() * 42);
+      context.fillStyle = `rgb(${shade},${shade + 3},${shade + 7})`;
+      context.fillRect(Math.random() * width, Math.random() * height, 1 + Math.random() * 5, 1);
+    }
+    context.fillStyle = "#2e737b";
+    context.fillRect(0, (performance.now() - started) / GLITCH_MS * height, width, 2);
+  };
+  const tick = (now) => {
+    if (finished || now - started >= GLITCH_MS) return;
+    if (now - lastDraw >= 90) {
+      drawSignal();
+      lastDraw = now;
+    }
+    frameId = window.requestAnimationFrame(tick);
+  };
+
+  // CSS also ends both stages if timers are delayed in a background tab.
+  finishTimer = window.setTimeout(finish, TOTAL_MS);
+  glitchTimer = window.setTimeout(stopGlitch, GLITCH_MS);
+  scene.addEventListener("animationend", onAnimationEnd);
+  document.addEventListener("keydown", onKey);
+  motion.addEventListener("change", onMotion);
+  scene.classList.add("running");
+  if (context) {
+    canvas.width = Math.min(window.innerWidth, 1440);
+    canvas.height = Math.round(canvas.width * window.innerHeight / window.innerWidth);
+    drawSignal();
+    frameId = window.requestAnimationFrame(tick);
+  }
+})();
+</script>
+</body>
+</html>

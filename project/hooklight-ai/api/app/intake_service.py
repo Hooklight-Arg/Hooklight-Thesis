@@ -14,9 +14,32 @@ from .models import (
     IntakeSubmissionResponse,
 )
 from .pdf_documents import build_authorization_receipt
+from .runtime_config import is_local_environment
+from .local_intake_repository import LocalIntakePersistenceError, persist_local_intake
+from .n8n_orchestrator import N8nOrchestrationError, orchestrate_intake
 
 
 def submit_intake(payload: IntakeSubmissionRequest) -> IntakeSubmissionResponse:
+    if is_local_environment():
+        from .institutional_requests import receive_request
+        from .operator_repository import OperatorRepositoryError
+        try:
+            result=receive_request(payload,payload.submission_key or uuid4())
+        except OperatorRepositoryError as exc:
+            raise HTTPException(status_code=exc.status_code,detail=str(exc)) from exc
+        identity=str(result['id'])
+        if not result.get('replayed'):
+            from .administrative_notifications import dispatch_new_request_notifications
+            try:dispatch_new_request_notifications(identity)
+            except Exception:
+                # Acceptance is durable. A notification failure must not prompt
+                # the person to resubmit the institutional request.
+                import logging
+                logging.getLogger(__name__).exception('No se completó la notificación administrativa de la solicitud %s.',identity)
+        return IntakeSubmissionResponse(accepted=True,submission_id=identity,
+            message='Solicitud LOCAL recibida para revisión humana. No se creó organización, campaña ni envío.',
+            receipt_pdf_base64=base64.b64encode(build_authorization_receipt(payload,identity)).decode('ascii'))
+
     webhook_url = os.getenv("HOOKLIGHT_INTAKE_WEBHOOK_URL", "").strip()
     webhook_secret = os.getenv("HOOKLIGHT_INTAKE_WEBHOOK_SECRET", "").strip()
     if not webhook_url or not webhook_secret:
@@ -51,7 +74,27 @@ def submit_intake(payload: IntakeSubmissionRequest) -> IntakeSubmissionResponse:
     )
 
 
+def persist_orchestrated_local_intake(payload: IntakeSubmissionRequest) -> IntakeSubmissionResponse:
+    if not is_local_environment():
+        raise HTTPException(status_code=404, detail="Ruta disponible solo en LOCAL.")
+    try:
+        submission_id = persist_local_intake(payload)
+    except LocalIntakePersistenceError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    return IntakeSubmissionResponse(
+        accepted=True,
+        submission_id=submission_id,
+        message="La solicitud atraveso n8n y quedo registrada para revision humana.",
+        receipt_pdf_base64=base64.b64encode(build_authorization_receipt(payload, submission_id)).decode("ascii"),
+    )
+
+
 def submit_approval(payload: ApprovalConfirmationRequest) -> ApprovalConfirmationResponse:
+    if is_local_environment():
+        raise HTTPException(
+            status_code=409,
+            detail="Las decisiones LOCAL se registran desde el panel Operator con una sesion autorizada.",
+        )
     webhook_url = os.getenv("HOOKLIGHT_APPROVAL_WEBHOOK_URL", "").strip()
     webhook_secret = os.getenv("HOOKLIGHT_APPROVAL_WEBHOOK_SECRET", "").strip()
     if not webhook_url or not webhook_secret:

@@ -1,0 +1,267 @@
+[
+  {
+    "brand": "ARCA",
+    "names": [
+      "ARCA",
+      "AFIP"
+    ],
+    "url": "https://www.welivesecurity.com/la-es/2017/02/24/correos-falsos-argentina-afip/",
+    "country": "Argentina",
+    "country_code": "AR",
+    "channel": "email",
+    "case_type": "documented_case",
+    "documented_brand": "AFIP",
+    "summary": "Suplantación histórica del organismo tributario mediante una comunicación administrativa y una supuesta documentación asociada.",
+    "features": [
+      [
+        "scenario",
+        "tax_notice",
+        "Aviso tributario usado como pretexto administrativo.",
+        "señuelo"
+      ],
+      [
+        "subject",
+        "account_review",
+        "El asunto propone una consulta de actividad vinculada a tarjetas.",
+        "estado de cuenta"
+      ],
+      [
+        "technique",
+        "authority",
+        "Se explota la confianza en la identidad del organismo.",
+        "confianza"
+      ],
+      [
+        "warning",
+        "sender",
+        "La publicación aclara que el organismo no emitió el mensaje.",
+        "no fue enviado"
+      ],
+      [
+        "cta",
+        "attachment",
+        "Se induce a consultar un archivo; en Hooklight se neutraliza como consulta educativa.",
+        "archivo adjunto"
+      ]
+    ]
+  },
+  {
+    "brand": "Banco Galicia",
+    "names": [
+      "Banco Galicia"
+    ],
+    "url": "https://www.fiscales.gob.ar/ciberdelincuencia/advierten-sobre-una-maniobra-para-apoderarse-de-cuentas-de-clientes-del-banco-de-galicia-mediante-mensajes-fraudulentos-por-correo-electronico/",
+    "country": "Argentina",
+    "country_code": "AR",
+    "channel": "email",
+    "case_type": "documented_case",
+    "documented_brand": "Banco Galicia",
+    "summary": "UFECI describe correos que usan una supuesta validación de seguridad para inducir la entrega de credenciales bancarias.",
+    "features": [
+      [
+        "scenario",
+        "security_review",
+        "Revisión de seguridad presentada como condición para conservar acceso.",
+        "motivos de seguridad"
+      ],
+      [
+        "urgency",
+        "deadline",
+        "Plazo breve y amenaza de suspensión; no trasladar el plazo como hecho de la campaña.",
+        "24 horas"
+      ],
+      [
+        "visual",
+        "brand_cues",
+        "Uso de identidad gráfica y paleta del banco observado por la fuente.",
+        "logo y los colores"
+      ],
+      [
+        "technique",
+        "credential_capture",
+        "Suplantación de la entidad con captura de autenticación, que debe neutralizarse.",
+        "usuario y contraseña"
+      ],
+      [
+        "warning",
+        "sender_check",
+        "El emisor debe contrastarse contra el canal legítimo por una vía independiente.",
+        "dirección de correo del remitente"
+      ],
+      [
+        "cta",
+        "review_action",
+        "Enlace hacia una falsa validación; sustituir por consulta de Hooklight.",
+        "enlace"
+      ]
+    ]
+  },
+  {
+    "brand": "BBVA Argentina",
+    "names": [
+      "BBVA Argentina",
+      "BBVA"
+    ],
+    "url": "https://www.welivesecurity.com/la-es/2022/03/30/phishing-roba-claves-homebanking-clientes-bbva/",
+    "country": "Argentina",
+    "country_code": "AR",
+    "channel": "email",
+    "case_type": "documented_case",
+    "documented_brand": "BBVA Argentina",
+    "summary": "ESET documenta una campaña argentina que simula cambios de seguridad de BBVA para inducir una verificación de información bancaria.",
+    "features": [
+      [
+        "scenario",
+        "security_change",
+        "Se presenta una revisión de información por presuntos cambios de seguridad.",
+        "cambios de seguridad"
+      ],
+      [
+        "subject",
+        "protection_notice",
+        "Asunto orientado a protección de la cuenta, redactado de nuevo en la simulación.",
+        "Aviso de protección"
+      ],
+      [
+        "sender",
+        "apparent_bank",
+        "Identidad bancaria aparente con una casilla ajena al banco.",
+        "Hotmail"
+      ],
+      [
+        "cta",
+        "verify_action",
+        "Botón de verificación inmediata; sustituir por consulta educativa.",
+        "verificar ahora"
+      ],
+      [
+        "technique",
+        "credential_capture",
+        "Obtención de datos de autenticación mediante suplantación del banco.",
+        "credenciales"
+      ],
+      [
+        "warning",
+        "unrelated_domain",
+        "La dirección de destino no pertenece al sitio oficial.",
+        "dominio"
+      ]
+    ]
+  },
+  {
+    "brand": "Microsoft 365",
+    "names": [
+      "Microsoft 365",
+      "Microsoft"
+    ],
+    "url": "https://www.microsoft.com/en-us/security/blog/2024/10/08/file-hosting-services-misused-for-identity-phishing/",
+    "country": "Internacional",
+    "country_code": "ZZ",
+    "channel": "email",
+    "case_type": "documented_case",
+    "documented_brand": "Microsoft 365",
+    "summary": "Microsoft documenta campañas que aprovechan avisos de archivos compartidos de OneDrive y SharePoint para inducir acceso a documentos con enlaces engañosos. Se conserva sólo el patrón abstracto para una composición argentina.",
+    "features": [
+      [
+        "scenario",
+        "shared_document",
+        "Aviso de archivo compartido como motivo del contacto.",
+        "automated email notification"
+      ],
+      [
+        "subject",
+        "sharing_subject",
+        "Asunto centrado en un documento compartido por otra persona.",
+        "shared"
+      ],
+      [
+        "urgency",
+        "time_window",
+        "Acceso presentado como disponible por un período acotado; no trasladar plazos a la campaña.",
+        "limited time window"
+      ],
+      [
+        "sender",
+        "trusted_sender",
+        "El nombre visible aprovecha la confianza en un proveedor o área de soporte.",
+        "sender display name"
+      ],
+      [
+        "cta",
+        "document_access",
+        "Invitación a consultar un documento; en Hooklight sólo abre una consulta educativa.",
+        "link to access the file"
+      ],
+      [
+        "technique",
+        "identity_capture",
+        "Suplantación orientada a comprometer la identidad; neutralizar autenticación y códigos.",
+        "compromising identities"
+      ],
+      [
+        "warning",
+        "unexpected_share",
+        "La familiaridad con un proveedor no acredita la legitimidad de un archivo compartido.",
+        "trust emails from known vendors"
+      ]
+    ]
+  },
+  {
+    "brand": "Mercado Pago",
+    "names": [
+      "Mercado Pago"
+    ],
+    "url": "https://www.mercadopago.com.ar/seguridad",
+    "country": "Argentina",
+    "country_code": "AR",
+    "channel": "unknown",
+    "case_type": "general_alert",
+    "documented_brand": "Mercado Pago",
+    "summary": "Guía argentina de seguridad de la plataforma. Sirve para revisión de señales, pero no acredita por sí sola un caso concreto de correo.",
+    "features": []
+  },
+  {
+    "brand": "EDEMSA",
+    "names": [
+      "EDEMSA",
+      "Edemsa"
+    ],
+    "url": "https://www.mendoza.gov.ar/prensa/seguridad-y-justicia-alerta-sobre-una-nueva-estafa-virtual/",
+    "country": "Argentina",
+    "country_code": "AR",
+    "channel": "whatsapp",
+    "case_type": "general_alert",
+    "documented_brand": "EDEMSA",
+    "summary": "Alerta provincial sobre suplantación de proveedores de servicios. No se atribuye un correo histórico a EDEMSA.",
+    "features": []
+  },
+  {
+    "brand": "Personal",
+    "names": [
+      "Personal"
+    ],
+    "url": "https://www.personal.com.ar/ayuda/mas-servicios/otros/canje-puntos-personal-estafa",
+    "country": "Argentina",
+    "country_code": "AR",
+    "channel": "sms",
+    "case_type": "general_alert",
+    "documented_brand": "Personal",
+    "summary": "Personal advierte sobre mensajes que prometen canje de puntos. El canal documentado es SMS; no habilita atribución como caso de correo.",
+    "features": []
+  },
+  {
+    "brand": "Movistar Argentina",
+    "names": [
+      "Movistar Argentina",
+      "Movistar"
+    ],
+    "url": "https://fiscaliadeestado.rionegro.gov.ar/articulo/54150/defensa-del-consumidor-multo-a-empresa-de-telefonia-por-multiples-motivos",
+    "country": "Argentina",
+    "country_code": "AR",
+    "channel": "unknown",
+    "case_type": "general_alert",
+    "documented_brand": "Movistar Argentina",
+    "summary": "Publicación provincial sobre fraude vinculado a servicios de telefonía. No documenta un patrón de correo suplantando a Movistar.",
+    "features": []
+  }
+]

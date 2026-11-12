@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Autorización institucional | Hooklight</title>
-  <link rel="stylesheet" href="intake.css?v=20260907-recipient-logic">
+  <link rel="stylesheet" href="intake.css?v=20261021-sites">
   <style>
     .grid > label, .custom-system-row > label { display: block; }
     .grid > label > input, .grid > label > select, .custom-system-row > label > input { margin-top: 6px; }
@@ -18,7 +18,6 @@
     .document-heading { text-align: left; }
     .document-heading .lead { margin-left: 0; max-width: none; }
     .form-section { display: block; padding-bottom: 34px; }
-    .section-number { display: none; }
     .section-content h2 { padding-left: 13px; border-left: 4px solid #1e293b; text-transform: uppercase; letter-spacing: .05em; }
     .catalog-panel { border: 1px solid #cfd6df; background: #fafbfc; padding: 16px; }
     #suggested-systems { max-height: 235px; overflow-y: auto; padding: 3px; }
@@ -63,8 +62,17 @@
     </div>
 
     <form id="intake-form" novalidate>
+      <p class="draft-introduction" id="draft-introduction">¿No tenés todos los datos a mano? Podés guardar y seguir después en cualquier momento.</p>
+      <p id="draft-link-error" class="field-error" role="alert" hidden></p>
+      <div class="draft-banner" id="draft-banner" hidden>
+        <span id="draft-banner-text" aria-live="polite"></span>
+        <button type="button" class="outline compact" id="load-draft">Retomar</button>
+        <button type="button" class="outline compact" id="new-draft">Empezar de nuevo</button>
+        <span id="draft-banner-status" role="status"></span>
+      </div>
+      <div class="draft-banner" id="legacy-draft-banner" hidden><span>Hay un borrador anterior guardado en este navegador.</span><button type="button" class="outline compact" id="migrate-draft">Recuperarlo y guardar en el servidor</button></div>
+      <nav id="intake-progress" class="intake-progress" aria-label="Progreso del formulario"><p id="step-status" aria-live="polite"></p><ol></ol></nav>
       <section class="form-section">
-        <div class="section-number">1</div>
         <div class="section-content">
           <h2>Información de la organización</h2>
           <p class="help">Consigne los datos identificatorios de la entidad en cuyo nombre se otorga la autorización.</p>
@@ -72,30 +80,26 @@
             <label>Nombre de la empresa u organización <span class="required">*</span><input name="organization_name" required maxlength="200" autocomplete="organization"></label>
             <label>Rubro principal <span class="required">*</span><select name="organization_sector" id="sector" required><option value="" selected disabled>Pulse para seleccionar</option></select></label>
             <label id="other-sector-wrap" class="full hidden">Indique el rubro <span class="required">*</span><input id="other-sector" maxlength="120" placeholder="Escriba el rubro de la organización"></label>
+            <fieldset id="multiple-sites" class="progressive-fieldset full"><legend>¿La empresa tiene más de una sede?</legend><div class="mode-switch"><label><input type="radio" name="multiple_sites" value="no" checked> No</label><label><input type="radio" name="multiple_sites" value="yes"> Sí</label></div></fieldset>
+            <p class="field-help full">La sede es el lugar de trabajo. El domicilio particular del consentimiento se declara por separado.</p>
+            <label hidden>Nombre de la sede <span class="required">*</span><input id="primary-site-name" maxlength="120"></label>
             <label>País <span class="required">*</span><select name="organization_country" id="country" required><option value="" selected disabled>Pulse para seleccionar</option></select></label>
             <label>Provincia, estado o región <span class="required">*</span><select name="organization_province" id="province" required disabled><option value="">Primero seleccione un país</option></select></label>
-            <label>Departamento o localidad <span class="required">*</span><select name="organization_department" id="department" required disabled><option value="">Primero seleccione una provincia</option></select></label>
+            <label>Departamento <span class="required">*</span><select name="organization_department" id="department" required disabled><option value="">Primero seleccione una provincia</option></select></label>
+            <label>Localidad <span class="required">*</span><input name="organization_locality" id="locality" required maxlength="120" autocomplete="off" placeholder="Localidad donde funciona la sede"></label>
+            <div id="additional-sites" class="full"></div><div class="full"><button type="button" id="add-site" class="outline" hidden>Agregar sede</button><p id="sites-error" class="field-error" role="status"></p></div>
+            <div class="company-logo-field">
+              <label for="organization-logo">Logo de la empresa <small>(opcional)</small></label>
+              <div class="company-logo-control"><div class="company-logo-preview" aria-hidden="true"><span data-logo-placeholder>Logo</span><img id="organization-logo-preview" alt="" hidden></div><input id="organization-logo" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="organization-logo-help organization-logo-status"><button id="remove-organization-logo" class="outline compact" type="button" hidden>Quitar</button></div>
+              <p id="organization-logo-help" class="field-help">PNG, JPG o WebP · Hasta 2 MB.</p><p id="organization-logo-status" role="status" class="field-help"></p>
+            </div>
           </div>
 
-          <fieldset class="progressive-fieldset email-setup-fieldset">
-            <legend>¿Qué tipo de direcciones se incluirán en la simulación? <span class="required">*</span></legend>
-            <p class="field-help">Indique el origen de las cuentas autorizadas. Más adelante podrá aclarar si cada dirección pertenece a una persona o es compartida.</p>
-            <div class="choice-cards choice-cards-three" role="radiogroup" aria-label="Origen de las direcciones incluidas">
-              <label><input type="radio" name="email_setup_type" value="corporate_domain" required><span><strong>Solo dominio propio</strong><small>Ej.: @miempresa.com</small></span></label>
-              <label><input type="radio" name="email_setup_type" value="external_service"><span><strong>Solo Gmail, Outlook u otro</strong><small>Cuentas externas al dominio propio</small></span></label>
-              <label><input type="radio" name="email_setup_type" value="mixed"><span><strong>Dominio y servicios externos</strong><small>Se incluirán direcciones de ambos orígenes</small></span></label>
-            </div>
 
-            <div id="domains-panel" class="conditional-panel hidden" aria-live="polite">
-              <div class="conditional-heading"><div><h3>Dominios propios autorizados</h3><p>Ingrese solamente el dominio, sin una dirección personal.</p></div><button class="outline compact" id="add-domain" type="button">+ Agregar otro dominio</button></div>
-              <div id="organization-domains" class="compact-list"></div>
-            </div>
-          </fieldset>
         </div>
       </section>
 
       <section class="form-section">
-        <div class="section-number">2</div>
         <div class="section-content">
           <h2>Responsable autorizado</h2>
           <p class="help">Identifique a la persona que suscribe este instrumento y declara contar con facultades suficientes para autorizar la actividad e incluir las cuentas informadas.</p>
@@ -109,7 +113,6 @@
       </section>
 
       <section class="form-section">
-        <div class="section-number">3</div>
         <div class="section-content">
           <h2>Marcas, aplicaciones y sistemas utilizados</h2>
           <p class="help">Declare únicamente las marcas, plataformas y sistemas efectivamente utilizados por la organización. Esta información delimita el contexto autorizado para la preparación de escenarios y no habilita el acceso a cuentas, servicios ni información confidencial.</p>
@@ -128,14 +131,28 @@
       </section>
 
       <section class="form-section">
-        <div class="section-number">4</div>
         <div class="section-content">
           <h2>Destinatarios incluidos en la simulación</h2>
-          <p class="help">Ahora indique cómo se utilizan esas direcciones. Una cuenta puede ser personal o estar compartida por un equipo, uno o varios sectores, o toda la organización.</p>
+
+          <fieldset class="progressive-fieldset email-setup-fieldset">
+            <legend>¿Qué tipo de direcciones se incluirán en la simulación? <span class="required">*</span></legend>
+            <p class="field-help">Indique el origen de las cuentas autorizadas. A continuación podrá aclarar si cada dirección pertenece a una persona o es compartida.</p>
+            <div class="choice-cards choice-cards-three" role="radiogroup" aria-label="Origen de las direcciones incluidas">
+              <label><input type="radio" name="email_setup_type" value="corporate_domain" required><span><strong>Solo dominio propio</strong><small>Ej.: @miempresa.com</small></span></label>
+              <label><input type="radio" name="email_setup_type" value="external_service"><span><strong>Solo Gmail, Outlook u otro</strong><small>Cuentas externas al dominio propio</small></span></label>
+              <label><input type="radio" name="email_setup_type" value="mixed"><span><strong>Dominio y servicios externos</strong><small>Se incluirán direcciones de ambos orígenes</small></span></label>
+            </div>
+
+            <div id="domains-panel" class="conditional-panel hidden" aria-live="polite">
+              <div class="conditional-heading"><div><h3>Dominios propios autorizados</h3><p>Ingrese solamente el dominio, sin una dirección personal.</p></div><button class="outline compact" id="add-domain" type="button">+ Agregar otro dominio</button></div>
+              <div id="organization-domains" class="compact-list"></div>
+            </div>
+          </fieldset>
 
           <div id="recipient-mode-placeholder" class="empty-state">Primero seleccione el origen de las direcciones que se incluirán.</div>
           <fieldset id="recipient-mode-panel" class="progressive-fieldset hidden">
             <legend>¿Cómo se utilizan esas cuentas? <span class="required">*</span></legend>
+            <p class="field-help">Indique cómo se utilizan esas direcciones. Una cuenta puede ser personal o estar compartida por un equipo, uno o varios sectores, o toda la organización.</p>
             <p id="recipient-origin-guidance" class="selection-guidance" aria-live="polite"></p>
             <div class="choice-cards choice-cards-three" role="radiogroup" aria-label="Forma de uso de las cuentas">
               <label><input type="radio" name="recipient_mode" value="individual" required disabled><span><strong>Personales</strong><small>Una dirección por persona</small></span></label>
@@ -179,21 +196,28 @@
       </section>
 
       <section class="form-section">
-        <div class="section-number">5</div>
         <div class="section-content">
           <h2>Período autorizado</h2>
           <p class="help">Seleccione las fechas exactas dentro de las cuales podrán enviarse los correos simulados. Los envíos comenzarán a partir de las 07:00 de la fecha inicial y finalizarán, como máximo, a las 23:00 de la fecha final, horario de Argentina. El seguimiento de aperturas y clics continuará las 24 horas hasta cerrar los resultados 72 horas después del último correo.</p>
+          <p class="field-help">El inicio debe ser al menos dos días después de hoy, horario de Argentina, para permitir retirar la autorización antes de la fecha de inicio.</p>
           <div class="grid two">
-            <label>Fecha de inicio <span class="required">*</span><input id="allowed-start-date" name="allowed_start_date" type="date" required></label>
-            <label>Fecha de finalización <span class="required">*</span><input id="allowed-end-date" name="allowed_end_date" type="date" required></label>
+            <label>Fecha de inicio <span class="required">*</span><input id="allowed-start-date" name="allowed_start_date" type="date" required aria-describedby="period-error"></label>
+            <label>Fecha de finalización <span class="required">*</span><input id="allowed-end-date" name="allowed_end_date" type="date" required aria-describedby="period-error"></label>
           </div>
+          <p id="period-error" class="field-error" role="alert"></p>
         </div>
       </section>
 
       <section class="form-section">
-        <div class="section-number">6</div>
         <div class="section-content">
           <h2>Finalidad de la simulación <small>(opcional)</small></h2>
+          <label for="campaign-difficulty">Dificultad de la simulación</label>
+          <select id="campaign-difficulty" name="campaign_difficulty" aria-describedby="campaign-difficulty-help">
+            <option value="baja">Baja</option>
+            <option value="media" selected>Media</option>
+            <option value="alta">Alta</option>
+          </select>
+          <p id="campaign-difficulty-help" class="field-help">Baja: señales obvias, fácil de detectar. Media: creíble, señales sutiles. Alta: muy convincente, difícil de detectar.</p>
           <p class="help">Si lo considera necesario, indique qué aspecto de concientización o prevención desea fortalecer.</p>
           <textarea name="campaign_goal" maxlength="1200" rows="4" placeholder="Ej.: fortalecer el reconocimiento de comunicaciones sospechosas relacionadas con procesos internos habituales."></textarea>
         </div>
@@ -204,18 +228,36 @@
         <p class="legal-declaration">En mi carácter de representante o responsable autorizado de la organización identificada en este formulario, manifiesto que he leído y comprendido la información detallada relativa a la naturaleza, finalidad, alcance, metodología y límites de la simulación. Asimismo, declaro contar con facultades suficientes para autorizar su realización y para proporcionar los datos de las personas y casillas incluidas.</p>
         <p class="legal-declaration">Reconozco que la actividad tiene una finalidad exclusivamente educativa y preventiva; que Hooklight podrá registrar los eventos técnicos expresamente informados; y que no se solicitarán credenciales reales, códigos de autenticación, datos bancarios, documentación personal ni otra información ajena a la finalidad autorizada.</p>
         <label class="consent-check"><input type="checkbox" name="authorization_confirmed" required><span>Leí los términos y autorizo la simulación institucional bajo el alcance indicado.</span></label>
-        <p class="consent-note">Los envíos sólo podrán realizarse dentro del período elegido. El tracking seguirá activo durante el cierre de resultados. Esta autorización podrá retirarse antes de la fecha de inicio mediante el canal de contacto informado.</p>
+        <p class="consent-withdrawal"><strong>Derecho a retirar la autorización</strong>Esta autorización puede retirarse antes de la fecha de inicio a través del canal de contacto informado.</p>
       </section>
 
+      <p class="draft-policy">El borrador guarda datos de los destinatarios y se borra al enviar o al vencer el plazo. <strong>No es una autorización válida hasta revisar, firmar y enviar.</strong></p>
       <button class="primary" type="submit">Revisar instrumento de autorización</button>
       <p id="status" role="status" aria-live="polite"></p>
+      <button type="button" class="outline compact" id="delete-draft" hidden>Eliminar borrador del servidor</button>
+      <div class="draft-controls" id="draft-controls">
+        <div class="draft-dock-content">
+          <div class="draft-feedback" id="draft-feedback" hidden>
+            <div class="draft-feedback-heading"><p id="draft-status" role="status" aria-live="polite"></p><button type="button" class="draft-feedback-close" id="close-draft-feedback" aria-label="Cerrar mensaje del borrador">Cerrar</button></div>
+            <p id="draft-recovery-code" class="field-help" hidden></p>
+            <div class="draft-feedback-actions">
+              <button type="button" class="outline compact" id="resend-draft" hidden>Volver a enviar el enlace al responsable</button>
+            </div>
+          </div>
+          <div class="draft-dock-actions">
+            <span class="draft-dock-prompt" title="Guardá tu progreso y continuá cuando quieras.">Guardá tu progreso y continuá cuando quieras.</span>
+            <button type="button" class="compact draft-save" id="save-draft"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 3h12l4 4v14H3V3h2Z"/><path d="M7 3v6h10V3M7 21v-8h10v8"/></svg>Guardar borrador</button>
+            <a class="draft-recovery-link" href="/intake/resume" aria-label="¿Ya empezaste antes? Ingresá tu código de recuperación"><span class="draft-recovery-full">¿Ya empezaste antes? Ingresá tu código de recuperación</span><span class="draft-recovery-short" aria-hidden="true">Ingresá tu código</span></a>
+          </div>
+        </div>
+      </div>
     </form>
 
     <section id="review-screen" class="review-screen hidden" aria-labelledby="review-title">
       <div class="review-toolbar"><div><p class="eyebrow">Instancia previa a la firma</p><h2 id="review-title">Revisión del instrumento de autorización</h2></div><button type="button" class="outline" id="edit-authorization">Volver y corregir</button></div>
       <p class="review-advice">Verifique cuidadosamente la información consignada. El envío definitivo dejará constancia de la autorización institucional en los términos reproducidos a continuación.</p>
       <article id="authorization-document" class="authorization-document"></article>
-      <div class="final-confirmation"><label class="consent-check"><input type="checkbox" id="final-signature-confirmation"><span>Confirmo que revisé el documento precedente, que sus datos son correctos y que deseo firmar y enviar definitivamente la autorización institucional.</span></label><button class="primary" type="button" id="final-submit" disabled>Firmar y enviar definitivamente</button><p id="final-status" role="status" aria-live="polite"></p></div>
+      <div class="final-confirmation"><label class="consent-check"><input type="checkbox" id="final-signature-confirmation"><span>Confirmo que revisé el documento precedente, que sus datos son correctos y que deseo firmar y enviar definitivamente la autorización institucional.</span></label><p class="draft-policy">El borrador guarda datos de los destinatarios y se borra al enviar o al vencer el plazo. <strong>No es una autorización válida hasta revisar, firmar y enviar.</strong></p><button class="primary" type="button" id="final-submit" disabled>Firmar y enviar definitivamente</button><p id="final-status" role="status" aria-live="polite"></p></div>
     </section>
 
     <footer><p>© 2026 Hooklight — Proyecto académico de ciberseguridad.</p><p>Tratamiento confidencial y limitado a las finalidades informadas.</p></footer>
@@ -230,8 +272,8 @@
         <label>Correo de la persona <span class="required">*</span><input data-field="email" type="email" required maxlength="255"><small class="email-origin-status" data-origin-status>El origen se identificará al completar la dirección.</small></label>
         <label>Área <span class="required">*</span><input data-field="area" required maxlength="120" placeholder="Ej.: Administración"></label>
         <label>Rol o puesto <span class="required">*</span><input data-field="role" required maxlength="120" placeholder="Ej.: Analista"></label>
-        <label>Edad <span class="required">*</span><input data-field="age" type="number" required min="18" max="100" inputmode="numeric"></label>
-        <label>Sede o localidad <small>(opcional)</small><input data-field="location" maxlength="120" placeholder="Ej.: Mendoza Capital"></label>
+        <label>Rango de edad <span class="required">*</span><select data-field="age" required><option value="">Seleccione un rango</option><option value="18-25">18-25</option><option value="26-35">26-35</option><option value="36-45">36-45</option><option value="46-55">46-55</option><option value="56+">56+</option></select></label>
+        <label>Sede <span class="required">*</span><select data-field="site_id"></select></label>
       </div>
     </article>
   </template>
@@ -251,12 +293,15 @@
         <label>Dirección de correo <span class="required">*</span><input data-field="email" type="email" required maxlength="255" placeholder="administracion@empresa.com"><small class="email-origin-status" data-origin-status>El origen se identificará al completar la dirección.</small></label>
         <label>Alcance de uso <span class="required">*</span><select data-field="usage_scope" required><option value="single_area">Un equipo o sector</option><option value="multiple_areas">Varios sectores</option><option value="organization">Toda la organización</option></select></label>
         <label class="shared-area-field">Sector o sectores que acceden <span class="required">*</span><input data-field="area" required maxlength="120" placeholder="Ej.: Administración y finanzas"></label>
-        <label>Personas que acceden aproximadamente <span class="required">*</span><input data-field="estimated_users" type="number" required min="2" max="1000" inputmode="numeric"></label>
-        <label class="full">Sede o localidad <small>(opcional)</small><input data-field="location" maxlength="120" placeholder="Ej.: Mendoza Capital"></label>
+        <label>Personas que acceden aproximadamente <span class="required">*</span><input data-field="estimated_users" type="number" required min="1" max="1000" inputmode="numeric"></label>
+        <label class="full">Sede <span class="required">*</span><select data-field="site_id"></select></label>
       </div>
     </article>
   </template>
 
-  <script src="intake.js?v=20260907-recipient-logic"></script>
+  <script src="intake-sites.js?v=20261021-sites"></script>
+  <script src="intake.js?v=20261021-sites"></script>
+  <script src="renewal-diff.js?v=20261019-intake-refined"></script>
+  <script src="intake-renewal.js?v=20261019-intake-refined"></script>
 </body>
 </html>

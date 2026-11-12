@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Informe de resultados Hooklight — {{ organization }}</title>
+<style>{% include 'final_report.css' %}{% include 'final_report_print.css' %}</style>
+</head>
+<body>
+<div class="wrap"><div class="paper">
+  <div class="cover">
+    <img class="cover-watermark" src="{{ watermark_uri }}" alt="" aria-hidden="true">
+    <div class="mid">
+      <div class="kicker">Informe de resultados</div>
+      <div class="cover-accent"></div>
+      <h1 class="org{% if organization|length>24 %} org-long{% endif %}{% if organization|length>70 %} org-very-long{% endif %}">{{ organization }}</h1>
+      <p class="report-title">Simulación de phishing: cómo respondió tu equipo</p>
+    </div>
+    <div class="cover-bottom"><div class="cover-metadata">{% for item in cover_meta %}<div class="meta-item"><div class="k">{{ item.label }}</div><div class="v">{{ item.value }}</div></div>{% endfor %}</div><div class="cover-signoff">Elaborado por Hooklight · Documento confidencial</div></div>
+  </div>
+  <nav class="toc pad" id="indice" aria-label="Índice del informe"><p class="sec-label">Guía de lectura</p><h2 class="block">Índice del informe</h2><p class="lead">Resultados, interpretación y opciones para continuar.</p><div class="toc-links">
+    <a href="#resumen"><span class="toc-entry">Resumen ejecutivo</span><span class="toc-destination" data-target="#resumen"></span></a><a href="#alcance"><span class="toc-entry">{{ section_numbers.alcance }} · Alcance y metodología</span><span class="toc-destination" data-target="#alcance"></span></a>
+    {% if section_numbers.resultados is defined %}<a href="#resultados"><span class="toc-entry">{{ section_numbers.resultados }} · Resultados</span><span class="toc-destination" data-target="#resultados"></span></a>{% endif %}
+    {% if segments or emails %}<a href="#detalle"><span class="toc-entry">{{ section_numbers.detalle }} · Segmentos y correo de ejemplo</span><span class="toc-destination" data-target="#detalle"></span></a>{% endif %}
+    <a href="#recomendaciones"><span class="toc-entry">{{ section_numbers.recomendaciones }} · Recomendaciones</span><span class="toc-destination" data-target="#recomendaciones"></span></a><a href="#propuesta"><span class="toc-entry">{{ section_numbers.propuesta }} · Cómo seguimos</span><span class="toc-destination" data-target="#propuesta"></span></a>
+    <a href="#metodologia"><span class="toc-entry">Cómo leer el informe y glosario</span><span class="toc-destination" data-target="#metodologia"></span></a>
+  </div><div class="quick-reading"><b>Para una lectura rápida</b><p>Empezá por el <a href="#resumen">resumen ejecutivo</a> y las <a href="#recomendaciones">recomendaciones</a>.</p></div><p class="toc-note">Los títulos son enlaces. También podés usar los marcadores del lector PDF.</p></nav>
+  <div class="pad summary-page" id="resumen">
+    <div class="sec-head"><div><p class="sec-label">Resumen ejecutivo</p><h2 class="block" style="bookmark-label:'Resumen ejecutivo'">Qué pasó y qué conviene hacer</h2></div></div>
+    {% if volume %}<p class="outcome-headline"><b>{{ volume.clickers }} de {{ volume.recipients }}</b> {{ volume.unit }} hicieron click en el engaño.</p>
+    <p class="volume">Se enviaron <b>{{ volume.sent }} correos</b>{% if volume.sent_scope_known %} a <b>{{ volume.recipients }} {{ volume.unit }}</b>{% else %}. La campaña abarcó <b>{{ volume.recipients }} {{ volume.unit }}</b>{% endif %}.</p>{% endif %}
+    <p class="v-lead business-impact">{{ impact }}</p>
+    <p class="main-recommendation">{{ main_recommendation }}</p>
+    <div class="summary-charts">
+      {% if donut %}<div class="chart-card" id="click-donut"><h3>Así respondió el equipo</h3>
+        <svg fill="#20344c" viewBox="0 0 340 180" role="img" aria-label="{{ donut.clicks }} de {{ donut.total }} personas hicieron click">
+          <circle cx="80" cy="85" r="45" fill="none" stroke="#e3e8ef" stroke-width="18"/>
+          <circle cx="80" cy="85" r="45" fill="none" stroke="#df5d13" stroke-width="18" stroke-dasharray="{{ donut.dash }} 282.743" transform="rotate(-90 80 85)"/>
+          <text x="80" y="83" text-anchor="middle" font-size="27" font-weight="700">{{ donut.clicks }}</text><text x="80" y="102" text-anchor="middle" font-size="12">de {{ donut.total }}</text>
+          <rect x="155" y="62" width="9" height="9" fill="#df5d13"/><text x="174" y="71" font-size="12">{{ donut.clicks }} hicieron click</text>
+          <rect x="155" y="93" width="9" height="9" fill="#e3e8ef"/><text x="174" y="102" font-size="12">{{ donut.remainder }} sin click registrado</text>
+        </svg>
+      </div>{% endif %}
+      {% if thermometer %}<div class="chart-card" id="referencia-general"><h3>Referencia general externa</h3>
+        <svg fill="#20344c" viewBox="0 0 340 180" role="img" aria-label="Tu tasa {{ click_percent|pct }}. Referencia general KnowBe4 {{ external_benchmark.year }}: {{ external_benchmark.percent|pct }}">
+          <rect x="20" y="76" width="300" height="14" rx="7" fill="#e3e8ef"/>
+          <line x1="{{ thermometer.x }}" y1="43" x2="{{ thermometer.x }}" y2="88" stroke="#df5d13" stroke-width="2"/><circle cx="{{ thermometer.x }}" cy="83" r="5" fill="#df5d13"/>
+          <text x="{{ thermometer.x }}" y="30" text-anchor="{{ thermometer.anchor }}" font-size="12" font-weight="700">Tu medición {{ click_percent|pct }}</text>
+          <line x1="{{ thermometer.reference_x }}" y1="78" x2="{{ thermometer.reference_x }}" y2="119" stroke="#14243a" stroke-width="2"/>
+          <text x="{{ thermometer.reference_x }}" y="140" text-anchor="middle" font-size="12">Referencia: {{ external_benchmark.percent|pct }}</text>
+          <text x="20" y="108" font-size="12">0%</text><text x="320" y="108" text-anchor="end" font-size="12">100%</text>
+          <text x="20" y="163" font-size="12">KnowBe4 · {{ external_benchmark.year }}</text>
+        </svg><p class="chart-note">Contexto general previo a la capacitación de KnowBe4. La comparación de tu evolución será con una nueva medición.</p>
+      </div>{% endif %}
+    </div>
+    {% if risk %}<div class="secondary-score score" style="--score-color:{{ risk.color }};--score-soft:{{ risk.soft }}">
+      <div class="score-ring"><svg fill="#20344c" viewBox="0 0 120 120" width="88" height="88" aria-label="Índice de exposición Hooklight {{ risk.value }} sobre 100">
+        <circle cx="60" cy="60" r="52" fill="none" stroke="{{ risk.soft }}" stroke-width="13"/>
+        <circle cx="60" cy="60" r="52" fill="none" stroke="{{ risk.color }}" stroke-width="13" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="{{ risk.offset }}" transform="rotate(-90 60 60)"/>
+        <text x="60" y="66" text-anchor="middle" font-size="25" font-weight="700" fill="{{ risk.color }}">{{ risk.value }}</text>
+      </svg></div><div class="score-caption"><b>Índice de exposición Hooklight: {{ risk.value }}/100 · {{ risk.name }}</b><p>Indicador interno que combina apertura, click y dificultad. No representa la probabilidad de sufrir un ataque.</p>
+      <div class="mini-scale" id="escala-interna" aria-label="Escala de exposición">{% for band in bands %}<div class="scale-zone{% if band.maximum == risk.maximum %} current{% endif %}" style="--band-color:{{ band.color }}"><b>{{ band.range }}</b><span>{{ band.exposure }}{% if band.maximum == risk.maximum %} · actual{% endif %}</span></div>{% endfor %}</div></div>
+    </div>{% endif %}
+  </div>
+  <div class="body-content">
+  <div class="pad" id="alcance">
+    <div class="sec-head"><span class="sec-num">{{ section_numbers.alcance }}</span><div><p class="sec-label">Alcance y metodología</p><h2 class="block" style="bookmark-label:'Alcance y metodología'">Qué se midió y bajo qué marco</h2></div></div>
+    <p class="lead">Simulación controlada de correo con autorización institucional. Se midió el comportamiento de los destinatarios de forma general, sin identificar personas.</p>
+    <div class="scope">{% for item in scope %}<div><div class="k">{{ item.label }}</div><div class="v">{{ item.value }}</div></div>{% endfor %}</div>
+  </div>
+  <div class="divider outer-divider"></div>
+
+  {% if section_numbers.resultados is defined %}<div class="pad" id="resultados">
+    <div class="sec-head"><span class="sec-num">{{ section_numbers.resultados }}</span><div><p class="sec-label">Resultados</p><h2 class="block" style="bookmark-label:'Resultados'">De lo enviado a lo que pasó</h2></div></div>
+    {% if funnel %}<div class="chart-card funnel" id="embudo"><h3>Destinatarios → aperturas → clicks</h3>
+      <svg fill="#20344c" viewBox="0 0 620 200" role="img" aria-label="{% for step in funnel %}{{ step.label }}: {{ step.count }}. {% endfor %}">
+      {% for step in funnel %}{% set y=loop.index0*60+15 %}{% set w=step.percent*3.1 %}<text x="0" y="{{ y+20 }}" font-size="16">{{ step.label }}</text>
+        <polygon points="{{ 180+(310-w)/2 }},{{ y }} {{ 180+(310+w)/2 }},{{ y }} {{ 180+(310+w*0.88)/2 }},{{ y+38 }} {{ 180+(310-w*0.88)/2 }},{{ y+38 }}" fill="{{ ['#294a74','#497aa7','#df5d13'][loop.index0] }}"/>
+        <text x="610" y="{{ y+17 }}" text-anchor="end" font-size="18" font-weight="700">{{ step.count }}</text><text x="610" y="{{ y+34 }}" text-anchor="end" font-size="14">{{ step.percent|pct }}</text>{% endfor %}
+      </svg><p class="chart-note">Recorrido de los destinatarios en la simulación.</p>
+    </div>{% endif %}
+    {% if kpis %}<p class="supporting-kpis">{% for item in kpis if item.label != 'Tasa de click' %}{{ item.label }}: <b>{{ item.value }}</b>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+    <div class="results-charts{% if not click_curve or not reaction %} single-result{% endif %}">
+    {% if reaction %}<div class="insight" id="reaccion"><div class="ih">Tiempo de reacción</div>{% if reaction.hour is not none %}<h3 class="reaction-reading">{% if reaction.hour>50 %}La mayoría de los clicks ocurrió en la primera hora.{% elif reaction.hour==50 %}La mitad de los clicks ocurrió en la primera hora.{% elif reaction.hour>0 %}Parte de los clicks ocurrió en la primera hora.{% else %}Los clicks se registraron después de la primera hora.{% endif %}</h3><p><b>{{ reaction.hour|pct }}</b> de quienes hicieron click lo hicieron en la primera hora desde el envío.</p>{% endif %}{% if reaction.median is not none %}<p><b>{{ reaction.median }}</b>: mediana entre la primera apertura y el primer click de cada persona que hizo click.</p>{% endif %}</div>{% endif %}
+{% if click_curve %}<div class="chart-card" id="curva-clicks"><h3>¿Cuándo se produjeron los clicks?</h3>
+      <svg fill="#20344c" viewBox="0 0 360 165" role="img" aria-label="{{ click_curve.total }} personas con primer click, acumuladas por horas desde su envío">
+        <line x1="55" y1="115" x2="330" y2="115" stroke="#c7d0dc"/><line x1="55" y1="30" x2="55" y2="115" stroke="#c7d0dc"/>
+        <text x="44" y="119" text-anchor="end" font-size="13">0</text><text x="44" y="33" text-anchor="end" font-size="13">{{ click_curve.total }}</text>
+        <polyline points="{{ click_curve.path }}" fill="none" stroke="#df5d13" stroke-width="3"/>
+        {% for point in click_curve.points %}<circle cx="{{ point.x }}" cy="{{ point.y }}" r="3" fill="#df5d13"/>{% endfor %}
+        {% for point in click_curve.ticks %}<text x="{{ point.x }}" y="140" text-anchor="middle" font-size="13">{{ point.label }}</text>{% endfor %}
+      </svg><p class="chart-note">Personas que hicieron click, acumuladas por horas desde el envío.</p>
+    </div>{% endif %}
+    </div>
+    <div class="next-measurement"><h3>Qué comparar en la próxima medición</h3><p>Proponemos volver a medir a las 6–8 semanas de capacitar, con alcance y dificultad semejantes. Se comparará la tasa de click para conocer la evolución.</p><p>La fecha y la nueva autorización se acuerdan con la empresa.</p></div>
+  </div>{% endif %}
+  {% if segments or emails %}<div class="pad" id="detalle">
+    {% if segments %}<div class="sec-head"><span class="sec-num">{{ section_numbers.detalle }}</span><div><p class="sec-label">Dónde está la exposición</p><h2 class="block">Tasa de click por segmento</h2></div></div>
+    <p class="lead">Estos resultados ayudan a dirigir la capacitación. Se muestran grupos, sin identificar personas.</p>
+    <div class="split{% if long_segments %} long-segments{% endif %}">{% for group in segments %}<div class="segment-group"><h3>{{ group.title }}</h3>{% if group.rows|length==1 %}<p class="single-group-note">Se muestra un único grupo; esta dimensión describe a los participantes y no permite comparar grupos.</p>{% endif %}
+      {% for row in group.rows %}<div class="area{% if group.rows|length==1 %} descriptive-segment{% endif %}"><div class="al">{{ row.label }}{% if row.worst %}<span class="tag-worst">más expuesto</span>{% endif %}</div>{% if group.rows|length>1 %}<div class="atrack"><svg fill="#20344c" viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="16" rx="3" fill="#eef2f6"/><rect width="{{ row.percent }}" height="16" rx="3" fill="#df5d13"/></svg></div>{% endif %}<div class="av">{{ row.percent|pct }}<small>{{ row.clicks }} de {{ row.n }} {{ 'persona' if row.n == 1 else 'personas' }}</small></div></div>{% endfor %}
+    </div>{% endfor %}</div>{% for positive in positive_segments %}<div class="positive-result"><b>Lo que salió bien.</b> {{ positive }}</div>{% endfor %}{% endif %}
+
+    {% if emails %}<div class="divider"></div><div class="sec-head"><div><p class="sec-label">Qué debían detectar</p><h2 class="block">El correo que recibieron y sus señales</h2></div></div>
+    <p class="lead">Este es un ejemplo del correo recibido durante la simulación, con las señales de engaño destacadas.</p>
+    <p class="lead small-note educational-guarantee">{{ educational_guarantee }}</p>
+    {% for mail in emails %}<div class="mail-example">{% if mail.variant_count|default(1)>1 %}<p class="lead small-note">Se enviaron {{ mail.variant_count }} variantes; se muestra la de mayor interacción.</p>{% endif %}<div class="mail">
+      <div class="mh">
+        <div class="r"><span class="lb">De:</span><span class="vl">{{ mail.sender_name }} &lt;<span{% if mail.sender_mark %} class="mark"{% endif %}>{{ mail.sender_email }}</span>&gt;</span></div>
+        <div class="r"><span class="lb">Para:</span><span class="vl">Destinatarios de la simulación (identidades omitidas)</span></div>
+        <div class="r"><span class="lb">Asunto:</span><span class="vl{% if mail.subject_mark %} mark{% endif %}">{{ mail.subject }}</span></div>
+      </div>
+      <div class="mb">{% for block in mail.blocks %}<p>{% for run in block %}<span{% if run.mark %} class="mark"{% endif %}>{{ run.text }}</span>{% endfor %}</p>{% endfor %}<div class="note">Los destinos se muestran sin identificadores individuales y no son enlaces activos.</div></div>
+    </div>
+    <div class="mail-coaching"><p class="prevention-hook"><b>¿Qué lo hubiera evitado?</b> Frenar y verificar el remitente real antes de hacer click — eso es exactamente lo que entrena la capacitación.</p>
+    <div class="meanwhile"><b>Mientras tanto</b><p>Activá el doble factor en el correo. Desconfiá de los mensajes que te apuran a actuar.</p></div>
+    </div></div>{% endfor %}{% endif %}
+
+  </div>{% endif %}
+
+  <div class="pad" id="recomendaciones">
+    <div class="sec-head"><span class="sec-num">{{ section_numbers.recomendaciones }}</span><div><p class="sec-label">Recomendaciones</p><h2 class="block" style="bookmark-label:'Recomendaciones'">Qué detectamos → qué conviene hacer</h2></div></div>
+    <p class="lead">Propuestas para acordar con la empresa: cada acción necesita una decisión, una persona que la coordine y una forma de revisar el resultado.</p>
+    <div class="recs">{% for rec in recommendations %}<div class="rec"><div class="rec-number">{{ loop.index }}</div><div class="rbody"><div class="finding">{{ rec.finding }}</div><h3>{{ rec.title }}</h3><p>{{ rec.action }}</p><p class="rec-decision"><b>Decisión de la empresa:</b> {{ rec.decision }}</p><dl class="rec-details"><div><dt>Coordinación propuesta</dt><dd>{{ rec.coordination }}</dd></div><div><dt>Cuándo</dt><dd>{{ rec.timing }}</dd></div><div><dt>Cómo revisarlo</dt><dd>{{ rec.evidence }}</dd></div></dl></div></div>{% endfor %}</div>
+    <p class="diagnosis-close">{{ diagnosis_close }}</p>
+  </div>
+  <div class="divider outer-divider"></div>
+  <div class="pad" id="propuesta">
+    <div class="sec-head"><span class="sec-num">{{ section_numbers.propuesta }}</span><div><p class="sec-label">Cómo seguimos</p><h2 class="block" style="bookmark-label:'Cómo seguimos'">Elegir el próximo paso</h2></div></div>
+    <p class="lead">Este informe ya establece el punto de partida. Estas opciones proponen cómo continuar según el resultado que la empresa quiera alcanzar.</p>
+    <div class="packs">{% for plan in plans %}<div class="pack-slot"><div class="pack{% if plan.featured %} feat{% endif %}"><div class="plan-label{% if not plan.featured %} plan-label-spacer{% endif %}"{% if not plan.featured %} aria-hidden="true"{% endif %}>{% if plan.featured %}Continuidad sugerida{% else %}&nbsp;{% endif %}</div><div class="pname">{{ plan.name }}</div><div class="pdesc">{{ plan.description }}</div><ul>{% for feature in plan.features %}<li><span class="ck">✓</span>{{ feature }}</li>{% endfor %}</ul></div></div>{% endfor %}</div>
+    <p class="lead small-note">Alcance, duración, modalidad y precio se confirman con la empresa antes de contratar.</p>
+    <div id="plan" class="next-decision"><b>La decisión ahora</b><p>Elegir la opción de continuidad y designar un referente interno. Con esa persona acordaremos el alcance y las fechas; cada nueva simulación requiere su autorización.</p></div>
+    <div class="cta"><div class="ct"><b>Coordinemos la continuidad</b><p>Escribinos para acordar el próximo paso y quién lo coordinará.</p><p class="contact"><a href="mailto:{{ contact.email }}">{{ contact.email }}</a> · <a href="{{ contact.web }}">{{ contact.web_label }}</a></p></div><div class="actions"><a class="btn" href="mailto:{{ contact.email }}">Acordar el próximo paso</a></div></div>
+  </div>
+  <div class="foot" id="metodologia">
+    <h2 class="block">Cómo leer el informe y glosario</h2>
+    <section class="reading-notes"><h3>Cómo leer estos números</h3>{% for group in reading_groups %}<div class="reading-group"><h4>{{ group.title }}</h4><ul class="reading-points">{% for point in group.points %}<li>{{ point }}</li>{% endfor %}</ul></div>{% endfor %}</section>
+    <section class="glossary-section"><h3>Glosario</h3><dl class="glossary">
+      <div class="glossary-entry"><dt>Índice de exposición Hooklight (Risk Score)</dt><dd>Indicador interno de 0 a 100 que combina apertura, click y dificultad de la simulación. Resume esta medición; no es una probabilidad de sufrir un ataque ni equivale a la tasa de click. Su cálculo detallado está disponible a pedido.</dd></div>
+      <div class="glossary-entry"><dt>Escala de exposición</dt><dd>{% for band in bands %}{{ band.range }} {{ band.name }}{% if not loop.last %} · {% endif %}{% endfor %}. Describe el índice de esta medición; la mejora se comprueba con otra simulación comparable.</dd></div>
+      <div class="glossary-entry"><dt>Tasa de click</dt><dd>Porcentaje de destinatarios con al menos un click.</dd></div>
+      {% if click_percent is not none %}<div class="glossary-entry" id="fuente-referencia-general"><dt>Referencia general externa</dt><dd><a href="{{ external_benchmark.url }}">{{ external_benchmark.source }}</a>. Referencia global de {{ external_benchmark.percent|pct }} antes de la capacitación de KnowBe4; no corresponde al rubro específico de esta empresa ni garantiza un resultado futuro. La evolución propia requiere otra medición comparable.</dd></div>{% endif %}
+      <div class="glossary-entry"><dt>Casilla compartida</dt><dd>Dirección o proceso, no una persona.</dd></div>
+      <div class="glossary-entry"><dt>Mediana</dt><dd>Valor central del grupo, que reduce la influencia de tiempos extremos.</dd></div>
+      <div class="glossary-entry"><dt>Anonimizado</dt><dd>Sin datos que identifiquen a individuos.</dd></div>
+    </dl></section>
+    <div class="eth"><b>Uso ético.</b> Finalidad educativa y preventiva. Estos resultados no deben utilizarse con fines disciplinarios ni para exponer a personas individuales.</div>
+    <div class="brand-line">Documento confidencial · Uso interno de la organización{% if authorization_id %} · Autorización {{ authorization_id }}{% endif %}</div>
+  </div>
+</div></div></div>
+</body></html>

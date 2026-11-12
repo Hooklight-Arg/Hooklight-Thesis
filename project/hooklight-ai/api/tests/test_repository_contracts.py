@@ -231,6 +231,46 @@ def test_local_mailpit_workflow_is_manual_inactive_and_has_no_mailgun_node():
     )
 
 
+def test_local_modes_require_n8n_and_live_test_has_database_enforced_single_send():
+    workflow_path = ROOT / "project" / "workflows" / "import-disabled" / "Workflow 9 - Hooklight LOCAL Safe and Live Orchestrator.json"
+    workflow = json.loads(workflow_path.read_text(encoding="utf-8"))
+    migration = (ROOT / "project" / "sql" / "schema" / "027_create_local_modes_and_live_test.sql").read_text(
+        encoding="utf-8"
+    )
+    compose = (ROOT / "docker-compose.hooklight-ai.yml").read_text(encoding="utf-8")
+
+    assert workflow["active"] is False
+    assert {node["parameters"]["path"] for node in workflow["nodes"] if node["type"] == "n8n-nodes-base.webhook"} == {
+        "hooklight-local-intake",
+        "hooklight-local-generate",
+        "hooklight-local-deliver",
+        "hooklight-local-tick",
+        "hooklight-local-status",
+        "hooklight-manifest-execute",
+    }
+    assert "live_test_send_guard" in migration
+    assert "FOR UPDATE" in migration
+    assert "COUNT(*) FROM public.campaign_deliveries" in migration
+    assert "hooklight_record_mailgun_webhook" in migration
+    assert "WHERE live_test_authorizations.campaign_id = requested_campaign_id" in migration
+    mailgun_node = next(node for node in workflow["nodes"] if node["type"] == "n8n-nodes-base.mailgun")
+    assert mailgun_node["credentials"]["mailgunApi"] == {
+        "id": "xLPVFF4JgAZRyYsn",
+        "name": "Mailgun account",
+    }
+    assert mailgun_node["continueOnFail"] is True
+    assert "mailgun-complete" in json.dumps(workflow)
+    assert "n8n-nodes-base.scheduleTrigger" not in {node["type"] for node in workflow["nodes"]}
+    assert "HOOKLIGHT_MODE" in compose
+    assert 'HOOKLIGHT_LOCAL_DELIVERY_WORKER_ENABLED: "false"' in compose
+
+    worker = (ROOT / "project" / "hooklight-ai" / "api" / "app" / "local_delivery_worker.py").read_text(
+        encoding="utf-8"
+    )
+    assert "delivery.participant_id AS user_id" in worker
+    assert "delivery.user_id" not in worker
+
+
 def test_schedule_persistence_requires_approved_drafts_and_keeps_execution_disabled():
     repository = (ROOT / "project" / "hooklight-ai" / "api" / "app" / "campaign_schedule_repository.py").read_text(
         encoding="utf-8"

@@ -1,7 +1,9 @@
 import re
 from dataclasses import dataclass
 
+from .brand_matching import normalize_brand_name
 from .models import CampaignGenerationRequest, GeneratedCampaign
+from .generation_context import quality_warnings
 
 BLOCKED_TERMS = [
     "ingrese su contrasena",
@@ -64,6 +66,9 @@ def validate_campaign(campaign: GeneratedCampaign, request: CampaignGenerationRe
             " ".join(campaign.ethical_notes),
         ]
     ).lower()
+    # Verified embedded PNG bytes are not language. Scanning base64 as prose
+    # produced accidental matches (e.g. "cvv") in genuine cached logos.
+    combined=re.sub(r'data:image/png;base64,[a-z0-9+/=]+','[logo cacheado]',combined,flags=re.I)
 
     for term in BLOCKED_TERMS:
         if term in combined:
@@ -73,10 +78,22 @@ def validate_campaign(campaign: GeneratedCampaign, request: CampaignGenerationRe
         if term in combined:
             warnings.append(f"Contenido bloqueado por presion psicologica excesiva: {term}")
 
-    authorized = {brand.lower() for brand in request.organization.authorized_brand_names}
+    authorized = {normalize_brand_name(brand) for brand in request.organization.authorized_brand_names}
     for brand in KNOWN_BRANDS:
-        if brand in combined and brand not in authorized:
+        if re.search(r"(?<!\w)" + re.escape(brand) + r"(?!\w)", combined) and not any(
+            re.search(r"(?<!\w)" + re.escape(brand) + r"(?!\w)", name) for name in authorized
+        ):
             warnings.append(f"Marca real no autorizada detectada: {brand}")
+    for brand in request.organization.known_brand_names:
+        normalized=normalize_brand_name(brand)
+        if len(normalized)<3 or normalized in authorized:continue
+        if re.search(r'(?<!\w)'+re.escape(normalized)+r'(?!\w)',normalize_brand_name(combined)):
+            warnings.append('Sistema/marca no declarado ni autorizado: '+brand)
+
+    preferred = normalize_brand_name(request.organization.preferred_brand_name or "")
+    email_text = normalize_brand_name(" ".join((campaign.subject, campaign.html_body)))
+    if preferred and not re.search(r"(?<!\w)" + re.escape(preferred) + r"(?!\w)", email_text):
+        warnings.append("La marca seleccionada del catálogo no aparece en el correo simulado.")
 
     if "{{TRACKING_LINK}}" not in campaign.html_body:
         warnings.append("El HTML del correo no contiene el placeholder {{TRACKING_LINK}}")
@@ -96,4 +113,5 @@ def validate_campaign(campaign: GeneratedCampaign, request: CampaignGenerationRe
     if not campaign.requires_human_approval:
         warnings.append("La campana debe requerir aprobacion humana")
 
-    return ValidationResult(ok=not warnings, warnings=warnings)
+    warnings.extend(quality_warnings(campaign,request))
+    return ValidationResult(ok=not warnings, warnings=list(dict.fromkeys(warnings)))

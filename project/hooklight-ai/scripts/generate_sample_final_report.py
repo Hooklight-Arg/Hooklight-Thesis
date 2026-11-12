@@ -4,14 +4,15 @@ import sys
 
 
 API_ROOT = Path(__file__).resolve().parents[1] / "api"
+if not (API_ROOT / 'app').is_dir():
+    API_ROOT = Path(__file__).resolve().parents[1]  # Docker copies app/ beside scripts/.
 sys.path.insert(0, str(API_ROOT))
 
-from app.final_report import CampaignFinalReportData, build_campaign_final_report_pdf  # noqa: E402
+from app.final_report import CampaignFinalReportData, build_campaign_final_report_html, build_campaign_final_report_pdf  # noqa: E402
 
 
 def main() -> None:
-    repository_root = Path(__file__).resolve().parents[3]
-    output = Path(sys.argv[1]) if len(sys.argv) > 1 else repository_root / "output" / "pdf" / "hooklight_informe_final_muestra.pdf"
+    output = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[3] / "output" / "pdf" / "hooklight_informe_final_muestra.pdf"
     output.parent.mkdir(parents=True, exist_ok=True)
     now = datetime(2026, 8, 24, 18, 0, tzinfo=timezone.utc)
     data = CampaignFinalReportData(
@@ -22,6 +23,7 @@ def main() -> None:
         failed_deliveries=0, open_events=12, unique_openers=3, click_events=5, unique_clickers=2,
     )
     output.write_bytes(build_campaign_final_report_pdf(data))
+    output.with_suffix('.html').write_text(build_campaign_final_report_html(data), encoding='utf-8')
     print(output.resolve())
 
 
