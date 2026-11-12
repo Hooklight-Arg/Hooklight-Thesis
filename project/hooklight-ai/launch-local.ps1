@@ -40,7 +40,7 @@ if (-not (Test-DockerReady)) {
     }
 
     Write-Host "Iniciando Docker Desktop..."
-    Start-Process -FilePath $dockerDesktop
+    Start-Process -FilePath $dockerDesktop -WindowStyle Hidden
     $dockerDeadline = (Get-Date).AddMinutes(2)
     do {
         Start-Sleep -Seconds 2
@@ -51,62 +51,8 @@ if (-not (Test-DockerReady)) {
     }
 }
 
-Push-Location $repoRoot
-try {
-    & docker @composeArguments up -d postgres mailpit pgadmin grafana n8n
-    if ($LASTEXITCODE -ne 0) {
-        throw "No se pudieron iniciar los servicios LOCAL de Hooklight."
-    }
-} finally {
-    Pop-Location
-}
-
-$landingReady = $false
-try {
-    $landingResponse = Invoke-WebRequest -UseBasicParsing -Uri $landingUrl -TimeoutSec 3
-    $landingReady = $landingResponse.StatusCode -eq 200 -and $landingResponse.Content -match "Hooklight"
-} catch {
-    $landingReady = $false
-}
-
-if (-not $landingReady) {
-    Push-Location $repoRoot
-    try {
-        & docker @composeArguments up -d hooklight-web
-        if ($LASTEXITCODE -ne 0) {
-            throw "No se pudo iniciar el sitio público LOCAL en el puerto 8765."
-        }
-    } finally {
-        Pop-Location
-    }
-
-    $landingDeadline = (Get-Date).AddSeconds(20)
-    do {
-        try {
-            $landingResponse = Invoke-WebRequest -UseBasicParsing -Uri $landingUrl -TimeoutSec 3
-            $landingReady = $landingResponse.StatusCode -eq 200
-        } catch {
-            Start-Sleep -Milliseconds 500
-        }
-    } while (-not $landingReady -and (Get-Date) -lt $landingDeadline)
-    if (-not $landingReady) {
-        throw "El sitio público LOCAL no respondió en el puerto 8765."
-    }
-}
-
-$apiReady = $false
-try {
-    $health = Invoke-RestMethod -Uri "http://127.0.0.1:8010/health/ready" -TimeoutSec 3
-    $apiReady = $health.status -eq "ready"
-} catch {
-    $apiReady = $false
-}
-
-if ($apiReady) {
-    Write-Host "Hooklight Simulator LOCAL ya estaba iniciado."
-} else {
-    & (Join-Path $PSScriptRoot "start-local.ps1")
-}
+# Reconcile code, migrations and workflow even when an older API answers ready.
+& (Join-Path $PSScriptRoot "start-local.ps1")
 
 Push-Location $repoRoot
 try {
