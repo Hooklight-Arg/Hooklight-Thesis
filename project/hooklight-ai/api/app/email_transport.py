@@ -1,3 +1,4 @@
+from .platform_settings import runtime_value
 import hmac
 import os
 import smtplib
@@ -13,7 +14,7 @@ def capture_email_in_mailpit(
     provided_token: str | None,
 ) -> LocalEmailCaptureResponse:
     environment = os.getenv("HOOKLIGHT_ENVIRONMENT", "local").strip().lower()
-    transport = os.getenv("HOOKLIGHT_EMAIL_TRANSPORT", "disabled").strip().lower()
+    transport = runtime_value('HOOKLIGHT_EMAIL_TRANSPORT', "disabled").strip().lower()
     expected_token = os.getenv("HOOKLIGHT_LOCAL_TRANSPORT_TOKEN", "").strip()
     if environment != "local" or transport != "mailpit":
         raise HTTPException(
