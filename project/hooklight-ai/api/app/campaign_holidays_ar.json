@@ -1,0 +1,259 @@
+{
+  "checked_at": "2026-10-29",
+  "sources": [
+    "https://www.argentina.gob.ar/feriados",
+    "https://www.bcra.gob.ar/consulta-feriados-bancarios-2026/"
+  ],
+  "years": [
+    "2026",
+    "2027",
+    "2028"
+  ],
+  "days": {
+    "2026-01-01": {
+      "name": "Año Nuevo",
+      "kind": "national"
+    },
+    "2026-02-16": {
+      "name": "Carnaval",
+      "kind": "national"
+    },
+    "2026-02-17": {
+      "name": "Carnaval",
+      "kind": "national"
+    },
+    "2026-03-23": {
+      "name": "Día no laborable turístico",
+      "kind": "tourism"
+    },
+    "2026-03-24": {
+      "name": "Memoria por la Verdad y la Justicia",
+      "kind": "national"
+    },
+    "2026-04-02": {
+      "name": "Malvinas / Jueves Santo",
+      "kind": "national"
+    },
+    "2026-04-03": {
+      "name": "Viernes Santo",
+      "kind": "national"
+    },
+    "2026-05-01": {
+      "name": "Día del Trabajador",
+      "kind": "national"
+    },
+    "2026-05-25": {
+      "name": "Revolución de Mayo",
+      "kind": "national"
+    },
+    "2026-06-15": {
+      "name": "Güemes",
+      "kind": "national"
+    },
+    "2026-06-20": {
+      "name": "Belgrano",
+      "kind": "national"
+    },
+    "2026-07-09": {
+      "name": "Independencia",
+      "kind": "national"
+    },
+    "2026-07-10": {
+      "name": "Día no laborable turístico",
+      "kind": "tourism"
+    },
+    "2026-08-17": {
+      "name": "San Martín",
+      "kind": "national"
+    },
+    "2026-10-12": {
+      "name": "Diversidad Cultural",
+      "kind": "national"
+    },
+    "2026-11-06": {
+      "name": "Día del Bancario",
+      "kind": "bank"
+    },
+    "2026-11-09": {
+      "name": "Visita del Papa León XIV",
+      "kind": "national"
+    },
+    "2026-11-10": {
+      "name": "Visita del Papa León XIV · bancario",
+      "kind": "bank"
+    },
+    "2026-11-23": {
+      "name": "Soberanía Nacional",
+      "kind": "national"
+    },
+    "2026-12-07": {
+      "name": "Día no laborable turístico",
+      "kind": "tourism"
+    },
+    "2026-12-08": {
+      "name": "Inmaculada Concepción",
+      "kind": "national"
+    },
+    "2026-12-25": {
+      "name": "Navidad",
+      "kind": "national"
+    },
+    "2027-01-01": {
+      "name": "Año Nuevo",
+      "kind": "national"
+    },
+    "2027-02-08": {
+      "name": "Carnaval",
+      "kind": "national"
+    },
+    "2027-02-09": {
+      "name": "Carnaval",
+      "kind": "national"
+    },
+    "2027-03-24": {
+      "name": "Memoria por la Verdad y la Justicia",
+      "kind": "national"
+    },
+    "2027-03-25": {
+      "name": "Jueves Santo · bancario",
+      "kind": "bank"
+    },
+    "2027-03-26": {
+      "name": "Viernes Santo",
+      "kind": "national"
+    },
+    "2027-04-02": {
+      "name": "Malvinas",
+      "kind": "national"
+    },
+    "2027-05-01": {
+      "name": "Día del Trabajador",
+      "kind": "national"
+    },
+    "2027-05-25": {
+      "name": "Revolución de Mayo",
+      "kind": "national"
+    },
+    "2027-06-20": {
+      "name": "Belgrano",
+      "kind": "national"
+    },
+    "2027-06-21": {
+      "name": "Güemes",
+      "kind": "national"
+    },
+    "2027-07-09": {
+      "name": "Independencia",
+      "kind": "national"
+    },
+    "2027-08-16": {
+      "name": "San Martín",
+      "kind": "national"
+    },
+    "2027-10-11": {
+      "name": "Diversidad Cultural",
+      "kind": "national"
+    },
+    "2027-11-06": {
+      "name": "Día del Bancario",
+      "kind": "bank"
+    },
+    "2027-11-20": {
+      "name": "Soberanía Nacional",
+      "kind": "national"
+    },
+    "2027-12-08": {
+      "name": "Inmaculada Concepción",
+      "kind": "national"
+    },
+    "2027-12-25": {
+      "name": "Navidad",
+      "kind": "national"
+    },
+    "2028-01-01": {
+      "name": "Año Nuevo",
+      "kind": "national"
+    },
+    "2028-02-28": {
+      "name": "Carnaval",
+      "kind": "national"
+    },
+    "2028-02-29": {
+      "name": "Carnaval",
+      "kind": "national"
+    },
+    "2028-03-24": {
+      "name": "Memoria por la Verdad y la Justicia",
+      "kind": "national"
+    },
+    "2028-04-02": {
+      "name": "Malvinas",
+      "kind": "national"
+    },
+    "2028-04-13": {
+      "name": "Jueves Santo · bancario",
+      "kind": "bank"
+    },
+    "2028-04-14": {
+      "name": "Viernes Santo",
+      "kind": "national"
+    },
+    "2028-05-01": {
+      "name": "Día del Trabajador",
+      "kind": "national"
+    },
+    "2028-05-25": {
+      "name": "Revolución de Mayo",
+      "kind": "national"
+    },
+    "2028-06-17": {
+      "name": "Güemes",
+      "kind": "national"
+    },
+    "2028-06-20": {
+      "name": "Belgrano",
+      "kind": "national"
+    },
+    "2028-07-09": {
+      "name": "Independencia",
+      "kind": "national"
+    },
+    "2028-08-21": {
+      "name": "San Martín",
+      "kind": "national"
+    },
+    "2028-10-16": {
+      "name": "Diversidad Cultural",
+      "kind": "national"
+    },
+    "2028-11-06": {
+      "name": "Día del Bancario",
+      "kind": "bank"
+    },
+    "2028-11-20": {
+      "name": "Soberanía Nacional",
+      "kind": "national"
+    },
+    "2028-12-08": {
+      "name": "Inmaculada Concepción",
+      "kind": "national"
+    },
+    "2028-12-25": {
+      "name": "Navidad",
+      "kind": "national"
+    }
+  },
+  "coverage": {
+    "2026": "verified_annual_calendar",
+    "2027": "statutory_rules_with_pending_annual_exceptions",
+    "2028": "statutory_rules_with_pending_annual_exceptions"
+  },
+  "rule_sources": [
+    "https://www.argentina.gob.ar/normativa/nacional/ley-27399-281835/texto",
+    "https://www.boletinoficial.gov.ar/detalleAviso/primera/330457/20250828"
+  ],
+  "notes": [
+    "Los días turísticos y los traslados opcionales de fin de semana se agregan al publicarse; no se inventan.",
+    "Jueves Santo y 6 de noviembre se distinguen como días bancarios."
+  ]
+}
