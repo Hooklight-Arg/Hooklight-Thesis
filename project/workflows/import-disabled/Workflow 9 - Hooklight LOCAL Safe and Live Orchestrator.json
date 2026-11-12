@@ -1,0 +1,515 @@
+{
+  "id": "hooklight-local-orchestrator-v1",
+  "name": "Workflow 9 - Hooklight LOCAL Safe and Live Orchestrator",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "hooklight-local-intake",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "0e381b20-61b4-4c88-9ba1-0ced3f50c001",
+      "name": "Intake Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -540,
+        -260
+      ],
+      "webhookId": "4991d37f-8353-43d4-95fc-6d55b442f001"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://hooklight-ai:8010/internal/n8n/intake",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Hooklight-Orchestrated-By",
+              "value": "hooklight-local-orchestrator-v1"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "0e381b20-61b4-4c88-9ba1-0ced3f50c002",
+      "name": "Persist Intake in Hooklight",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -260,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "hooklight-local-generate",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "0e381b20-61b4-4c88-9ba1-0ced3f50c003",
+      "name": "Generation Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -540,
+        0
+      ],
+      "webhookId": "4991d37f-8353-43d4-95fc-6d55b442f002"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'http://hooklight-ai:8010/internal/n8n/operator/campaigns/' + encodeURIComponent($json.body.campaign_id) + ($json.body.email_id ? '/emails/' + encodeURIComponent($json.body.email_id) + '/revisions/generate' : '/drafts/generate') }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ $json.headers.authorization }}"
+            },
+            {
+              "name": "X-Hooklight-Orchestrated-By",
+              "value": "hooklight-local-orchestrator-v1"
+            },
+            {
+              "name": "X-Hooklight-Orchestration",
+              "value": "={{ $json.headers[\"x-hooklight-orchestration\"] }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify($json.body.revision_request || {}) }}"
+      },
+      "id": "0e381b20-61b4-4c88-9ba1-0ced3f50c004",
+      "name": "Generate Privacy Safe Drafts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "hooklight-local-deliver",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "0e381b20-61b4-4c88-9ba1-0ced3f50c005",
+      "name": "Delivery Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -540,
+        260
+      ],
+      "webhookId": "4991d37f-8353-43d4-95fc-6d55b442f003"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'http://hooklight-ai:8010/internal/n8n/operator/campaigns/' + encodeURIComponent($json.body.campaign_id) + '/deliver' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ $json.headers.authorization }}"
+            },
+            {
+              "name": "X-Hooklight-Orchestrated-By",
+              "value": "hooklight-local-orchestrator-v1"
+            },
+            {
+              "name": "X-Hooklight-Orchestration",
+              "value": "={{ $json.headers[\"x-hooklight-orchestration\"] }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "0e381b20-61b4-4c88-9ba1-0ced3f50c006",
+      "name": "Prepare One Authorized Delivery",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -260,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [],
+          "boolean": [
+            {
+              "value1": "={{ $json.delivery === 'prepared' && $json.transport === 'mailgun' }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "0e381b20-61b4-4c88-9ba1-0ced3f50c007",
+      "name": "If Mailgun Delivery Is Prepared",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        0,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ String($json.sender_name || 'Hooklight').replace(/[\\r\\n<>]/g, ' ').slice(0, 80) + ' <no-reply@mg.hooklight.org>' }}",
+        "toEmail": "={{ $json.to_email }}",
+        "subject": "={{ $json.subject }}",
+        "html": "={{ $json.html_body }}"
+      },
+      "id": "0e381b20-61b4-4c88-9ba1-0ced3f50c008",
+      "name": "Send Singleton Through Existing Mailgun Credential",
+      "type": "n8n-nodes-base.mailgun",
+      "typeVersion": 1,
+      "position": [
+        260,
+        180
+      ],
+      "continueOnFail": true,
+      "credentials": {
+        "mailgunApi": {
+          "id": "xLPVFF4JgAZRyYsn",
+          "name": "Mailgun account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'http://hooklight-ai:8010/internal/n8n/operator/deliveries/' + encodeURIComponent($('Prepare One Authorized Delivery').item.json.delivery_id) + '/mailgun-complete' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ $('Delivery Webhook').item.json.headers.authorization }}"
+            },
+            {
+              "name": "X-Hooklight-Orchestrated-By",
+              "value": "hooklight-local-orchestrator-v1"
+            },
+            {
+              "name": "X-Hooklight-Orchestration",
+              "value": "={{ $(\"Prepare One Authorized Delivery\").item.json.completion_capability }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ accepted: !$json.error && Boolean($json.id), provider_message_id: $json.id || null, failure_reason: $json.error || null }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "0e381b20-61b4-4c88-9ba1-0ced3f50c009",
+      "name": "Finalize Singleton Mailgun Delivery",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        520,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return items;"
+      },
+      "id": "0e381b20-61b4-4c88-9ba1-0ced3f50c010",
+      "name": "Return Non-Mailgun Delivery",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "hooklight-local-tick",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "6f146eba-1063-4eda-9332-55af06eb2b3e",
+      "name": "Safe Schedule Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -540,
+        520
+      ],
+      "webhookId": "7ca46b61-c061-488d-9a81-4aec38948356"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://hooklight-ai:8010/internal/n8n/local-safe/tick",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Hooklight-Orchestration",
+              "value": "={{ $json.headers[\"x-hooklight-orchestration\"] }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "95dbb740-10ed-46da-b0be-349aa3eac1f4",
+      "name": "Process Due Mailpit Delivery",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -260,
+        520
+      ]
+    },
+    {
+      "id": "9597bd92-4c34-4070-875f-ab2c218fb04e",
+      "name": "Workflow Status Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        850
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "hooklight-local-status",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "webhookId": "0edc46f3-ffb6-4fad-9ccf-7a207712a29f"
+    },
+    {
+      "id": "a3f4f63e-7662-4224-a851-f7d9511f50f0",
+      "name": "Check Signed Workflow Revision",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        850
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://hooklight-ai:8010/internal/n8n/local-safe/status",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Hooklight-Orchestration",
+              "value": "={{ $json.headers[\"x-hooklight-orchestration\"] }}"
+            },
+            {
+              "name": "X-Hooklight-Workflow-Revision",
+              "value": "20260922-signed-agenda-v1"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "hooklight-manifest-execute",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "b10-manifest-webhook",
+      "name": "Manifest Unit Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -540,
+        920
+      ],
+      "webhookId": "b10-manifest-execute"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://hooklight-ai:8010/internal/n8n/manifest-execute",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Hooklight-Orchestration",
+              "value": "={{ $json.headers[\"x-hooklight-orchestration\"] }}"
+            },
+            {
+              "name": "X-Hooklight-Orchestrated-By",
+              "value": "hooklight-local-orchestrator-v1"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "b10-manifest-dispatch",
+      "name": "Execute Exact Manifest Unit in Backend",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -260,
+        920
+      ]
+    }
+  ],
+  "connections": {
+    "Intake Webhook": {
+      "main": [
+        [
+          {
+            "node": "Persist Intake in Hooklight",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generation Webhook": {
+      "main": [
+        [
+          {
+            "node": "Generate Privacy Safe Drafts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delivery Webhook": {
+      "main": [
+        [
+          {
+            "node": "Prepare One Authorized Delivery",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare One Authorized Delivery": {
+      "main": [
+        [
+          {
+            "node": "If Mailgun Delivery Is Prepared",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Mailgun Delivery Is Prepared": {
+      "main": [
+        [
+          {
+            "node": "Send Singleton Through Existing Mailgun Credential",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Non-Mailgun Delivery",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Singleton Through Existing Mailgun Credential": {
+      "main": [
+        [
+          {
+            "node": "Finalize Singleton Mailgun Delivery",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Safe Schedule Webhook": {
+      "main": [
+        [
+          {
+            "node": "Process Due Mailpit Delivery",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Status Webhook": {
+      "main": [
+        [
+          {
+            "node": "Check Signed Workflow Revision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manifest Unit Webhook": {
+      "main": [
+        [
+          {
+            "node": "Execute Exact Manifest Unit in Backend",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  },
+  "staticData": null,
+  "pinData": {},
+  "versionId": "dc88d64f-fef7-428e-a851-4a3558dd7d3b",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}
