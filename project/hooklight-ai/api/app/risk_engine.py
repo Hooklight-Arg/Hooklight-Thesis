@@ -65,6 +65,8 @@ TRUSTED_IDENTITY_TERMS = [
 ]
 
 DANGEROUS_EXTENSIONS = (
+    ".html",
+    ".htm",
     ".exe",
     ".scr",
     ".js",
@@ -94,9 +96,8 @@ def extract_urls(body: str, explicit_links: list[str]) -> list[str]:
 
 
 def sender_domain(sender: str) -> str:
-    if "@" not in sender:
-        return ""
-    return sender.split("@", 1)[1].strip().lower().strip(">")
+    from .risk_signals import mailbox_domain
+    return mailbox_domain(sender)
 
 
 def score_to_level(score: int) -> str:
@@ -118,7 +119,7 @@ def level_to_action(level: str) -> str:
     }[level]
 
 
-def analyze_email_risk(payload: EmailAnalysisRequest) -> EmailAnalysisResponse:
+def _rules_email_risk(payload: EmailAnalysisRequest) -> EmailAnalysisResponse:
     text = normalized_text(f"{payload.subject} {payload.body}")
     sender_text = normalized_text(payload.sender)
     urls = extract_urls(payload.body, payload.links)
@@ -130,7 +131,7 @@ def analyze_email_risk(payload: EmailAnalysisRequest) -> EmailAnalysisResponse:
     if any(term in text for term in URGENT_TERMS):
         add("urgent_language", "El mensaje usa lenguaje de urgencia o presion temporal.", 15)
 
-    if any(term in text for term in SENSITIVE_TERMS):
+    if any(re.search(r"(?<!\w)" + re.escape(term) + r"(?!\w)", text) for term in SENSITIVE_TERMS):
         add("sensitive_request", "El mensaje menciona datos sensibles o credenciales.", 25)
 
     domain = sender_domain(payload.sender)
@@ -148,11 +149,12 @@ def analyze_email_risk(payload: EmailAnalysisRequest) -> EmailAnalysisResponse:
 
     for url in urls:
         parsed = urlparse(url)
-        host = (parsed.netloc or "").lower().split(":", 1)[0]
+        from .risk_signals import host as domain_host
+        host = domain_host(url)
         if host in SHORTENERS:
             add("short_url", f"El enlace usa acortador de URL: {host}.", 15)
         if parsed.scheme != "https":
-            add("no_https", f"El enlace no usa HTTPS: {url}.", 10)
+            add("no_https", f"El enlace no usa HTTPS: {host}.", 10)
         if IP_HOST_RE.match(host):
             add("ip_url", f"El enlace usa una IP directa en vez de un dominio: {host}.", 20)
 
@@ -162,7 +164,7 @@ def analyze_email_risk(payload: EmailAnalysisRequest) -> EmailAnalysisResponse:
     if suspicious_attachments:
         add(
             "dangerous_attachment",
-            "El correo incluye adjuntos con extension riesgosa: " + ", ".join(suspicious_attachments),
+            "El correo incluye adjuntos con extensión riesgosa: " + ", ".join(sorted({"." + n.rsplit(".", 1)[-1].lower() for n in suspicious_attachments})),
             25,
         )
 
@@ -183,3 +185,18 @@ def analyze_email_risk(payload: EmailAnalysisRequest) -> EmailAnalysisResponse:
         suggested_action=level_to_action(level),
         preventive_advice=advice,
     )
+
+def analyze_email_risk(payload):
+    from .risk_signals import catalog, brand_reasons
+    from .analysis_reinforcement import reinforce
+    result = _rules_email_risk(payload)
+    brands, status = catalog()
+    reasons = [*result.reasons, *brand_reasons(payload, extract_urls(payload.body, payload.links), brands)]
+    score = min(100, sum(r.weight for r in reasons))
+    level = score_to_level(score)
+    result = result.model_copy(update={'reasons':reasons,'risk_score':score,'rules_score':score,
+        'risk_level':level,'suggested_action':level_to_action(level),'catalog_status':status})
+    result = reinforce(result, payload)
+    if result.risk_level in {'Alto','Critico'} and not any('Reportar' in a for a in result.preventive_advice):
+        result = result.model_copy(update={'preventive_advice':[*result.preventive_advice,'Reportar el correo al área de seguridad o administrador.']})
+    return result

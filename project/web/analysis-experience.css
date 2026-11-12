@@ -1,0 +1,32 @@
+/* Shared product tokens, aurora and glass; product identities stay consistent. */
+body[data-analysis-product]{--product:#3478ed;--product-soft:#dce9fc;--product-ink:#184c9c;--hl-aqua:var(--product);background:radial-gradient(ellipse at 9% 5%,color-mix(in srgb,var(--product) 16%,transparent),transparent 46%),radial-gradient(ellipse at 90% 35%,#c3d4f33d,transparent 50%),var(--hl-bg,#f3f5fa)}
+body[data-analysis-product=academy]{--product:#8756d9;--product-soft:#ece2fc;--product-ink:#6633b2}
+:root[data-theme=dark] body[data-analysis-product]{--product:#80adff;--product-soft:#1e3558;--product-ink:#b1ccff}
+:root[data-theme=dark] body[data-analysis-product=academy]{--product:#c3a0ff;--product-soft:#34264c;--product-ink:#dec6ff}
+body[data-analysis-product] :is(.verify-form,.verify-result,.academy-progress,.academy-lesson,.academy-path-intro,.product-plan-access){background:color-mix(in srgb,var(--hl-card,#fff) 87%,transparent);border:1px solid color-mix(in srgb,var(--product) 22%,var(--hl-card-border,#d4ddec));border-radius:22px;backdrop-filter:blur(18px);box-shadow:0 16px 42px -32px #243b6b70}
+body[data-analysis-product] :is(.detail-breadcrumb,.eyebrow,.academy-lesson-tag,.academy-lesson.is-recommended .academy-lesson-tag){color:var(--product-ink)}
+body[data-analysis-product] :is(.button-primary,.academy-progress-track span){background:var(--product-ink);color:#fff;border-color:transparent}
+body[data-analysis-product] .academy-lesson.is-recommended{border-color:var(--product);background:linear-gradient(140deg,color-mix(in srgb,var(--product-soft) 38%,var(--hl-card,#fff)),var(--hl-card,#fff))}
+body[data-analysis-product] :is(.academy-evidence,.verify-quota){font-size:.91rem;line-height:1.6;color:var(--product-ink);background:var(--product-soft);padding:12px 14px;border-radius:12px;overflow-wrap:anywhere}
+body[data-analysis-product] .academy-evidence{border-left:3px solid var(--product);text-align:left}
+body[data-analysis-product] .academy-lesson{display:flex;flex-direction:column;gap:12px}
+body[data-analysis-product] .academy-lesson button{margin-top:auto}
+body[data-analysis-product] #verify-reasons li{padding:8px 0;line-height:1.65}
+body[data-analysis-product] #verify-reasons strong{color:var(--product-ink)}
+body[data-analysis-product] :is(input,textarea,select):focus-visible{outline:2px solid var(--product);outline-offset:3px}
+body[data-analysis-product] button:disabled{opacity:.55;cursor:not-allowed}
+body[data-analysis-product] .detail-main{background:radial-gradient(ellipse at 9% 5%,color-mix(in srgb,var(--product) 14%,transparent),transparent 48%),linear-gradient(150deg,var(--hl-page),var(--hl-page-alt))}
+body[data-analysis-product] :is(.detail-title,.detail-panel h3,.verify-result-grid h3,.academy-lesson h3,.academy-progress-card h2,.academy-dialog h2,#path-title){color:var(--hl-text)}
+body[data-analysis-product] .site-header{background:color-mix(in srgb,var(--hl-page) 90%,transparent);color:var(--hl-text);backdrop-filter:blur(18px)}
+body[data-analysis-product] :is(.brand-name,.main-navigation>a,.nav-dropdown-toggle){color:var(--hl-text)}
+:root[data-theme] body[data-analysis-product=academy] .academy-lesson.is-recommended{border-color:var(--product);background:linear-gradient(140deg,color-mix(in srgb,var(--product-soft) 40%,var(--hl-card)),var(--hl-card))}
+body[data-analysis-product=academy] .academy-progress-card{background:linear-gradient(145deg,color-mix(in srgb,var(--product-soft) 35%,var(--hl-card)),var(--hl-card));border-color:var(--product);backdrop-filter:blur(18px)}
+body[data-analysis-product=academy] .academy-progress-track span{background:var(--product)}
+body[data-analysis-product=academy] :is(.academy-lesson-state,.academy-progress-card>strong){color:var(--product-ink)}
+body[data-analysis-product] .button-primary{box-shadow:0 8px 24px -14px var(--product)}
+body[data-analysis-product] .verify-form-status{color:var(--hl-muted)}
+body[data-analysis-product] .verify-result-card .eyebrow{color:#b7d2ff}
+body[data-analysis-product] .site-footer .brand-name{color:#f2f7ff}
+:root[data-theme=dark] body[data-analysis-product] .button-primary{background:var(--product);color:#0b1930}
+body[data-analysis-product] :is(.nav-dropdown-menu,.academy-dialog){background:var(--hl-surface-strong);color:var(--hl-text)}
+@media(max-width:640px){body[data-analysis-product] .academy-evidence{font-size:.85rem}body[data-analysis-product] .detail-hero{padding-top:28px}body[data-analysis-product] .verify-quota{display:block}}
