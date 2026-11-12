@@ -1,3 +1,4 @@
+from .admin_audit import connect as audited_connect
 import json
 import os
 from contextlib import contextmanager
@@ -8,11 +9,13 @@ from uuid import NAMESPACE_URL, uuid4, uuid5
 from .auth import AuthPrincipal
 from .models import (
     GeneratedCampaignVariantSetResponse,
+    LiveTestAuthorizationRequest,
     OperatorDraftBatchReviewRequest,
     OperatorDraftUpdateRequest,
     OperatorIntakeReviewRequest,
     OperatorSystemReviewRequest,
 )
+from .runtime_config import hooklight_mode, is_local_live_test_mode, live_test_allowlist
 
 
 class OperatorRepositoryError(RuntimeError):
@@ -22,7 +25,9 @@ class OperatorRepositoryError(RuntimeError):
 
 
 @contextmanager
-def _organization_cursor(principal: AuthPrincipal) -> Iterator:
+def _organization_cursor(principal: AuthPrincipal, *, read_only=False) -> Iterator:
+    if principal.organization_id is None:
+        raise OperatorRepositoryError('Esta operación requiere contexto de organización.',status_code=403)
     database_url = os.getenv("HOOKLIGHT_DATABASE_URL", "").strip()
     if not database_url:
         raise OperatorRepositoryError("La base de datos del panel no esta configurada.", status_code=503)
@@ -30,14 +35,25 @@ def _organization_cursor(principal: AuthPrincipal) -> Iterator:
         import psycopg
         from psycopg.rows import dict_row
 
-        with psycopg.connect(database_url, row_factory=dict_row) as connection:
+        with audited_connect(database_url, row_factory=dict_row) as connection:
+            if read_only:
+                connection.isolation_level = psycopg.IsolationLevel.REPEATABLE_READ
+                connection.read_only = True
             with connection.cursor() as cursor:
                 cursor.execute("SET LOCAL ROLE hooklight_rls_runtime")
                 cursor.execute("SELECT set_config('hooklight.organization_id', %s, TRUE)", (principal.organization_id,))
+                from .organization_detail import enabled as organization_detail_enabled
+                if organization_detail_enabled():
+                    cursor.execute("SELECT set_config('hooklight.organization_detail_enabled','true',true)")
                 yield cursor
     except OperatorRepositoryError:
         raise
     except Exception as exc:
+        code=getattr(exc,"sqlstate",None)
+        if code in {"23514","23505","40001"}:
+            raise OperatorRepositoryError("La operación perdió vigencia o incumple las reglas de la campaña; actualizá el detalle.",status_code=409) from exc
+        if code=="42501":
+            raise OperatorRepositoryError("La operación no está autorizada en este contexto.",status_code=403) from exc
         raise OperatorRepositoryError("No se pudo consultar el panel operativo.", status_code=503) from exc
 
 
@@ -109,9 +125,12 @@ def list_intake_submissions(principal: AuthPrincipal) -> list[dict[str, object]]
               COUNT(recipient.id) FILTER (WHERE recipient.recipient_type = 'shared_mailbox') AS shared_mailbox_count
             FROM intake_submissions intake
             LEFT JOIN organization_authorizations authz ON authz.id = intake.id
-            LEFT JOIN campaigns campaign ON campaign.authorization_id = authz.id
+            LEFT JOIN LATERAL (
+              SELECT c.* FROM campaigns c WHERE c.authorization_id = authz.id
+              ORDER BY c.created_at NULLS FIRST, c.id LIMIT 1
+            ) campaign ON TRUE
             LEFT JOIN participants recipient ON recipient.intake_submission_id = intake.id
-            GROUP BY intake.id, authz.id, campaign.id
+            GROUP BY intake.id, authz.id, campaign.id, campaign.status, campaign.activation_status
             ORDER BY intake.created_at DESC, intake.id
             """
         )
@@ -143,7 +162,10 @@ def load_intake_submission(principal: AuthPrincipal, submission_id: str) -> dict
               campaign.activation_status
             FROM intake_submissions intake
             LEFT JOIN organization_authorizations authz ON authz.id = intake.id
-            LEFT JOIN campaigns campaign ON campaign.authorization_id = authz.id
+            LEFT JOIN LATERAL (
+              SELECT c.* FROM campaigns c WHERE c.authorization_id = authz.id
+              ORDER BY c.created_at NULLS FIRST, c.id LIMIT 1
+            ) campaign ON TRUE
             WHERE intake.id = %s::uuid
             """,
             (submission_id,),
@@ -153,7 +175,7 @@ def load_intake_submission(principal: AuthPrincipal, submission_id: str) -> dict
             raise OperatorRepositoryError("La solicitud no existe en la organizacion seleccionada.", status_code=404)
         cursor.execute(
             """
-            SELECT id::text, submitted_name, sector, system_visibility, declared_usage,
+            SELECT id::text, brand_id::text, submitted_name, sector, system_visibility, declared_usage,
                    effective_context, approval_status, updated_at
             FROM company_systems
             ORDER BY submitted_name, id
@@ -244,6 +266,11 @@ def review_intake(
     payload: OperatorIntakeReviewRequest,
 ) -> dict[str, object]:
     with _organization_cursor(principal) as cursor:
+        from .organization_detail import enabled as organization_detail_enabled
+        if organization_detail_enabled() and payload.action == 'approved':
+            cursor.execute("SELECT 1 FROM organization_reviews WHERE organization_id=%s AND state='approved'",(principal.organization_id,))
+            if not cursor.fetchone():
+                raise OperatorRepositoryError('Confirmá los datos de la empresa antes de aprobar la solicitud.',status_code=409)
         cursor.execute(
             """
             UPDATE intake_submissions
@@ -260,6 +287,9 @@ def review_intake(
         if result is None:
             raise OperatorRepositoryError("La solicitud no existe en la organizacion seleccionada.", status_code=404)
         _audit(cursor, principal, f"intake_{payload.action}", "intake_submission", submission_id, {"notes": payload.notes})
+        if payload.action == 'approved':
+            from .campaign_automation import ensure_draft
+            result['automatic_campaign_id'] = ensure_draft(cursor, principal, submission_id)
         return result
 
 
@@ -296,72 +326,106 @@ def review_company_system(
             (str(uuid4()), system_id, payload.action, principal.email, payload.notes),
         )
         _audit(cursor, principal, f"system_{payload.action}", "company_system", system_id, {"notes": payload.notes})
-        return result
+    from .simulation_workbook_sync import try_sync_simulation_workbook
+    try_sync_simulation_workbook()
+    return result
 
 
 def load_generation_rows(principal: AuthPrincipal, campaign_id: str) -> list[dict[str, object]]:
     with _organization_cursor(principal) as cursor:
-        cursor.execute(
-            """
-            SELECT
-              organization.name AS organization_name,
-              organization.industry AS organization_industry,
-              organization.corporate_domain AS organization_domain,
-              authz.authority_first_name,
-              authz.authority_last_name,
-              authz.authority_role,
-              authz.authority_email,
-              authz.authorization_confirmed,
-              authz.allowed_start_date::text,
-              authz.allowed_end_date::text,
-              authz.authorized_brand_names,
-              authz.notes,
-              campaign.id AS campaign_id,
-              campaign.campaign_goal,
-              campaign.difficulty,
-              recipient.id::text AS participant_id,
-              CASE WHEN recipient.recipient_type = 'shared_mailbox' THEN recipient.shared_mailbox_label ELSE recipient.first_name END AS first_name,
-              CASE WHEN recipient.recipient_type = 'shared_mailbox' THEN NULL ELSE recipient.last_name END AS last_name,
-              recipient.email,
-              recipient.area,
-              recipient.role,
-              CASE WHEN recipient.recipient_type = 'shared_mailbox' THEN NULL ELSE recipient.age_range END AS age_range,
-              recipient.province,
-              recipient.department,
-              recipient.recipient_type,
-              recipient.shared_mailbox_label,
-              recipient.shared_mailbox_usage_scope,
-              recipient.shared_mailbox_estimated_users
-            FROM campaigns campaign
-            JOIN organizations organization ON organization.id = campaign.organization_id
-            JOIN organization_authorizations authz ON authz.id = campaign.authorization_id
-            JOIN intake_submissions intake ON intake.id = authz.id
-            JOIN participants recipient
-              ON recipient.organization_id = campaign.organization_id
-             AND recipient.intake_submission_id = intake.id
-             AND recipient.consent = TRUE
-            WHERE campaign.id = %s
-              AND campaign.status = 'draft'
-              AND authz.authorization_confirmed = TRUE
-              AND intake.operator_review_status = 'approved'
-              AND NOT EXISTS (
-                SELECT 1 FROM company_systems system
-                WHERE system.organization_id = campaign.organization_id
-                  AND system.approval_status <> 'approved'
-              )
-            ORDER BY recipient.recipient_type, recipient.email
-            """,
-            (campaign_id,),
+        from .campaign_emails import require_legacy_generation
+        require_legacy_generation(cursor, campaign_id)
+        return _generation_rows(cursor, campaign_id)
+
+
+def _generation_rows(cursor, campaign_id):
+    """Existing authorized campaign roster; B05 does not add recipient selection."""
+    cursor.execute("SELECT to_regprocedure('public.hooklight_recipient_in_authorization(uuid,uuid,uuid)') AS available,to_regprocedure('public.hooklight_detail_editable(text)') AS detail_available")
+    lookup=cursor.fetchone()
+    admitted=bool(lookup.get('available')) if isinstance(lookup,dict) else bool(lookup and lookup[0])
+    query="""
+        SELECT
+          organization.name AS organization_name,
+          organization.industry AS organization_industry,
+          organization.corporate_domain AS organization_domain,
+          authz.authority_first_name,
+          authz.authority_last_name,
+          authz.authority_role,
+          authz.authority_email,
+          authz.authorization_confirmed,
+          authz.id::text AS authorization_id,
+          authz.allowed_start_date::text,
+          authz.allowed_end_date::text,
+          authz.authorized_brand_names,
+          ARRAY(SELECT s.submitted_name FROM company_systems s WHERE s.organization_id=organization.id AND s.approval_status='approved' ORDER BY s.id) AS system_names,
+          COALESCE((SELECT jsonb_agg(jsonb_build_object('id',s.id::text,'brand_id',s.brand_id::text,'catalog_name',b.canonical_name,'name',s.submitted_name,'usage',s.effective_context,'sector',s.sector,'catalog_context',b.approved_context,
+            'official_website',b.official_website,'official_source',b.official_source,'visual_source',b.visual_source,
+            'catalog_review_status',b.enrichment_status,'catalog_confidence',b.confidence_level) ORDER BY s.id)
+            FROM company_systems s LEFT JOIN brand_catalog b ON b.id=s.brand_id
+            WHERE s.organization_id=organization.id AND s.approval_status='approved'),'[]'::jsonb) AS declared_system_contexts,
+          COALESCE((SELECT jsonb_agg(jsonb_build_object('name',s.submitted_name,'sector',s.sector,'context',COALESCE(b.approved_context,s.effective_context),'exposure',CASE WHEN b.id IS NULL THEN 'local_only' ELSE 'public' END) ORDER BY s.id)
+            FROM company_systems s LEFT JOIN brand_catalog b ON b.id=s.brand_id
+            WHERE s.organization_id=organization.id AND s.approval_status='approved'),'[]'::jsonb) AS brand_contexts,
+          ARRAY(SELECT canonical_name FROM brand_catalog ORDER BY canonical_name) AS known_brand_names,
+          authz.notes,
+          campaign.id AS campaign_id,
+          campaign.campaign_goal,
+          campaign.difficulty,
+          recipient.id::text AS participant_id,
+          CASE WHEN recipient.recipient_type = 'shared_mailbox' THEN recipient.shared_mailbox_label ELSE recipient.first_name END AS first_name,
+          CASE WHEN recipient.recipient_type = 'shared_mailbox' THEN NULL ELSE recipient.last_name END AS last_name,
+          recipient.email,
+          recipient.area,
+          recipient.role,
+          CASE WHEN recipient.recipient_type = 'shared_mailbox' THEN NULL ELSE recipient.age_range END AS age_range,
+          recipient.province,
+          recipient.department,
+          site.id::text AS site_id,site.name AS site_name,site.country AS site_country,
+          site.province AS site_province,site.department AS site_department,site.locality AS site_locality,
+          recipient.recipient_type,
+          recipient.shared_mailbox_label,
+          recipient.shared_mailbox_usage_scope,
+          recipient.shared_mailbox_estimated_users
+        FROM campaigns campaign
+        JOIN organizations organization ON organization.id = campaign.organization_id
+        JOIN organization_authorizations authz ON authz.id = campaign.authorization_id
+        JOIN intake_submissions intake ON intake.id = authz.id
+        JOIN participants recipient
+          ON recipient.organization_id = campaign.organization_id
+         AND recipient.intake_submission_id = intake.id
+         AND recipient.consent = TRUE
+        JOIN organization_sites site ON (site.organization_id,site.id)=(recipient.organization_id,recipient.site_id)
+        WHERE campaign.id = %s
+          AND (campaign.status = 'draft' OR hooklight_detail_editable(campaign.id))
+            AND (recipient.campaign_scope_id IS NULL OR recipient.campaign_scope_id=campaign.id)
+            AND hooklight_detail_recipient_enabled(campaign.id,recipient.id,false)
+          AND authz.authorization_confirmed = TRUE
+          AND intake.operator_review_status = 'approved'
+          AND NOT EXISTS (
+            SELECT 1 FROM company_systems system
+            WHERE system.organization_id = campaign.organization_id
+              AND system.approval_status <> 'approved'
+          )
+        ORDER BY recipient.recipient_type, recipient.email
+        FOR SHARE OF campaign,authz,intake,recipient
+        """
+    import os
+    detail_available=bool(lookup.get('detail_available')) if isinstance(lookup,dict) else bool(lookup and len(lookup)>1 and lookup[1])
+    if os.getenv('HOOKLIGHT_CAMPAIGN_DETAIL_ENABLED','false').lower() not in {'true','1','yes'}:
+        query=query.replace("AND (campaign.status = 'draft' OR hooklight_detail_editable(campaign.id))\n            AND (recipient.campaign_scope_id IS NULL OR recipient.campaign_scope_id=campaign.id)\n            AND hooklight_detail_recipient_enabled(campaign.id,recipient.id,false)","AND campaign.status = 'draft'"+(" AND recipient.campaign_scope_id IS NULL" if detail_available else ""))
+    if admitted:
+        query=query.replace('recipient.intake_submission_id = intake.id','hooklight_recipient_in_authorization(campaign.organization_id,recipient.id,intake.id)')
+    cursor.execute(query,(campaign_id,))
+    rows = list(cursor.fetchall())
+    if not rows:
+        cursor.execute("SELECT 1 FROM campaigns WHERE id = %s", (campaign_id,))
+        if cursor.fetchone() is None:
+            raise OperatorRepositoryError("La campana no existe en la organizacion seleccionada.", status_code=404)
+        raise OperatorRepositoryError(
+            "La solicitud y todos los sistemas deben estar aprobados antes de generar borradores."
         )
-        rows = list(cursor.fetchall())
-        if not rows:
-            cursor.execute("SELECT 1 FROM campaigns WHERE id = %s", (campaign_id,))
-            if cursor.fetchone() is None:
-                raise OperatorRepositoryError("La campana no existe en la organizacion seleccionada.", status_code=404)
-            raise OperatorRepositoryError(
-                "La solicitud y todos los sistemas deben estar aprobados antes de generar borradores."
-            )
-        return rows
+    from .organization_detail import filter_generation_rows
+    return filter_generation_rows(cursor, campaign_id, rows)
 
 
 def persist_generated_variants(
@@ -372,6 +436,8 @@ def persist_generated_variants(
     persisted = 0
     preserved = 0
     with _organization_cursor(principal) as cursor:
+        from .campaign_emails import require_legacy_generation
+        require_legacy_generation(cursor, campaign_id)
         for participant_id, variant_set in generated:
             for draft in variant_set.variants:
                 campaign = draft.campaign
@@ -390,7 +456,7 @@ def persist_generated_variants(
                       %s, %s::jsonb, 'draft', NOW()
                     )
                     ON CONFLICT (campaign_id, participant_id, variant_number)
-                    WHERE campaign_id IS NOT NULL AND participant_id IS NOT NULL
+                    WHERE model_kind='legacy' AND campaign_id IS NOT NULL AND participant_id IS NOT NULL
                     DO UPDATE SET
                       participant_area = EXCLUDED.participant_area,
                       participant_role = EXCLUDED.participant_role,
@@ -405,7 +471,11 @@ def persist_generated_variants(
                       generation_mode = EXCLUDED.generation_mode,
                       validation_warnings = EXCLUDED.validation_warnings,
                       updated_at = NOW()
-                    WHERE ai_campaign_drafts.approval_status IN ('draft', 'correction_requested')
+                    WHERE ai_campaign_drafts.model_kind='legacy'
+                      AND ai_campaign_drafts.approval_status IN ('draft', 'correction_requested')
+                      AND NOT EXISTS(SELECT 1 FROM campaign_deliveries delivery WHERE delivery.draft_id=ai_campaign_drafts.id)
+                      AND NOT EXISTS(SELECT 1 FROM campaign_legacy_draft_links l JOIN campaign_email_revisions r
+                        ON r.email_id=l.email_id WHERE l.legacy_draft_id=ai_campaign_drafts.id AND r.origin<>'legacy_snapshot')
                     RETURNING id
                     """,
                     (
@@ -423,6 +493,13 @@ def persist_generated_variants(
                     preserved += 1
                 else:
                     persisted += 1
+                    cursor.execute('UPDATE ai_campaign_drafts SET generation_provider=%s,generation_model=%s WHERE id=%s',
+                        ('groq' if campaign.generation_mode == 'ai_provider' else None,
+                         os.getenv('HOOKLIGHT_AI_MODEL', 'openai/gpt-oss-120b') if campaign.generation_mode == 'ai_provider' else None, draft_id))
+        # B04: the compatible writer keeps one identity per original draft ID.
+        # Regeneration updates content in that same legacy slot; B05 owns revisions.
+        from .campaign_emails import bridge_legacy_drafts
+        bridge_legacy_drafts(cursor, campaign_id)
         _audit(
             cursor, principal, "campaign_drafts_generated", "campaign", campaign_id,
             {"persisted": persisted, "preserved": preserved},
@@ -435,21 +512,31 @@ def list_campaign_drafts(principal: AuthPrincipal, campaign_id: str) -> list[dic
         cursor.execute(
             """
             SELECT draft.id::text, draft.campaign_id, draft.participant_id::text,
+                   draft.model_kind,artifact.email_id::text,artifact.revision_id::text,
+                   revision.number AS revision_number,revision.content_hash AS revision_hash,email.name AS email_name,
                    recipient.recipient_type,
                    CASE WHEN recipient.recipient_type = 'shared_mailbox'
                         THEN recipient.shared_mailbox_label ELSE recipient.area END AS recipient_label,
                    draft.variant_number, draft.scenario, draft.subject, draft.sender_name,
                    draft.sender_email, draft.html_body, draft.landing_html,
-                   draft.validation_warnings, draft.approval_status, draft.review_notes,
+                   draft.generation_mode, draft.validation_warnings, draft.approval_status, draft.review_notes,
                    draft.updated_at
             FROM ai_campaign_drafts draft
             JOIN participants recipient ON recipient.id = draft.participant_id
+            LEFT JOIN campaign_email_artifacts artifact ON artifact.id=draft.artifact_id
+            LEFT JOIN campaign_email_revisions revision ON revision.id=artifact.revision_id
+            LEFT JOIN campaign_emails email ON email.id=artifact.email_id
             WHERE draft.campaign_id = %s
             ORDER BY recipient.recipient_type, recipient.email, draft.variant_number
             """,
             (campaign_id,),
         )
-        return list(cursor.fetchall())
+        items=list(cursor.fetchall())
+        from .campaign_batch_reviews import classification
+        for item in items:
+            item['review_classification']=classification({'artifacts':{'draft':{
+                'generation_mode':item['generation_mode'],'validation_warnings':item['validation_warnings']}}})
+        return items
 
 
 def update_campaign_draft(
@@ -458,6 +545,10 @@ def update_campaign_draft(
     payload: OperatorDraftUpdateRequest,
 ) -> dict[str, object]:
     with _organization_cursor(principal) as cursor:
+        cursor.execute('SELECT model_kind FROM ai_campaign_drafts WHERE id=%s::uuid', (draft_id,))
+        source = cursor.fetchone()
+        if source and source['model_kind']=='domain_v1':
+            raise OperatorRepositoryError('Este contenido es una revisión inmutable; la edición debe crear una nueva revisión.', status_code=409)
         cursor.execute(
             """
             UPDATE ai_campaign_drafts
@@ -471,7 +562,11 @@ def update_campaign_draft(
                 reviewed_by = NULL,
                 reviewed_at = NULL,
                 updated_at = NOW()
-            WHERE id = %s::uuid AND approval_status IN ('draft', 'correction_requested', 'rejected')
+            WHERE id = %s::uuid AND model_kind='legacy'
+              AND approval_status IN ('draft', 'correction_requested', 'rejected')
+              AND NOT EXISTS(SELECT 1 FROM campaign_deliveries delivery WHERE delivery.draft_id=ai_campaign_drafts.id)
+              AND NOT EXISTS(SELECT 1 FROM campaign_legacy_draft_links l JOIN campaign_email_revisions r
+                ON r.email_id=l.email_id WHERE l.legacy_draft_id=ai_campaign_drafts.id AND r.origin<>'legacy_snapshot')
             RETURNING id::text, campaign_id, approval_status, updated_at
             """,
             (
@@ -494,6 +589,16 @@ def review_campaign_drafts(
 ) -> dict[str, object]:
     draft_ids = [str(value) for value in payload.draft_ids]
     with _organization_cursor(principal) as cursor:
+        if payload.action=='approved' and len(draft_ids)>1:
+            cursor.execute('''SELECT generation_mode,validation_warnings FROM ai_campaign_drafts
+                WHERE campaign_id=%s AND id=ANY(%s::uuid[]) FOR UPDATE''',(campaign_id,draft_ids))
+            from .campaign_batch_reviews import classification
+            if any(classification({'artifacts':{'draft':dict(row)}})=='needs_review' for row in cursor.fetchall()):
+                raise OperatorRepositoryError('Las excepciones se aprueban individualmente; excluilas del lote.',status_code=409)
+        cursor.execute("SELECT 1 FROM ai_campaign_drafts WHERE campaign_id=%s AND id=ANY(%s::uuid[]) AND model_kind='domain_v1'",
+                       (campaign_id, draft_ids))
+        if cursor.fetchone():
+            raise OperatorRepositoryError('La aprobación de revisiones requiere B07; este lote no admite aprobación legacy.', status_code=409)
         cursor.execute(
             """
             UPDATE ai_campaign_drafts
@@ -506,6 +611,7 @@ def review_campaign_drafts(
                 updated_at = NOW()
             WHERE campaign_id = %s
               AND id = ANY(%s::uuid[])
+              AND model_kind='legacy'
               AND approval_status <> 'sent'
             RETURNING id::text
             """,
@@ -550,6 +656,8 @@ def review_campaign_drafts(
             )
             readiness = cursor.fetchone()
             campaign_ready = bool(readiness and next(iter(readiness.values())))
+            cursor.execute("SELECT 1 FROM ai_campaign_drafts WHERE campaign_id=%s AND approval_status<>'approved' LIMIT 1",(campaign_id,))
+            campaign_ready = campaign_ready and cursor.fetchone() is None
             if campaign_ready:
                 cursor.execute(
                     "UPDATE campaigns SET status = 'approved', is_active = FALSE WHERE id = %s AND status = 'draft'",
@@ -600,9 +708,11 @@ def load_operator_schedule_scope(principal: AuthPrincipal, campaign_id: str) -> 
 
 def activate_campaign(principal: AuthPrincipal, campaign_id: str, notes: str | None) -> dict[str, object]:
     with _organization_cursor(principal) as cursor:
+        from .campaign_manifest_schedule import require_legacy_schedule
+        require_legacy_schedule(cursor,campaign_id)
         cursor.execute(
             """
-            SELECT id, status, results_close_at,
+            SELECT id, status, start_date, end_date, results_close_at, execution_mode,
                    (SELECT COUNT(*) FROM campaign_deliveries WHERE campaign_id = campaigns.id) AS deliveries
             FROM campaigns
             WHERE id = %s
@@ -615,6 +725,13 @@ def activate_campaign(principal: AuthPrincipal, campaign_id: str, notes: str | N
             raise OperatorRepositoryError("La campana no existe en la organizacion seleccionada.", status_code=404)
         if campaign["status"] != "scheduled" or not campaign["deliveries"]:
             raise OperatorRepositoryError("La campana necesita una agenda confirmada antes de activarse.")
+        if campaign["execution_mode"] != hooklight_mode():
+            raise OperatorRepositoryError("La campana no corresponde al modo LOCAL actualmente seleccionado.")
+        if campaign["execution_mode"] == "local_live_test":
+            raise OperatorRepositoryError("UsÃ¡ la revisiÃ³n final y ENVIAR 1 CORREO REAL en Live test. Activar campaÃ±a no permite envÃ­os live.")
+        now = datetime.now(campaign["start_date"].tzinfo)
+        if now < campaign["start_date"] or now > campaign["end_date"]:
+            raise OperatorRepositoryError("La activacion debe realizarse dentro del periodo institucional autorizado.")
         if campaign["results_close_at"] and datetime.now(campaign["results_close_at"].tzinfo) >= campaign["results_close_at"]:
             raise OperatorRepositoryError("La ventana de la campana ya finalizo.")
         cursor.execute(
@@ -638,6 +755,14 @@ def activate_campaign(principal: AuthPrincipal, campaign_id: str, notes: str | N
         return result
 
 
+def authorize_live_test(
+    principal: AuthPrincipal,
+    campaign_id: str,
+    payload: LiveTestAuthorizationRequest,
+) -> dict[str, object]:
+    raise OperatorRepositoryError("La autorizaciÃ³n antigua estÃ¡ cerrada. CreÃ¡ una prueba nueva en Live test; el histÃ³rico no se reutiliza.")
+
+
 def deactivate_campaign(principal: AuthPrincipal, campaign_id: str, reason: str) -> dict[str, object]:
     with _organization_cursor(principal) as cursor:
         cursor.execute(
@@ -657,13 +782,77 @@ def deactivate_campaign(principal: AuthPrincipal, campaign_id: str, reason: str)
         return result
 
 
-def load_campaign_monitoring(principal: AuthPrincipal, campaign_id: str) -> dict[str, object]:
+def close_campaign_results(principal: AuthPrincipal, campaign_id: str, reason: str) -> dict[str, object]:
     with _organization_cursor(principal) as cursor:
+        cursor.execute(
+            """
+            SELECT id, status, activation_status, tracking_status, results_closed_at,
+                   (SELECT COUNT(*) FROM events
+                    WHERE campaign_id = campaigns.id AND event_type = 'sent') AS sent_events
+            FROM campaigns
+            WHERE id = %s
+            FOR UPDATE
+            """,
+            (campaign_id,),
+        )
+        campaign = cursor.fetchone()
+        if campaign is None:
+            raise OperatorRepositoryError("La campana no existe en la organizacion seleccionada.", status_code=404)
+        if campaign["results_closed_at"] is not None or campaign["tracking_status"] == "closed":
+            raise OperatorRepositoryError("Los resultados de la campana ya estan cerrados.")
+        if campaign["activation_status"] != "authorized" or campaign["status"] not in {"scheduled", "running"}:
+            raise OperatorRepositoryError("Solo una demostracion activada puede cerrarse como exitosa.")
+        if not campaign["sent_events"]:
+            raise OperatorRepositoryError("Debe existir al menos una entrega LOCAL confirmada antes del cierre.")
+
+        cursor.execute("SELECT 1 FROM campaign_deliveries WHERE campaign_id=%s AND status='claimed' LIMIT 1", (campaign_id,))
+        if cursor.fetchone():
+            raise OperatorRepositoryError("Hay una entrega en curso o sin confirmar. Debe conciliarse antes del cierre; no se reintentara automaticamente.")
+
+        cursor.execute(
+            """
+            UPDATE campaign_deliveries
+            SET status = 'cancelled',
+                failure_reason = 'No realizada luego del cierre exitoso de resultados',
+                updated_at = NOW()
+            WHERE campaign_id = %s AND status = 'planned'
+            """,
+            (campaign_id,),
+        )
+        stopped_deliveries = cursor.rowcount
+        cursor.execute(
+            """
+            UPDATE campaigns
+            SET status = 'completed', is_active = FALSE, tracking_status = 'closed',
+                completed_at = COALESCE(completed_at, NOW()), results_closed_at = NOW(),
+                results_closed_by = %s::uuid, results_close_reason = %s,
+                results_close_mode = 'manual_success'
+            WHERE id = %s
+            RETURNING id, status, is_active, tracking_status, results_closed_at,
+                      results_close_mode, results_close_reason
+            """,
+            (principal.user_id, reason, campaign_id),
+        )
+        result = cursor.fetchone()
+        _audit(
+            cursor,
+            principal,
+            "campaign_results_closed_successfully",
+            "campaign",
+            campaign_id,
+            {"reason": reason, "stopped_deliveries": stopped_deliveries},
+        )
+        return {**result, "stopped_deliveries": stopped_deliveries}
+
+
+def load_campaign_monitoring(principal: AuthPrincipal, campaign_id: str, *, email_id=None, revision_id=None) -> dict[str, object]:
+    from .campaign_metrics import load_metrics
+    with _organization_cursor(principal, read_only=True) as cursor:
         cursor.execute(
             """
             SELECT id, name, status, is_active, activation_status, tracking_status,
                    first_scheduled_email_at, last_scheduled_email_at, results_close_at,
-                   results_closed_at
+                   results_closed_at, results_close_mode, results_close_reason, execution_mode
             FROM campaigns WHERE id = %s
             """,
             (campaign_id,),
@@ -680,6 +869,9 @@ def load_campaign_monitoring(principal: AuthPrincipal, campaign_id: str) -> dict
             (campaign_id,),
         )
         deliveries = list(cursor.fetchall())
+        cursor.execute("""SELECT transport,COUNT(*) AS count FROM campaign_deliveries
+            WHERE campaign_id=%s GROUP BY transport ORDER BY transport""", (campaign_id,))
+        transports = list(cursor.fetchall())
         cursor.execute(
             """
             SELECT event_type, COUNT(*) AS events, COUNT(DISTINCT user_id) AS recipients
@@ -701,7 +893,17 @@ def load_campaign_monitoring(principal: AuthPrincipal, campaign_id: str) -> dict
             (campaign_id, principal.organization_id),
         )
         recipient_metrics = list(cursor.fetchall())
-    return {"campaign": campaign, "deliveries": deliveries, "events": events, "recipient_metrics": recipient_metrics}
+        cursor.execute("""SELECT event_type,MIN(received_at) AS first_at,MAX(received_at) AS last_at,COUNT(*) AS count
+            FROM mailgun_webhook_receipts WHERE campaign_id=%s GROUP BY event_type ORDER BY event_type""", (campaign_id,))
+        provider_events = list(cursor.fetchall())
+        cursor.execute("""SELECT event_type,MIN(event_time) AT TIME ZONE 'UTC' AS first_at,
+            MAX(event_time) AT TIME ZONE 'UTC' AS last_at
+            FROM events WHERE campaign_id=%s GROUP BY event_type ORDER BY event_type""", (campaign_id,))
+        event_times = list(cursor.fetchall())
+        metrics = load_metrics(cursor, principal, campaign_id, email_id=email_id, revision_id=revision_id)
+    return {"campaign": campaign, "deliveries": deliveries, "events": events, "recipient_metrics": recipient_metrics,
+            "provider_events": provider_events, "event_times": event_times, "metrics": metrics,
+            "transports": transports}
 
 
 def list_security_audit(principal: AuthPrincipal, campaign_id: str | None = None) -> list[dict[str, object]]:
