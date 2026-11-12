@@ -1,0 +1,48 @@
+/* Single print layer: page counters and type remain consistent throughout. */
+@page {
+ size:A4; margin:14mm 0 16mm; counter-increment:page;
+ @bottom-left { content:'Hooklight · hooklightar@gmail.com · www.hooklight.org'; font:10.667px 'DejaVu Sans',sans-serif; color:#475b70; padding-left:52px; }
+ @bottom-right { content:'Página ' counter(page); font:10.667px 'DejaVu Sans',sans-serif; color:#475b70; padding-right:52px; }
+}
+@page cover { margin:0; counter-increment:page 0; @bottom-left { content:none; } @bottom-right { content:none; } }
+@media print {
+ html { font-family:'DejaVu Sans',sans-serif; font-size:13.5px; }
+ body { background:white; }
+ .wrap { margin:0; padding:0; max-width:none; }
+ .paper { box-shadow:none; overflow:visible; }
+ .cover { page:cover; height:297mm; break-after:page; }
+ .toc { min-height:267mm; break-after:page; }
+ .summary-page { min-height:267mm; break-after:page; }
+ .pad { padding-top:16px; padding-bottom:16px; }
+ .toc { padding-top:38px; }
+ .summary-page { padding-top:28px; }
+ .toc-links a { padding:13px 0; border-bottom:1px solid #edf1f5; }
+ .toc-links a::after { content:leader(' . '); color:#8a98a7; font-weight:400; }
+ .toc-destination { color:#20344c; margin-left:12px; }
+ .toc-destination::after { content:target-counter(attr(data-target),page); font-weight:700; }
+ h1 { bookmark-level:none; }
+ h2 { bookmark-level:1; }
+ h3,h4 { bookmark-level:none; }
+ h2,h3,h4,.sec-head { break-after:avoid; }
+ .sec-head { break-inside:avoid; }
+ p,li { orphans:3; widows:3; }
+ .cover,.scope,.secondary-score,.chart-card,.area,.positive-result,.mail,.mail-coaching,.rec,.pack,.cta,.next-decision,.eth { break-inside:avoid; }
+ #resumen { break-inside:avoid; }
+ #detalle>.lead,#recomendaciones>.lead,#propuesta>.lead { break-after:avoid; }
+ .recs { break-before:avoid; }
+ .results-charts,.next-measurement { break-inside:avoid; }
+ .summary-charts .chart-card svg { height:185px; }
+ .summary-charts { margin-top:26px; }
+ .funnel svg { height:165px; }
+ .results-charts .chart-card svg { height:155px; }
+ .scope>div { padding-top:10px; padding-bottom:10px; }
+ .scope { margin-top:16px; }
+ .glossary-entry,.reading-points li { break-inside:avoid; }
+ .foot { padding-top:24px; padding-bottom:24px; break-inside:avoid; }
+ .foot .contact,.brand-line { break-before:avoid; }
+ .glossary-section h3 { break-after:avoid; }
+ .mail .r:last-child { break-after:avoid; }
+ .mail .mb p { break-inside:avoid; }
+ .packs { break-inside:avoid; }
+ .pname { min-height:46px; }
+}
