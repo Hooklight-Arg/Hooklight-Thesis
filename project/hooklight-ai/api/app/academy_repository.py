@@ -1,3 +1,4 @@
+from .admin_audit import connect as audited_connect
 import hashlib
 import hmac
 import os
@@ -5,6 +6,7 @@ from contextlib import contextmanager
 from uuid import uuid4
 
 from .auth import AuthPrincipal
+from .runtime_config import privacy_hash_secret
 
 
 class AcademyRepositoryError(RuntimeError):
@@ -12,10 +14,7 @@ class AcademyRepositoryError(RuntimeError):
 
 
 def learning_subject_hash(value: str) -> str:
-    secret = os.getenv("HOOKLIGHT_VERIFY_HASH_SECRET", "").strip() or os.getenv("HOOKLIGHT_AUTH_SIGNING_SECRET", "").strip()
-    if len(secret) < 16:
-        raise AcademyRepositoryError("Academy requiere una clave de privacidad segura.")
-    return hmac.new(secret.encode("utf-8"), value.encode("utf-8"), hashlib.sha256).hexdigest()
+    return hmac.new(privacy_hash_secret(), value.encode("utf-8"), hashlib.sha256).hexdigest()
 
 
 def load_personal_context(database_url: str, learner_hash: str) -> dict[str, object]:
@@ -23,7 +22,7 @@ def load_personal_context(database_url: str, learner_hash: str) -> dict[str, obj
     from psycopg.rows import dict_row
 
     try:
-        with psycopg.connect(database_url, row_factory=dict_row) as connection:
+        with audited_connect(database_url, row_factory=dict_row) as connection:
             with connection.cursor() as cursor:
                 cursor.execute(
                     """
@@ -39,7 +38,7 @@ def load_personal_context(database_url: str, learner_hash: str) -> dict[str, obj
                 verify = cursor.fetchone()
                 cursor.execute(
                     """
-                    SELECT lesson_slug, exercise_id, attempts, completed, last_attempt_at
+                    SELECT lesson_slug, exercise_id, attempts, completed, last_attempt_at, last_correct
                     FROM academy_personal_progress
                     WHERE learner_hash = %s
                     ORDER BY lesson_slug, exercise_id
@@ -63,21 +62,22 @@ def save_personal_attempt(
     from psycopg.rows import dict_row
 
     try:
-        with psycopg.connect(database_url, row_factory=dict_row) as connection:
+        with audited_connect(database_url, row_factory=dict_row) as connection:
             with connection.cursor() as cursor:
                 cursor.execute(
                     """
                     INSERT INTO academy_personal_progress (
-                      learner_hash, lesson_slug, exercise_id, attempts, completed, completed_at
-                    ) VALUES (%s, %s, %s, 1, %s, CASE WHEN %s THEN NOW() ELSE NULL END)
+                      learner_hash, lesson_slug, exercise_id, attempts, completed, completed_at, last_correct
+                    ) VALUES (%s, %s, %s, 1, %s, CASE WHEN %s THEN NOW() ELSE NULL END, %s)
                     ON CONFLICT (learner_hash, lesson_slug, exercise_id) DO UPDATE SET
                       attempts = academy_personal_progress.attempts + 1,
                       completed = academy_personal_progress.completed OR EXCLUDED.completed,
                       completed_at = COALESCE(academy_personal_progress.completed_at, EXCLUDED.completed_at),
+                      last_correct = EXCLUDED.last_correct,
                       last_attempt_at = NOW()
-                    RETURNING lesson_slug, exercise_id, attempts, completed, last_attempt_at
+                    RETURNING lesson_slug, exercise_id, attempts, completed, last_attempt_at, last_correct
                     """,
-                    (learner_hash, lesson_slug, exercise_id, correct, correct),
+                    (learner_hash, lesson_slug, exercise_id, correct, correct, correct),
                 )
                 return dict(cursor.fetchone())
     except Exception as exc:
@@ -142,16 +142,17 @@ def save_organization_attempt(
             """
             INSERT INTO academy_organization_progress (
               id, organization_id, learning_subject_hash, subject_type,
-              lesson_slug, exercise_id, attempts, completed, completed_at
-            ) VALUES (%s, %s::uuid, %s, 'member', %s, %s, 1, %s, CASE WHEN %s THEN NOW() ELSE NULL END)
+              lesson_slug, exercise_id, attempts, completed, completed_at, last_correct
+            ) VALUES (%s, %s::uuid, %s, 'member', %s, %s, 1, %s, CASE WHEN %s THEN NOW() ELSE NULL END, %s)
             ON CONFLICT (organization_id, learning_subject_hash, lesson_slug, exercise_id) DO UPDATE SET
               attempts = academy_organization_progress.attempts + 1,
               completed = academy_organization_progress.completed OR EXCLUDED.completed,
               completed_at = COALESCE(academy_organization_progress.completed_at, EXCLUDED.completed_at),
-              last_attempt_at = NOW()
-            RETURNING lesson_slug, exercise_id, attempts, completed, last_attempt_at
+              last_correct = EXCLUDED.last_correct,
+                      last_attempt_at = NOW()
+            RETURNING lesson_slug, exercise_id, attempts, completed, last_attempt_at, last_correct
             """,
-            (uuid4(), principal.organization_id, subject_hash, lesson_slug, exercise_id, correct, correct),
+            (uuid4(), principal.organization_id, subject_hash, lesson_slug, exercise_id, correct, correct, correct),
         )
         return dict(cursor.fetchone())
 
@@ -161,7 +162,7 @@ def load_organization_member_progress(principal: AuthPrincipal) -> list[dict[str
     with _organization_cursor(principal) as cursor:
         cursor.execute(
             """
-            SELECT lesson_slug, exercise_id, attempts, completed, last_attempt_at
+            SELECT lesson_slug, exercise_id, attempts, completed, last_attempt_at, last_correct
             FROM academy_organization_progress
             WHERE learning_subject_hash = %s AND subject_type = 'member'
             ORDER BY lesson_slug, exercise_id
@@ -180,7 +181,7 @@ def _organization_cursor(principal: AuthPrincipal):
         import psycopg
         from psycopg.rows import dict_row
 
-        with psycopg.connect(database_url, row_factory=dict_row) as connection:
+        with audited_connect(database_url, row_factory=dict_row) as connection:
             with connection.cursor() as cursor:
                 cursor.execute("SET LOCAL ROLE hooklight_rls_runtime")
                 cursor.execute("SELECT set_config('hooklight.organization_id', %s, TRUE)", (principal.organization_id,))
