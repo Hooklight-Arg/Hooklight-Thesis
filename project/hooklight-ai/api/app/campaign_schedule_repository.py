@@ -1,6 +1,7 @@
+from .admin_audit import connect as audited_connect
 import os
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime,timedelta
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
@@ -57,10 +58,17 @@ def persist_campaign_schedule(
     participant_ids = [participant.participant_id for participant in payload.participants]
 
     try:
-        with psycopg.connect(database_url) as connection:
+        with audited_connect(database_url) as connection:
             with connection.cursor() as cursor:
                 cursor.execute("SET LOCAL ROLE hooklight_rls_runtime")
                 cursor.execute("SELECT set_config('hooklight.organization_id', %s, TRUE)", (principal.organization_id,))
+                cursor.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s,0))', (f'b09:slots:{principal.organization_id}',))
+                from .campaign_manifest_schedule import require_legacy_schedule
+                from .operator_repository import OperatorRepositoryError
+                try:
+                    require_legacy_schedule(cursor, payload.campaign_id)
+                except OperatorRepositoryError as exc:
+                    raise CampaignSchedulePersistenceError(str(exc), status_code=exc.status_code) from exc
                 campaign = _load_campaign(cursor, payload.campaign_id)
                 _validate_campaign(payload, campaign)
                 _validate_participants(cursor, payload, participant_ids)
@@ -100,7 +108,7 @@ def persist_campaign_schedule(
 def _load_campaign(cursor, campaign_id: str) -> tuple[str, datetime, datetime]:
     cursor.execute(
         """
-        SELECT status, start_date, end_date
+        SELECT status, start_date, end_date, execution_mode
         FROM campaigns
         WHERE id = %s
           AND organization_id = hooklight_current_organization_id()
@@ -113,7 +121,10 @@ def _load_campaign(cursor, campaign_id: str) -> tuple[str, datetime, datetime]:
         raise CampaignSchedulePersistenceError("La campana no existe en la organizacion autenticada.", status_code=404)
     if campaign[1] is None or campaign[2] is None:
         raise CampaignSchedulePersistenceError("La campana no tiene un periodo autorizado completo.")
-    return campaign
+    from .runtime_config import is_local_environment, hooklight_mode
+    if is_local_environment() and campaign[3] != hooklight_mode():
+        raise CampaignSchedulePersistenceError('La campaña pertenece a otro modo de ejecución.')
+    return campaign[:3]
 
 
 def _validate_campaign(payload: CampaignSchedulePreviewRequest, campaign: tuple[str, datetime, datetime]) -> None:
@@ -306,3 +317,133 @@ def _commit_response(
         campaign_status="scheduled" if persisted_delivery_count else "unchanged",
     )
     return CampaignScheduleCommitResponse(**values)
+
+
+# Administrative lifecycle jobs share the scheduler repository, never its send queue.
+_ACTIVE_ORGANIZATION = """NOT EXISTS (
+    SELECT 1 FROM organization_classifications lifecycle
+    WHERE lifecycle.organization_id = {organization_id}
+      AND (lifecycle.archived OR lifecycle.deleted_at IS NOT NULL OR lifecycle.purged_at IS NOT NULL)
+)"""
+
+
+AUTHORITY_SOURCE = f'''SELECT c.organization_id,c.id AS campaign_id,c.authorization_id,c.status,c.activation_status,
+ c.start_date,c.end_date,c.execution_mode,c.results_closed_at,c.tracking_status,c.results_grace_hours,
+ o.name AS organization_name,a.authority_email,a.authority_first_name,a.authority_last_name,
+ a.authorization_confirmed,a.accepts_aggregate_reporting,a.anonymized_reporting,a.authorized_scope,
+ a.accepts_no_real_credentials,a.accepts_educational_use,a.accepts_data_minimization,
+ a.allowed_start_date,a.allowed_end_date,
+ (SELECT max(d.sent_at) FROM campaign_deliveries d WHERE d.campaign_id=c.id AND d.organization_id=c.organization_id) AS last_sent_at,
+ EXISTS(SELECT 1 FROM campaign_deliveries d WHERE d.campaign_id=c.id AND d.organization_id=c.organization_id
+   AND d.status IN ('planned','claimed')) OR EXISTS(SELECT 1 FROM campaign_schedule_intentions i
+   WHERE i.campaign_id=c.id AND i.organization_id=c.organization_id
+    AND i.schedule_version=(SELECT max(version) FROM campaign_manifest_schedules WHERE campaign_id=c.id AND organization_id=c.organization_id)
+    AND NOT EXISTS(SELECT 1 FROM campaign_execution_units u WHERE u.organization_id=i.organization_id
+     AND u.campaign_id=i.campaign_id AND u.schedule_id=i.schedule_id AND u.schedule_version=i.schedule_version
+     AND u.intention_id=i.intention_id AND u.state IN ('sent','failed','cancelled'))) AS pending_execution
+ FROM campaigns c JOIN organizations o ON o.id=c.organization_id
+  AND {_ACTIVE_ORGANIZATION.format(organization_id='c.organization_id')}
+ JOIN organization_authorizations a ON a.id=c.authorization_id AND a.organization_id=c.organization_id
+ JOIN campaign_authority_notification_enrollments n ON n.campaign_id=c.id
+  AND n.organization_id=c.organization_id AND n.authorization_id=c.authorization_id'''
+
+
+def authority_context(conn, campaign_id, authorization_id, *, lock=False):
+    return conn.execute(AUTHORITY_SOURCE+''' WHERE c.id=%s AND c.authorization_id=%s'''
+        + (' FOR SHARE OF c,a,o' if lock else ''),(campaign_id,authorization_id)).fetchone()
+
+
+def sync_authority_notification_jobs(reference_time):
+    from uuid import uuid4
+    from .administrative_notifications import connection
+    from .campaign_scheduler import authority_notification_window, RESULTS_GRACE_PERIOD
+    from .authority_notifications import eligible_context
+    with connection() as conn:
+        conn.execute(f"UPDATE campaign_authority_notifications SET state='uncertain',failure_code='interrupted_after_claim',completed_at=%s WHERE state='dispatching' AND dispatching_at<%s-INTERVAL '5 minutes' AND {_ACTIVE_ORGANIZATION.format(organization_id='campaign_authority_notifications.organization_id')}",(reference_time,reference_time))
+        conn.execute(f'''UPDATE campaign_authority_notifications n SET state='blocked',failure_code='authorization_changed',completed_at=%s
+          WHERE n.state='queued' AND n.campaign_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM campaigns c WHERE c.id=n.campaign_id
+           AND c.organization_id=n.organization_id AND c.authorization_id=n.authorization_id)
+           AND {_ACTIVE_ORGANIZATION.format(organization_id='n.organization_id')}''',(reference_time,))
+        sources=conn.execute(AUTHORITY_SOURCE+' ORDER BY c.id').fetchall()
+        for source in sources:
+            if eligible_context(source) is None and not source['pending_execution'] and source['last_sent_at'] and not source['results_closed_at']:
+                closed=source['last_sent_at']+timedelta(hours=source['results_grace_hours'])
+                if reference_time>=closed:
+                    # Close this enrolled, terminal campaign only. Never claim a delivery.
+                    current=conn.execute('SELECT status FROM campaigns WHERE id=%s AND organization_id=%s FOR UPDATE',(source['campaign_id'],source['organization_id'])).fetchone()
+                    fresh=authority_context(conn,source['campaign_id'],source['authorization_id'])
+                    if fresh and not fresh['pending_execution'] and not fresh['results_closed_at'] and fresh['last_sent_at']==source['last_sent_at']:
+                        conn.execute(f"UPDATE campaigns SET status='completed',is_active=false,tracking_status='closed',results_close_at=%s,results_closed_at=%s,results_close_mode='automatic',completed_at=COALESCE(completed_at,%s) WHERE id=%s AND organization_id=%s AND {_ACTIVE_ORGANIZATION.format(organization_id='campaigns.organization_id')}",(closed,closed,reference_time,source['campaign_id'],source['organization_id']))
+                        conn.execute('''INSERT INTO campaign_schedule_transitions(id,organization_id,campaign_id,previous_status,current_status,reason,occurred_at)
+                         VALUES(%s,%s,%s,%s,'completed','automatic_after_results_window',%s)''',(uuid4(),source['organization_id'],source['campaign_id'],current['status'],reference_time))
+                        source['results_closed_at']=closed;source['tracking_status']='closed';source['status']='completed'
+            for kind in ('before_start','before_end','results'):
+                if source['start_date'] is None or source['end_date'] is None:continue
+                due,expires=authority_notification_window(kind,source['start_date'],source['end_date'],source['last_sent_at'],source['results_closed_at'])
+                conn.execute(f'''INSERT INTO campaign_authority_notifications(organization_id,campaign_id,authorization_id,kind,due_at,expires_at)
+                 SELECT %s,%s,%s,%s,%s,%s WHERE {_ACTIVE_ORGANIZATION.format(organization_id='%s::uuid')} ON CONFLICT(campaign_id,authorization_id,kind) DO UPDATE
+                 SET due_at=EXCLUDED.due_at,expires_at=EXCLUDED.expires_at WHERE campaign_authority_notifications.state='queued' AND {_ACTIVE_ORGANIZATION.format(organization_id='campaign_authority_notifications.organization_id')} ''',
+                 (source['organization_id'],source['campaign_id'],source['authorization_id'],kind,due,expires,source['organization_id']))
+            reason=eligible_context(source)
+            if source['results_closed_at'] is not None and reference_time>=source['results_closed_at']:
+                conn.execute(f"UPDATE campaign_authority_notifications SET state='expired',failure_code='results_already_closed',completed_at=%s WHERE campaign_id=%s AND authorization_id=%s AND kind IN ('before_start','before_end') AND state='queued' AND {_ACTIVE_ORGANIZATION.format(organization_id='campaign_authority_notifications.organization_id')}",(reference_time,source['campaign_id'],source['authorization_id']))
+            if reason:
+                conn.execute(f"UPDATE campaign_authority_notifications SET state='blocked',failure_code=%s,completed_at=%s WHERE campaign_id=%s AND authorization_id=%s AND state='queued' AND {_ACTIVE_ORGANIZATION.format(organization_id='campaign_authority_notifications.organization_id')}",(reason,reference_time,source['campaign_id'],source['authorization_id']))
+        conn.execute(f"UPDATE campaign_authority_notifications SET state='expired',failure_code='notice_window_elapsed',completed_at=%s WHERE state='queued' AND expires_at<=%s AND {_ACTIVE_ORGANIZATION.format(organization_id='campaign_authority_notifications.organization_id')}",(reference_time,reference_time))
+
+
+def next_authority_notification(reference_time):
+    from .administrative_notifications import connection
+    with connection() as conn:
+        row=conn.execute(f"SELECT * FROM campaign_authority_notifications WHERE {_ACTIVE_ORGANIZATION.format(organization_id='campaign_authority_notifications.organization_id')} AND state='queued' AND due_at<=%s AND (expires_at IS NULL OR expires_at>%s) AND (retry_after IS NULL OR retry_after<=%s) ORDER BY due_at,id LIMIT 1",(reference_time,reference_time,reference_time)).fetchone()
+        if not row:return None
+        if row['kind'] in {'authorization_expiry','operator_digest'}:
+            from .maintenance_notifications import context
+            source=context(conn,row,reference_time)
+            from .authority_notifications import eligible_context
+            if not source or eligible_context(source):
+                conn.execute("UPDATE campaign_authority_notifications SET state='blocked',failure_code='maintenance_source_changed',completed_at=%s WHERE id=%s",(reference_time,row['id']))
+                return None
+        else:
+            source=authority_context(conn,row['campaign_id'],row['authorization_id'])
+        return (row,source) if source else None
+
+
+def claim_authority_notification(candidate, source_hash, rendered, pdf, reference_time):
+    import hashlib
+    from .administrative_notifications import connection
+    from .authority_notifications import context_hash, eligible_context, permitted_transport
+    from .campaign_scheduler import authority_notification_window
+    with connection() as conn:
+        if candidate['kind'] in {'authorization_expiry','operator_digest'}:
+            from .maintenance_notifications import claim
+            return claim(conn,candidate,source_hash,rendered,reference_time)
+        # Lock source before job, matching campaign mutation lock order.
+        source=authority_context(conn,candidate['campaign_id'],candidate['authorization_id'],lock=True)
+        row=conn.execute('SELECT * FROM campaign_authority_notifications WHERE id=%s FOR UPDATE SKIP LOCKED',(candidate['id'],)).fetchone()
+        if not row or row['state']!='queued' or not source or eligible_context(source):return False
+        if not permitted_transport(conn,source):return False
+        due,expires=((row['due_at'],None) if row['kind'] in {'started','completed'} else
+            authority_notification_window(row['kind'],source['start_date'],source['end_date'],source['last_sent_at'],source['results_closed_at']))
+        if due is None or reference_time<due or (expires and reference_time>=expires):return False
+        if row['kind'] in {'before_start','before_end'} and source['results_closed_at'] and reference_time>=source['results_closed_at']:return False
+        if row['kind']=='results' and (source['pending_execution'] or source['tracking_status']!='closed'):return False
+        if context_hash(source)!=source_hash:return False
+        conn.execute('''UPDATE campaign_authority_notifications SET state='dispatching',dispatching_at=%s,recipient_email=%s,
+          subject=%s,text_body=%s,html_body=%s,attachment_pdf=%s,attachment_sha256=%s,context_sha256=%s WHERE id=%s''',
+          (reference_time,str(source['authority_email']).strip().lower(),rendered['subject'],rendered['text_body'],rendered['html_body'],pdf,
+           hashlib.sha256(pdf).hexdigest() if pdf else None,source_hash,row['id']))
+        return True
+
+
+def complete_authority_notification(identity, accepted, reference_time, provider_message_id=None):
+    from .administrative_notifications import connection
+    with connection() as conn:
+        conn.execute("UPDATE campaign_authority_notifications SET state=%s,completed_at=%s,provider_message_id=%s,failure_code=%s WHERE id=%s AND state='dispatching'",
+          ('sent' if accepted else 'uncertain',reference_time,provider_message_id or ('mailpit:'+str(identity) if accepted else None),None if accepted else 'transport_outcome_unknown',identity))
+
+
+def defer_authority_notification(identity, reference_time):
+    from .administrative_notifications import connection
+    with connection() as conn:
+        conn.execute("UPDATE campaign_authority_notifications SET retry_after=%s+INTERVAL '5 minutes',failure_code='preparation_or_preflight_unavailable' WHERE id=%s AND state='queued'",(reference_time,identity))
