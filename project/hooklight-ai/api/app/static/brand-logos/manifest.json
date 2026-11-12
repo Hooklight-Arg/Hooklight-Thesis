@@ -1,0 +1,815 @@
+{
+  "amazon": {
+    "name": "Amazon",
+    "file": "cbc62794911ff31b2864.png",
+    "website": "https://www.amazon.com/",
+    "source_url": "https://www.amazon.com/favicon.ico",
+    "sha256": "a42e0f0f27b02c64ec149302a59907a90b42e71b15baa900578748f1795279ca"
+  },
+  "adidas argentina": {
+    "name": "adidas Argentina",
+    "file": "4f4f3acc5062936e53c0.png",
+    "website": "https://www.adidas.com.ar/",
+    "source_url": "https://www.adidas.com.ar/favicon.ico",
+    "sha256": "99b96ca9ef9d0a72a5896701e3fb9de502b63d28f85d8593d85ec581ea89b6ea"
+  },
+  "american express": {
+    "name": "American Express",
+    "file": "066b5b5ad80702e14f11.png",
+    "website": "https://www.americanexpress.com/ar/",
+    "source_url": "https://www.americanexpress.com/apple-touch-icon.png",
+    "sha256": "9718d4a11df5c51be09d515fd0554173898194e819df4c598e3692ea2befb558"
+  },
+  "airbnb": {
+    "name": "Airbnb",
+    "file": "ab7d0a36ecbe10c286f9.png",
+    "website": "https://www.airbnb.com.ar/",
+    "source_url": "https://a0.muscache.com/airbnb/static/icons/apple-touch-icon-120x120-52b1adb4fe3a8f825fc4b143de12ea4b.png",
+    "sha256": "26f31c670061dd686df55bc964214c652d499e79d0ed27843756aa2f9bd3296a"
+  },
+  "aliexpress": {
+    "name": "AliExpress",
+    "file": "a9aa319f40ddff4ac76b.png",
+    "website": "https://www.aliexpress.com/",
+    "source_url": "https://www.aliexpress.com/favicon.ico",
+    "sha256": "9a389b34b43df34ec54577241f57a9ab7fa80d44baee8eec61cd54aea2aabdef"
+  },
+  "anthropic claude": {
+    "name": "Anthropic / Claude",
+    "file": "8e01bcd9b0b190e13c1c.png",
+    "website": "https://www.anthropic.com/",
+    "source_url": "https://cdn.prod.website-files.com/67ce28cfec624e2b733f8a52/67d31dd7aa394792257596c5_webclip.png",
+    "sha256": "4e2c305f518d815f03bbd8f45235854f0db87de2b0433690fbff2b85e20f696e"
+  },
+  "aguas mendocinas aysam": {
+    "name": "Aguas Mendocinas (AYSAM)",
+    "file": "6a8c5f58308dba983d87.png",
+    "website": "https://www.aysam.com.ar/",
+    "source_url": "https://www.aysam.com.ar/wp-content/uploads/2022/06/AM-2024-LOGO-circular-color-b-300x300.png",
+    "sha256": "c320d3a604688a14896fc9faada33a21a6cb322fdae8cd7d1ec7b9c043460dad"
+  },
+  "adobe": {
+    "name": "Adobe",
+    "file": "ee9021c84f33366bde80.png",
+    "website": "https://www.adobe.com/la/",
+    "source_url": "https://www.adobe.com/favicon.ico",
+    "sha256": "75c6458ef968c90e7d09591224d796b07bcd2359278d8cae7fcba150a2fb8345"
+  },
+  "apple": {
+    "name": "Apple",
+    "file": "3a7bd3e2360a3d29eea4.png",
+    "website": "https://www.apple.com/la/",
+    "source_url": "https://www.apple.com/apple-touch-icon.png",
+    "sha256": "53f56ecfc88da8c85b563423c8d2efbd8014a996416f7edfc48c1f7ecaaac4c3"
+  },
+  "andreani": {
+    "name": "Andreani",
+    "file": "7ed658ad0ba76a228160.png",
+    "website": "https://www.andreani.com/",
+    "source_url": "https://www.andreani.com/icons/icon192x192.png",
+    "sha256": "96d40d9ca4a52e0964f0d9e5ad992ceec4b42e5f5780c80f99b2712af7d7ad5e",
+    "background": "#1e293b"
+  },
+  "argentina gob ar": {
+    "name": "Argentina.gob.ar",
+    "file": "07e85f5bb5ed79eed6d8.png",
+    "website": "https://www.argentina.gob.ar/",
+    "source_url": "https://www.argentina.gob.ar/sites/default/files/icon/icon-180x180.png",
+    "sha256": "85fddaaad81e8bccaf785e5f95bfb8cd7042aad05f18bda35f14876e1cd03b7a"
+  },
+  "atm mendoza": {
+    "name": "ATM Mendoza",
+    "file": "73d169debba3d27f7a07.png",
+    "website": "https://atm.mendoza.gov.ar/",
+    "source_url": "https://atm.mendoza.gov.ar/wp-content/uploads/2022/07/ATM-300x300.png",
+    "sha256": "60e3e563c934aa4351701915c6dc707794ca1cd68ddeefeacdb8ae74574ef86a"
+  },
+  "andesmar": {
+    "name": "Andesmar",
+    "file": "bf53ac75aa30cacef820.png",
+    "website": "https://www.andesmar.com/",
+    "source_url": "https://www.andesmar.com/wp-content/uploads/2026/06/cropped-chat_07-180x180.png",
+    "sha256": "df672c762a53aa10ac3a20b08d5787e8296816744c0012560e8963c0f4c54942"
+  },
+  "banco galicia": {
+    "name": "Banco Galicia",
+    "file": "b0fd61f6b9ea89c0db02.png",
+    "website": "https://www.galicia.ar/",
+    "source_url": "https://www.galicia.ar/etc.clientlibs/galicia/clientlibs/clientlib-react/resources/logoGalicia.png",
+    "sha256": "e7be1fe6d5f055614c52c028c85d6a2b0c988c059d0c4ee3fe816dab56710177"
+  },
+  "bbva argentina": {
+    "name": "BBVA Argentina",
+    "file": "8ea58ed83b0ccc5ae3b8.png",
+    "website": "https://www.bbva.com.ar/",
+    "source_url": "https://www.bbva.com.ar/favicon.ico",
+    "sha256": "66023eed7b2996d07d2441188af1a084415fabd568e6ec0e237e92d23838bc51"
+  },
+  "brubank": {
+    "name": "Brubank",
+    "file": "1d325ce4c16f7a19d1a9.png",
+    "website": "https://www.brubank.com/",
+    "source_url": "https://cdn.prod.website-files.com/63091bbd808ef433808b70cd/633336b1beaf6e8c27e2da15_Favicon%20(2).png",
+    "sha256": "f6dee48ecaf4789637b2bafcdce5f847fda2647be12de98c3bd17b3ff86d0b62"
+  },
+  "asus argentina": {
+    "name": "ASUS Argentina",
+    "file": "40d6765ba731e23ea118.png",
+    "website": "https://www.asus.com/ar/",
+    "source_url": "https://www.asus.com/favicon.ico",
+    "sha256": "281fa81ede1144578e188c01a03be6452af26e2ddb06dfcbd0c3635bd826cea9"
+  },
+  "anses": {
+    "name": "ANSES",
+    "file": "5171950f5b9fc375591a.png",
+    "website": "https://www.anses.gob.ar/",
+    "source_url": "https://www.anses.gob.ar/favicon.ico",
+    "sha256": "a05f36b25b886fa62cb2b0b8767029d8dc7d3c2c4cc2c90c85c37acf6e939440"
+  },
+  "burger king argentina": {
+    "name": "Burger King Argentina",
+    "file": "0bea92b7d1ff539f8d57.png",
+    "website": "https://www.burgerking.com.ar/",
+    "source_url": "https://www.burgerking.com.ar/assets/bk/favicon.ico",
+    "sha256": "af560b56d55c0613d9dd9c1ca57d24635eb9191b52d7a24e2cf73480ca55cf9e"
+  },
+  "booking com": {
+    "name": "Booking.com",
+    "file": "dbfcb543ffa3885d622a.png",
+    "website": "https://www.booking.com/",
+    "source_url": "https://cf.bstatic.com/apple-touch-icon.png",
+    "sha256": "cd4539ae2a19e700273af64f7652058d7efc954415e252c6aa7d97a08f22eb7c"
+  },
+  "canva": {
+    "name": "Canva",
+    "file": "3db1f560db626918c556.png",
+    "website": "https://www.canva.com/",
+    "source_url": "https://static.canva.com/domain-assets/canva/static/images/apple-touch-120x120-1.png",
+    "sha256": "c94e994f7f2aa6df9ee8878a1dbe111af52c58a0467b8f0f190eeb11d55c1300"
+  },
+  "cabify": {
+    "name": "Cabify",
+    "file": "7a3ff55b783b2d10db71.png",
+    "website": "https://cabify.com/ar",
+    "source_url": "https://cabify.com/static/head/apple-icon-180x180.png",
+    "sha256": "6a6b80f5f97fd443e3940c9086387d20bf94baf16bdac8055fdeec04e3629c6a"
+  },
+  "correo argentino": {
+    "name": "Correo Argentino",
+    "file": "5288bb7e7514bb6fe8f9.png",
+    "website": "https://www.correoargentino.com.ar/",
+    "source_url": "https://www.correoargentino.com.ar/sites/default/files/favicon_0.png",
+    "sha256": "2028dbbf040320b85944db423efd3585e7d38d3b8670bd72448e5fc774884b72"
+  },
+  "coto": {
+    "name": "Coto",
+    "file": "a6c4872c04f77e0260ca.png",
+    "website": "https://www.coto.com.ar/",
+    "source_url": "https://www.coto.com.ar/favicon.ico",
+    "sha256": "e8ed7e1ffe7675aaefc21d248d63b0739599d9803b4300b243512573d6701c1d"
+  },
+  "coca cola argentina": {
+    "name": "Coca-Cola Argentina",
+    "file": "9173f0719bdbaf56e1f7.png",
+    "website": "https://www.coca-cola.com/ar/es",
+    "source_url": "https://www.coca-cola.com/onexp-theme/9c376d0f7dcef119fd6e4600e2fc0b3877ea575977dc38f0fa774b35d7e809f7/resources/favicons/apple-touch-icon.png",
+    "sha256": "c8521950829750a761578186b37b8c8d99b5c6ee343ec256692b3a01cdbc704f"
+  },
+  "despegar argentina": {
+    "name": "Despegar Argentina",
+    "file": "82b36598d2762a825295.png",
+    "website": "https://www.despegar.com.ar/",
+    "source_url": "https://www.despegar.com.ar/favicon.ico",
+    "sha256": "5b254776681ffad7d9c054823dd58a4d9f6f6a8c19cd3cd356c8ecbfe11bdee7"
+  },
+  "banco nacion": {
+    "name": "Banco Nación",
+    "file": "516b05bb17a49855dc8f.png",
+    "website": "https://www.bna.com.ar/",
+    "source_url": "https://www.bna.com.ar/Images/ico/apple-touch-icon-144.png",
+    "sha256": "eba48f20e0b5603380502055a18025e6379dd1430ebff96aa2523073b57a3e19"
+  },
+  "discord": {
+    "name": "Discord",
+    "file": "e1ba4807a15d8579f79c.png",
+    "website": "https://discord.com/",
+    "source_url": "https://cdn.prod.website-files.com/6257adef93867e50d84d30e2/6266bc493fb42d4e27bb8393_847541504914fd33810e70a0ea73177e.ico",
+    "sha256": "6a7fe24e0c972b8b2b224a1397c5b984f4067b63f694ad3a2ae2689cfee6f89f"
+  },
+  "disney": {
+    "name": "Disney+",
+    "file": "34a533dfd7273a9bb036.png",
+    "website": "https://www.disneyplus.com/",
+    "source_url": "https://www.disneyplus.com/favicon.ico",
+    "sha256": "b165dc4f8653db18fd8f7219931c4913d881a1470e627199e7fb8b064a396e7f"
+  },
+  "claro argentina": {
+    "name": "Claro Argentina",
+    "file": "9a6fc5a89d39b5126bda.png",
+    "website": "https://www.claro.com.ar/",
+    "source_url": "https://www.claro.com.ar/favicon.ico",
+    "sha256": "1795a6806e0d8b5fa8e2a219b905bd4eaf95f8d5801af541784b75a7cff3f4ca"
+  },
+  "edemsa": {
+    "name": "EDEMSA",
+    "file": "bffa3aff1b85e06210a9.png",
+    "website": "https://www.edemsa.com/",
+    "source_url": "https://www.edemsa.com/wp-content/uploads/2025/12/cropped-edemsa_Monograma_full-color-180x180.png",
+    "sha256": "861891dd185833194e00ed9430e81c57aa6709fd8a61fa1e6539a8c2852c07fc"
+  },
+  "facebook": {
+    "name": "Facebook",
+    "file": "3d59f7548e1af2151b64.png",
+    "website": "https://www.facebook.com/",
+    "source_url": "https://static.xx.fbcdn.net/rsrc.php/y1/r/ay1hV6OlegS.ico",
+    "sha256": "00f54ab9d5521f9be6308aafd46afbb27613d79add561ad7144594e87fb13197"
+  },
+  "dropbox": {
+    "name": "Dropbox",
+    "file": "75170593d559f227f37d.png",
+    "website": "https://www.dropbox.com/",
+    "source_url": "https://cfl.dropboxstatic.com/static/metaserver/static/images/favicon.ico",
+    "sha256": "dd6f9d880314111417e31929683022163568e81846504f73f5c322831c9f1ddc"
+  },
+  "banco macro": {
+    "name": "Banco Macro",
+    "file": "252406b2f3885c1e4bd3.png",
+    "website": "https://www.macro.com.ar/",
+    "source_url": "https://www.macro.com.ar/imagen/favicon.ico",
+    "sha256": "1806241112a993e34928e66ddba2d9102fe74a6fa84d310bf115501cb4858297"
+  },
+  "emetur": {
+    "name": "EMETUR",
+    "file": "7370b8845f7cef7c9364.png",
+    "website": "https://www.mendoza.gov.ar/turismo/",
+    "source_url": "https://www.mendoza.gov.ar/wp-content/uploads/sites/44/2023/12/cropped-Gob-AC_icono-del-sitio-32x32.png",
+    "sha256": "a8e50635d877e125f45db1bb4e01769c2cb7353a1109aaaff63857514cbce562"
+  },
+  "fravega": {
+    "name": "Frávega",
+    "file": "487debe76632289516bc.png",
+    "website": "https://www.fravega.com/",
+    "source_url": "https://www.fravega.com/static/manifest/icons/icon-192x192.png",
+    "sha256": "fecaf6be7c4f43e6a2b93b85e46991dd7d739193b21d3d1e63c2ca07c80797a6"
+  },
+  "github": {
+    "name": "GitHub",
+    "file": "c0b0109d9439de57fe3c.png",
+    "website": "https://github.com/",
+    "source_url": "https://github.com/fluidicon.png",
+    "sha256": "5000df092fb727642ee62e8d713a610a5d461fbd14ea92c7c143f13d88c7850f"
+  },
+  "farmacity": {
+    "name": "Farmacity",
+    "file": "b139598dfe0a63b9e499.png",
+    "website": "https://www.farmacity.com/",
+    "source_url": "https://farmacityar.vteximg.com.br/arquivos/favicon.ico",
+    "sha256": "828427832817db85fe21890904a765d29665e37d94e4424adccaae290b910130"
+  },
+  "gobierno de mendoza": {
+    "name": "Gobierno de Mendoza",
+    "file": "ecdb97e51b9ddf4d31f9.png",
+    "website": "https://www.mendoza.gov.ar/",
+    "source_url": "https://media.mendoza.gob.ar/principal/uploads/2024/12/cropped-Gob-AC_icono-del-sitio-azul-180x180.png",
+    "sha256": "4304f3f9ab85aee929af6728099c2ef89fb43f04527fc65337094143cbe558aa"
+  },
+  "google": {
+    "name": "Google",
+    "file": "bbdefa2950f49882f295.png",
+    "website": "https://www.google.com.ar/",
+    "source_url": "https://www.google.com.ar/favicon.ico",
+    "sha256": "4a3cfc17be3f4e8ad2c8cda693e2ad2a30f794f905637b80f867048acdcf4ccb",
+    "background": "#1e293b"
+  },
+  "google gemini": {
+    "name": "Google Gemini",
+    "file": "160b93ba38ba1ecd658a.png",
+    "website": "https://gemini.google.com/",
+    "source_url": "https://www.gstatic.com/lamda/images/gemini_sparkle_4g_512_lt_f94943af3be039176192d.png",
+    "sha256": "78ef655eb05b7456ebd9f9e59b49073fdaf38a26b2d26135df69e085d9652c49"
+  },
+  "dhl": {
+    "name": "DHL",
+    "file": "452ddac3092b5a859873.png",
+    "website": "https://www.dhl.com/ar-es/home.html",
+    "source_url": "https://www.dhl.com/favicon.ico",
+    "sha256": "04665da527d7c291380b3624320d70c5b8aad6df2d18d2d50e88ca92c95f7db4"
+  },
+  "instagram": {
+    "name": "Instagram",
+    "file": "5ede56738376a8c53a7c.png",
+    "website": "https://www.instagram.com/",
+    "source_url": "https://static.cdninstagram.com/rsrc.php/y9/r/MptwNl-B2pS.webp",
+    "sha256": "338a64dce56af60963b1b2f8930f2165853828de4b825f5c06d67d34dd5b3833"
+  },
+  "la caja": {
+    "name": "La Caja",
+    "file": "63df3aad5e4309f5b8b7.png",
+    "website": "https://www.lacaja.com.ar/",
+    "source_url": "https://seguros.lacaja.com.ar/favicon.ico",
+    "sha256": "cb6009f2d5c9fd05a4b37b9bbdd184c553f718f5c427a37def2d5a183abed2fe"
+  },
+  "icbc argentina": {
+    "name": "ICBC Argentina",
+    "file": "2411ce79f50487c45143.png",
+    "website": "https://www.icbc.com.ar/",
+    "source_url": "https://www.icbc.com.ar/contenthandler/!ut/p/digest!96DKmEGpAsBWiSo_J7kMPg/dav/fs-type1/themes/icbc-institucional/images/favicon.ico",
+    "sha256": "f53b3aeb4f5c014ea697ca5f11e2a7390c2630f034e88067980b9645b29c238b"
+  },
+  "mcdonald s argentina": {
+    "name": "McDonald's Argentina",
+    "file": "aea9d577a72edbbcd2af.png",
+    "website": "https://www.mcdonalds.com.ar/",
+    "source_url": "https://www.mcdonalds.com.ar/favicon.png",
+    "sha256": "d0ad99eb4ba533c27c2e00a312e7b39645609dcaa405a32607e3ceceafee22c8"
+  },
+  "linkedin": {
+    "name": "LinkedIn",
+    "file": "84308bea454057aa509a.png",
+    "website": "https://www.linkedin.com/",
+    "source_url": "https://www.linkedin.com/favicon.ico",
+    "sha256": "acb3210d5a32e343e1141282ce8c00898b202d87a24a0a9ace930e369ab4a0c5"
+  },
+  "mercado libre argentina": {
+    "name": "Mercado Libre Argentina",
+    "file": "ec4a062b6da576bfee9b.png",
+    "website": "https://www.mercadolibre.com.ar/",
+    "source_url": "https://http2.mlstatic.com/frontend-assets/ml-web-navigation/ui-navigation/5.21.22/mercadolibre/180x180.png",
+    "sha256": "b48c841751819e5b48a7c4abf5f5b041f160d61194969b8770c05667c6358174"
+  },
+  "mercado pago": {
+    "name": "Mercado Pago",
+    "file": "df985c086f21bcc7498f.png",
+    "website": "https://www.mercadopago.com.ar/",
+    "source_url": "https://www.mercadopago.com.ar/favicon.ico",
+    "sha256": "845993aad2ae0c57f8ccaf55dca9ce3dadcd625dcbd5217b554208e64f503ae8"
+  },
+  "mi argentina": {
+    "name": "Mi Argentina",
+    "file": "186c4baf8df4f2193c32.png",
+    "website": "https://www.argentina.gob.ar/miargentina",
+    "source_url": "https://www.argentina.gob.ar/sites/default/files/icon/icon-180x180.png",
+    "sha256": "85fddaaad81e8bccaf785e5f95bfb8cd7042aad05f18bda35f14876e1cd03b7a"
+  },
+  "meta": {
+    "name": "Meta",
+    "file": "ea3bd73e2b506e005272.png",
+    "website": "https://www.meta.com/",
+    "source_url": "https://static.xx.fbcdn.net/rsrc.php/yQ/r/0eWKxz9kEoF.webp",
+    "sha256": "083c0e0f719835c23bdee22fe5f62a07be2803537ee10b1db146777589822d30"
+  },
+  "microsoft copilot": {
+    "name": "Microsoft Copilot",
+    "file": "8bb6561e31c2be642d85.png",
+    "website": "https://copilot.microsoft.com/",
+    "source_url": "https://copilot.microsoft.com/static/cmc/favicon.ico",
+    "sha256": "f84ecd0ac7446012dfd6456b20aa8a54d902b95c31847e3cf7d89bfab3c31e68"
+  },
+  "microsoft": {
+    "name": "Microsoft",
+    "file": "9fbf261b62c1d7c00db7.png",
+    "website": "https://www.microsoft.com/es-ar/",
+    "source_url": "https://www.microsoft.com/favicon.ico?v2",
+    "sha256": "5a9446491522e39d9f9e87de7e0e2c31363f7309cfd068421ab37cd330bc2495"
+  },
+  "microsoft outlook": {
+    "name": "Microsoft Outlook",
+    "file": "9a0b4e38959742f4c000.png",
+    "website": "https://outlook.office.com/",
+    "source_url": "https://outlook.office.com/owa/favicon.ico",
+    "sha256": "fe71841cae394a3a74880ea0ebb7007a6965e8b828d5db4933a89c8fa65ba10a"
+  },
+  "motorola argentina": {
+    "name": "Motorola Argentina",
+    "file": "0c30e37aa60d111f4eca.png",
+    "website": "https://www.motorola.com.ar/",
+    "source_url": "https://armoto.vtexassets.com/arquivos/armoto-favicon.ico",
+    "sha256": "04bd3e0f1061747a5080e845eb3d1035c7d09edf47bf0ebe2fb4b7a09bc7deb5"
+  },
+  "naranja x": {
+    "name": "Naranja X",
+    "file": "aaf03349ffaac3ab5d42.png",
+    "website": "https://www.naranjax.com/",
+    "source_url": "https://www.naranjax.com/favicon.ico",
+    "sha256": "107f2d948f40af9deb0e2b209f04041338f9712e0c08c013dd823191928d12a2"
+  },
+  "movistar argentina": {
+    "name": "Movistar Argentina",
+    "file": "d8e49efaa27f4e37453e.png",
+    "website": "https://www.movistar.com.ar/",
+    "source_url": "https://www.movistar.com.ar/documents/10180/94725104/apple-touch-icon-114x114.png",
+    "sha256": "a656ab76588169f347aad198e86432637d9e0cb03a88f739bea9837f332399d5"
+  },
+  "notion": {
+    "name": "Notion",
+    "file": "31f61ed3e6e210c5f3f7.png",
+    "website": "https://www.notion.com/",
+    "source_url": "https://www.notion.com/front-static/logo-ios.png",
+    "sha256": "c7cae65fe082399d3dfd3fa4f681d385b5f720168b3f6804d2af17555bccdbaa"
+  },
+  "oca": {
+    "name": "OCA",
+    "file": "b8c120ecab5409c682de.png",
+    "website": "https://www.oca.com.ar/",
+    "source_url": "https://www.oca.com.ar/Content/images/favicon/Favicon.png",
+    "sha256": "0a557c719c896d8cd4dfa15d56a3a0c845dd7d2d348992530144a0700f1ce7de"
+  },
+  "max": {
+    "name": "Max",
+    "file": "9baf3a40312f39849f46.png",
+    "website": "https://www.max.com/ar/es",
+    "source_url": "https://www.hbomax.com/apple-touch-icon.png",
+    "sha256": "cd45e2513e8e5c57bccedb8334fcbb76f8e970b1398f17f3b0996c9c3d7a6b84"
+  },
+  "openai chatgpt": {
+    "name": "OpenAI / ChatGPT",
+    "file": "1b9e20b39b1a8f4ced5f.png",
+    "website": "https://openai.com/",
+    "source_url": "https://openai.com/apple-icon.png?apple-icon.3o0tf8iy4mx7y.png",
+    "sha256": "3f41aa85231e7cee95cc2ec69fd542e990d3eb5b38de7062fa09f2671ecd482a"
+  },
+  "osde": {
+    "name": "OSDE",
+    "file": "0ec2daa7b77f5e191af3.png",
+    "website": "https://www.osde.com.ar/",
+    "source_url": "https://www.osde.com.ar/hubfs/Favicon/apple-touch-icon.png",
+    "sha256": "e03ca12055674f6995aa1c090c5044791f226e544e7631fcd5512a7101e3e2d1"
+  },
+  "osep mendoza": {
+    "name": "OSEP Mendoza",
+    "file": "10578ca8d2f40b5b71fe.png",
+    "website": "https://www.osep.mendoza.gov.ar/",
+    "source_url": "https://www.osep.mendoza.gov.ar/favicon.ico",
+    "sha256": "f599da3a56573add075f73b4bbba5243da052ab1c6825c2d01ca9ad9af9cd54b"
+  },
+  "metrogas": {
+    "name": "Metrogas",
+    "file": "dc0b398a607cc1dd9f64.png",
+    "website": "https://www.metrogas.com.ar/",
+    "source_url": "https://www.metrogas.com.ar/assets/media/2022/08/metrogas-logo.svg",
+    "sha256": "38393ded07eb20b6a62424d0762c3876bc335d407d94b00b30f2f01e595c8768"
+  },
+  "perplexity": {
+    "name": "Perplexity",
+    "file": "45d780f82c9247fc1142.png",
+    "website": "https://www.perplexity.ai/",
+    "source_url": "https://www.perplexity.ai/apple-touch-icon.png",
+    "sha256": "c1da6697219ece7a4162705708214a11fa78251cd29cfc451383688e70bc92cd"
+  },
+  "pami": {
+    "name": "PAMI",
+    "file": "64adf4528f0a5366220d.png",
+    "website": "https://www.pami.org.ar/",
+    "source_url": "https://www.pami.org.ar/imagenes/favicon/favicon-16x16.png?v=1.5759",
+    "sha256": "b040377cd7cd4e0f9fbe5d894a7e0e429ce98c5498424d93f18019fcdf44173b"
+  },
+  "personal": {
+    "name": "Personal",
+    "file": "4a0a339b0c6d05538977.png",
+    "website": "https://www.personal.com.ar/",
+    "source_url": "https://www.personal.com.ar/content/dam/teco-cms-ecosystem/assets/favicon-personal.png",
+    "sha256": "34cc23bce72c145d75923ab37d6ae95bdf032eeb0b39f9c6b51bd97fdbb07bcb"
+  },
+  "paypal": {
+    "name": "PayPal",
+    "file": "afe4d16f403a383f0781.png",
+    "website": "https://www.paypal.com/ar/home",
+    "source_url": "https://www.paypalobjects.com/marketing/web/icons/monogram/pp114.png",
+    "sha256": "b3677b1d48272f0f13ec5fda1e277c60a3abdbc64f1fa37439ed7a46f7c4ff47"
+  },
+  "paramount": {
+    "name": "Paramount+",
+    "file": "639e88cb4135ffa65f97.png",
+    "website": "https://www.paramountplus.com/ar/",
+    "source_url": "https://www.paramountplus.com/favicon.ico",
+    "sha256": "d9fda846fff3246b004abb10a354130d120706d5023cd9833c921af7d35275fd"
+  },
+  "prime video": {
+    "name": "Prime Video",
+    "file": "a8e35849da5ad4b60a20.png",
+    "website": "https://www.primevideo.com/",
+    "source_url": "https://m.media-amazon.com/images/G/01/digital/video/DVUI/favicons/apple-touch-icon-114x114.png",
+    "sha256": "f223d470658928d182dfb334f0ebf5092537fa26dc5458cdc2ce09027675d771"
+  },
+  "rappi": {
+    "name": "Rappi",
+    "file": "058786af962d60127dc1.png",
+    "website": "https://www.rappi.com.ar/",
+    "source_url": "https://www.rappi.com.ar/pwa-icons/192x192.png",
+    "sha256": "83c4852642ad64070f59716d09cd0788955244aecf4fc5127f9f9e9fefcc070c"
+  },
+  "sancor seguros": {
+    "name": "Sancor Seguros",
+    "file": "476bea31340821e5b647.png",
+    "website": "https://www.sancorseguros.com.ar/",
+    "source_url": "https://www.sancorseguros.com.ar/favicon.ico",
+    "sha256": "d233f7c21805dab9f7293c59e6376e163dd8fba508354bd8767f48440c873dc1"
+  },
+  "slack": {
+    "name": "Slack",
+    "file": "877c3aec832cd4101259.png",
+    "website": "https://slack.com/",
+    "source_url": "https://a.slack-edge.com/9cc0056/img/icons/favicon-32.png",
+    "sha256": "c233a2f7ab283175491c69f50f28ed1a87838d99e29c343c7d4aba166ddc2bcc"
+  },
+  "plataforma 10": {
+    "name": "Plataforma 10",
+    "file": "02309ae61aa5bb2259cd.png",
+    "website": "https://www.plataforma10.com.ar/",
+    "source_url": "https://www.plataforma10.com.ar/publicAssets/images/apple-touch-icon.png",
+    "sha256": "06150eedf1f3a05514ac2c51f5238bcce694f7c880efc21df2d526347e43ebaa"
+  },
+  "shein": {
+    "name": "SHEIN",
+    "file": "56089dd0e1dfd48e02d1.png",
+    "website": "https://www.shein.com/",
+    "source_url": "https://sc.ltwebstatic.com/she_dist/images/touch-icon-ipad-120-601ddff8b5.png",
+    "sha256": "6d711941dea0e05b2156e70338788ae10d63336a9dbcf76d7ebc743e2cca678f"
+  },
+  "spotify": {
+    "name": "Spotify",
+    "file": "2b78da3dc866654e6ea7.png",
+    "website": "https://www.spotify.com/ar/",
+    "source_url": "https://open.spotifycdn.com/cdn/images/favicon.0f31d2ea.ico",
+    "sha256": "58b85eca018d7ca0ec994478d22a0f5e5cdf7f8f98781c1ec3609839f3339af8"
+  },
+  "samsung argentina": {
+    "name": "Samsung Argentina",
+    "file": "87ca7416daba6179e6bf.png",
+    "website": "https://www.samsung.com/ar/",
+    "source_url": "https://resources.samsung.com/etc.clientlibs/samsung/clientlibs/consumer/global/clientlib-common/resources/images/app_ico.png",
+    "sha256": "90bc887d0e32685dfbd7ec6362c41875a65b8578048ba2077c2bbeedc167a456"
+  },
+  "tiendanube": {
+    "name": "Tiendanube",
+    "file": "c5dda15b49f7a5badf1e.png",
+    "website": "https://www.tiendanube.com/",
+    "source_url": "https://app-insti-cdn.nuvemshop.com.br/site/dist/images/favicon.ico?v=0590a16",
+    "sha256": "43ee007e79d137b6a52c9bde633d1c26b8b5cae41ea9deca01c556be0497a50a"
+  },
+  "starbucks argentina": {
+    "name": "Starbucks Argentina",
+    "file": "1bac44c706be0666e27d.png",
+    "website": "https://www.starbucks.com.ar/",
+    "source_url": "https://www.starbucks.com.ar/icons/apple-touch-icon.png",
+    "sha256": "6d8bed3d395c2531b24673390dd1e58dcbd25a6046e5560687eb3b6fb93edc88"
+  },
+  "temu": {
+    "name": "Temu",
+    "file": "5849f0dbde1a6968ee86.png",
+    "website": "https://www.temu.com/",
+    "source_url": "https://www.temu.com/favicon.ico",
+    "sha256": "a263c7527728491200b729b29adbeba6a5fb6eba90b47972c856c1afe6eef11c"
+  },
+  "twitch": {
+    "name": "Twitch",
+    "file": "e32ac33fa53a3db6ed28.png",
+    "website": "https://www.twitch.tv/",
+    "source_url": "https://assets.twitch.tv/assets/favicon-16-24c010b0dab5e56aef81.png",
+    "sha256": "45235e525e97ceea808d76ccd59a41c355c0024efd1c029007f8ef760011152f"
+  },
+  "swiss medical": {
+    "name": "Swiss Medical",
+    "file": "e09b5438ed33103f799d.png",
+    "website": "https://www.swissmedical.com.ar/",
+    "source_url": "https://www.swissmedical.com.ar/prepagaclientes/assets/favicon.png",
+    "sha256": "659240802e56ce96bf6847597a9350f36fc00c733fe7724fa3756add2426106e"
+  },
+  "uala": {
+    "name": "Ualá",
+    "file": "da4572b0826de54b6dcc.png",
+    "website": "https://www.uala.com.ar/",
+    "source_url": "https://www.uala.com.ar/favicon.ico",
+    "sha256": "2e976a579009be00f030b853a56b2f54258e01047de7550a260a0ebe66d53ba6"
+  },
+  "uncuyo": {
+    "name": "UNCUYO",
+    "file": "c45a0bc3e06890b1fb0c.png",
+    "website": "https://www.uncuyo.edu.ar/",
+    "source_url": "https://www.uncuyo.edu.ar/assets/favicons/apple-touch-icon.png",
+    "sha256": "5762ce1b9e66f9334a6a5e371d24102152df834b4ebef268901fe3afd1234258"
+  },
+  "tiktok": {
+    "name": "TikTok",
+    "file": "5beeafeac2e27eae5d4b.png",
+    "website": "https://www.tiktok.com/",
+    "source_url": "https://www.tiktok.com/apple-touch-icon.png",
+    "sha256": "10350c82e11d2b7fbbf7d779c2dd6e3c692160f8456c5965ebaa7550774c8529"
+  },
+  "uber": {
+    "name": "Uber",
+    "file": "74c860f63661b29cd747.png",
+    "website": "https://www.uber.com/ar/es/",
+    "source_url": "https://www.uber.com/favicon.ico",
+    "sha256": "1cea03efe19d83511a97a5abea380786131073d5cb16c069a1873da9824e11f6"
+  },
+  "visa": {
+    "name": "Visa",
+    "file": "e759968ca9278b8dde9f.png",
+    "website": "https://www.visa.com.ar/",
+    "source_url": "https://www.visa.com.ar/content/dam/VCOM/Brand/favicon.ico",
+    "sha256": "c1f584caba0d861181e8aee64f90276d61ff5886f95005490904861c6da7c525"
+  },
+  "netflix": {
+    "name": "Netflix",
+    "file": "13ed070478ef62c3a7ba.png",
+    "website": "https://www.netflix.com/ar/",
+    "source_url": "https://www.netflix.com/favicon.ico",
+    "sha256": "bdd6da14f1e6b23bc22285ad65d4304c65ff45399740e666028433cf3695abf4"
+  },
+  "utn": {
+    "name": "UTN",
+    "file": "3a18e50b987605c4f668.png",
+    "website": "https://www.utn.edu.ar/",
+    "source_url": "https://www.utn.edu.ar/images/logo_favicon.png",
+    "sha256": "70d259b04f1d6a95da14d6d6ac7e9e8dfd384a9e90a751b774e6b4e0b26c5ccc"
+  },
+  "youtube": {
+    "name": "YouTube",
+    "file": "24e6654bfd1ab85bebb1.png",
+    "website": "https://www.youtube.com/",
+    "source_url": "https://www.youtube.com/s/desktop/5d669aa8/img/favicon.ico",
+    "sha256": "358e645c902cd09e953651f3e5f28d281a2cfa0ec6059160685472ecbcde9335"
+  },
+  "x twitter": {
+    "name": "X (Twitter)",
+    "file": "e5167ac618770f5b1dfb.png",
+    "website": "https://x.com/",
+    "source_url": "https://x.com/apple-touch-icon.png",
+    "sha256": "b4755db7b67081385da7fb4651e731a51b626eb6d341004fa7f0ce97a66e71ba"
+  },
+  "zoom": {
+    "name": "Zoom",
+    "file": "d21bb537725d603ee2db.png",
+    "website": "https://www.zoom.com/",
+    "source_url": "https://st1.zoom.us/homepage/20261014-1234/primary/dist/assets/images/zoom.ico",
+    "sha256": "649c7ebf99df921b2ddb51fe1ac0e39ebb527f4a07d63671933a894159b930c7"
+  },
+  "utn facultad regional mendoza": {
+    "name": "UTN Facultad Regional Mendoza",
+    "file": "5b514aa2cf5f568dd576.png",
+    "website": "https://www4.frm.utn.edu.ar/",
+    "source_url": "https://frm.utn.edu.ar/wp-content/uploads/fbrfg/apple-touch-icon.png",
+    "sha256": "87b94ae4e02f69750ffb737eb515b3b24ee8bd00b5c5ffa2d7fb59c67a6643a7"
+  },
+  "whatsapp": {
+    "name": "WhatsApp",
+    "file": "ec8202b6f9fb16f9e26b.png",
+    "website": "https://www.whatsapp.com/",
+    "source_url": "https://www.whatsapp.com/apple-touch-icon.png",
+    "sha256": "8d6af42f2ecf5d83779c1dd2fc58d555feb0e54de4dca8e90cf077d16e91a554"
+  },
+  "easy argentina": {
+    "name": "Easy Argentina",
+    "file": "de693265722e5549ba43.png",
+    "website": "https://www.easy.com.ar/",
+    "source_url": "https://arcencohogareasy.vteximg.com.br/arquivos/favicon.ico",
+    "sha256": "d8971b5cfcd381e0ea93c36dc6b0164d91969a4f8fe3a73ce7e1bcf246c490a4"
+  },
+  "ypf": {
+    "name": "YPF",
+    "file": "ba3b561c880bbacce85b.png",
+    "website": "https://www.ypf.com/",
+    "source_url": "https://www.ypf.com/favicon.ico",
+    "sha256": "5aedeb27870f3bd979310fc1444c3b41433ec8ab382f4861a9a917d41d844516"
+  },
+  "santander argentina": {
+    "name": "Santander Argentina",
+    "file": "dc1a344fefa3311e6f0c.png",
+    "website": "https://www.santander.com.ar/",
+    "source_url": "https://www.santander.com.ar/favicon.ico",
+    "sha256": "edd5c00e8c4a96da91072eca997afa6bbf1117899f42aaf64a7b595a922143c5"
+  },
+  "itc": {
+    "name": "ITC",
+    "file": "34a51378e43dca83c05d.png",
+    "website": "https://itcsa.net.ar/",
+    "source_url": "https://itcsa.net.ar/wp-content/uploads/2025/03/cropped-ITC-LOGO-180x180.png",
+    "sha256": "9b2aedfe6832f4ebdfb869a4c86b363a2c09f65e44a2dd6d46e03d6549016354",
+    "background": "#1e293b"
+  },
+  "arca": {
+    "name": "ARCA",
+    "file": "b3e21da131b345617952.png",
+    "website": "https://www.arca.gob.ar/",
+    "source_url": "https://www.arca.gob.ar/frameworkAFIP/img/logo_arca_blanco.svg",
+    "sha256": "8409ec33a5096fd4a8ab8a07346fe2a3c6daf45692db99a0a8b9b40e229af873",
+    "background": "#1e293b"
+  },
+  "flybondi": {
+    "name": "Flybondi",
+    "file": "6997313445b98016f71f.png",
+    "website": "https://flybondi.com/",
+    "source_url": "https://flybondi.com/favicon.ico",
+    "sha256": "b5d445fa3b96ea0539d5bb9da00c31f4e66e6a1f08c4c1079ba16a0e04ae9042"
+  },
+  "cpce mendoza": {
+    "name": "CPCE Mendoza",
+    "file": "03cd0fd383e0d87f8d29.png",
+    "website": "https://cpcemza.org.ar/",
+    "source_url": "https://cpcemza.org.ar/img/favicon.png",
+    "sha256": "69909bf494924c57b6e9ff70a42dface402025306517ccf17e5eda68a4549da0"
+  },
+  "nacion seguros": {
+    "name": "Nación Seguros",
+    "file": "16d7e49df0d1f106e3ae.png",
+    "website": "https://www.nacion-seguros.com.ar/",
+    "source_url": "https://bunny-wp-pullzone-0hybh3l3pz.b-cdn.net/wp-content/uploads/2025/05/cropped-iso-Nacion-Seguros-2-180x180.png",
+    "sha256": "dc2c7feec60ed8a4261da4dc1281f4b373a890d35e5ce248b19a0c5d2bc6c380"
+  },
+  "fedex": {
+    "name": "FedEx",
+    "website": "https://www.fedex.com/es-ar/home.html",
+    "file": "3ee49785593999cef46e.png",
+    "source_url": "https://www.fedex.com/waf/failover-objects/corp_logo.gif",
+    "sha256": "18f892a67a73858e8708a27dd036ac2b2e6689c4239857d51b0f94eea81b6cfb"
+  },
+  "jetsmart argentina": {
+    "name": "JetSMART Argentina",
+    "website": "https://jetsmart.com/ar/es/",
+    "file": "8d06cedb327c8e6ca8cc.png",
+    "source_url": "https://jetsmart.com/images/favicon/apple-icon-72x72.png",
+    "sha256": "bac780b610ab32e81c91bd209308e8bf4d1f4fa95c71e59ae48a0c35ac008656"
+  },
+  "lenovo argentina": {
+    "name": "Lenovo Argentina",
+    "website": "https://www.lenovo.com/ar/es/",
+    "file": "c2797f71aaab0d95a0aa.png",
+    "source_url": "https://ap-img.static.pub/ss/img/2025/07/28/img.20250728074209325255.ico",
+    "sha256": "727e858a54e66c81fe53618affa93b6486135b8d2c3547fb74d734d65d3b671f"
+  },
+  "uba": {
+    "name": "UBA",
+    "website": "https://www.uba.ar/",
+    "file": "a878bdd6156820660666.png",
+    "source_url": "https://www.uba.ar/imgs/logofooter.png",
+    "sha256": "c4015d1756046472df84878e605ff7b3e6876313d9f7a858314dd58c94378e2e",
+    "background": "#1e293b"
+  },
+  "disco argentina": {
+    "name": "Disco Argentina",
+    "website": "https://www.disco.com.ar/",
+    "file": "b7502db0ca8cfbea2894.png",
+    "source_url": "https://discoargentina.vteximg.com.br/arquivos/discoargentina-favicon.ico",
+    "sha256": "eeae769b4393777adf2406eb4b3863e4037ab9017e13593c393e9824e2722eb6"
+  },
+  "jumbo argentina": {
+    "name": "Jumbo Argentina",
+    "website": "https://www.jumbo.com.ar/",
+    "file": "faf817b7e1e94105c20b.png",
+    "source_url": "https://jumboargentinaio.vtexassets.com/arquivos/jumboargentinaio-favicon.ico",
+    "sha256": "2eed6eca1012ea7832deb2e1ec8d5f44c2d7ea110525030bb41c8f1844471a57"
+  },
+  "vea": {
+    "name": "Vea",
+    "website": "https://www.vea.com.ar/",
+    "file": "e6439c877743510aff17.png",
+    "source_url": "https://veaargentina.vteximg.com.br/arquivos/veaargentina-favicon.ico",
+    "sha256": "b4929002647062306f9cf13e595e4a168f592dadddbe70d6454ee8ff69f09deb"
+  },
+  "axion energy": {
+    "name": "AXION energy",
+    "file": "5654e670145124d8a471.png",
+    "website": "https://www.axionenergy.com/",
+    "source_url": "https://www.axionenergy.com/contenido/media/2026/08/cropped-favicon-axion-192x192.png",
+    "sha256": "945b1f0907e410254187d3d06ad1b6974cd05d42a21ee75f116b02f6b9e8e2c8"
+  },
+  "nike argentina": {
+    "name": "Nike Argentina",
+    "file": "1d671d796b3a12e371da.png",
+    "website": "https://www.nike.com.ar/",
+    "source_url": "https://www.nike.com/favicon.ico",
+    "sha256": "320dd527087158884404907916c45da3d72b0b8f3c4c9f93564e2e3d09f9c850",
+    "background": "#1e293b"
+  },
+  "aerolineas argentinas": {
+    "name": "Aerolíneas Argentinas",
+    "file": "df9e29fe53470412d01f.png",
+    "website": "https://www.aerolineas.com/",
+    "source_url": "https://www.aerolineas.com.ar/favicon.ico",
+    "sha256": "45f97dee880a3ad5d9fd2bf1c827160553ebd92def88c1cbebe93d1b56af3cd0"
+  },
+  "mastercard": {
+    "name": "Mastercard",
+    "file": "07863e7a6a2154ba864a.png",
+    "website": "https://www.mastercard.com.ar/",
+    "source_url": "https://www.mastercard.com/content/dam/brandcenter/assets/downloads/mc_symbol_PNG.zip",
+    "sha256": "f850cb52cc56ebbe14cc1d3f8af4774ae1c7ad63fd92f3a4f752c1efe6b816e4"
+  },
+  "carrefour argentina": {
+    "name": "Carrefour Argentina",
+    "file": "a1807cad0ff19f28ffd6.png",
+    "website": "https://www.carrefour.com.ar/",
+    "source_url": "https://carrefourar.vtexassets.com/assets/vtex/assets-builder/carrefourar.theme/17.1.1/logo/isotipo___6ef9d993a624c69c95cffe86770b1517.svg",
+    "sha256": "5958f27df59666cfc5526bcea19e013bb4a4872c72b68a0bde44e2dc9eb384d2",
+    "source_sha256": "ca7112c21a0aa51fb2e28c504ccc47810c44a8c911b11543b54190b096ccc86f"
+  },
+  "pedidosya": {
+    "name": "PedidosYa",
+    "file": "6a5440b7f042c9469cff.png",
+    "website": "https://www.pedidosya.com.ar/",
+    "source_url": "https://images.deliveryhero.io/image/vrm-self-signup/landing-pages/PY/logos/logo.svg?width=384",
+    "sha256": "bc2bec8a380b0bae21eb795fcf4188a208a2a6c076f50a4b9aa3dd73534b8b66",
+    "source_sha256": "97261ef52f40873decf94ef9c3001b0b1b08b2f8a356b37cdfbc791d9e0c2668"
+  }
+}

@@ -1,0 +1,180 @@
+"""Human review of imported assertions; never treat dataset assertions as verified evidence."""
+import json
+import os
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Literal
+from uuid import UUID, uuid4, uuid5
+
+import psycopg
+from psycopg.rows import dict_row
+from pydantic import Field, field_validator
+from . import auth
+from .domain_contracts import Contract
+from .operator_repository import OperatorRepositoryError
+from .research_contracts import evidence_hash
+from .research_catalog import coverage, brand_policy
+from .research_repository import save_reference
+from .research_v2 import CuratedReference, PublicSource, PatternFeature, eligible, normalized
+
+
+def require_admin(principal):
+    member = auth.resolve_session_membership(principal)
+    if principal.token_kind != 'user' or member is None or member.role != 'platform_admin' or principal.role != 'platform_admin':
+        raise OperatorRepositoryError('Solo platform_admin puede gestionar el catálogo.', status_code=403)
+
+
+def catalog_audit(cur,principal,action,resource_type,resource_id,details=None):
+    cur.execute('''INSERT INTO brand_catalog_events(id,actor_user_id,actor_email,action,resource_type,resource_id,details)
+      VALUES(%s,%s,%s,%s,%s,%s,%s::jsonb)''',(uuid4(),principal.user_id,principal.email,action,resource_type,resource_id,json.dumps(details or {})))
+
+
+@contextmanager
+def catalog_cursor(principal, *, read_only=False):
+    require_admin(principal)
+    try:
+        with psycopg.connect(os.environ['HOOKLIGHT_DATABASE_URL'], row_factory=dict_row) as c:
+            c.read_only = read_only
+            with c.cursor() as cur:
+                cur.execute('SET LOCAL ROLE hooklight_rls_runtime')
+                cur.execute("SELECT set_config('hooklight.actor_user_id',%s,true),set_config('hooklight.token_kind','user',true),set_config('hooklight.organization_id',%s,true),set_config('hooklight.read_scope','global',true)", (principal.user_id, principal.organization_id or ''))
+                yield cur
+    except (psycopg.IntegrityError, psycopg.errors.SerializationFailure) as exc:
+        raise OperatorRepositoryError('La operación perdió vigencia o incumple la política. Actualizá la referencia.',status_code=409) from exc
+    except psycopg.errors.InsufficientPrivilege as exc:
+        raise OperatorRepositoryError('La operación no está autorizada.',status_code=403) from exc
+
+
+class BrandInput(Contract):
+    name: str = Field(min_length=2, max_length=240)
+    origin: Literal['Argentina','Mendoza','Internacional']
+    sector: str = Field(min_length=2, max_length=160)
+
+    @field_validator('name','sector')
+    @classmethod
+    def clean(cls, value):
+        value = value.strip()
+        if len(value)<2 or any(c in value for c in '<>\r\n'):
+            raise ValueError('Usá un nombre o sector válido.')
+        return value
+
+
+class SubmissionReview(Contract):
+    item_hash: str = Field(pattern=r'^[a-f0-9]{64}$')
+    decision: Literal['approved','rejected']
+    notes: str = Field(min_length=1, max_length=2000)
+    idempotency_key: UUID
+    evidence_confirmed: bool = False
+    source_index: int = Field(default=0, ge=0, le=4)
+    scenario: str = Field(default='', max_length=800)
+    technique: str = Field(default='', max_length=800)
+    warning: str = Field(default='', max_length=800)
+
+    @field_validator('notes')
+    @classmethod
+    def nonblank(cls, value):
+        if not value.strip(): raise ValueError('Escribí el motivo de la decisión.')
+        return value.strip()
+
+
+def add_brand(principal, payload):
+    from .brand_matching import normalize_brand_name
+    bid = uuid4()
+    with catalog_cursor(principal) as cur:
+        cur.execute('INSERT INTO brand_catalog(id,canonical_name,normalized_name,origin,sector,scope) VALUES(%s,%s,%s,%s,%s,%s) ON CONFLICT(normalized_name) DO NOTHING RETURNING id',
+                    (bid,payload.name,normalize_brand_name(payload.name),payload.origin,payload.sector,'Internacional' if payload.origin=='Internacional' else 'Nacional'))
+        if not cur.fetchone(): raise OperatorRepositoryError('La marca ya existe.',status_code=409)
+        catalog_audit(cur,principal,'brand_catalog_added','brand_catalog',str(bid),{'name':payload.name})
+    return {'id':str(bid),'state':'no_case','basis':'generic_educational'}
+
+
+def load_catalog(principal):
+    with catalog_cursor(principal,read_only=True) as cur:
+        data = coverage(cur)
+        cur.execute('''SELECT s.id::text,s.brand_id::text,s.document,s.item_hash,s.created_at,
+            coalesce(r.decision,'pending_human_review') AS decision,r.reviewed_by::text,r.reviewed_at,r.notes,
+            coalesce(u.email,'') AS reviewer_email
+            FROM brand_reference_submissions s LEFT JOIN brand_submission_reviews r ON r.submission_id=s.id
+            LEFT JOIN app_users u ON u.id=r.reviewed_by ORDER BY s.created_at,s.id''')
+        submissions = list(cur.fetchall())
+        cur.execute('SELECT submission_id::text,source_index,metadata FROM brand_submission_sources ORDER BY source_index')
+        sources = list(cur.fetchall())
+        # Candidate legacy references stay visible and retain their original review protocol.
+        cur.execute('''SELECT r.id::text,coalesce(e.number,0) AS review_number,e.reviewed_by::text,e.reviewed_at,e.notes
+          FROM brand_phishing_references r LEFT JOIN LATERAL
+          (SELECT number,reviewed_by,reviewed_at,notes FROM brand_reference_reviews WHERE reference_id=r.id ORDER BY number DESC LIMIT 1) e ON true''')
+        legacy = {r['id']:r for r in cur.fetchall()}
+    manifest=json.loads((Path(__file__).parent/'static/brand-logos/manifest.json').read_text())
+    pending=[]
+    for b in data['brands']:
+        items=[s for s in submissions if s['brand_id']==b['id']]
+        for s in items:
+            s['source_checks']=[x for x in sources if x['submission_id']==s['id']]
+            s['kind']='submission'
+            if s['decision']=='pending_human_review':pending.append({**s,'brand_name':b['canonical_name']})
+        for r in b['references']:
+            r.update(legacy.get(r['reference_id'],{}))
+            if r['decision']=='pending_human_review':pending.append({**r,'id':r['reference_id'],'item_hash':r['hash'],'kind':'reference','brand_name':b['canonical_name'],'document':{'title':r['title'],'case_type':r['case_type'],'channel':r['channel'],'country':r['country'],'sources':r['sources']}})
+        b['submissions']=items
+        b['status']='with_case' if b['approved_eligible'] else 'pending' if any(s['decision']=='pending_human_review' and s['document']['case_type']=='documented_case' for s in items) or any(r['decision']=='pending_human_review' and r['case_type']=='documented_case' and r['channel']=='email' for r in b['references']) else 'no_case'
+        logo=manifest.get(normalized(b['canonical_name']))
+        b['logo_url']='/intake/brand-logos/'+logo['file']+'?v='+logo['sha256'][:12] if logo else None
+        b['logo_background']=logo.get('background') if logo else None
+    return {'brands':data['brands'],'pending':pending,'totals':{'catalog':len(data['brands']),'pending_human_review':len(pending),**{key:sum(b['status']==key for b in data['brands']) for key in ('with_case','pending','no_case')}},'basis_policy':'Sin aprobación humana vigente se usa generic_educational.'}
+
+
+def decide_submission(principal, sid, payload):
+    from pydantic import ValidationError
+    request_hash=evidence_hash({'id':str(sid),**payload.model_dump(mode='json')})
+    with catalog_cursor(principal) as cur:
+        cur.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s,0))',(f'catalog-submission:{sid}',))
+        cur.execute('SELECT *,reviewed_by::text AS actor FROM brand_submission_reviews WHERE idempotency_key=%s',(payload.idempotency_key,))
+        old=cur.fetchone()
+        if old:
+            if old['request_hash']!=request_hash or old['actor']!=principal.user_id:raise OperatorRepositoryError('La clave ya se usó con otros datos.',status_code=409)
+            return {'decision':old['decision'],'replayed':True}
+        cur.execute('SELECT 1 FROM brand_submission_reviews WHERE submission_id=%s',(sid,))
+        if cur.fetchone():raise OperatorRepositoryError('Esta referencia ya fue decidida. Actualizá la lista.',status_code=409)
+        cur.execute('SELECT * FROM brand_reference_submissions WHERE id=%s',(sid,))
+        row=cur.fetchone()
+        if not row:raise OperatorRepositoryError('Referencia inexistente.',status_code=404)
+        if row['item_hash']!=payload.item_hash or evidence_hash(row['document'])!=row['item_hash']:
+            raise OperatorRepositoryError('La referencia cambió; volvé a abrirla.',status_code=409)
+        approved=None
+        if payload.decision=='approved':
+            doc=row['document']
+            if doc['case_type']!='documented_case' or doc['channel']!='email':
+                raise OperatorRepositoryError('Solo documented_case del canal email se puede aprobar.',status_code=409)
+            if not payload.evidence_confirmed or not all(v.strip() for v in (payload.scenario,payload.technique,payload.warning)):
+                raise OperatorRepositoryError('Confirmá la evidencia y describí escenario, técnica y señal.',status_code=422)
+            cur.execute('SELECT metadata FROM brand_submission_sources WHERE submission_id=%s AND source_index=%s',(sid,payload.source_index))
+            source=cur.fetchone()
+            if not source or source['metadata'].get('status')!='retrieved':raise OperatorRepositoryError('La fuente no se pudo recuperar y verificar. No se habilita el caso.',status_code=409)
+            meta=source['metadata']
+            try:
+                public=PublicSource(**meta['source'])
+            except ValidationError as exc:
+                raise OperatorRepositoryError('La fuente necesita completar sus metadatos verificados.',status_code=422) from exc
+            features=[PatternFeature(key=kind,kind=kind,description=value.strip(),source_index=0,locator='Revisión humana de la publicación',witness_sha256=public.content_sha256) for kind,value in [('scenario',payload.scenario),('technique',payload.technique),('warning',payload.warning)]]
+            try:
+                candidate=CuratedReference(reference_id=uuid5(sid,'human-curation'),brand_id=row['brand_id'],documented_brand=doc['documented_brand'],country=doc['country'],country_code=doc['country'],channel='email',case_type='documented_case',title=doc['title'],summary=payload.scenario,verification='documented',analysis_method='curated_paraphrase',sources=(public,),features=features)
+            except ValidationError as exc:
+                raise OperatorRepositoryError('Describí la evidencia como paráfrasis, sin HTML, URLs ni direcciones de correo.',status_code=422) from exc
+            saved=save_reference(cur,principal,candidate)
+            from .research_v2 import parse_reference
+            candidate=parse_reference(saved['document'])
+            # Do not supersede a separately reviewed copy of the same evidence.
+            cur.execute('SELECT 1 FROM brand_reference_reviews WHERE reference_id=%s',(candidate.reference_id,))
+            if cur.fetchone():raise OperatorRepositoryError('Esta evidencia ya tiene una decisión; revisá la referencia original.',status_code=409)
+            approved=CuratedReference.model_validate({**candidate.model_dump(mode='json'),'reference_id':str(uuid5(sid,str(payload.idempotency_key))),'verification':'human_reviewed','reviewed_by':principal.user_id,'reviewed_at':datetime.now(timezone.utc),'review_notes':payload.notes,'supersedes':str(candidate.reference_id)})
+            cur.execute('SELECT canonical_name,origin,scope FROM brand_catalog WHERE id=%s',(row['brand_id'],))
+            b=cur.fetchone()
+            if not eligible(approved,b['canonical_name'],brand_policy(b)):raise OperatorRepositoryError('El país de la evidencia no es compatible con esta marca.',status_code=409)
+            save_reference(cur,principal,approved)
+            cur.execute('''INSERT INTO brand_reference_reviews(id,reference_id,reference_hash,approved_reference_id,number,decision,reviewed_by,notes,idempotency_key,request_hash)
+                VALUES(%s,%s,%s,%s,1,'approved',%s,%s,%s,%s)''',(uuid4(),candidate.reference_id,evidence_hash(candidate),approved.reference_id,principal.user_id,payload.notes,payload.idempotency_key,request_hash))
+        cur.execute('''INSERT INTO brand_submission_reviews(id,submission_id,decision,reviewed_by,notes,reference_id,idempotency_key,request_hash)
+            VALUES(%s,%s,%s,%s,%s,%s,%s,%s)''',(uuid4(),sid,payload.decision,principal.user_id,payload.notes,approved.reference_id if approved else None,payload.idempotency_key,request_hash))
+        catalog_audit(cur,principal,'brand_submission_reviewed','brand_reference_submission',str(sid),{'decision':payload.decision,'item_hash':payload.item_hash,'notes':payload.notes})
+    return {'decision':payload.decision,'replayed':False}
