@@ -49,11 +49,10 @@ def test_preview_signature_is_bound_to_actor_and_cannot_be_edited():
         with pytest.raises(OperatorRepositoryError):d._verify(value,actor)
 
 
-def test_preview_blocks_attention_and_permanent_removal_with_dependencies():
+def test_preview_blocks_archive_with_attention_but_allows_restoring_an_archived_organization():
     row={'archived':False,'deleted_at':None}
     assert d.blockers(row,'archive',{'attention':True,'dependencies':{}})
-    assert d.blockers(row,'purge',{'attention':False,'dependencies':{'campaigns':1}})
-    assert not d.blockers({'archived':True,'deleted_at':'fixture'},'restore',{'attention':False,'dependencies':{'campaigns':1}})
+    assert not d.blockers({'archived':True,'deleted_at':None},'restore',{'attention':True,'dependencies':{'campaigns':1}})
 
 
 def test_missing_auth_and_invalid_payload_never_reach_repository(monkeypatch):
@@ -62,9 +61,12 @@ def test_missing_auth_and_invalid_payload_never_reach_repository(monkeypatch):
     member=Membership(ADMIN.user_id,ADMIN.email,None,None,ADMIN.role,False)
     headers={'Authorization':'Bearer '+issue_access_token(member,lifetime=300)}
     monkeypatch.setattr(d,'directory',lambda *_:pytest.fail('invalid query reached DB'))
-    for query in ['limit=0','limit=101','offset=-1','sort=unknown','status=purged','active_campaigns=maybe','completed_campaigns=maybe']:
+    for query in ['limit=0','limit=101','offset=-1','sort=unknown','status=purged','status=trash','active_campaigns=maybe','completed_campaigns=maybe']:
         assert client.get('/v1/operator/organization-directory?'+query,headers=headers).status_code==422
     assert client.post('/v1/operator/organization-directory/preview',headers=headers,json={'action':'archive','selection':{'ids':[]}}).status_code==422
+    for action in ('trash','purge'):
+        retired=client.post('/v1/operator/organization-directory/preview',headers=headers,json={'action':action,'selection':{'ids':[str(uuid4())]}})
+        assert retired.status_code==422 and 'Esta acción se retiró' in retired.json()['detail'][0]['msg']
     assert client.post('/v1/operator/organization-directory/execute',headers=headers,json={'preview_token':'x'*30,'idempotency_key':str(uuid4()),'reason':'Synthetic reason','confirmation':'SEND'}).status_code==422
 
 
@@ -128,12 +130,12 @@ def test_multiselect_validation_fails_before_reads(monkeypatch,query):
     assert TestClient(app).get('/v1/operator/organization-directory?'+query,headers={'Authorization':'Bearer '+issue_access_token(member,lifetime=300)}).status_code==422
 
 
-def test_default_state_includes_all_organizations(monkeypatch):
+def test_default_state_lists_available_organizations(monkeypatch):
     seen=[]
     monkeypatch.setattr(d,'directory',lambda principal,options,*args:seen.append(options) or {'items':[]})
     member=Membership(ADMIN.user_id,ADMIN.email,None,None,ADMIN.role,False)
     response=TestClient(app).get('/v1/operator/organization-directory',headers={'Authorization':'Bearer '+issue_access_token(member,lifetime=300)})
-    assert response.status_code==200 and seen[0].status=='all' and seen[0].statuses==[]
+    assert response.status_code==200 and seen[0].status=='current' and seen[0].statuses==[]
 
 
 @pytest.mark.parametrize('stage',list(d.CAMPAIGN_STAGES))

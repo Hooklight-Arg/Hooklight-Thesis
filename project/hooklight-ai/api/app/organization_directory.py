@@ -11,7 +11,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from .auth import require_operator_read_access
 from .canonical_reads import INTERNAL_ROLES, pending as read_pending, read_cursor, tenant_cursor
@@ -21,7 +21,9 @@ from .organization_visibility import CURRENT_ORGANIZATION_SQL
 
 
 CampaignState = Literal['draft','approved','scheduled','running','completed','cancelled','none']
-OrganizationState = Literal['current','archived','trash']
+OrganizationState = Literal['current','archived']
+LifecycleAction = Literal['archive','restore']
+RETIRED_ACTION = 'Esta acción se retiró. Usá Archivar, Restaurar o Eliminar definitivamente desde el detalle.'
 Classification = Literal['operational','demo','qa','live_test','unclassified']
 FilterValue = Annotated[str, Field(max_length=240)]
 
@@ -30,7 +32,7 @@ class Filters(BaseModel):
     model_config = ConfigDict(extra='forbid')
     search: str = Field('', max_length=160)
     classification: Literal['all','operational','demo','qa','live_test','unclassified'] = 'all'
-    status: Literal['current','archived','trash','all'] = 'all'
+    status: Literal['current','archived','all'] = 'all'
     industry: str = Field('', max_length=240)
     province: str = Field('', max_length=240)
     country: str = Field('', max_length=240)
@@ -40,7 +42,7 @@ class Filters(BaseModel):
     completed_campaigns: Literal['all','yes','no'] = 'all'
     sort: Literal['name','name_desc','campaigns_desc','campaigns_asc','oldest','newest','recipients_asc','recipients_desc','employees_asc','employees_desc'] = 'name'
     classifications: list[Classification] = Field(default_factory=list, max_length=5)
-    statuses: list[OrganizationState] = Field(default_factory=list, max_length=3)
+    statuses: list[OrganizationState] = Field(default_factory=list, max_length=2)
     industries: list[FilterValue] = Field(default_factory=list, max_length=100)
     provinces: list[FilterValue] = Field(default_factory=list, max_length=100)
     campaign_states: list[CampaignState] = Field(default_factory=list, max_length=7)
@@ -67,8 +69,15 @@ class Selection(BaseModel):
 
 class Preview(BaseModel):
     model_config = ConfigDict(extra='forbid')
-    action: Literal['archive','restore','trash','purge']
+    action: LifecycleAction
     selection: Selection
+
+    @field_validator('action', mode='before')
+    @classmethod
+    def reject_retired_actions(cls, value):
+        if value in ('trash', 'purge'):
+            raise ValueError(RETIRED_ACTION)
+        return value
 
 
 class Execute(BaseModel):
@@ -100,14 +109,12 @@ BASE = '''WITH inventory AS (
    FROM (SELECT c.status,count(*) AS n,count(*) FILTER(WHERE c.is_active) AS active
          FROM campaigns c WHERE c.organization_id=o.id GROUP BY c.status) states
  ) counts ON true
- WHERE public.hooklight_client_visible(o.id,true)
+ WHERE public.hooklight_client_visible(o.id,true) AND m.deleted_at IS NULL
 ), visible_inventory AS (SELECT * FROM inventory WHERE
  (cardinality(%(statuses)s::text[])=0 AND (%(status)s='all' OR (%(status)s='current' AND visible_in_panel)
-   OR (%(status)s='archived' AND archived AND deleted_at IS NULL)
-   OR (%(status)s='trash' AND deleted_at IS NOT NULL))
+   OR (%(status)s='archived' AND archived))
    OR ('current'=ANY(%(statuses)s::text[]) AND visible_in_panel)
-   OR ('archived'=ANY(%(statuses)s::text[]) AND archived AND deleted_at IS NULL)
-   OR ('trash'=ANY(%(statuses)s::text[]) AND deleted_at IS NOT NULL))
+   OR ('archived'=ANY(%(statuses)s::text[]) AND archived))
 ), filtered AS (SELECT * FROM visible_inventory WHERE
  strpos(lower(name),lower(%(search)s))>0
  AND (%(classification)s='all' OR classification=%(classification)s)
@@ -199,7 +206,7 @@ def directory(principal, options, limit=25, offset=0):
         counts = recipient_counts(cur, principal, params) if options.sort.startswith(('recipients_', 'employees_')) else None
         if counts is not None:
             params['recipient_counts'] = json.dumps(counts)
-        cur.execute(BASE + ' SELECT * FROM filtered ORDER BY CASE WHEN deleted_at IS NOT NULL THEN 2 WHEN archived THEN 1 ELSE 0 END,' + ORDERS[options.sort] +
+        cur.execute(BASE + ' SELECT * FROM filtered ORDER BY archived,' + ORDERS[options.sort] +
                     ' LIMIT %(limit)s OFFSET %(offset)s', {**params, 'limit':limit, 'offset':offset})
         result.update(items=[{k:v for k,v in r.items() if k!='visible_in_panel'} for r in cur.fetchall()], limit=limit, offset=offset,
                       can_manage=principal.role == 'platform_admin' and principal.token_kind == 'user' and principal.organization_id is None,
@@ -258,20 +265,9 @@ def blockers(row, action, inspection):
     if inspection['attention'] and action != 'restore':
         messages.append('Tiene campañas activas o pruebas que requieren atención.')
     if action == 'archive' and row['archived']:
-        messages.append('Ya está archivada o en papelera.')
-    if action == 'restore' and not row['archived'] and row['deleted_at'] is None:
+        messages.append('Ya está archivada.')
+    if action == 'restore' and not row['archived']:
         messages.append('Ya está disponible.')
-    if action == 'trash' and row['deleted_at'] is not None:
-        messages.append('Ya está en papelera.')
-    if action == 'purge':
-        if row['deleted_at'] is None:
-            messages.append('Primero hay que moverla a la papelera.')
-        if inspection['dependencies']:
-            labels={'campaigns':'campañas','participants':'participantes','organization_memberships':'usuarios',
-                    'organization_authorizations':'autorizaciones','intake_submissions':'solicitudes',
-                    'institutional_requests':'solicitudes institucionales','live_test_runs':'pruebas de envío'}
-            messages.append('Conserva información asociada: '+', '.join(
-                f'{labels.get(name,"registros vinculados")} ({count})' for name,count in inspection['dependencies'].items()))
     return messages
 
 
@@ -326,6 +322,8 @@ def command_cursor(principal):
 def execute(principal, body):
     admin(principal)
     payload=_verify(body.preview_token,principal)
+    if payload['action'] not in ('archive', 'restore'):
+        raise OperatorRepositoryError(RETIRED_ACTION, status_code=422)
     digest=hashlib.sha256(json.dumps({'token':body.preview_token,'reason':body.reason},sort_keys=True).encode()).hexdigest()
     with command_cursor(principal) as cur:
         cur.execute('SELECT hooklight_apply_organization_batch(%s::uuid,%s::uuid,%s,%s,%s::jsonb,%s,%s) AS result',
@@ -346,11 +344,11 @@ def result(call):
 
 @router.get('')
 def get_directory(search:str=Query('',max_length=160),classification:Literal['all','operational','demo','qa','live_test','unclassified']='all',
-                  status:Literal['current','archived','trash','all']='current',industry:str=Query('',max_length=240),
+                  status:Literal['current','archived','all']='current',industry:str=Query('',max_length=240),
                   province:str=Query('',max_length=240),country:str=Query('',max_length=240),
                   department:str=Query('',max_length=240),locality:str=Query('',max_length=240),active_campaigns:Literal['all','yes','no']='all',
                   completed_campaigns:Literal['all','yes','no']='all',
-                  classifications:list[Classification]=Query(default=[],max_length=5),statuses:list[OrganizationState]=Query(default=[],max_length=3),
+                  classifications:list[Classification]=Query(default=[],max_length=5),statuses:list[OrganizationState]=Query(default=[],max_length=2),
                   industries:list[FilterValue]=Query(default=[],max_length=100),provinces:list[FilterValue]=Query(default=[],max_length=100),
                   campaign_states:list[CampaignState]=Query(default=[],max_length=7),needs_attention:bool=False,
                   sort:Literal['name','name_desc','campaigns_desc','campaigns_asc','oldest','newest','recipients_asc','recipients_desc','employees_asc','employees_desc']='name',limit:int=Query(25,ge=1,le=100),

@@ -194,12 +194,12 @@ def detail(principal, oid):
     return dict(organization=profile,profile_hash=profile_hash(profile),requests=requests,campaigns=campaigns,summary=summary,
         permissions=dict(permanent_delete=principal.token_kind=='user' and principal.role=='platform_admin',review_company=principal.token_kind=='user' and principal.role=='platform_admin' and profile['state']!='archived',
             edit=can_manage and profile['state']!='archived',create_campaign=can_manage and profile['state']=='active',
-            lifecycle=principal.token_kind=='user' and principal.role=='platform_admin' and profile['state']!='archived'),
+            lifecycle=principal.token_kind=='user' and principal.role=='platform_admin'),
         pending_count=sum(s['state'] in {'pending','correction_requested'} for s in requests))
 
 
 @contextmanager
-def write(principal, oid, *, admin=False):
+def write(principal, oid, *, admin=False, allow_archived=False):
     require_enabled()
     if principal.token_kind!='user' or principal.role not in ({'platform_admin'} if admin else {'platform_admin','campaign_manager','approver'}) or principal.organization_id!=str(oid):
         raise OperatorRepositoryError('Seleccioná una organización y un permiso humano autorizado.',status_code=403)
@@ -210,7 +210,7 @@ def write(principal, oid, *, admin=False):
             raise OperatorRepositoryError('El permiso fue revocado.',status_code=403)
         cur.execute('SELECT id FROM organizations WHERE id=%s FOR UPDATE',(oid,))
         profile=load_profile(cur,oid)
-        if profile['state']=='archived':raise OperatorRepositoryError('Organización archivada · solo lectura.',status_code=403)
+        if profile['state']=='archived' and not allow_archived:raise OperatorRepositoryError('Organización archivada · solo lectura.',status_code=403)
         yield cur, profile
 
 
@@ -434,16 +434,18 @@ def filter_generation_rows(cur,cid,rows):
 
 def lifecycle(principal,oid,body,*,execute=False):
     """Scoped adapter; reuse directory authority, blockers and signed receipts."""
-    from .organization_directory import preview, execute as apply, _verify
+    from .organization_directory import RETIRED_ACTION, preview, execute as apply, _verify
     from .organization_reviews import administrator
-    with write(principal,oid,admin=True):
+    with write(principal,oid,admin=True,allow_archived=True):
         actor=administrator(principal)
         if execute:
             checked=_verify(body.preview_token,actor)
-            if checked.get('action') not in {'archive','trash'} or [t['id'] for t in checked.get('targets',[])]!=[str(oid)]:
-                raise OperatorRepositoryError('La vista previa corresponde a otra organización o acción.',status_code=422)
-        elif body.action not in {'archive','trash'} or body.selection.mode!='ids' or list(map(str,body.selection.ids))!=[str(oid)]:
-            raise OperatorRepositoryError('Seleccioná únicamente esta organización para archivar o mover a Papelera.',status_code=422)
+            if checked.get('action') not in {'archive','restore'}:
+                raise OperatorRepositoryError(RETIRED_ACTION,status_code=422)
+            if [t['id'] for t in checked.get('targets',[])]!=[str(oid)]:
+                raise OperatorRepositoryError('La vista previa corresponde a otra organización.',status_code=422)
+        elif body.selection.mode!='ids' or list(map(str,body.selection.ids))!=[str(oid)]:
+            raise OperatorRepositoryError('Seleccioná únicamente esta organización para archivar o restaurar.',status_code=422)
     return apply(actor,body) if execute else preview(actor,body)
 
 

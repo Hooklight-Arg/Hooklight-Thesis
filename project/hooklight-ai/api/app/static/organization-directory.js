@@ -2,9 +2,9 @@
 function createOrganizationDirectory({api,context,escapeHtml,onError,onSuccess=()=>{}}) {
   const E=escapeHtml,defaults={search:'',country:'',province:'',department:'',locality:'',statuses:['current'],industries:[],provinces:[],campaign_states:[],needs_attention:false,sort:'name'};
   const states={draft:'Borrador',approved:'Aprobada',scheduled:'Programada',running:'En curso',completed:'Finalizada',cancelled:'Cancelada',none:'Sin campañas'};
-  const orgStates={current:'Disponibles',archived:'Archivadas',trash:'Papelera'};
+  const orgStates={current:'Disponibles',archived:'Archivadas'};
   const stages=[['preparation','En preparación',['draft','approved','scheduled']],['running','En curso',['running']],['closed','Cerradas',['completed','cancelled']]];
-  const actions={archive:'Archivar',restore:'Restaurar',trash:'Mover a papelera',purge:'Eliminar definitivamente del panel'};
+  const actions={archive:'Archivar',restore:'Restaurar'};
   const pageSizes=[10,15,30,50],savedViews=new Map();
   let epoch=0,ticket=0,host=null,options={...defaults},limit=15,offset=0,data=null,selected=new Set(),excluded=new Set(),all=false,filterTimer=null,selectionMode=false,filtersOpen=false;
   let previewValue=null,pending=null,opener=null,dialog=null,identity='',previewTicket=0;
@@ -26,12 +26,13 @@ function createOrganizationDirectory({api,context,escapeHtml,onError,onSuccess=(
     try{
       const value=JSON.parse(stored);
       if(![1,2,3].includes(value?.version)||!value.options||typeof value.options!=='object')return;
-      const source=value.options,allowed={statuses:Object.keys(orgStates),campaign_states:Object.keys(states)};
+      const source={...value.options},allowed={statuses:Object.keys(orgStates),campaign_states:Object.keys(states)};
+      if(Array.isArray(source.statuses))source.statuses=[...new Set(source.statuses.map(value=>value==='trash'?'archived':value))];
       for(const key of ['statuses','campaign_states','industries','provinces']){
         const maximum=allowed[key]?.length||100,items=source[key];
         if(Array.isArray(items)&&items.length<=maximum&&items.every(item=>typeof item==='string'&&item.length<=240&&(!allowed[key]||allowed[key].includes(item))))options[key]=[...new Set(items)];
       }
-      // Upgrade the old implicit all-states view; preserve explicit archive/trash filters.
+      // Upgrade the old implicit all-states view; preserve explicit archived filters.
       if(value.version<3&&!options.statuses.length)options.statuses=['current'];
       if(typeof source.search==='string'&&source.search.length<=160)options.search=source.search;
       for(const key of ['country','province','department','locality'])if(typeof source[key]==='string'&&source[key].length<=240)options[key]=source[key];
@@ -98,7 +99,7 @@ function createOrganizationDirectory({api,context,escapeHtml,onError,onSuccess=(
   const count=()=>all?Math.max(0,(data?.matched_total||0)-excluded.size):selected.size;
   const isSelected=id=>all?!excluded.has(id):selected.has(id);
   function clearSelection(){all=false;selected.clear();excluded.clear();}
-  const caption=r=>r.deleted_at?'En papelera':r.archived?'Archivada':'Disponible';
+  const caption=r=>r.archived?'Archivada':'Disponible';
   const link=r=>'#/organizations/'+encodeURIComponent(r.id);
   function avatar(r){
     const initials=String(r.name||'').trim().split(/\s+/).slice(0,2).map(word=>Array.from(word)[0]||'').join('').toLocaleUpperCase('es-AR');
@@ -124,7 +125,7 @@ function createOrganizationDirectory({api,context,escapeHtml,onError,onSuccess=(
   function selectionBar(){
     if(!data.can_manage||!selectionMode)return '';
     const amount=count(),pageAll=data.items.length>0&&data.items.every(r=>isSelected(r.id));
-    return `<div class="org-selection"><label class="org-check"><input type="checkbox" data-select-page ${pageAll?'checked':''} ${!data.items.length?'disabled':''}> Seleccionar esta página</label><span data-selection-count>${amount} seleccionadas</span><button class="text-button" type="button" data-select-all ${!data.matched_total?'disabled':''}>Seleccionar los ${data.matched_total} resultados</button><button class="text-button" type="button" data-select-none ${!amount?'disabled':''}>Deseleccionar todo</button><div class="org-bulk-actions">${Object.entries(actions).map(([key,name])=>`<button class="button ${key==='purge'?'danger':'secondary'}" type="button" data-bulk="${key}" ${!amount?'disabled':''}>${name}</button>`).join('')}</div></div>`;
+    return `<div class="org-selection"><label class="org-check"><input type="checkbox" data-select-page ${pageAll?'checked':''} ${!data.items.length?'disabled':''}> Seleccionar esta página</label><span data-selection-count>${amount} seleccionadas</span><button class="text-button" type="button" data-select-all ${!data.matched_total?'disabled':''}>Seleccionar los ${data.matched_total} resultados</button><button class="text-button" type="button" data-select-none ${!amount?'disabled':''}>Deseleccionar todo</button><div class="org-bulk-actions">${Object.entries(actions).map(([key,name])=>`<button class="button secondary" type="button" data-bulk="${key}" ${!amount?'disabled':''}>${name}</button>`).join('')}</div></div>`;
   }
   function campaignCell(r){
     const parts=[[r.running_campaigns,'running','en curso'],[r.preparation_campaigns,'preparation','en prep.'],[r.completed_campaigns,'completed',r.completed_campaigns===1?'finalizada':'finalizadas'],[r.cancelled_campaigns,'cancelled',r.cancelled_campaigns===1?'cancelada':'canceladas']].filter(([count])=>count>0);
@@ -132,17 +133,17 @@ function createOrganizationDirectory({api,context,escapeHtml,onError,onSuccess=(
   }
   function creationDate(r){const date=r.created_at?new Date(r.created_at):null;return date&&Number.isFinite(date.getTime())?`<small class="org-created">Creada el <time datetime="${E(r.created_at)}">${E(date.toLocaleDateString('es-AR',{timeZone:'America/Argentina/Buenos_Aires'}))}</time>${r.province?` · ${E(r.province)}`:''}</small>`:'';}
   function table(){
-    const selecting=data.can_manage&&selectionMode,hasActions=data.can_manage&&data.items.some(r=>r.archived||r.deleted_at);
+    const selecting=data.can_manage&&selectionMode,hasActions=data.can_manage&&data.items.some(r=>r.archived);
     return `<p class="org-table-hint">Deslizá para ver todas las columnas →</p><div class="org-table-wrap" role="region" aria-label="Organizaciones" tabindex="0"><table class="org-table ${selecting?'is-selecting':''} ${hasActions?'has-actions':''}"><caption class="sr-only">Organizaciones y sus campañas</caption>
       <colgroup>${selecting?'<col class="org-col-select">':''}<col class="org-col-identity"><col class="org-col-sector"><col class="org-col-campaigns"><col class="org-col-state">${hasActions?'<col class="org-col-actions">':''}<col class="org-col-open"></colgroup>
       <thead><tr>${selecting?'<th scope="col" class="org-select-column"><span class="sr-only">Selección</span></th>':''}<th scope="col" class="org-table-identity-heading" aria-sort="${options.sort.startsWith('recipients_')?'none':sortDirection('organization')}"><span class="org-column-heading">Organización ${sortHeading('organization')}</span></th><th scope="col">${columnHeading('industries')}</th><th scope="col" class="org-table-number" aria-sort="${sortDirection('campaign')}"><span class="org-column-heading">Campañas ${columnHeading('campaign_states',true)} ${sortHeading('campaign')}</span></th><th scope="col" class="org-table-state">${columnHeading('statuses')}</th>${hasActions?'<th scope="col">Acciones</th>':''}<th scope="col" class="org-table-open"><span class="sr-only">Abrir</span></th></tr></thead>
-      <tbody>${data.items.map(r=>`<tr class="organization-row resource-row ${isSelected(r.id)?'selected':''} ${r.archived||r.deleted_at?'is-inactive':''}">
+      <tbody>${data.items.map(r=>`<tr class="organization-row resource-row ${isSelected(r.id)?'selected':''} ${r.archived?'is-inactive':''}">
         ${selecting?`<td class="org-select-column"><input type="checkbox" data-org-id="${E(r.id)}" ${isSelected(r.id)?'checked':''} aria-label="Seleccionar ${E(r.name)}"></td>`:''}
         <th scope="row" class="org-table-identity"><a class="org-table-link" href="${link(r)}" ${selecting?`role="button" aria-pressed="${isSelected(r.id)}" aria-label="Seleccionar ${E(r.name)}"`:''}>${avatar(r)}<span class="org-table-name"><strong>${E(r.name)}</strong>${creationDate(r)}</span></a></th>
         <td class="org-table-sector">${E(r.industry||'Sin sector informado')}</td>
         <td class="org-table-number org-campaign-cell">${campaignCell(r)}</td>
-        <td class="org-table-state"><span class="org-status state-chip ${r.deleted_at?'trash error':r.archived?'archived neutral':'success'}">${caption(r)}</span></td>
-        ${hasActions?`<td class="org-row-actions">${r.archived||r.deleted_at?`<button type="button" class="button org-restore" data-quick-restore="${E(r.id)}">Restaurar</button><button type="button" class="button org-delete" data-quick-delete="${E(r.id)}">Eliminar</button>`:''}</td>`:''}<td class="org-table-open"><a class="org-open-link" href="${link(r)}" aria-label="Abrir organización ${E(r.name)}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></a></td>
+        <td class="org-table-state"><span class="org-status state-chip ${r.archived?'archived neutral':'success'}">${caption(r)}</span></td>
+        ${hasActions?`<td class="org-row-actions">${r.archived?`<button type="button" class="button org-restore" data-quick-restore="${E(r.id)}">Restaurar</button>`:''}</td>`:''}<td class="org-table-open"><a class="org-open-link" href="${link(r)}" aria-label="Abrir organización ${E(r.name)}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></a></td>
       </tr>`).join('')||`<tr><td colspan="${6+Number(selecting)+Number(hasActions)}" class="organization-empty">No hay organizaciones con estos filtros. Probá otra búsqueda o usá Limpiar todo.</td></tr>`}</tbody></table></div>`;
   }
   function draw(focusName=null,caret=null,preserveScroll=false){
@@ -187,7 +188,6 @@ function createOrganizationDirectory({api,context,escapeHtml,onError,onSuccess=(
     });
     host.querySelectorAll('[data-campaign-stage]').forEach(button=>button.onclick=()=>openCampaigns(button));
     host.querySelectorAll('[data-quick-restore]').forEach(button=>button.onclick=()=>openPreview('restore',button,{mode:'ids',ids:[button.dataset.quickRestore]}).catch(showError));
-    host.querySelectorAll('[data-quick-delete]').forEach(button=>button.onclick=()=>chooseDeletion(button));
     if(scroll){const wrap=host.querySelector('.org-table-wrap');wrap.scrollTop=scroll.top;wrap.scrollLeft=scroll.left;window.scrollTo(scroll.x,scroll.y);}
     host.querySelectorAll('[data-bulk]').forEach(button=>button.onclick=()=>openPreview(button.dataset.bulk,button).catch(showError));
     if(focusName){const input=form.elements[focusName];input?.focus({preventScroll:true});if(caret!==null&&input?.type==='search')input.setSelectionRange(caret,caret);}
@@ -203,7 +203,7 @@ function createOrganizationDirectory({api,context,escapeHtml,onError,onSuccess=(
   function openCampaigns(button){
     closeColumnFilter();
     const organization=data.items.find(row=>row.id===button.dataset.campaignOrganization),stage=button.dataset.campaignStage;
-    if(!organization||organization.deleted_at)return;
+    if(!organization)return;
     if(!campaignDialog){campaignDialog=document.createElement('dialog');campaignDialog.className='org-campaign-dialog';campaignDialog.setAttribute('aria-labelledby','org-campaign-dialog-title');document.body.append(campaignDialog);campaignDialog.addEventListener('close',()=>{campaignTicket++;campaignOpener?.focus({preventScroll:true});});}
     campaignOpener=button;const current=++campaignTicket,version=epoch,owner=context().token;
     let rows=[],offset=0,total=0,more=false;
@@ -228,21 +228,13 @@ function createOrganizationDirectory({api,context,escapeHtml,onError,onSuccess=(
     }
     render('Cargando campañas…');campaignDialog.showModal();campaignDialog.querySelector('.org-dialog-close').focus({preventScroll:true});loadPage();
   }
-  function chooseDeletion(button){
-    const row=data.items.find(item=>item.id===button.dataset.quickDelete);if(!row)return;
-    ensureDialog();previewTicket++;previewValue=null;pending=null;opener=button;
-    dialog.innerHTML=`<h2 id="organization-bulk-title">Eliminar · ${E(row.name)}</h2><p>Elegí cómo querés eliminar esta organización. Después vas a revisar y confirmar la acción.</p><div class="org-delete-options"><button type="button" class="button danger" data-delete-kind="trash" ${row.deleted_at?'disabled':''}>Mover a papelera</button><p>Se puede restaurar; conserva sus campañas e historial.</p><button type="button" class="button danger" data-delete-kind="purge" ${row.deleted_at?'':'disabled'}>Eliminar definitivamente</button><p>${row.deleted_at?'Solo si no conserva información asociada. Se comprobará antes de confirmar.':'Primero debe estar en la papelera. Solo se permite sin información asociada.'}</p></div><button type="button" class="button quiet" data-close>Cancelar</button>`;
-    dialog.querySelector('[data-close]').onclick=()=>dialog.close();
-    dialog.querySelectorAll('[data-delete-kind]').forEach(option=>option.onclick=()=>{dialog.querySelectorAll('[data-delete-kind]').forEach(node=>node.disabled=true);openPreview(option.dataset.deleteKind,button,{mode:'ids',ids:[row.id]}).catch(error=>{showError(error);if(dialog.open)chooseDeletion(button);});});
-    if(!dialog.open)dialog.showModal();
-  }
   async function openPreview(action,button,explicitSelection=null){
     clearTimeout(filterTimer);ensureDialog();opener=button;const version=epoch,owner=context().token,current=++previewTicket;
     const selection=explicitSelection||(all?{mode:'all',filters:{status:'all',...options},excluded_ids:[...excluded]}:{mode:'ids',ids:[...selected]});
     const result=await api('/v1/operator/organization-directory/preview',{method:'POST',body:JSON.stringify({action,selection})});
     if(version!==epoch||owner!==context().token||current!==previewTicket)return;
     previewValue=result;pending=null;
-    dialog.innerHTML=`<h2 id="organization-bulk-title">${actions[action]} · ${result.count} organizaciones</h2><p>${action==='purge'?'Se retiran definitivamente del panel y no se podrán restaurar. Solo se permite si no tienen información de negocio asociada. La identidad y la auditoría técnica se conservan.':action==='trash'?'Se moverán a papelera y se podrán restaurar. Sus campañas e historial se conservan.':'Se actualizará únicamente el estado de las organizaciones seleccionadas.'}</p><ul class="org-preview-list">${result.items.map(r=>`<li><strong>${E(r.name)}</strong>${r.blockers.map(b=>`<p class="org-blocker">${E(b)}</p>`).join('')}</li>`).join('')}</ul>${!result.can_execute?'<p class="org-blocker">No se aplicó ningún cambio. Ajustá la selección para resolver estos bloqueos.</p>':'<label class="org-reason">Motivo<textarea data-reason required minlength="10" maxlength="1000" rows="3"></textarea></label><label class="org-check"><input data-confirm type="checkbox">Confirmo esta acción sobre las organizaciones listadas.</label>'}<p data-bulk-message role="status"></p><div class="org-dialog-actions"><button class="button quiet" type="button" data-close>Volver</button>${result.can_execute?`<button class="button ${['purge','trash'].includes(action)?'danger':action==='restore'?'approve':'primary'}" type="button" data-execute>${actions[action]}</button>`:''}</div>`;
+    dialog.innerHTML=`<h2 id="organization-bulk-title">${actions[action]} · ${result.count} organizaciones</h2><p>${action==='archive'?'Quedarán en solo lectura. Conservan sus campañas e historial y se pueden restaurar.':'Volverán a estar disponibles en el directorio.'}</p><ul class="org-preview-list">${result.items.map(r=>`<li><strong>${E(r.name)}</strong>${r.blockers.map(b=>`<p class="org-blocker">${E(b)}</p>`).join('')}</li>`).join('')}</ul>${!result.can_execute?'<p class="org-blocker">No se aplicó ningún cambio. Ajustá la selección para resolver estos bloqueos.</p>':'<label class="org-reason">Motivo<textarea data-reason required minlength="10" maxlength="1000" rows="3"></textarea></label><label class="org-check"><input data-confirm type="checkbox">Confirmo esta acción sobre las organizaciones listadas.</label>'}<p data-bulk-message role="status"></p><div class="org-dialog-actions"><button class="button quiet" type="button" data-close>Volver</button>${result.can_execute?`<button class="button ${action==='restore'?'approve':'primary'}" type="button" data-execute>${actions[action]}</button>`:''}</div>`;
     dialog.querySelector('[data-close]').onclick=()=>dialog.close();
     dialog.querySelector('[data-execute]')?.addEventListener('click',confirm);
     if(!dialog.open)dialog.showModal();

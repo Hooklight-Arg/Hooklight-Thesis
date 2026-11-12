@@ -88,8 +88,8 @@
     organization_profile_edited:['Perfil de la organización editado','edit','info'],
     organization_archive:['Organización archivada','archive','warning'],
     organization_restore:['Organización restaurada','restore','success'],
-    organization_trash:['Organización movida a papelera','trash','warning'],
-    organization_purge:['Organización eliminada definitivamente del panel','trash','error'],
+    organization_trash:['Organización movida a la antigua Papelera','archive','warning'],
+    organization_purge:['Organización oculta por la baja anterior del panel','archive','warning'],
     campaign_created:['Campaña creada','campaign','success'],
     campaign_deleted:['Campaña eliminada','trash','error'],
     campaign_preferences_updated:['Preferencias de campaña actualizadas','edit','info'],
@@ -364,7 +364,7 @@ function createOperatorNavigation({api,state,setToken,invalidate,activateSection
   const flow=createOperatorFlow({api,context:()=>state,escapeHtml,ask,onSaved:()=>{return render();}});
   const news=createOperatorNotifications({api,context:()=>state,escapeHtml});
   const authorizedTests=createLocalAuthorizedTests({api,escapeHtml,ask});
-  const organizationDirectory=createOrganizationDirectory({api,context:()=>state,escapeHtml,onError,onSuccess:message=>showMessage(message,true)});
+  const organizationDirectory=createOrganizationDirectory({api,context:()=>state,escapeHtml,onError,onSuccess:message=>{showMessage(message,true);updateSidebarCounts(generation);}});
   const campaignDirectory=createCampaignDirectory({api,context:()=>state,escapeHtml,onError});
   const metricsDashboard=createOperatorMetrics({api,context:()=>state,escapeHtml});
   const campaignDialog=createCampaignDialog({api,context:()=>state,escapeHtml,filters,onCreated:campaign=>{location.hash=N.href({kind:'campaign',id:campaign.id});}});
@@ -378,7 +378,8 @@ function createOperatorNavigation({api,state,setToken,invalidate,activateSection
   const campaignDetail=createCampaignDetail({api,context:()=>state,ask,onError,
     onNewEmail:value=>editor.open('email',value),
     onEmail:(email,campaign)=>{location.hash=N.href({kind:'email',id:email.id,organization_id:campaign.organization_id,campaign_id:campaign.id},email.approved?'content':'review');}});
-  const organizationDetail=createOrganizationDetail({api,context:()=>state,onError,onDeleted:result=>{setToken(result.global_context.access_token);state.user=result.global_context.user;location.hash='#/global';}});
+  const organizationDetail=createOrganizationDetail({api,context:()=>state,onError,onLifecycleChange:()=>updateSidebarCounts(generation),
+    onDeleted:result=>{setToken(result.global_context.access_token);state.user=result.global_context.user;location.hash='#/global';}});
   function clearWorkspaces(){organizationDetail.reset();campaignDetail.reset();homeReviewers.forEach(r=>r.reset());homeReviewers=[];search.reset();singleReviewer.reset();editor.reset();flow.reset();authorizedTests.reset();organizationDirectory.reset();campaignDirectory.reset();metricsDashboard.reset();campaignDialog.reset();activityFilters={organization:'',campaign:'',query:'',from:'',to:''};activityPageSize=15;}
   function closeNewMenu(focus=false){const menu=el('home-new');if(menu?.open){menu.open=false;if(focus)menu.querySelector('summary').focus();}}
   function closePopovers() {closeNewMenu();search.close();for(const name of ['notifications','account']) {el(name+'-panel').hidden=true;el(name+'-button').setAttribute('aria-expanded','false');}}
