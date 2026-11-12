@@ -1,3 +1,4 @@
+from .admin_audit import connect as audited_connect
 import hashlib
 import hmac
 import json
@@ -7,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 from uuid import UUID, uuid4
 
 from .auth import AuthPrincipal
+from .runtime_config import privacy_hash_secret
 from .models import EmailAnalysisResponse, VerifyPlanChangeRequest, VerifyPlanChangeResponse, VerifyQuotaResponse
 
 
@@ -38,18 +40,13 @@ def content_hash(*parts: str) -> str:
 
 
 def _hash_secret() -> bytes:
-    secret = os.getenv("HOOKLIGHT_VERIFY_HASH_SECRET", "").strip()
-    if not secret:
-        secret = os.getenv("HOOKLIGHT_AUTH_SIGNING_SECRET", "").strip()
-    if len(secret) < 16:
-        raise RuntimeError("Verify requiere una clave de hash segura.")
-    return secret.encode("utf-8")
+    return privacy_hash_secret()
 
 
 def load_verify_usage(database_url: str, hashed_visitor: str) -> VerifyUsage:
     import psycopg
 
-    with psycopg.connect(database_url) as connection:
+    with audited_connect(database_url) as connection:
         with connection.cursor() as cursor:
             _ensure_account(cursor, hashed_visitor)
             return _usage_for_update(cursor, hashed_visitor, lock=False)
@@ -66,7 +63,7 @@ def save_verify_consultation(
 ) -> VerifyUsage:
     import psycopg
 
-    with psycopg.connect(database_url) as connection:
+    with audited_connect(database_url) as connection:
         with connection.cursor() as cursor:
             _ensure_account(cursor, hashed_visitor)
             usage = _usage_for_update(cursor, hashed_visitor, lock=True)
@@ -99,7 +96,7 @@ def change_verify_plan(
     hashed_visitor = visitor_hash(payload.visitor_id)
     import psycopg
 
-    with psycopg.connect(database_url) as connection:
+    with audited_connect(database_url) as connection:
         with connection.cursor() as cursor:
             _ensure_account(cursor, hashed_visitor)
             cursor.execute(

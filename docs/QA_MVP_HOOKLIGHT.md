@@ -4,6 +4,8 @@ Fecha de inicio: 20/08/2026
 
 Este documento registra solamente comprobaciones ejecutadas. Una funcionalidad preparada pero no ejecutada se mantiene como pendiente.
 
+> **Nota de vigencia (actualizada 25/09/2026).** La matriz y las evidencias del 20 y 21/08/2026 son instantáneas históricas y se conservan como registro. **No describen el estado actual.** LOCAL quedó funcionalmente terminado; el despliegue integral al VPS es una etapa posterior. El estado final confirmado está en la sección **"Evidencia del 23/09/2026"** al pie de este documento, sincronizada documentalmente el 25/09 sin ejecutar nuevas pruebas. Ante cualquier discrepancia, prevalece esa última sección.
+
 ## Alcance seguro del piloto
 
 - Usar exclusivamente cuentas propias o participantes expresamente autorizados.
@@ -12,7 +14,7 @@ Este documento registra solamente comprobaciones ejecutadas. Una funcionalidad p
 - Mantener los workflows importados desactivados hasta completar credenciales y pruebas controladas.
 - Usar reportes agregados por defecto y justificar todo acceso individual.
 
-## Matriz de resultados
+## Matriz de resultados histórica (20–21/08/2026)
 
 | Componente | Prueba | Resultado | Evidencia |
 |---|---|---|---|
@@ -58,7 +60,7 @@ docker compose -f docker-compose.yml -f docker-compose.hooklight-ai.yml ps
 curl.exe http://localhost:8010/health
 ```
 
-## Criterio de cierre del MVP
+## Criterio de cierre del MVP definido en agosto (histórico)
 
 El MVP se considerara validado de punta a punta cuando una carga institucional controlada produzca borradores persistidos, una aprobacion explicita habilite el envio, Mailgun entregue un correo a una cuenta autorizada, los eventos queden registrados en `hooklight_app` y Grafana muestre las metricas correspondientes.
 
@@ -88,3 +90,29 @@ El MVP se considerara validado de punta a punta cuando una carga institucional c
 - Respaldo VPS: `/opt/hooklight/backups/20260821T024048Z`, con ambas bases, configuracion y checksums.
 - Despliegue VPS: API/Grafana actualizados; workflows 2/3 activos sobre `hooklight_app`; workflows 4/5 desactivados.
 - Tracking publico QA: endpoints `open` y `phishing-click` devolvieron 200 y persistieron un evento cada uno.
+
+## Evidencia del 23/09/2026
+
+Verificaciones ejecutadas en la etapa de auditoría y correcciones (rama `dev/despliegue-produccion-hooklight`), consolidadas documentalmente el 25/09/2026 según `AUDITORIA_FINAL.md` §8.4 y §8.7–§8.9 y la confirmación de la usuaria. No se tocó VPS/DNS/GitHub/`master`, no se hizo commit/push y no se realizó ningún nuevo envío real. La actualización documental no repitió tests, rebuild ni consultas al stack.
+
+- **Suite de la API: `145 passed` (0 fallos)**, resultado final registrado tras agregar los 3 tests de rate limiting de endpoints públicos a los 142 previos. La ejecución se realizó con Python 3.10 y las dependencias de `requirements.txt`, sin base de datos; no se repitió para esta actualización documental.
+- **Esquema real:** `project/sql/schema` contiene **29 migraciones (001–029)** y `project/sql/views` **9 vistas**. (Las cifras "16 tablas / 8 vistas" y "migraciones 001–015" de agosto quedaron desactualizadas por el avance de Simulator/Verify/Academy/Partner y los modos LOCAL/live-test.)
+- **Rate limiting endurecido (`app/rate_limit.py`):** por defecto se ignora el encabezado `X-Forwarded-For` (falsificable) y se usa el par de socket directo; detrás de un reverse proxy en producción se activa con `HOOKLIGHT_TRUSTED_PROXY_HOPS=1`, tomando la entrada agregada por el proxy. El comportamiento LOCAL (loopback) no cambia. Se agregó `tests/test_rate_limit.py` (5 casos) que cubre el nuevo comportamiento. Pendiente para producción: respaldo del contador fuera de memoria de proceso si se corre multi-worker.
+- **Rate limiting en endpoints públicos:** aplicado a `/intake/submissions`, `/intake/participants/parse` y `/brands/match`, con 3 tests incorporados al total de 145.
+- **Campaña real `intake-d47f72f5-a289-4136-b6ed-1a60d6e96adf`:** confirmada **cerrada** (`completed` / `tracking_status=closed`) en Operator sobre Docker LOCAL real, con **1 entrega / 1 apertura / 1 clic / 0 rebotes**. Generación por `offline_fallback` (Groq respondió 404). El guard del único envío real permanece consumido e intacto, sin reenvío ni reinicio.
+- **PDF final generado:** `output/local-completion-20260923/informe-final-campana-real.pdf` (5265 bytes), con evidencia de cierre en `cierre-real.json`. El `execution_mode=local_live_test` del informe corresponde al envío histórico de la campaña; el entorno retornó a `local_safe`.
+- **Retorno/estado `local_safe` confirmado:** entorno LOCAL con Mailpit y sin URL pública de tracking, según los checks de readiness registrados.
+- **Rebuild realizado:** la usuaria reconstruyó y recreó `hooklight-ai` en Docker Compose real; el rate limiting nuevo quedó activo.
+- **Salud posterior al rebuild confirmada:** `GET /health/ready` devolvió **`status: ready`**, `environment: local`, `mode: local_safe` y todos los checks `ok`, incluido **`database_connectivity: ok`**. Esta comprobación contra Docker real es independiente de la suite sin base de datos.
+- **Cierre funcional LOCAL completado:** no quedan pendientes el cierre de campaña, el PDF, el retorno a `local_safe`, el rebuild ni su validación. La limpieza opcional continúa sin ejecutar y no bloquea la funcionalidad; producción queda para una etapa separada.
+
+### Cómo reproducir la suite
+
+Con el `.venv` del proyecto en Windows:
+
+```powershell
+cd project\hooklight-ai\api
+.\.venv\Scripts\python.exe -m pytest
+```
+
+La suite no requiere base de datos: `tests/conftest.py` fija variables de entorno de prueba y sustituye la resolución de membresía; las pruebas de "contrato" leen los archivos reales de `project/sql`, `project/workflows`, `scripts` y la extensión.

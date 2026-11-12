@@ -1,4 +1,5 @@
 import asyncio
+import pytest
 from uuid import UUID
 
 from fastapi import HTTPException
@@ -21,7 +22,7 @@ def claimed_delivery():
         "subject": "Prueba LOCAL",
         "sender_name": "Hooklight LOCAL",
         "sender_email": "no-reply@mg.hooklight.org",
-        "html_body": "<html><body>Prueba</body></html>",
+        "html_body": '<html><body><img src="{{OPEN_PIXEL}}"><a href="{{TRACKING_LINK}}">Prueba</a></body></html>',
     }
 
 
@@ -122,3 +123,55 @@ def test_worker_loop_stops_without_processing_after_stop(monkeypatch):
     )
 
     asyncio.run(local_delivery_worker.run_local_delivery_worker(stop_event))
+
+
+def test_legacy_live_delivery_cannot_bypass_b08_b10(monkeypatch):
+    monkeypatch.setenv('HOOKLIGHT_LIVE_TEST_SEND_ENABLED', 'true')
+    monkeypatch.setenv('HOOKLIGHT_LIVE_TEST_CAMPAIGN_ID', 'campaign-local-worker')
+    monkeypatch.setenv("HOOKLIGHT_ENVIRONMENT", "local")
+    monkeypatch.setenv("HOOKLIGHT_MODE", "local_live_test")
+    monkeypatch.setenv("HOOKLIGHT_EMAIL_TRANSPORT", "mailgun")
+    monkeypatch.setenv("HOOKLIGHT_LIVE_TEST_ALLOWLIST", "participante@example.com")
+    monkeypatch.setenv("HOOKLIGHT_PUBLIC_BASE_URL", "https://hooklight-qa.trycloudflare.com")
+    monkeypatch.setenv("HOOKLIGHT_AUTH_SIGNING_SECRET", "s" * 64)
+    monkeypatch.setenv("HOOKLIGHT_DATABASE_URL", "postgresql://user:password@postgres/hooklight_app")
+    monkeypatch.setattr(
+        local_delivery_worker,
+        "_claim_next_live_test_delivery",
+        lambda *_args: pytest.fail('Legacy claim must never run'),
+    )
+
+    monkeypatch.setattr(local_delivery_worker, "_require_campaign_scope", lambda *_args: None)
+    with pytest.raises(RuntimeError,match='B08'):
+        local_delivery_worker.process_next_orchestrated_delivery("campaign-local-worker", "11111111-1111-4111-8111-111111111111")
+
+
+def test_n8n_mailgun_completion_confirms_the_reserved_delivery(monkeypatch):
+    monkeypatch.setattr('app.mailgun_webhooks.reconcile_pending_webhooks', lambda *_args: None)
+    monkeypatch.setenv("HOOKLIGHT_ENVIRONMENT", "local")
+    monkeypatch.setenv("HOOKLIGHT_MODE", "local_live_test")
+    monkeypatch.setenv("HOOKLIGHT_DATABASE_URL", "postgresql://user:password@postgres/hooklight_app")
+    completed = []
+    monkeypatch.setattr(
+        local_delivery_worker,
+        "_load_claimed_live_delivery",
+        lambda *_args: claimed_delivery(),
+    )
+    monkeypatch.setattr(local_delivery_worker, "_mark_delivery_sent", lambda **kwargs: completed.append(kwargs))
+    monkeypatch.setattr(
+        local_delivery_worker,
+        "_complete_live_guard",
+        lambda database_url, delivery_id, outcome, provider_id: completed.append((outcome, provider_id)),
+    )
+
+    result = local_delivery_worker.finalize_orchestrated_mailgun_delivery(
+        DELIVERY_ID,
+        organization_id="11111111-1111-4111-8111-111111111111",
+        accepted=True,
+        provider_message_id="<mailgun-message-id>",
+        failure_reason=None,
+    )
+
+    assert result["delivery"] == "sent"
+    assert completed[0]["transport"] == "mailgun"
+    assert completed[1] == ("accepted", "<mailgun-message-id>")

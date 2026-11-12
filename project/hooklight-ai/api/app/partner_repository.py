@@ -1,9 +1,12 @@
+from .admin_audit import connect as audited_connect
 import json
 import os
 from contextlib import contextmanager
 from uuid import uuid4
 
 from .auth import AuthPrincipal
+from .runtime_config import is_local_environment
+from .passwords import hash_password
 from .models import (
     PartnerAuthorizationCreateRequest,
     PartnerClientCreateRequest,
@@ -42,7 +45,7 @@ def load_partner_overview(principal: AuthPrincipal) -> dict[str, object]:
             SELECT client.id::text, client.legal_name, client.trade_name, client.industry,
                    client.size_band, client.contact_name, client.contact_email,
                    client.contact_phone, client.onboarding_status, client.notes,
-                   client.created_at, client.updated_at,
+                   client.created_at, client.updated_at, client.operational_organization_id::text,
                    COALESCE(jsonb_agg(DISTINCT jsonb_build_object(
                      'product_code', product.product_code, 'status', product.status,
                      'commercial_reference', product.commercial_reference,
@@ -121,9 +124,17 @@ def update_partner_onboarding(principal: AuthPrincipal, client_id: str, payload:
 
 def update_partner_product(principal: AuthPrincipal, client_id: str, payload: PartnerProductUpdateRequest) -> dict[str, object]:
     with _partner_cursor(principal) as cursor:
-        cursor.execute("SELECT 1 FROM partner_clients WHERE id = %s::uuid", (client_id,))
-        if not cursor.fetchone():
+        cursor.execute("SELECT operational_organization_id FROM partner_clients WHERE id = %s::uuid", (client_id,))
+        client = cursor.fetchone()
+        if not client:
             raise PartnerRepositoryError("La organizacion cliente no existe en este Partner.", 404)
+        if payload.status in {'active', 'trial'}:
+            if not client['operational_organization_id']:
+                raise PartnerRepositoryError('Primero vinculá una organización operativa desde administración de plataforma.', 409)
+            cursor.execute("""SELECT 1 FROM partner_client_authorizations WHERE client_id=%s::uuid
+                AND product_code=%s AND status='approved' AND valid_from <= CURRENT_DATE AND valid_until >= CURRENT_DATE""", (client_id,payload.product_code))
+            if not cursor.fetchone():
+                raise PartnerRepositoryError('El producto requiere una autorización aprobada y vigente.', 409)
         cursor.execute("""
             INSERT INTO partner_client_products (
               id, partner_organization_id, client_id, product_code, status,
@@ -186,18 +197,54 @@ def upsert_partner_team_member(principal: AuthPrincipal, payload: PartnerTeamMem
             (
                 principal.user_id, invited_user_id, invited_membership_id,
                 str(payload.email).lower(), payload.display_name.strip(), invited_issuer,
-                payload.role, payload.status != "suspended",
+                payload.role, payload.status == "active",
             ),
         )
         linked_user_id = str(cursor.fetchone()["hooklight_partner_provision_member"])
+        if linked_user_id == principal.user_id and (payload.status != 'active' or payload.role != principal.role):
+            raise PartnerRepositoryError('No podés retirar o cambiar tu propio acceso desde esta pantalla.', 409)
         cursor.execute(
             "UPDATE partner_team_members SET app_user_id = %s::uuid WHERE id = %s::uuid",
             (linked_user_id, result["id"]),
         )
         result["app_user_id"] = linked_user_id
+        if is_local_environment():
+            cursor.execute("SELECT hooklight_partner_initialize_local_password(%s::uuid,%s::uuid,%s) AS ready",
+                (principal.user_id, linked_user_id, hash_password(payload.initial_password.get_secret_value()) if payload.initial_password else None))
+            ready = cursor.fetchone()["ready"]
+            if payload.status == "active" and not ready:
+                raise PartnerRepositoryError("Para activar una cuenta LOCAL nueva, indicá su contraseña inicial de al menos 12 caracteres.", 409)
+        elif payload.initial_password:
+            raise PartnerRepositoryError("Produccion usa OIDC; no acepta contraseñas LOCAL.", 409)
         _audit(cursor, principal, "partner.team.updated", "partner_team_member", result["id"],
                {"role": payload.role, "status": payload.status})
         return result
+
+
+def link_partner_organization(principal: AuthPrincipal, client_id: str, organization_id: str) -> dict:
+    if principal.role != 'platform_admin':
+        raise PartnerRepositoryError('La vinculación requiere administración de plataforma.', 403)
+    with _partner_cursor(principal) as cursor:
+        cursor.execute('SELECT operational_organization_id FROM partner_clients WHERE id=%s::uuid FOR UPDATE', (client_id,))
+        client = cursor.fetchone()
+        if not client:
+            raise PartnerRepositoryError('El cliente no existe en este Partner.', 404)
+        if client['operational_organization_id'] and str(client['operational_organization_id']) != organization_id:
+            raise PartnerRepositoryError('El cliente ya está vinculado. No se reasignan datos entre organizaciones.', 409)
+        # The platform administrator may choose an existing organization, but
+        # Partner queries retain their original RLS scope and do not gain access.
+        cursor.execute("SELECT set_config('hooklight.organization_id',%s,true)", (organization_id,))
+        cursor.execute('SELECT name FROM organizations WHERE id=%s::uuid', (organization_id,))
+        organization = cursor.fetchone()
+        if not organization:
+            raise PartnerRepositoryError('La organización operativa no existe.', 404)
+        cursor.execute("SELECT set_config('hooklight.organization_id',%s,true)", (principal.organization_id,))
+        cursor.execute('SELECT 1 FROM partner_clients WHERE operational_organization_id=%s::uuid AND id<>%s::uuid', (organization_id,client_id))
+        if cursor.fetchone():
+            raise PartnerRepositoryError('La organización ya está vinculada a otro cliente.', 409)
+        cursor.execute('UPDATE partner_clients SET operational_organization_id=%s::uuid,updated_at=NOW() WHERE id=%s::uuid', (organization_id,client_id))
+        _audit(cursor, principal, 'partner.organization.linked', 'partner_client',client_id,{'organization_id':organization_id})
+        return {'operational_organization_id':organization_id,'organization_name':organization['name']}
 
 
 def _audit(cursor, principal: AuthPrincipal, action: str, resource_type: str, resource_id: str, details: dict[str, object]) -> None:
@@ -219,7 +266,7 @@ def _partner_cursor(principal: AuthPrincipal):
         import psycopg
         from psycopg.rows import dict_row
 
-        with psycopg.connect(database_url, row_factory=dict_row) as connection:
+        with audited_connect(database_url, row_factory=dict_row) as connection:
             with connection.cursor() as cursor:
                 cursor.execute("SET LOCAL ROLE hooklight_rls_runtime")
                 cursor.execute("SELECT set_config('hooklight.organization_id', %s, TRUE)", (principal.organization_id,))
@@ -227,4 +274,8 @@ def _partner_cursor(principal: AuthPrincipal):
     except PartnerRepositoryError:
         raise
     except Exception as exc:
+        if getattr(exc, "sqlstate", None) == "42501":
+            raise PartnerRepositoryError(
+                "La gestion de equipo Partner no tiene autoridad sobre esta membresia.", 403
+            ) from exc
         raise PartnerRepositoryError("No se pudo operar Partner para la organizacion autenticada.") from exc

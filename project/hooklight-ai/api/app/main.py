@@ -1,10 +1,39 @@
 import asyncio
+import json
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 from uuid import UUID
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
+from .auth import require_operator_internal_access
+from .models import OrganizationClassification, OrganizationClassificationUpdateRequest
+from .organization_repository import load_organization_directory, update_organization_classification
+from .canonical_api import router as canonical_router
+from .campaign_directory import router as campaign_directory_router
+from .resource_names import ResourceRenameInput, rename_resource
+from .campaign_creation import OrganizationCreateInput, create_manual_organization
+from .campaign_creation import CampaignCreateInput, campaign_creation_options, create_context_campaign, list_context_campaigns
+from .campaign_emails import (
+    EmailCreateInput, EmailRenameInput, create_campaign_email, list_campaign_emails,
+    load_campaign_email, load_legacy_email_attributions, rename_campaign_email,
+)
+from .campaign_revisions import (
+    RevisionGenerateInput, RevisionEditInput, append_email_revision,
+    list_email_revisions, load_email_revision,
+)
+from .campaign_recipients import (
+    RecipientSelectionInput, load_email_recipients, preview_email_recipients, replace_email_recipients,
+)
+from .campaign_reviews import (
+    RevisionReviewInput, list_revision_reviews, load_effective_content, preview_revision_review, review_revision,
+)
+from .campaign_selections import (
+    SelectionPreviewInput, SelectionConfirmInput, SelectionDeselectInput,
+    preview_execution_selection, load_execution_selection, confirm_execution_selection,
+)
+from .rate_limit import rate_limit
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from .auth import (
@@ -35,6 +64,14 @@ from .academy_service import (
     submit_personal_attempt,
 )
 from .campaign_schedule_repository import CampaignSchedulePersistenceError, persist_campaign_schedule
+from .campaign_manifest_schedule import (
+    ManifestScheduleInput, ManifestScheduleConfirmInput, preview_manifest_schedule,
+    confirm_manifest_schedule, load_manifest_schedule,
+)
+from .campaign_execution import (
+    ExecutionActivationInput, LegacyActivationInput, ExecutionDispatchInput, preview_execution_activation,
+    activate_manifest_execution, dispatch_manifest_execution, load_manifest_execution, technical_principal,
+)
 from .campaign_generator import (
     build_batch_approval_recommendation,
     generate_campaign,
@@ -43,10 +80,29 @@ from .campaign_generator import (
 )
 from .campaign_scheduler import build_campaign_schedule_preview
 from .brand_enricher import enrich_brand
-from .brand_matching import match_brand
-from .intake_service import submit_approval, submit_intake
+from .brand_matching import match_brand, normalize_brand_name
+from .brand_catalog_repository import import_brand_catalog
+from .simulation_workbook import SimulationWorkbookError, parse_brand_catalog, parse_company_systems
+from .simulation_workbook_sync import run_simulation_workbook_sync, workbook_path
+from .intake_service import persist_orchestrated_local_intake, submit_approval, submit_intake
 from .local_services import load_local_service_status
-from .local_delivery_worker import local_delivery_worker_enabled, run_local_delivery_worker
+from .local_delivery_worker import (
+    finalize_orchestrated_mailgun_delivery,
+    local_delivery_worker_enabled,
+    process_next_authorized_local_delivery,
+    process_next_orchestrated_delivery,
+    process_one_due_local_delivery,
+    run_local_delivery_worker,
+)
+from .local_tracking import (
+    LOCAL_PIXEL_GIF,
+    LocalTrackingError,
+    closed_or_invalid_landing_html,
+    local_awareness_html,
+    record_local_tracking_event,
+    safe_local_landing_html,
+    valid_tracking_signature,
+)
 from .email_transport import capture_email_in_mailpit
 from .final_report import FinalReportError, build_campaign_final_report_pdf, load_campaign_final_report
 from .guard_repository import (
@@ -82,13 +138,17 @@ from .models import (
     InstitutionalParticipantRow,
     IntakeSubmissionRequest,
     IntakeSubmissionResponse,
+    LiveTestAuthorizationRequest,
     LocalEmailCaptureRequest,
     LocalEmailCaptureResponse,
     LocalLoginRequest,
+    N8nIntakeEnvelope,
+    N8nMailgunCompletionRequest,
     OIDCAuthConfigResponse,
     OIDCExchangeRequest,
     OIDCExchangeResponse,
     OperatorCampaignActivationRequest,
+    OperatorCampaignCloseRequest,
     OperatorCampaignDeactivationRequest,
     OperatorDraftBatchReviewRequest,
     OperatorDraftUpdateRequest,
@@ -110,10 +170,13 @@ from .models import (
     PartnerOnboardingUpdateRequest,
     PartnerProductUpdateRequest,
     PartnerTeamMemberRequest,
+    PartnerOrganizationLinkRequest,
 )
 from .operator_repository import (
     OperatorRepositoryError,
     activate_campaign,
+    authorize_live_test,
+    close_campaign_results,
     deactivate_campaign,
     list_campaign_drafts,
     list_intake_submissions,
@@ -132,19 +195,37 @@ from .operator_service import (
     generate_operator_campaign_drafts,
     preview_operator_schedule,
 )
+from .n8n_orchestrator import (
+    N8nOrchestrationError,
+    orchestrate_delivery,
+    orchestrate_generation,
+    require_n8n_marker,
+    valid_intake_envelope,
+)
+from .mailgun_webhooks import MailgunWebhookError, process_mailgun_webhook
+from .orchestration_security import require_orchestration, consume_nonce, issue_orchestration
 from .partner_repository import (
     PartnerRepositoryError,
     create_partner_authorization,
     create_partner_client,
     load_partner_overview,
+    link_partner_organization,
     update_partner_onboarding,
     update_partner_product,
     upsert_partner_team_member,
 )
 from .risk_engine import analyze_email_risk
 from .participant_import import parse_participants_workbook
-from .rate_limit import limit_auth_exchange, limit_email_analysis, limit_local_login, limit_verify_consultation
-from .runtime_config import runtime_readiness, validate_startup_configuration
+from .rate_limit import (
+    limit_auth_exchange,
+    limit_brands_match,
+    limit_email_analysis,
+    limit_intake_submission,
+    limit_local_login,
+    limit_participants_parse,
+    limit_verify_consultation,
+)
+from .runtime_config import is_local_environment, runtime_readiness, validate_startup_configuration
 from .verify_repository import VerifyQuotaExceededError
 from .verify_service import create_verify_consultation, update_verify_plan, verify_quota
 
@@ -154,14 +235,39 @@ async def lifespan(_app: FastAPI):
     validate_startup_configuration()
     stop_event = asyncio.Event()
     worker_task = None
+    workbook_task = None
+    authority_task = None
+    draft_task = None
+    research_task = None
+    if is_local_environment():
+        from .intake_drafts import run_expiry_worker
+        draft_task = asyncio.create_task(run_expiry_worker(stop_event))
+    from .authority_notifications import enabled as authority_notifications_enabled, run_worker as run_authority_notifications
+    if authority_notifications_enabled():
+        authority_task = asyncio.create_task(run_authority_notifications(stop_event))
     if local_delivery_worker_enabled():
         worker_task = asyncio.create_task(run_local_delivery_worker(stop_event))
+    from .research_worker import enabled as catalog_research_enabled,run_worker as run_catalog_research
+    if catalog_research_enabled():
+        research_task=asyncio.create_task(run_catalog_research(stop_event))
+    if workbook_path() is not None:
+        workbook_task = asyncio.create_task(run_simulation_workbook_sync(stop_event))
     try:
         yield
     finally:
+        stop_event.set()
+        if research_task is not None:
+            await research_task
+        if draft_task is not None:
+            await draft_task
+        if authority_task is not None:
+            await authority_task
         if worker_task is not None:
             stop_event.set()
             await worker_task
+        if workbook_task is not None:
+            stop_event.set()
+            await workbook_task
 
 app = FastAPI(
     title="Hooklight IA API",
@@ -169,6 +275,60 @@ app = FastAPI(
     version="0.1.0",
     lifespan=lifespan,
 )
+
+from .live_test import router as live_test_router
+app.include_router(live_test_router)
+from .platform_administration import router as platform_administration_router
+from .admin_audit import request_identity
+app.include_router(platform_administration_router)
+from .organization_deletion import router as organization_deletion_router
+app.include_router(organization_deletion_router)
+app.middleware('http')(request_identity)
+app.include_router(canonical_router)
+app.include_router(campaign_directory_router)
+from .organization_directory import router as organization_directory_router
+app.include_router(organization_directory_router)
+from .organization_detail import router as organization_detail_router
+app.include_router(organization_detail_router)
+from .local_test_authorizations import router as local_test_authorizations_router
+app.include_router(local_test_authorizations_router)
+from .admin_configuration import router as configuration_router
+app.include_router(configuration_router)
+from .authorization_renewals import router as authorization_renewals_router
+app.include_router(authorization_renewals_router)
+from .operator_notifications import router as notifications_router
+from .administrative_notifications import router as administrative_notifications_router
+app.include_router(notifications_router)
+app.include_router(administrative_notifications_router)
+from .authority_notifications import router as authority_notifications_router
+app.include_router(authority_notifications_router)
+from .campaign_automation import router as campaign_automation_router
+app.include_router(campaign_automation_router)
+from .campaign_batch_reviews import router as campaign_batch_reviews_router
+app.include_router(campaign_batch_reviews_router)
+from .intake_drafts import router as intake_drafts_router
+app.include_router(intake_drafts_router)
+from .organization_sites_api import router as organization_sites_router
+app.include_router(organization_sites_router)
+from .organization_reviews import router as organization_reviews_router
+app.include_router(organization_reviews_router)
+from .operator_metrics import router as operator_metrics_router
+app.include_router(operator_metrics_router)
+
+
+@app.get('/intake/intake-sites.js', include_in_schema=False)
+def intake_sites_script():
+    return FileResponse(STATIC_DIR / 'intake-sites.js', media_type='text/javascript', headers={'Cache-Control':'no-cache'})
+from .scheduled_maintenance import router as scheduled_maintenance_router
+app.include_router(scheduled_maintenance_router)
+
+
+@app.middleware('http')
+async def fresh_operator_news(request,call_next):
+    response=await call_next(request)
+    if request.url.path.startswith(('/v1/operator/requests','/v1/operator/notifications')):
+        response.headers['Cache-Control']='no-store'
+    return response
 
 app.add_middleware(
     CORSMiddleware,
@@ -178,6 +338,14 @@ app.add_middleware(
 )
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
+
+
+@app.middleware("http")
+async def prevent_stale_private_ui(request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith(("/v1/", "/operator/", "/partner/", "/local/", "/intake/renewal")):
+        response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @app.get("/health")
@@ -217,8 +385,27 @@ def auth_me(principal: AuthPrincipal = Depends(require_authenticated_user)) -> A
 
 
 @app.get("/v1/auth/organizations")
-def auth_organizations(principal: AuthPrincipal = Depends(require_operator_read_access)) -> dict[str, object]:
-    return {"organizations": operator_organizations(principal), "selected_organization_id": principal.organization_id}
+def auth_organizations(
+    include_tests: bool = False, include_archived: bool = False,
+    classification: OrganizationClassification | None = None,
+    search: str = Query(default="", max_length=160),
+    limit: int = Query(default=50, ge=1, le=100), offset: int = Query(default=0, ge=0),
+    principal: AuthPrincipal = Depends(require_operator_read_access),
+) -> dict[str, object]:
+    try:
+        return load_organization_directory(principal, include_tests=include_tests,
+            include_archived=include_archived, classification=classification, search=search, limit=limit, offset=offset)
+    except OperatorRepositoryError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+
+
+@app.patch("/v1/operator/organizations/{organization_id}/classification")
+def classify_organization(organization_id: UUID, payload: OrganizationClassificationUpdateRequest,
+                         principal: AuthPrincipal = Depends(require_platform_admin_access)):
+    try:
+        return update_organization_classification(principal, organization_id, payload)
+    except OperatorRepositoryError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
 
 @app.post("/v1/auth/organization", response_model=OIDCExchangeResponse)
@@ -236,22 +423,58 @@ def intake_redirect() -> RedirectResponse:
 
 @app.get("/intake/", include_in_schema=False)
 def intake_form() -> FileResponse:
-    return FileResponse(STATIC_DIR / "intake.html")
+    return FileResponse(STATIC_DIR / "intake.html", headers={"Cache-Control": "no-store"})
 
 
 @app.get("/intake/intake.html", include_in_schema=False)
 def intake_form_file() -> FileResponse:
-    return FileResponse(STATIC_DIR / "intake.html")
+    return FileResponse(STATIC_DIR / "intake.html", headers={"Cache-Control": "no-store"})
+
+
+@app.get('/intake/resume', include_in_schema=False)
+def intake_resume_form():
+    return FileResponse(STATIC_DIR / 'intake-resume.html', headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer'})
+
+
+@app.get('/intake/intake-resume.js', include_in_schema=False)
+def intake_resume_script():
+    return FileResponse(STATIC_DIR / 'intake-resume.js', media_type='text/javascript', headers={'Cache-Control':'no-cache'})
 
 
 @app.get("/intake/intake.css", include_in_schema=False)
 def intake_css() -> FileResponse:
-    return FileResponse(STATIC_DIR / "intake.css", media_type="text/css")
+    return FileResponse(STATIC_DIR / "intake.css", media_type="text/css", headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/intake/intake.js", include_in_schema=False)
 def intake_javascript() -> FileResponse:
-    return FileResponse(STATIC_DIR / "intake.js", media_type="text/javascript")
+    return FileResponse(STATIC_DIR / "intake.js", media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
+@app.get('/intake/intake-renewal.js', include_in_schema=False)
+def intake_renewal_script():
+    return FileResponse(STATIC_DIR / 'intake-renewal.js', media_type='text/javascript', headers={'Cache-Control':'no-cache'})
+
+
+@app.get('/intake/renewal-diff.js', include_in_schema=False)
+@app.get('/operator/renewal-diff.js', include_in_schema=False)
+def renewal_diff_script():
+    return FileResponse(STATIC_DIR / 'renewal-diff.js', media_type='text/javascript', headers={'Cache-Control':'no-cache'})
+
+
+@app.get('/intake/brand-logos/manifest.json', include_in_schema=False)
+def intake_brand_logo_manifest():
+    return FileResponse(STATIC_DIR / 'brand-logos' / 'manifest.json', media_type='application/json', headers={'Cache-Control':'no-cache'})
+
+
+@app.get('/intake/brand-logos/{filename}', include_in_schema=False)
+def intake_brand_logo(filename: str):
+    import re
+    if not re.fullmatch(r'[a-f0-9]{20}\.png', filename):
+        raise HTTPException(status_code=404, detail='Imagen no disponible.')
+    path=STATIC_DIR / 'brand-logos' / filename
+    if not path.is_file():raise HTTPException(status_code=404, detail='Imagen no disponible.')
+    return FileResponse(path, media_type='image/png', headers={'Cache-Control':'public, max-age=86400'})
 
 
 @app.get("/intake/terminos", include_in_schema=False)
@@ -325,6 +548,52 @@ def local_services() -> dict[str, object]:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
+@app.get("/track/local/preview", response_class=HTMLResponse, include_in_schema=False)
+def local_awareness_preview(request: Request) -> HTMLResponse:
+    # No signature, recipient, campaign lookup or tracking write in visual QA.
+    if not is_local_environment() or request.url.hostname not in {"127.0.0.1", "localhost", "::1"}:
+        raise HTTPException(status_code=404, detail="Vista previa LOCAL no disponible.")
+    return HTMLResponse(local_awareness_html(), headers={
+        "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Frame-Options": "DENY",
+    })
+
+
+@app.get("/track/local/{delivery_id}/open.gif", include_in_schema=False)
+def local_tracking_open(delivery_id: UUID, sig: str = Query(default="", max_length=128)) -> Response:
+    if valid_tracking_signature(delivery_id, "open", sig):
+        try:
+            record_local_tracking_event(delivery_id, "open")
+        except LocalTrackingError:
+            pass
+    return Response(
+        content=LOCAL_PIXEL_GIF,
+        media_type="image/gif",
+        headers={"Cache-Control": "no-store, no-cache, must-revalidate", "Pragma": "no-cache"},
+    )
+
+
+@app.get('/track/local/preflight', include_in_schema=False)
+def live_public_preflight(timestamp: int, nonce: str = Query(max_length=32), signature: str = Query(max_length=64)):
+    from .live_test import public_preflight
+    return public_preflight(timestamp,nonce,signature)
+
+
+@app.get("/track/local/{delivery_id}/click", response_class=HTMLResponse, include_in_schema=False)
+def local_tracking_click(delivery_id: UUID, sig: str = Query(default="", max_length=128)) -> HTMLResponse:
+    if not valid_tracking_signature(delivery_id, "click", sig):
+        return HTMLResponse(closed_or_invalid_landing_html(), headers={"Cache-Control": "no-store"})
+    try:
+        result = record_local_tracking_event(delivery_id, "click")
+    except LocalTrackingError:
+        result = None
+    if result is None:
+        return HTMLResponse(closed_or_invalid_landing_html(), headers={"Cache-Control": "no-store"})
+    return HTMLResponse(
+        safe_local_landing_html(str(result["landing_html"]), str(result["campaign_id"]), delivery_id),
+        headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Frame-Options": "DENY"},
+    )
+
+
 @app.get("/operator/", include_in_schema=False)
 def operator_panel() -> FileResponse:
     return FileResponse(STATIC_DIR / "operator.html")
@@ -335,9 +604,121 @@ def operator_css() -> FileResponse:
     return FileResponse(STATIC_DIR / "operator.css", media_type="text/css")
 
 
+@app.get("/operator/operator-live.js", include_in_schema=False)
+def operator_live_javascript():
+    return FileResponse(STATIC_DIR / "operator-live.js", media_type="text/javascript")
+
+
 @app.get("/operator/operator.js", include_in_schema=False)
 def operator_javascript() -> FileResponse:
     return FileResponse(STATIC_DIR / "operator.js", media_type="text/javascript")
+
+
+@app.get("/operator/organization-selector.js", include_in_schema=False)
+def organization_selector_script() -> FileResponse:
+    return FileResponse(STATIC_DIR / "organization-selector.js", media_type="text/javascript")
+
+
+@app.get("/operator/operator-navigation.js", include_in_schema=False)
+def operator_navigation_script() -> FileResponse:
+    return FileResponse(STATIC_DIR / "operator-navigation.js", media_type="text/javascript")
+
+
+@app.get('/operator/operator-administration.js', include_in_schema=False)
+def platform_administration_script():
+    return FileResponse(STATIC_DIR / 'operator-administration.js', media_type='text/javascript')
+
+@app.get('/operator/operator-administration.css', include_in_schema=False)
+def platform_administration_styles():
+    return FileResponse(STATIC_DIR / 'operator-administration.css', media_type='text/css')
+
+@app.get('/operator/operator-products.js', include_in_schema=False)
+def operator_products_script() -> FileResponse:
+    return FileResponse(STATIC_DIR / 'operator-products.js', media_type='text/javascript')
+
+
+@app.get('/operator/operator-products.css', include_in_schema=False)
+def operator_products_styles() -> FileResponse:
+    return FileResponse(STATIC_DIR / 'operator-products.css', media_type='text/css')
+
+
+@app.get('/operator/operator-metrics.js', include_in_schema=False)
+def operator_metrics_script() -> FileResponse:
+    return FileResponse(STATIC_DIR / 'operator-metrics.js', media_type='text/javascript')
+
+
+@app.get('/operator/operator-metrics.css', include_in_schema=False)
+def operator_metrics_styles() -> FileResponse:
+    return FileResponse(STATIC_DIR / 'operator-metrics.css', media_type='text/css')
+
+
+@app.get('/operator/operator-ui.css', include_in_schema=False)
+def operator_ui_styles() -> FileResponse:
+    return FileResponse(STATIC_DIR / 'operator-ui.css', media_type='text/css')
+
+
+@app.get('/operator/organization-detail.js', include_in_schema=False)
+def organization_detail_script() -> FileResponse:
+    return FileResponse(STATIC_DIR / 'organization-detail.js', media_type='text/javascript')
+
+
+@app.get('/operator/organization-detail.css', include_in_schema=False)
+def organization_detail_styles() -> FileResponse:
+    return FileResponse(STATIC_DIR / 'organization-detail.css', media_type='text/css')
+
+
+@app.get('/operator/campaign-detail.js', include_in_schema=False)
+def campaign_detail_script() -> FileResponse:
+    return FileResponse(STATIC_DIR / 'campaign-detail.js', media_type='text/javascript')
+
+
+@app.get('/operator/campaign-detail.css', include_in_schema=False)
+def campaign_detail_styles() -> FileResponse:
+    return FileResponse(STATIC_DIR / 'campaign-detail.css', media_type='text/css')
+
+
+@app.get('/operator/vendor/{asset}', include_in_schema=False)
+def operator_metrics_vendor(asset: str) -> FileResponse:
+    allowed = {'chart.umd.min.js': 'text/javascript', 'leaflet.js': 'text/javascript',
+               'leaflet.css': 'text/css'}
+    if asset not in allowed:
+        raise HTTPException(status_code=404, detail='Archivo no disponible.')
+    return FileResponse(STATIC_DIR / 'vendor' / asset, media_type=allowed[asset])
+
+
+@app.get('/operator/organization-directory.js',include_in_schema=False)
+def organization_directory_script() -> FileResponse:
+    return FileResponse(STATIC_DIR / 'organization-directory.js',media_type='text/javascript')
+
+
+@app.get('/operator/campaign-directory.js',include_in_schema=False)
+def campaign_directory_script() -> FileResponse:
+    return FileResponse(STATIC_DIR / 'campaign-directory.js',media_type='text/javascript')
+
+
+@app.get('/operator/operator-workspace.js',include_in_schema=False)
+def operator_workspace_script() -> FileResponse:
+    return FileResponse(STATIC_DIR / 'operator-workspace.js',media_type='text/javascript')
+
+
+@app.get('/operator/operator-flow.js',include_in_schema=False)
+def operator_flow_script() -> FileResponse:
+    return FileResponse(STATIC_DIR / 'operator-flow.js',media_type='text/javascript')
+
+
+@app.get('/operator/local-authorized-tests.js',include_in_schema=False)
+def local_authorized_tests_js():
+    return FileResponse(STATIC_DIR / 'local-authorized-tests.js',media_type='text/javascript')
+
+
+@app.get('/operator/operator-notifications.js',include_in_schema=False)
+def operator_notifications_js():
+    return FileResponse(STATIC_DIR / 'operator-notifications.js',media_type='text/javascript')
+
+
+@app.get("/operator/manifest-schedule.js", include_in_schema=False)
+def operator_manifest_schedule_script() -> FileResponse:
+    return FileResponse(STATIC_DIR / "manifest-schedule.js", media_type="text/javascript")
 
 
 @app.get("/partner", include_in_schema=False)
@@ -360,7 +741,7 @@ def partner_javascript() -> FileResponse:
     return FileResponse(STATIC_DIR / "partner.js", media_type="text/javascript")
 
 
-@app.post("/intake/participants/parse", include_in_schema=False)
+@app.post("/intake/participants/parse", include_in_schema=False, dependencies=[Depends(limit_participants_parse)])
 async def intake_participants_parse(request: Request) -> dict[str, object]:
     content_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
     allowed_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -370,9 +751,60 @@ async def intake_participants_parse(request: Request) -> dict[str, object]:
     return {"accepted": True, "count": len(participants), "participants": participants}
 
 
-@app.post("/intake/submissions", response_model=IntakeSubmissionResponse)
+@app.post("/intake/submissions", response_model=IntakeSubmissionResponse, dependencies=[Depends(limit_intake_submission)])
 def intake_submissions(payload: IntakeSubmissionRequest) -> IntakeSubmissionResponse:
     return submit_intake(payload)
+
+
+@app.get('/intake/capabilities',include_in_schema=False)
+def intake_capabilities():
+    return {'fictional_only':False,'local_authorization_required':is_local_environment(),'manual_review':True}
+
+
+@app.post("/internal/n8n/intake", response_model=IntakeSubmissionResponse, include_in_schema=False)
+def n8n_intake_core(
+    envelope: N8nIntakeEnvelope,
+    x_hooklight_orchestrated_by: str | None = Header(default=None),
+) -> IntakeSubmissionResponse:
+    try:
+        require_n8n_marker(x_hooklight_orchestrated_by)
+    except N8nOrchestrationError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    payload_data = envelope.payload.model_dump(mode="json")
+    if not valid_intake_envelope(
+        timestamp=envelope.timestamp,
+        nonce=envelope.nonce,
+        payload=payload_data,
+        signature=envelope.signature,
+    ):
+        raise HTTPException(status_code=401, detail="Firma interna de Intake invalida o vencida.")
+    if not consume_nonce(envelope.nonce, "intake"):
+        raise HTTPException(status_code=409, detail="La solicitud de Intake ya fue procesada.")
+    return persist_orchestrated_local_intake(envelope.payload)
+
+
+@app.post("/webhooks/mailgun", include_in_schema=False)
+async def mailgun_events(request: Request) -> dict[str, object]:
+    try:
+        content_type = request.headers.get("content-type", "")
+        if "application/json" in content_type:
+            payload = await request.json()
+        else:
+            form = await request.form()
+            payload = {}
+            for key, value in form.items():
+                if key in {"event-data", "signature"}:
+                    try:
+                        payload[key] = json.loads(str(value))
+                    except json.JSONDecodeError:
+                        payload[key] = value
+                else:
+                    payload[key] = value
+        if not isinstance(payload, dict):
+            raise MailgunWebhookError("Payload Mailgun invalido.")
+        return process_mailgun_webhook(payload)
+    except MailgunWebhookError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
 
 @app.get("/reviews/{token}", response_class=HTMLResponse, include_in_schema=False)
@@ -393,27 +825,85 @@ def reviews_confirm(payload: ApprovalConfirmationRequest) -> ApprovalConfirmatio
     return submit_approval(payload)
 
 
-@app.post("/brands/match", response_model=BrandMatchResponse)
+@app.post("/brands/match", response_model=BrandMatchResponse, dependencies=[Depends(limit_brands_match)])
 def brands_match(payload: BrandMatchRequest) -> BrandMatchResponse:
     return match_brand(payload)
 
 
-@app.post("/brands/enrich", response_model=BrandEnrichmentResponse)
+@app.post("/brands/enrich", response_model=BrandEnrichmentResponse, dependencies=[Depends(require_operator_manage_access)])
 def brands_enrich(payload: BrandEnrichmentRequest) -> BrandEnrichmentResponse:
     return enrich_brand(payload)
 
 
-@app.post("/campaigns/generate", response_model=GeneratedCampaign)
+@app.get("/intake/catalog")
+def intake_catalog():
+    from .workbook_sync_repository import public_catalog
+    try:
+        return public_catalog()
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="No se pudo cargar el catálogo. Podés declarar un sistema nuevo.") from exc
+
+
+@app.get("/v1/operator/workbook-sync")
+def operator_workbook_sync(principal: AuthPrincipal = Depends(require_operator_internal_access)):
+    from .workbook_sync_repository import sync_status
+    return _operator_result(lambda: sync_status(principal))
+
+
+@app.post("/v1/operator/workbook-sync/{system_id}/resolve")
+def operator_workbook_resolve(system_id: UUID, payload: dict, principal: AuthPrincipal = Depends(require_operator_approval_access)):
+    from .workbook_sync_repository import resolve_conflict
+    return _operator_result(lambda: resolve_conflict(principal, str(system_id), payload))
+
+
+@app.post("/v1/operator/brand-catalog/preview")
+async def operator_brand_catalog_preview(
+    request: Request,
+    principal: AuthPrincipal = Depends(require_platform_admin_access),
+):
+    if not is_local_environment():
+        raise HTTPException(status_code=403, detail="El catálogo académico solo se carga en LOCAL.")
+    if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":
+        raise HTTPException(status_code=415, detail="Seleccioná un archivo Excel .xlsx.")
+    try:
+        content = await request.body()
+        brands = parse_brand_catalog(content)
+        systems = parse_company_systems(content)
+    except SimulationWorkbookError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    selected = sum(normalize_brand_name(system["company_name"]) == normalize_brand_name(principal.organization_name) for system in systems)
+    return {"brands": len(brands), "authorized": len(brands), "systems_in_workbook": len(systems), "systems_for_organization": selected, "sample": [brand["canonical_name"] for brand in brands[:5]]}
+
+
+@app.post("/v1/operator/brand-catalog/import")
+async def operator_brand_catalog_import(
+    request: Request,
+    principal: AuthPrincipal = Depends(require_platform_admin_access),
+):
+    if not is_local_environment():
+        raise HTTPException(status_code=403, detail="El catálogo académico solo se carga en LOCAL.")
+    if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":
+        raise HTTPException(status_code=415, detail="Seleccioná un archivo Excel .xlsx.")
+    try:
+        content = await request.body()
+        brands = parse_brand_catalog(content)
+        systems = parse_company_systems(content)
+    except SimulationWorkbookError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return _operator_result(lambda: import_brand_catalog(principal, brands, systems))
+
+
+@app.post("/campaigns/generate", response_model=GeneratedCampaign, dependencies=[Depends(require_operator_manage_access)])
 def campaigns_generate(payload: CampaignGenerationRequest) -> GeneratedCampaign:
     return generate_campaign(payload)
 
 
-@app.post("/campaigns/generate-from-row", response_model=GeneratedCampaignDraftResponse)
+@app.post("/campaigns/generate-from-row", response_model=GeneratedCampaignDraftResponse, dependencies=[Depends(require_operator_manage_access)])
 def campaigns_generate_from_row(payload: InstitutionalParticipantRow) -> GeneratedCampaignDraftResponse:
     return generate_campaign_from_row(payload)
 
 
-@app.post("/campaigns/generate-variants-from-row", response_model=GeneratedCampaignVariantSetResponse)
+@app.post("/campaigns/generate-variants-from-row", response_model=GeneratedCampaignVariantSetResponse, dependencies=[Depends(require_operator_manage_access)])
 def campaigns_generate_variants_from_row(payload: InstitutionalParticipantRow) -> GeneratedCampaignVariantSetResponse:
     return generate_campaign_variants_from_row(payload, variant_count=4)
 
@@ -426,7 +916,7 @@ def local_email_capture(
     return capture_email_in_mailpit(payload, x_hooklight_local_transport_token)
 
 
-@app.post("/campaigns/generate-batch", response_model=CampaignBatchGenerationResponse)
+@app.post("/campaigns/generate-batch", response_model=CampaignBatchGenerationResponse, dependencies=[Depends(require_operator_manage_access)])
 def campaigns_generate_batch(payload: CampaignBatchGenerationRequest) -> CampaignBatchGenerationResponse:
     results: list[CampaignBatchItemResult] = []
 
@@ -487,11 +977,12 @@ def campaigns_final_report(
 ) -> Response:
     try:
         report = load_campaign_final_report(campaign_id, principal)
+        pdf = build_campaign_final_report_pdf(report)
     except FinalReportError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
     filename = f"hooklight-informe-final-{campaign_id}.pdf".replace('"', "")
     return Response(
-        content=build_campaign_final_report_pdf(report),
+        content=pdf,
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
@@ -500,7 +991,7 @@ def campaigns_final_report(
 def _operator_result(callback):
     try:
         return callback()
-    except (OperatorRepositoryError, CampaignSchedulePersistenceError) as exc:
+    except (OperatorRepositoryError, CampaignSchedulePersistenceError, N8nOrchestrationError) as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
 
@@ -522,6 +1013,12 @@ def partner_create_organization(
     principal: AuthPrincipal = Depends(require_partner_manage_access),
 ):
     return _partner_result(lambda: create_partner_client(principal, payload))
+
+
+@app.post("/v1/partner/organizations/{client_id}/link")
+def partner_link_organization(client_id: UUID, payload: PartnerOrganizationLinkRequest,
+    principal: AuthPrincipal = Depends(require_platform_admin_access)):
+    return _partner_result(lambda: link_partner_organization(principal, str(client_id), str(payload.organization_id)))
 
 
 @app.patch("/v1/partner/organizations/{client_id}/onboarding")
@@ -559,20 +1056,269 @@ def partner_update_team(
     return _partner_result(lambda: upsert_partner_team_member(principal, payload))
 
 
+limit_campaign_creation = rate_limit(namespace="campaign-create", limit=20, window_seconds=60)
+limit_resource_name = rate_limit(namespace='resource-name',limit=20,window_seconds=60)
+
+
+@app.post('/v1/operator/organizations',status_code=201,dependencies=[Depends(limit_campaign_creation)])
+def manual_organization_create(payload: OrganizationCreateInput,
+                               principal: AuthPrincipal = Depends(require_operator_read_access)):
+    return _operator_result(lambda: create_manual_organization(principal,payload))
+
+
+@app.patch('/v1/operator/organizations/{organization_id}',dependencies=[Depends(limit_resource_name)])
+def organization_rename(organization_id: UUID,payload: ResourceRenameInput,
+                        principal: AuthPrincipal = Depends(require_operator_manage_access)):
+    return _operator_result(lambda: rename_resource(principal,'organization',organization_id,payload))
+
+
+@app.patch('/v1/operator/campaigns/{campaign_id}',dependencies=[Depends(limit_resource_name)])
+def campaign_rename(campaign_id: str,payload: ResourceRenameInput,
+                    principal: AuthPrincipal = Depends(require_operator_manage_access)):
+    return _operator_result(lambda: rename_resource(principal,'campaign',campaign_id,payload))
+limit_email_identity = rate_limit(namespace="email-identity", limit=20, window_seconds=60)
+limit_email_revision = rate_limit(namespace="email-revision", limit=20, window_seconds=60)
+limit_email_recipients = rate_limit(namespace="email-recipients", limit=20, window_seconds=60)
+limit_revision_review = rate_limit(namespace="revision-review", limit=20, window_seconds=60)
+
+limit_execution_selection = rate_limit(namespace="execution-selection", limit=20, window_seconds=60)
+
+
+@app.get('/v1/operator/campaigns/{campaign_id}/execution-selection')
+def operator_execution_selection(campaign_id: str, version: int | None = Query(None, ge=2),
+                                 principal: AuthPrincipal = Depends(require_operator_internal_access)):
+    return _operator_result(lambda: load_execution_selection(principal, campaign_id, version=version))
+
+
+@app.post('/v1/operator/campaigns/{campaign_id}/execution-selection/preview', dependencies=[Depends(limit_execution_selection)])
+def operator_execution_selection_preview(campaign_id: str, payload: SelectionPreviewInput,
+                                         principal: AuthPrincipal = Depends(require_operator_internal_access)):
+    return _operator_result(lambda: preview_execution_selection(principal, campaign_id, payload))
+
+
+@app.post('/v1/operator/campaigns/{campaign_id}/execution-selection/select', dependencies=[Depends(limit_execution_selection)])
+def operator_select_execution(campaign_id: str, payload: SelectionConfirmInput,
+                              principal: AuthPrincipal = Depends(require_operator_manage_access)):
+    return _operator_result(lambda: confirm_execution_selection(principal, campaign_id, payload))
+
+
+@app.post('/v1/operator/campaigns/{campaign_id}/execution-selection/deselect', dependencies=[Depends(limit_execution_selection)])
+def operator_deselect_execution(campaign_id: str, payload: SelectionDeselectInput,
+                                principal: AuthPrincipal = Depends(require_operator_manage_access)):
+    return _operator_result(lambda: confirm_execution_selection(principal, campaign_id, payload, deselect=True))
+
+
+@app.get('/v1/operator/campaigns/{campaign_id}/emails/{email_id}/reviews')
+def operator_revision_reviews(campaign_id: str, email_id: UUID, limit: int = Query(50,ge=1,le=100),
+                              offset: int = Query(0,ge=0), principal: AuthPrincipal = Depends(require_operator_internal_access)):
+    return _operator_result(lambda: list_revision_reviews(principal,campaign_id,email_id,limit=limit,offset=offset))
+
+
+@app.get('/v1/operator/campaigns/{campaign_id}/emails/{email_id}/effective-content')
+def operator_effective_content(campaign_id: str, email_id: UUID,
+                               principal: AuthPrincipal = Depends(require_operator_internal_access)):
+    return _operator_result(lambda: load_effective_content(principal,campaign_id,email_id))
+
+
+@app.get('/v1/operator/campaigns/{campaign_id}/emails/{email_id}/revisions/{revision_id}/preview')
+def operator_revision_preview(campaign_id: str, email_id: UUID, revision_id: UUID,
+                              principal: AuthPrincipal = Depends(require_operator_internal_access)):
+    return _operator_result(lambda: preview_revision_review(principal,campaign_id,email_id,revision_id))
+
+
+@app.post('/v1/operator/campaigns/{campaign_id}/emails/{email_id}/revisions/{revision_id}/review',
+          dependencies=[Depends(limit_revision_review)])
+def operator_review_revision(campaign_id: str, email_id: UUID, revision_id: UUID, payload: RevisionReviewInput,
+                             principal: AuthPrincipal = Depends(require_operator_approval_access)):
+    return _operator_result(lambda: review_revision(principal,campaign_id,email_id,revision_id,payload))
+
+
+@app.get('/operator/revision-review.js',include_in_schema=False)
+def operator_revision_review_script():
+    return FileResponse(STATIC_DIR / 'revision-review.js',media_type='text/javascript')
+
+
+@app.get('/v1/operator/campaigns/{campaign_id}/emails/{email_id}/recipients')
+def operator_email_recipients(campaign_id: str, email_id: UUID, version: int | None = Query(None, ge=1),
+                              principal: AuthPrincipal = Depends(require_operator_internal_access)):
+    return _operator_result(lambda: load_email_recipients(principal,campaign_id,email_id,version=version))
+
+
+@app.get('/v1/operator/campaigns/{campaign_id}/emails/{email_id}/recipients/preview')
+def operator_email_recipient_preview(campaign_id: str, email_id: UUID,
+                                    principal: AuthPrincipal = Depends(require_operator_internal_access)):
+    return _operator_result(lambda: preview_email_recipients(principal,campaign_id,email_id))
+
+
+@app.put('/v1/operator/campaigns/{campaign_id}/emails/{email_id}/recipients',
+         dependencies=[Depends(limit_email_recipients)])
+def operator_replace_email_recipients(campaign_id: str, email_id: UUID, payload: RecipientSelectionInput,
+                                     principal: AuthPrincipal = Depends(require_operator_manage_access)):
+    return _operator_result(lambda: replace_email_recipients(principal,campaign_id,email_id,payload))
+
+
+@app.get('/v1/operator/campaigns/{campaign_id}/emails/{email_id}/revisions')
+def operator_revisions(campaign_id: str, email_id: UUID, limit: int = Query(50, ge=1, le=100),
+                       offset: int = Query(0, ge=0), principal: AuthPrincipal = Depends(require_operator_internal_access)):
+    return _operator_result(lambda: list_email_revisions(principal,campaign_id,email_id,limit=limit,offset=offset))
+
+
+@app.get('/v1/operator/campaigns/{campaign_id}/emails/{email_id}/revisions/{revision_id}')
+def operator_revision(campaign_id: str, email_id: UUID, revision_id: UUID,
+                      principal: AuthPrincipal = Depends(require_operator_internal_access)):
+    return _operator_result(lambda: load_email_revision(principal,campaign_id,email_id,revision_id))
+
+
+@app.post('/v1/operator/campaigns/{campaign_id}/emails/{email_id}/revisions/generate',status_code=201,
+          dependencies=[Depends(limit_email_revision)])
+def operator_generate_revision(campaign_id: str, email_id: UUID, payload: RevisionGenerateInput,
+                               principal: AuthPrincipal = Depends(require_operator_manage_access)):
+    return _operator_result(lambda: append_email_revision(principal,campaign_id,email_id,payload))
+
+
+from .research_service import ResearchInput, research_email, load_research
+from .research_reviews import ReferenceReviewInput,review_reference
+
+
+from .admin_brand_catalog import BrandInput, SubmissionReview, load_catalog, add_brand, decide_submission
+
+@app.get('/v1/operator/admin/brands')
+def admin_catalog(principal: AuthPrincipal=Depends(require_authenticated_user)):
+    return _operator_result(lambda:load_catalog(principal))
+
+@app.post('/v1/operator/admin/brands',status_code=201)
+def admin_catalog_add(payload: BrandInput,principal: AuthPrincipal=Depends(require_authenticated_user)):
+    return _operator_result(lambda:add_brand(principal,payload))
+
+@app.post('/v1/operator/admin/brand-submissions/{submission_id}/review')
+def admin_submission_review(submission_id: UUID,payload: SubmissionReview,principal: AuthPrincipal=Depends(require_authenticated_user)):
+    return _operator_result(lambda:decide_submission(principal,submission_id,payload))
+
+@app.get('/operator/operator-brand-catalog.js',include_in_schema=False)
+def admin_catalog_js():
+    return FileResponse(STATIC_DIR/'operator-brand-catalog.js',media_type='application/javascript')
+
+@app.get('/operator/operator-brand-catalog.css',include_in_schema=False)
+def admin_catalog_css():
+    return FileResponse(STATIC_DIR/'operator-brand-catalog.css',media_type='text/css')
+
+@app.get('/v1/operator/research/coverage')
+def operator_research_coverage(principal: AuthPrincipal=Depends(require_operator_internal_access)):
+    from .research_service import load_catalog_coverage
+    return _operator_result(lambda:load_catalog_coverage(principal))
+
+
+@app.post('/v1/operator/research/references/{reference_id}/review')
+def operator_review_phishing_reference(reference_id: UUID,payload: ReferenceReviewInput,
+    principal: AuthPrincipal=Depends(require_operator_internal_access)):
+    return _operator_result(lambda:review_reference(principal,reference_id,payload))
+
+
+@app.get('/v1/operator/campaigns/{campaign_id}/emails/{email_id}/research')
+def operator_email_research(campaign_id: str,email_id: UUID,
+                           principal: AuthPrincipal=Depends(require_operator_internal_access)):
+    return _operator_result(lambda:load_research(principal,campaign_id,email_id))
+
+
+@app.post('/v1/operator/campaigns/{campaign_id}/emails/{email_id}/research',dependencies=[Depends(limit_email_revision)])
+def operator_research_email(campaign_id: str,email_id: UUID,payload: ResearchInput,
+                           principal: AuthPrincipal=Depends(require_operator_manage_access)):
+    return _operator_result(lambda:research_email(principal,campaign_id,email_id,payload))
+
+
+@app.post('/v1/operator/campaigns/{campaign_id}/emails/{email_id}/revisions/edit',status_code=201,
+          dependencies=[Depends(limit_email_revision)])
+def operator_edit_revision(campaign_id: str, email_id: UUID, payload: RevisionEditInput,
+                           principal: AuthPrincipal = Depends(require_operator_manage_access)):
+    return _operator_result(lambda: append_email_revision(principal,campaign_id,email_id,payload,edit=True))
+
+
+@app.post('/internal/n8n/operator/campaigns/{campaign_id}/emails/{email_id}/revisions/generate',include_in_schema=False)
+def n8n_generate_revision(campaign_id: str, email_id: UUID, payload: RevisionGenerateInput,
+                         authorization: str | None = Header(default=None),
+                         x_hooklight_orchestration: str | None = Header(default=None),
+                         x_hooklight_orchestrated_by: str | None = Header(default=None),
+                         principal: AuthPrincipal = Depends(require_operator_manage_access)):
+    require_orchestration(x_hooklight_orchestration,'hooklight-local-generate',campaign_id,authorization or '')
+    try:
+        require_n8n_marker(x_hooklight_orchestrated_by)
+    except N8nOrchestrationError as exc:
+        raise HTTPException(status_code=403,detail=str(exc)) from exc
+    if payload.recipient_set_id is None:
+        raise HTTPException(status_code=422,detail='n8n requiere el conjunto autorizado, su versión y hash.')
+    return _operator_result(lambda: {**append_email_revision(principal,campaign_id,email_id,payload),'orchestrated_by':'n8n'})
+
+
+@app.get("/v1/operator/campaigns/{campaign_id}/emails")
+def operator_campaign_emails(campaign_id: str, limit: int = Query(50, ge=1, le=100),
+                             offset: int = Query(0, ge=0),
+                             principal: AuthPrincipal = Depends(require_operator_internal_access)):
+    return _operator_result(lambda: list_campaign_emails(principal, campaign_id, limit=limit, offset=offset))
+
+
+@app.post("/v1/operator/campaigns/{campaign_id}/emails", status_code=201,
+          dependencies=[Depends(limit_email_identity)])
+def operator_create_email(campaign_id: str, payload: EmailCreateInput,
+                          principal: AuthPrincipal = Depends(require_operator_manage_access)):
+    return _operator_result(lambda: create_campaign_email(principal, campaign_id, payload))
+
+
+@app.get("/v1/operator/campaigns/{campaign_id}/emails/{email_id}")
+def operator_email(campaign_id: str, email_id: UUID,
+                   principal: AuthPrincipal = Depends(require_operator_internal_access)):
+    return _operator_result(lambda: load_campaign_email(principal, campaign_id, email_id))
+
+
+@app.patch("/v1/operator/campaigns/{campaign_id}/emails/{email_id}",
+           dependencies=[Depends(limit_email_identity)])
+def operator_rename_email(campaign_id: str, email_id: UUID, payload: EmailRenameInput,
+                          principal: AuthPrincipal = Depends(require_operator_manage_access)):
+    return _operator_result(lambda: rename_campaign_email(principal, campaign_id, email_id, payload))
+
+
+@app.get("/v1/operator/campaigns/{campaign_id}/email-legacy-attribution")
+def operator_email_legacy_attribution(campaign_id: str,
+                                      principal: AuthPrincipal = Depends(require_operator_internal_access)):
+    return _operator_result(lambda: load_legacy_email_attributions(principal, campaign_id))
+
+
+@app.get("/v1/operator/organizations/{organization_id}/campaigns")
+def contextual_campaigns(organization_id: UUID, limit: int = Query(50, ge=1, le=100),
+                         offset: int = Query(0, ge=0), principal: AuthPrincipal = Depends(require_operator_read_access)):
+    return _operator_result(lambda: list_context_campaigns(principal, organization_id, limit=limit, offset=offset))
+
+
+@app.get("/v1/operator/organizations/{organization_id}/campaign-options")
+def contextual_campaign_options(organization_id: UUID, principal: AuthPrincipal = Depends(require_operator_manage_access)):
+    return _operator_result(lambda: campaign_creation_options(principal, organization_id))
+
+
+@app.post("/v1/operator/organizations/{organization_id}/campaigns", status_code=201,
+          dependencies=[Depends(limit_campaign_creation)])
+def contextual_campaign_create(organization_id: UUID, payload: CampaignCreateInput,
+                               principal: AuthPrincipal = Depends(require_operator_manage_access)):
+    return _operator_result(lambda: create_context_campaign(principal, organization_id, payload))
+
+
+@app.get("/operator/campaign-create.js", include_in_schema=False)
+def campaign_create_javascript():
+    return FileResponse(STATIC_DIR / "campaign-create.js", media_type="text/javascript")
+
+
 @app.get("/v1/operator/overview")
-def operator_overview(principal: AuthPrincipal = Depends(require_operator_read_access)):
+def operator_overview(principal: AuthPrincipal = Depends(require_operator_internal_access)):
     return _operator_result(lambda: load_operator_overview(principal))
 
 
 @app.get("/v1/operator/intakes")
-def operator_intakes(principal: AuthPrincipal = Depends(require_operator_read_access)):
+def operator_intakes(principal: AuthPrincipal = Depends(require_operator_internal_access)):
     return _operator_result(lambda: {"items": list_intake_submissions(principal)})
 
 
 @app.get("/v1/operator/intakes/{submission_id}")
 def operator_intake_detail(
     submission_id: UUID,
-    principal: AuthPrincipal = Depends(require_operator_read_access),
+    principal: AuthPrincipal = Depends(require_operator_internal_access),
 ):
     return _operator_result(lambda: load_intake_submission(principal, str(submission_id)))
 
@@ -582,7 +1328,7 @@ def operator_intake_recipients(
     submission_id: UUID,
     include_individual_detail: bool = Query(default=False),
     reason: str | None = Query(default=None, max_length=2000),
-    principal: AuthPrincipal = Depends(require_operator_read_access),
+    principal: AuthPrincipal = Depends(require_operator_internal_access),
 ):
     if include_individual_detail and principal.role not in {"platform_admin", "campaign_manager", "approver"}:
         raise HTTPException(status_code=403, detail="Individual detail permission is required")
@@ -602,7 +1348,13 @@ def operator_review_intake(
     payload: OperatorIntakeReviewRequest,
     principal: AuthPrincipal = Depends(require_operator_approval_access),
 ):
-    return _operator_result(lambda: review_intake(principal, str(submission_id), payload))
+    def review_and_prepare():
+        result=review_intake(principal,str(submission_id),payload)
+        if payload.action=='approved':
+            from .campaign_automation import after_approval
+            result=after_approval(principal,result,submission_id)
+        return result
+    return _operator_result(review_and_prepare)
 
 
 @app.post("/v1/operator/systems/{system_id}/review")
@@ -617,15 +1369,39 @@ def operator_review_system(
 @app.post("/v1/operator/campaigns/{campaign_id}/drafts/generate")
 def operator_generate_drafts(
     campaign_id: str,
+    authorization: str | None = Header(default=None),
     principal: AuthPrincipal = Depends(require_operator_manage_access),
 ):
-    return _operator_result(lambda: generate_operator_campaign_drafts(principal, campaign_id))
+    if not authorization:
+        raise HTTPException(status_code=401, detail="Autorizacion ausente.")
+    return _operator_result(lambda: orchestrate_generation(campaign_id, authorization))
+
+
+@app.post("/internal/n8n/operator/campaigns/{campaign_id}/drafts/generate", include_in_schema=False)
+def n8n_operator_generate_drafts(
+    campaign_id: str,
+    authorization: str | None = Header(default=None),
+    x_hooklight_orchestration: str | None = Header(default=None),
+    x_hooklight_orchestrated_by: str | None = Header(default=None),
+    principal: AuthPrincipal = Depends(require_operator_manage_access),
+):
+    require_orchestration(x_hooklight_orchestration, "hooklight-local-generate", campaign_id, authorization or "")
+    try:
+        require_n8n_marker(x_hooklight_orchestrated_by)
+    except N8nOrchestrationError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    def generate():
+        result = dict(generate_operator_campaign_drafts(principal, campaign_id))
+        result["orchestrated_by"] = "n8n"
+        return result
+
+    return _operator_result(generate)
 
 
 @app.get("/v1/operator/campaigns/{campaign_id}/drafts")
 def operator_campaign_drafts(
     campaign_id: str,
-    principal: AuthPrincipal = Depends(require_operator_read_access),
+    principal: AuthPrincipal = Depends(require_operator_internal_access),
 ):
     return _operator_result(lambda: {"items": list_campaign_drafts(principal, campaign_id)})
 
@@ -648,31 +1424,152 @@ def operator_review_drafts(
     return _operator_result(lambda: review_campaign_drafts(principal, campaign_id, payload))
 
 
-@app.post("/v1/operator/campaigns/{campaign_id}/schedule/preview", response_model=CampaignSchedulePreviewResponse)
+@app.get('/v1/operator/campaigns/{campaign_id}/schedule')
+def operator_manifest_schedule(campaign_id: str, version: int | None = Query(None, ge=2),
+    principal: AuthPrincipal = Depends(require_operator_internal_access)):
+    return _operator_result(lambda: load_manifest_schedule(principal, campaign_id, version=version))
+
+
+@app.post("/v1/operator/campaigns/{campaign_id}/schedule/preview", dependencies=[Depends(limit_execution_selection)])
 def operator_schedule_preview(
     campaign_id: str,
-    payload: OperatorScheduleRequest,
+    payload: ManifestScheduleInput | OperatorScheduleRequest,
     principal: AuthPrincipal = Depends(require_operator_manage_access),
 ):
+    if isinstance(payload, ManifestScheduleInput):
+        return _operator_result(lambda: preview_manifest_schedule(principal, campaign_id, payload))
     return _operator_result(lambda: preview_operator_schedule(principal, campaign_id, payload))
 
 
-@app.post("/v1/operator/campaigns/{campaign_id}/schedule/confirm", response_model=CampaignScheduleCommitResponse)
+@app.post("/v1/operator/campaigns/{campaign_id}/schedule/confirm", dependencies=[Depends(limit_execution_selection)])
 def operator_schedule_confirm(
     campaign_id: str,
-    payload: OperatorScheduleRequest,
+    payload: ManifestScheduleConfirmInput | OperatorScheduleRequest,
     principal: AuthPrincipal = Depends(require_operator_manage_access),
 ):
+    if isinstance(payload, ManifestScheduleConfirmInput):
+        return _operator_result(lambda: confirm_manifest_schedule(principal, campaign_id, payload))
     return _operator_result(lambda: commit_operator_schedule(principal, campaign_id, payload))
 
 
 @app.post("/v1/operator/campaigns/{campaign_id}/activate")
 def operator_activate_campaign(
     campaign_id: str,
-    payload: OperatorCampaignActivationRequest,
+    payload: ExecutionActivationInput | LegacyActivationInput,
+    authorization: str | None = Header(default=None),
     principal: AuthPrincipal = Depends(require_operator_approval_access),
 ):
-    return _operator_result(lambda: activate_campaign(principal, campaign_id, payload.notes))
+    if not authorization:
+        raise HTTPException(status_code=401, detail="Autorizacion ausente.")
+
+    if isinstance(payload, ExecutionActivationInput):
+        return _operator_result(lambda: activate_manifest_execution(principal,campaign_id,payload))
+
+    def activate_and_capture():
+        result = dict(activate_campaign(principal, campaign_id, payload.notes))
+        delivery = orchestrate_delivery(campaign_id, authorization)
+        result["local_delivery"] = delivery.get("delivery", "idle")
+        result["transport"] = delivery.get("transport")
+        result["orchestrated_by"] = "n8n"
+        return result
+
+    return _operator_result(activate_and_capture)
+
+
+@app.post('/v1/operator/campaigns/{campaign_id}/execution/preview', dependencies=[Depends(limit_execution_selection)])
+def operator_execution_preview(campaign_id: str,principal: AuthPrincipal=Depends(require_operator_approval_access)):
+    return _operator_result(lambda: preview_execution_activation(principal,campaign_id))
+
+
+@app.get('/v1/operator/campaigns/{campaign_id}/execution')
+def operator_execution_state(campaign_id: str,principal: AuthPrincipal=Depends(require_operator_internal_access)):
+    return _operator_result(lambda: load_manifest_execution(principal,campaign_id))
+
+
+@app.post('/internal/n8n/manifest-execute',include_in_schema=False,dependencies=[Depends(limit_execution_selection)])
+def n8n_manifest_execute(payload: ExecutionDispatchInput,x_hooklight_orchestration: str|None=Header(default=None),
+    x_hooklight_orchestrated_by: str|None=Header(default=None)):
+    from .orchestration_security import require_execution_capability
+    require_execution_capability(x_hooklight_orchestration,payload)
+    if x_hooklight_orchestrated_by!='hooklight-local-orchestrator-v1':
+        raise HTTPException(status_code=403,detail='Se requiere el contrato interno n8n.')
+    return _operator_result(lambda: dispatch_manifest_execution(technical_principal(payload.organization_id),payload))
+
+
+@app.post("/v1/operator/campaigns/{campaign_id}/live-test/authorize")
+def operator_authorize_live_test(
+    campaign_id: str,
+    payload: LiveTestAuthorizationRequest,
+    principal: AuthPrincipal = Depends(require_operator_approval_access),
+):
+    return _operator_result(lambda: authorize_live_test(principal, campaign_id, payload))
+
+
+@app.post("/internal/n8n/operator/campaigns/{campaign_id}/deliver", include_in_schema=False)
+def n8n_operator_deliver(
+    campaign_id: str,
+    authorization: str | None = Header(default=None),
+    x_hooklight_orchestration: str | None = Header(default=None),
+    x_hooklight_orchestrated_by: str | None = Header(default=None),
+    principal: AuthPrincipal = Depends(require_operator_approval_access),
+):
+    require_orchestration(x_hooklight_orchestration, "hooklight-local-deliver", campaign_id, authorization or "")
+    try:
+        require_n8n_marker(x_hooklight_orchestrated_by)
+    except N8nOrchestrationError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+    def deliver():
+        result = process_next_orchestrated_delivery(campaign_id, principal.organization_id)
+        if result.get('delivery') == 'prepared':
+            result['completion_capability'] = issue_orchestration('mailgun-complete', str(result['delivery_id']), authorization or '')
+        return {**result, "orchestrated_by": "n8n"}
+
+    return _operator_result(deliver)
+
+
+@app.post("/internal/n8n/local-safe/status", include_in_schema=False)
+def n8n_safe_status(x_hooklight_orchestration: str | None = Header(default=None),
+                    x_hooklight_workflow_revision: str | None = Header(default=None)):
+    require_orchestration(x_hooklight_orchestration, "hooklight-local-status", "")
+    from .local_services import WORKFLOW_REVISION
+    if x_hooklight_workflow_revision != WORKFLOW_REVISION:
+        raise HTTPException(status_code=409, detail="Workflow LOCAL desactualizado.")
+    return {"status": "ready", "revision": WORKFLOW_REVISION}
+
+
+@app.post("/internal/n8n/local-safe/tick", include_in_schema=False)
+def n8n_safe_tick(x_hooklight_orchestration: str | None = Header(default=None)):
+    require_orchestration(x_hooklight_orchestration, "hooklight-local-tick", "")
+    if not local_delivery_worker_enabled():
+        raise HTTPException(status_code=409, detail="La agenda segura esta deshabilitada.")
+    return {"delivery": process_one_due_local_delivery(), "transport": "mailpit", "orchestrated_by": "n8n"}
+
+
+@app.post("/internal/n8n/operator/deliveries/{delivery_id}/mailgun-complete", include_in_schema=False)
+def n8n_operator_complete_mailgun_delivery(
+    delivery_id: UUID,
+    payload: N8nMailgunCompletionRequest,
+    authorization: str | None = Header(default=None),
+    x_hooklight_orchestration: str | None = Header(default=None),
+    x_hooklight_orchestrated_by: str | None = Header(default=None),
+    principal: AuthPrincipal = Depends(require_operator_approval_access),
+):
+    require_orchestration(x_hooklight_orchestration, 'mailgun-complete', str(delivery_id), authorization or '')
+    try:
+        require_n8n_marker(x_hooklight_orchestrated_by)
+    except N8nOrchestrationError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+    return _operator_result(
+        lambda: finalize_orchestrated_mailgun_delivery(
+            delivery_id,
+            organization_id=principal.organization_id,
+            accepted=payload.accepted,
+            provider_message_id=payload.provider_message_id,
+            failure_reason=payload.failure_reason,
+        )
+    )
 
 
 @app.post("/v1/operator/campaigns/{campaign_id}/deactivate")
@@ -684,12 +1581,24 @@ def operator_deactivate_campaign(
     return _operator_result(lambda: deactivate_campaign(principal, campaign_id, payload.reason))
 
 
+@app.post("/v1/operator/campaigns/{campaign_id}/close-results")
+def operator_close_campaign_results(
+    campaign_id: str,
+    payload: OperatorCampaignCloseRequest,
+    principal: AuthPrincipal = Depends(require_operator_approval_access),
+):
+    return _operator_result(lambda: close_campaign_results(principal, campaign_id, payload.reason))
+
+
 @app.get("/v1/operator/campaigns/{campaign_id}/monitoring")
 def operator_campaign_monitoring(
     campaign_id: str,
     principal: AuthPrincipal = Depends(require_operator_read_access),
+    email_id: UUID | None = None,
+    revision_id: UUID | None = None,
 ):
-    return _operator_result(lambda: load_campaign_monitoring(principal, campaign_id))
+    filters = {"email_id": email_id, "revision_id": revision_id} if email_id or revision_id else {}
+    return _operator_result(lambda: load_campaign_monitoring(principal, campaign_id, **filters))
 
 
 @app.get("/v1/operator/campaigns/{campaign_id}/report.pdf", response_class=Response)
@@ -711,7 +1620,7 @@ def operator_campaign_report(
 @app.get("/v1/operator/audit")
 def operator_audit(
     campaign_id: str | None = Query(default=None, max_length=200),
-    principal: AuthPrincipal = Depends(require_operator_read_access),
+    principal: AuthPrincipal = Depends(require_operator_internal_access),
 ):
     return _operator_result(lambda: {"items": list_security_audit(principal, campaign_id)})
 
@@ -838,3 +1747,97 @@ def academy_organization_attempt(
         raise HTTPException(status_code=404, detail="El contenido de Academy no existe.") from exc
     except AcademyRepositoryError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+# Pending requests have no invented tenant. B12 authority is rechecked in DB.
+from .institutional_requests import (list_requests,request_detail,review_request,resolve_request,
+    RequestDecisionInput,RequestResolutionInput)
+from .campaign_execution import ExecutionRunInput,run_authorized_mailpit_execution
+
+
+@app.get('/v1/operator/requests')
+def operator_request_inbox(limit: int=Query(30,ge=1,le=100),offset: int=Query(0,ge=0),
+        include_resolved: bool=False,state: str|None=None,principal: AuthPrincipal=Depends(require_operator_read_access)):
+    return _operator_result(lambda:list_requests(principal,limit=limit,offset=offset,include_resolved=include_resolved,state=state))
+
+
+@app.get('/v1/operator/requests/{identity}')
+def operator_request_detail(identity: UUID,principal: AuthPrincipal=Depends(require_operator_read_access)):
+    return _operator_result(lambda:request_detail(principal,identity))
+
+
+@app.post('/v1/operator/requests/{identity}/review',dependencies=[Depends(limit_execution_selection)])
+def operator_request_decision(identity: UUID,payload: RequestDecisionInput,principal: AuthPrincipal=Depends(require_operator_read_access)):
+    def review_and_prepare():
+        result=review_request(principal,identity,payload)
+        if payload.action=='approved' and result.get('organization_id'):
+            from .campaign_automation import after_approval
+            result=after_approval(principal,result,identity)
+        return result
+    return _operator_result(review_and_prepare)
+
+
+@app.post('/v1/operator/requests/{identity}/resolve',dependencies=[Depends(limit_execution_selection)])
+def operator_request_resolution(identity: UUID,payload: RequestResolutionInput,principal: AuthPrincipal=Depends(require_operator_read_access)):
+    def resolve_and_prepare():
+        from .campaign_automation import after_approval
+        return after_approval(principal,resolve_request(principal,identity,payload),identity)
+    return _operator_result(resolve_and_prepare)
+
+
+@app.post('/v1/operator/campaigns/{campaign_id}/execution/run-mailpit',dependencies=[Depends(limit_execution_selection)])
+def operator_run_mailpit(campaign_id: str,payload: ExecutionRunInput,principal: AuthPrincipal=Depends(require_operator_approval_access)):
+    return _operator_result(lambda:run_authorized_mailpit_execution(principal,campaign_id,payload))
+
+
+from .local_test_execution import (LiveExecutionRunInput,LiveExecutionCompletionInput,
+    run_authorized_live_execution,prepare_live_manifest_payload,complete_live_manifest)
+from .orchestration_security import require_orchestration,execution_resource
+
+
+@app.post('/v1/operator/campaigns/{campaign_id}/execution/run-live',dependencies=[Depends(limit_execution_selection)])
+def operator_run_live(campaign_id: str,payload: LiveExecutionRunInput,principal: AuthPrincipal=Depends(require_operator_approval_access)):
+    return _operator_result(lambda:run_authorized_live_execution(principal,campaign_id,payload))
+
+
+@app.post('/internal/n8n/manifest-live/prepare',include_in_schema=False)
+def n8n_manifest_live_prepare(payload: ExecutionDispatchInput,x_hooklight_orchestration: str|None=Header(default=None),
+        x_hooklight_orchestrated_by: str|None=Header(default=None),x_hooklight_mailgun_credential_id: str|None=Header(default=None)):
+    require_n8n_marker(x_hooklight_orchestrated_by)
+    require_orchestration(x_hooklight_orchestration,'hooklight-manifest-live',execution_resource(payload))
+    if x_hooklight_mailgun_credential_id!=os.getenv('HOOKLIGHT_N8N_MAILGUN_CREDENTIAL_ID'):
+        raise HTTPException(409,'La credencial del adaptador no coincide con el perfil aprobado. No se liberó el correo.')
+    return _operator_result(lambda:prepare_live_manifest_payload(technical_principal(payload.organization_id),payload))
+
+
+@app.post('/internal/n8n/manifest-live/complete',include_in_schema=False)
+def n8n_manifest_live_complete(payload: LiveExecutionCompletionInput,x_hooklight_orchestration: str|None=Header(default=None),
+        x_hooklight_orchestrated_by: str|None=Header(default=None)):
+    require_n8n_marker(x_hooklight_orchestrated_by)
+    reference=ExecutionDispatchInput(**payload.model_dump(exclude={'outcome','provider_message_id'}))
+    require_orchestration(x_hooklight_orchestration,'hooklight-manifest-live-complete',execution_resource(reference))
+    return _operator_result(lambda:complete_live_manifest(technical_principal(payload.organization_id),payload))
+
+
+from .campaign_controls import router as campaign_controls_router
+app.include_router(campaign_controls_router)
+
+# Administration data browser: explicit routes, no wildcard static serving.
+from .system_data import router as system_data_router
+app.include_router(system_data_router)
+
+@app.get('/operator/operator-system-data.js', include_in_schema=False)
+def system_data_script():
+    return FileResponse(STATIC_DIR / 'operator-system-data.js', media_type='text/javascript')
+
+@app.get('/operator/operator-system-data.css', include_in_schema=False)
+def system_data_styles():
+    return FileResponse(STATIC_DIR / 'operator-system-data.css', media_type='text/css')
+
+@app.get('/operator/operator-configuration.js',include_in_schema=False)
+def configuration_js():
+    return FileResponse(STATIC_DIR/'operator-configuration.js',media_type='application/javascript')
+
+@app.get('/operator/operator-configuration.css',include_in_schema=False)
+def configuration_css():
+    return FileResponse(STATIC_DIR/'operator-configuration.css',media_type='text/css')

@@ -1,0 +1,24 @@
+/* Product switcher matches the supplied mockup, using the installed theme tokens. */
+.topbar{display:flex;flex-wrap:wrap;gap:12px 20px}
+.product-switcher{display:flex;gap:3px;padding:4px;border:1px solid var(--line);border-radius:11px;background:var(--paper);flex-shrink:0}
+.product-switcher a{display:flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:8px 13px;border-radius:7px;color:var(--muted);font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap}
+.product-switcher a:hover{color:var(--text);background:var(--canvas)}
+.product-switcher a[aria-current]{background:var(--orange);color:#fff}
+.product-switcher a>span{font-size:18px;line-height:1}
+.header-search-field{flex:1 1 180px;min-width:150px}.session-controls{margin-left:auto}
+.transversal-navigation{border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
+.administration-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.administration-card{display:flex;flex-direction:column;align-items:flex-start;min-width:0;min-height:218px;border:1px solid var(--line);border-radius:14px;padding:22px;background:var(--paper);color:var(--text);text-decoration:none;transition:border-color .15s}
+.administration-card:hover{border-color:var(--orange)}
+.administration-card-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:11px;background:var(--canvas);border:1px solid var(--line);color:var(--orange-dark);margin-bottom:16px}
+.administration-card h2{font-size:17px;margin:0 0 7px;line-height:1.35}.administration-card p{font-size:13px;color:var(--muted);line-height:1.6;margin:0 0 20px}
+.administration-card-open{display:flex;gap:16px;justify-content:space-between;width:100%;margin-top:auto;font-size:12px;font-weight:700;color:var(--orange-dark)}
+.product-shell-card{border:1px solid var(--line);border-radius:14px;background:var(--paper);padding:22px;margin-bottom:16px}
+.product-shell-card h2{font-size:17px;margin:0 0 10px}.product-shell-card p{color:var(--muted);font-size:14px;line-height:1.6;margin:0}.product-shell-card summary{cursor:pointer;min-height:40px;font-weight:650}
+.product-organization{display:grid;gap:8px;font-size:13px;font-weight:650;max-width:480px}.product-organization select{width:100%;min-height:44px;background:var(--canvas);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit}
+.product-read-content{margin-top:22px}.product-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0 0 14px}.product-facts>div{padding:16px;border:1px solid var(--line);background:var(--canvas);border-radius:10px}.product-facts dt{font-size:12px;color:var(--muted);margin-bottom:8px}.product-facts dd{font-size:18px;font-weight:700;margin:0;overflow-wrap:anywhere}
+.product-lessons{display:grid;gap:12px}.product-lessons article{border-bottom:1px solid var(--line);padding-bottom:12px}.product-lessons h3{font-size:15px;margin:0 0 5px}
+@media(min-width:1100px){.header-search-field{order:5;flex:1 1 100%;max-width:560px;margin-left:auto}.topbar{padding-block:12px}.product-switcher{margin-right:auto}}
+@media(min-width:1400px){.header-search-field{order:0;flex:1 1 180px;max-width:none;margin-left:0}.topbar{flex-wrap:nowrap}.product-switcher a{padding-inline:10px}}
+@media(max-width:1100px){.product-switcher{order:3;flex:1 1 100%;width:100%;justify-content:center}.header-search-field{order:4;flex:1 1 100%}.administration-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){.topbar{padding:12px 14px;gap:12px}.header-brand{flex:1}.session-controls{width:auto;gap:4px;flex-wrap:nowrap}.product-switcher{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:3px;gap:2px}.product-switcher a{padding:9px 2px;font-size:11px;min-height:44px;gap:3px;flex-direction:column}.product-switcher a>span{font-size:17px}.header-search-field{min-width:0;width:100%}.administration-grid{grid-template-columns:minmax(0,1fr);gap:12px}.administration-card{min-height:190px;padding:20px}.product-shell-card{padding:18px}.transversal-navigation{grid-column:1/-1;border-top:1px solid var(--line);border-left:0;padding:8px 0 0;margin:8px 0 0}.sidebar-links>.nav-group{display:none}.product-facts{grid-template-columns:1fr}.session-controls .icon-button{min-width:36px;width:36px}.session-controls .logout{padding:8px;font-size:12px}}

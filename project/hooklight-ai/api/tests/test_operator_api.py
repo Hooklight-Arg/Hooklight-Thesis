@@ -31,9 +31,9 @@ def test_operator_static_assets_are_available():
     stylesheet = client.get("/operator/operator.css")
 
     assert page.status_code == 200
-    assert "Panel operativo" in page.text
+    assert "panel operativo" in page.text.lower()
     assert "Guard" in page.text
-    assert "Centro LOCAL" in page.text
+    assert 'id="header-navigation"' in page.text
     assert javascript.status_code == 200
     assert stylesheet.status_code == 200
 
@@ -45,7 +45,7 @@ def test_local_home_static_assets_are_available():
 
     assert page.status_code == 200
     assert "Centro de inicio" in page.text
-    assert "Mailgun deshabilitado" in page.text
+    assert "n8n obligatorio" in page.text
     assert javascript.status_code == 200
     assert stylesheet.status_code == 200
 
@@ -65,6 +65,26 @@ def test_local_home_service_status(monkeypatch):
 def test_operator_endpoints_require_login_and_reject_members():
     assert client.get("/v1/operator/overview").status_code == 401
     assert client.get("/v1/operator/overview", headers=operator_headers("member")).status_code == 403
+
+
+def test_workbook_status_and_resolution_permissions(monkeypatch):
+    monkeypatch.setattr('app.workbook_sync_repository.sync_status', lambda principal: {'organization': principal.organization_id})
+    assert client.get('/v1/operator/workbook-sync').status_code == 401
+    for role in ('member', 'analyst'):
+        assert client.get('/v1/operator/workbook-sync', headers=operator_headers(role)).status_code == 403
+    response = client.get('/v1/operator/workbook-sync', headers=operator_headers())
+    assert response.json()['organization'] == '22222222-2222-4222-8222-222222222222'
+    url = '/v1/operator/workbook-sync/11111111-1111-4111-8111-111111111111/resolve'
+    assert client.post(url, json={}, headers=operator_headers('campaign_manager')).status_code == 403
+
+
+def test_catalog_failure_has_no_internal_details(monkeypatch):
+    def fail():
+        raise OSError('/internal/private/other-organization.xlsx')
+    monkeypatch.setattr('app.workbook_sync_repository.public_catalog', fail)
+    response = client.get('/intake/catalog')
+    assert response.status_code == 503
+    assert '/internal' not in response.text
 
 
 def test_operator_overview_uses_selected_organization(monkeypatch):
@@ -95,11 +115,15 @@ def test_individual_detail_is_denied_to_analysts_before_repository_access(monkey
 
 
 def test_management_and_approval_roles_are_separate(monkeypatch):
-    monkeypatch.setattr("app.main.generate_operator_campaign_drafts", lambda *_args: {"persisted": 4})
+    monkeypatch.setattr("app.main.orchestrate_generation", lambda *_args: {"persisted": 4})
     manager = client.post("/v1/operator/campaigns/camp-1/drafts/generate", headers=operator_headers("campaign_manager"))
     approver_cannot_generate = client.post("/v1/operator/campaigns/camp-1/drafts/generate", headers=operator_headers("approver"))
 
     monkeypatch.setattr("app.main.activate_campaign", lambda *_args: {"activation_status": "authorized"})
+    monkeypatch.setattr(
+        "app.main.orchestrate_delivery",
+        lambda *_args: {"delivery": "sent", "transport": "mailpit"},
+    )
     approver = client.post(
         "/v1/operator/campaigns/camp-1/activate",
         headers=operator_headers("approver"),
@@ -125,6 +149,24 @@ def test_activation_requires_literal_human_confirmation(monkeypatch):
         json={"confirmation": "SI"},
     )
     assert response.status_code == 422
+
+
+def test_results_close_requires_literal_confirmation_and_reason(monkeypatch):
+    monkeypatch.setattr("app.main.close_campaign_results", lambda *_args: {"status": "completed"})
+    invalid = client.post(
+        "/v1/operator/campaigns/camp-1/close-results",
+        headers=operator_headers("approver"),
+        json={"confirmation": "CANCELAR", "reason": "Demostracion finalizada correctamente"},
+    )
+    valid = client.post(
+        "/v1/operator/campaigns/camp-1/close-results",
+        headers=operator_headers("approver"),
+        json={"confirmation": "CERRAR_RESULTADOS", "reason": "Demostracion finalizada correctamente"},
+    )
+
+    assert invalid.status_code == 422
+    assert valid.status_code == 200
+    assert valid.json()["status"] == "completed"
 
 
 def test_operator_schedule_preview_stays_disabled(monkeypatch):

@@ -1,4 +1,5 @@
 *{box-sizing:border-box}
+.company-logo-field{min-width:0;align-self:start}.company-logo-field>label{display:block}.company-logo-control{display:flex;align-items:center;gap:8px;margin-top:6px;min-width:0}.company-logo-control input{flex:1;min-width:0;margin:0;height:48px;padding:8px 10px;font:inherit;font-size:.88rem}.company-logo-control input::file-selector-button{border:0;border-radius:4px;background:#eef2f6;color:var(--ink);padding:5px 8px;margin-right:8px;cursor:pointer}.company-logo-preview{width:36px;height:36px;flex:0 0 36px;display:grid;place-items:center;border:1px solid var(--line);border-radius:6px;background:#fff;overflow:hidden}.company-logo-preview:has(img[hidden]){display:none}.company-logo-preview img{width:100%;height:100%;object-fit:contain;padding:2px}.company-logo-field .field-help{margin:4px 0 0;font-size:.78rem;line-height:1.4}.company-logo-field #remove-organization-logo{padding:5px 7px;font-size:.78rem}.company-logo-field #organization-logo-status:empty,.company-logo-field [hidden]{display:none!important}
 :root{--ink:#152238;--muted:#5b6574;--line:#d9dee6;--paper:#fff;--bg:#f4f6f8;--navy:#1e293b;--orange:#ff6600;--soft:#fff7f2;--danger:#b42318}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,sans-serif;line-height:1.55}
 .topbar{background:#fff;border-bottom:3px solid var(--orange);box-shadow:0 2px 8px #00000012;text-align:center;padding:14px}
@@ -62,3 +63,148 @@ input:focus,textarea:focus,select:focus{outline:3px solid #ff660026;border-color
 footer{margin-top:38px;padding-top:16px;border-top:1px solid #e5e7eb;color:#6b7280;text-align:center;font-size:.84rem}footer p{margin:5px}
 .terms .document-heading{text-align:left}.terms h2{color:var(--navy);font-size:1.15rem;margin-top:28px}.terms li{margin-bottom:8px}.back-link{display:inline-block;margin-top:20px;color:#d95000;font-weight:700}
 @media(max-width:760px){.paper{padding:28px 20px;margin-top:15px}.brand img{height:34px}.brand{font-size:1.55rem}.form-section{grid-template-columns:1fr}.section-number{margin-bottom:-5px}.grid.two,.option-grid,.mode-switch,.choice-cards-three{grid-template-columns:1fr}.custom-system-row,.compact-entry,.conditional-panel>.conditional-heading{align-items:stretch;flex-direction:column}.upload-panel{grid-template-columns:1fr}.upload-panel .compact,.conditional-heading .compact{width:100%}.consent-note{margin-left:0}}
+/* Renewal: detailed information precedes the explicit edit decision. */
+.renewal-introduction { margin:0 0 20px;color:#475467;font-size:.96rem;line-height:1.75; }
+.renewal-status { display:grid;gap:4px;margin:0 0 28px;padding:15px 18px;border-left:3px solid var(--navy);background:#f1f5f9;font-size:.9rem;color:#475467; }
+.renewal-status strong { color:var(--navy);font-weight:700; }
+.renewal-information { margin:18px 0;padding:22px 24px;border:1px solid #dce3eb;border-radius:8px;background:#f8fafc; }
+.renewal-summary { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 32px;margin:0; }
+.renewal-summary-single { grid-template-columns:minmax(0,1fr); }
+.renewal-detail-item { min-width:0; }
+.renewal-summary dt { margin-bottom:5px;font-size:.79rem;font-weight:600;color:#667085;letter-spacing:.02em; }
+.renewal-summary dd { margin:0;color:#1e293b;font-size:1.02rem;font-weight:600;overflow-wrap:anywhere; }
+.renewal-detail-primary { grid-column:1/-1;padding-bottom:17px;border-bottom:1px solid #dce3eb; }
+.renewal-detail-primary dd { font-size:1.23rem;font-weight:700;line-height:1.4; }
+.renewal-detail-logo { grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:15px;border-top:1px solid #dce3eb; }
+.renewal-detail-logo dt { margin:0; }
+.renewal-detail-logo img { display:block;width:56px;height:56px;object-fit:contain;background:#fff;border:1px solid #dce3eb;border-radius:5px;padding:4px; }
+.renewal-empty-value { color:#667085;font-size:.88rem;font-weight:400; }
+.renewal-choices { min-width:0;border:0;padding:0;margin:20px 0 6px; }
+.renewal-choices legend { width:100%;padding:0;color:#263548;font-weight:650;font-size:.96rem;line-height:1.6; }
+.renewal-choice-options { display:flex;flex-wrap:wrap;gap:10px;margin-top:12px; }
+.renewal-choices label { display:inline-flex;align-items:center;gap:10px;margin:0;padding:11px 15px;min-height:45px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-size:.9rem;font-weight:600;cursor:pointer; }
+.renewal-choices label:has(input:checked) { border-color:#d95700;background:#fff7f2; }
+.renewal-choices label:focus-within { outline:3px solid #ff660026;outline-offset:2px; }
+.renewal-choices input { flex:0 0 auto;width:16px;height:16px;margin:0;accent-color:#d95700; }
+.renewal-overline { margin:0 0 5px;color:#667085;font-size:.76rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase; }
+.renewal-information-title { margin:0 0 10px;color:var(--navy);font-size:1.14rem;line-height:1.45; }
+.renewal-description { margin:0;color:#475467;font-size:.94rem;line-height:1.7; }
+.renewal-address-details { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:22px;padding-top:18px;border-top:1px solid #dce3eb; }
+.renewal-address-details h4 { margin:0 0 12px;font-size:.85rem;font-weight:650;color:#475467; }
+.renewal-address-details p { margin:0;line-height:1.6; }
+.renewal-domain-list { display:grid;gap:8px;list-style:none;padding:0;margin:0; }
+.renewal-domain-list > li { display:grid;gap:2px;min-width:0;padding:9px 12px;border:1px solid #dce3eb;border-radius:5px;background:#fff;overflow-wrap:anywhere; }
+.renewal-domain-list strong { color:#1e293b;font-size:.94rem;font-weight:650; }
+.renewal-domain-list span { color:#667085;font-size:.78rem; }
+.renewal-domain-accounts { display:grid;gap:10px;list-style:none;margin:10px 0 0;padding:10px 0 0;border-top:1px solid #e5eaf0; }
+.renewal-domain-accounts > li { display:grid;gap:2px;min-width:0; }
+.renewal-domain-accounts .renewal-domain-email { color:#1e293b;font-size:.87rem;font-weight:550; }
+.renewal-reference-note { margin:18px 0 0;font-size:.82rem;color:#667085;line-height:1.6; }
+.renewal-editor { border:1px solid #cbd5e1;padding:18px;min-width:0; }
+.renewal-editor[hidden] { display:none; }
+.renewal-roster,.renewal-systems { display:grid;gap:16px; }
+.renewal-roster article,.renewal-systems article { min-width:0;padding:18px;border:1px solid #dce3eb;border-radius:6px;background:#fff;overflow-wrap:anywhere; }
+.renewal-recipient-heading { display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap; }
+.renewal-recipient-heading h3,.renewal-systems h3 { margin:0;color:var(--navy);font-size:1.02rem; }
+.renewal-account-type { display:inline-block;padding:3px 8px;border-radius:4px;background:#eef2f6;color:#475467;font-size:.73rem;font-weight:600; }
+.renewal-roster .renewal-recipient-email { margin:7px 0 18px;color:#344054;font-size:.94rem; }
+.renewal-roster .renewal-summary { gap:14px 20px;padding-top:14px;border-top:1px solid #e4e7ec; }
+.renewal-roster .renewal-summary dd { font-size:.88rem;font-weight:500; }
+.renewal-roster .renewal-summary dt { font-size:.73rem; }
+.renewal-roster-count { margin:8px 0 0;color:#667085;font-size:.86rem; }
+.renewal-systems p { margin:8px 0 12px;color:#475467;font-size:.91rem;line-height:1.6; }
+.brand-mark { display:inline-grid;place-items:center;flex:0 0 36px;width:36px;height:36px;overflow:hidden;border:1px solid #e2e7ee;border-radius:7px;background:#fff;vertical-align:middle; }
+.brand-mark>* { grid-area:1/1; }
+.brand-mark img { display:block;width:100%;height:100%;object-fit:contain;padding:3px;background:#fff; }
+.brand-mark-fallback { color:#667085;font-size:.7rem;font-weight:700; }
+.brand-mark [hidden] { display:none; }
+.option-card .brand-mark { display:inline-grid; }
+.option-card>span:last-child { min-width:0;overflow-wrap:anywhere; }
+.system-tag { border-radius:7px;max-width:100%; }
+.system-tag .brand-mark { flex-basis:27px;width:27px;height:27px;border-radius:5px; }
+.system-tag-name { min-width:0;overflow-wrap:anywhere; }
+.renewal-systems { grid-template-columns:repeat(2,minmax(0,1fr));gap:10px; }
+.renewal-systems article { display:flex;align-items:center;gap:12px;padding:12px 14px; }
+.renewal-systems h3 { font-size:.95rem;font-weight:650; }
+.document-brand { display:inline-flex;align-items:center;gap:6px;margin:3px 12px 3px 0;font-family:"Segoe UI",sans-serif;font-size:.88rem; }
+.document-brand .brand-mark { width:24px;height:24px;flex-basis:24px;border-radius:4px; }
+.renewal-recipient-step { padding:20px 0 0;margin-top:22px;border-top:1px solid #dce3eb; }
+.renewal-recipient-step>h3 { display:flex;align-items:center;gap:10px;margin:0 0 14px;color:#263548;font-size:1rem; }
+.renewal-recipient-step>h3>span { display:grid;place-items:center;flex:0 0 25px;width:25px;height:25px;border-radius:50%;background:#eef2f6;font-size:.78rem; }
+.renewal-recipient-step>.renewal-choices { margin-top:0; }
+.renewal-recipient-step>.renewal-editor { margin-top:18px; }
+.renewal-count-summary { display:flex;gap:28px;margin:15px 0; }
+.renewal-count-summary>div { display:flex;align-items:center;gap:9px; }
+.renewal-count-summary strong { font-size:1.4rem;line-height:1.2;color:#1e293b; }
+.renewal-count-summary span { color:#667085;font-size:.84rem; }
+.renewal-membership-status { margin:0 0 15px;color:#475467;font-size:.86rem;font-weight:600; }
+.renewal-membership-row { display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid #e4e7ec; }
+.renewal-membership-row>div { display:grid;gap:3px;min-width:0;overflow-wrap:anywhere; }
+.renewal-membership-row strong { font-size:.91rem; }
+.renewal-membership-row small { font-size:.82rem; }
+.renewal-membership-row.is-excluded>div { color:#8a93a0;text-decoration:line-through; }
+.renewal-membership-row button { flex-shrink:0;font-size:.8rem; }
+.renewal-add-recipient-toolbar { display:flex;flex-wrap:wrap;gap:10px;margin:18px 0; }
+.renewal-add-recipient-toolbar button { font-size:.85rem; }
+.renewal-diff { padding:18px;border:1px solid #cbd5e1;margin:16px 0;font-family:"Segoe UI",sans-serif;overflow-wrap:anywhere; }
+.renewal-diff li { margin:9px 0; }
+.renewal-diff mark { background:#fff0b3;color:#533900; }
+.renewal-scope-change { border-left:3px solid #d95700;padding-left:10px; }
+.renewal-document { overflow-wrap:anywhere;min-width:0; }
+.renewal-document-table { max-width:100%;overflow-x:auto; }
+@media(max-width:600px){.renewal-information{padding:18px 16px}.renewal-summary{grid-template-columns:1fr;gap:17px}.renewal-address-details{grid-template-columns:1fr;gap:20px}.renewal-detail-primary dd{font-size:1.1rem}.renewal-choices legend{font-size:.92rem}.renewal-choice-options{flex-direction:column}.renewal-choices label{width:100%}.renewal-roster article,.renewal-systems article{padding:14px}.renewal-editor{padding:12px}}
+@media(max-width:600px){.renewal-systems{grid-template-columns:1fr}.renewal-count-summary{gap:18px;flex-wrap:wrap}.renewal-membership-row{align-items:flex-start;flex-wrap:wrap}.renewal-membership-row button{margin-left:auto}.system-tag{flex-wrap:wrap}.system-tag .remove{font-size:.78rem}.renewal-add-recipient-toolbar{flex-direction:column}}
+/* One visible numbering system, shared by navigation and section position. */
+.intake-progress { position: sticky; top: 0; z-index: 3; background: #fff; border: 1px solid #cfd6df; padding: 10px 14px; margin-bottom: 24px; }
+.intake-progress p { margin: 0 0 6px; font-weight: 700; font-size: .85rem; }
+.intake-progress ol { display: flex; overflow-x: auto; gap: 8px; margin: 0; padding: 0; list-style: none; counter-reset: intake-step; }
+.intake-progress li { counter-increment: intake-step; flex: 1 0 110px; font-size: .75rem; }
+.intake-progress a { display: block; color: #475467; text-decoration: none; padding: 6px; border-bottom: 3px solid #d0d5dd; }
+.intake-progress a::before { content: counter(intake-step) '. '; font-weight: 700; }
+.intake-progress a[aria-current] { color: #9a3412; border-color: #d95700; font-weight: 700; }
+.intake-progress .completed a { border-color: #087f5b; }
+.intake-progress .completed a[aria-current] { border-color: #d95700; }
+.form-section, .consent-section { scroll-margin-top: 145px; }
+body { padding-bottom: var(--draft-dock-height, 0px); }
+html { scroll-padding-bottom: calc(var(--draft-dock-height, 0px) + 16px); }
+.draft-introduction { margin: 0 0 18px; color: var(--muted); font-size: .86rem; }
+.draft-controls { position: fixed; inset: auto 0 0; z-index: 8; padding: 5px max(18px, env(safe-area-inset-right)) max(5px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); border-top: 1px solid var(--orange); background: var(--paper); box-shadow: 0 -4px 18px #1522380d; }
+.draft-dock-content { max-width: 1000px; margin: 0 auto; min-width: 0; }
+.draft-dock-actions { display: flex; align-items: center; justify-content: space-between; gap: 16px; white-space: nowrap; }
+.draft-dock-prompt { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-size: .8rem; }
+.draft-save { display: inline-flex; align-items: center; justify-content: center; gap: 7px; flex-shrink: 0; min-height: 40px; margin: 0; padding: 7px 12px; border: 1px solid var(--navy); border-radius: 5px; background: var(--navy); color: #fff; font-size: .82rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.draft-save svg { width: 17px; height: 17px; flex-shrink: 0; }
+.draft-save:hover { background: #d95000; border-color: #d95000; }
+.draft-save:disabled { opacity: .65; cursor: wait; }
+.draft-save:focus-visible, .draft-recovery-link:focus-visible, .draft-feedback-close:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
+.draft-recovery-link { display: inline-flex; align-items: center; min-height: 40px; color: var(--navy); font-size: .76rem; text-underline-offset: 3px; }
+.draft-recovery-short { display: none; }
+.draft-recovery-link:hover { color: #d95000; }
+.draft-policy { margin: 18px 0 10px; color: var(--muted); font-size: .8rem; line-height: 1.5; }
+.draft-policy strong { color: var(--navy); font-weight: 600; }
+.consent-withdrawal { margin: 18px 0 0; padding: 14px 16px; border-left: 3px solid var(--orange); background: var(--soft); color: var(--navy); font-size: .94rem; line-height: 1.6; }
+.consent-withdrawal strong { display: block; margin-bottom: 4px; }
+.draft-feedback { position: absolute; bottom: calc(100% + 8px); left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right)); max-width: 1000px; max-height: min(32vh, 240px); overflow-y: auto; padding: 12px 16px; margin: 0 auto; border: 1px solid var(--line); border-top: 2px solid var(--orange); border-radius: 6px; background: var(--paper); box-shadow: 0 4px 18px #1522381a; font-size: .84rem; }
+.draft-feedback[hidden] { display: none; }
+.draft-feedback-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.draft-feedback-close { flex-shrink: 0; min-height: 36px; padding: 5px 8px; border: 0; border-radius: 4px; background: transparent; color: var(--muted); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.draft-feedback-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.draft-feedback-actions:has(button:not([hidden])) { margin-top: 8px; }
+.draft-feedback .field-help { margin-top: 8px; }
+.draft-controls p { margin: 0; }
+.draft-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; margin-bottom: 16px; background: #f8fafc; border: 1px solid #d0d5dd; font-size: .87rem; }
+#draft-banner-text { flex-basis: 100%; }
+.draft-banner[hidden], .draft-controls[hidden] { display: none; }
+#draft-recovery-code { overflow-wrap: anywhere; user-select: all; }
+.recovery-paper { max-width: 620px; }
+.recovery-paper form { display: grid; gap: 14px; margin: 20px 0; }
+.recovery-paper details { margin: 24px 0; }
+.recovery-paper summary { cursor: pointer; font-weight: 650; }
+#duplicate-notice:empty { display: none; }
+@media(max-width:1000px) { .draft-recovery-full { display: none; } .draft-recovery-short { display: inline; } }
+@media(max-width:600px) { .intake-progress li { flex-basis: 115px; } .draft-controls { padding-right: max(10px, env(safe-area-inset-right)); padding-left: max(10px, env(safe-area-inset-left)); } .draft-dock-actions { gap: 9px; } .draft-dock-prompt { flex: 1; font-size: .75rem; } .draft-save { min-height: 44px; padding: 7px 9px; font-size: .78rem; } .draft-recovery-link { flex-shrink: 0; min-height: 44px; font-size: .72rem; } .draft-feedback-actions button { width: 100%; } }
+@media print { .draft-controls { display: none; } body { padding-bottom: 0; } }
+.organization-site{padding:18px;border:1px solid var(--line);border-radius:8px;margin-top:12px;background:var(--paper)}
+#intake-form [hidden]{display:none!important}.site-automatic{margin:0}.organization-site .card-heading{gap:12px}
+#multiple-sites{margin:4px 0 0}#multiple-sites .mode-switch{margin:10px 0 0}#sites-error:empty{display:none}
+@media(max-width:760px){.organization-site{padding:14px}.organization-site .card-heading{align-items:flex-start;flex-direction:column}}

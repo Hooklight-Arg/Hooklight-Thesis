@@ -1,4 +1,7 @@
+from .platform_settings import runtime_value
+from .admin_audit import connect as audited_connect
 import os
+import re
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -21,12 +24,74 @@ def auth_signing_secret() -> str:
     return read_secret("HOOKLIGHT_AUTH_SIGNING_SECRET", "HOOKLIGHT_AUTH_SIGNING_SECRET_FILE")
 
 
+def privacy_hash_secret() -> bytes:
+    value = read_secret("HOOKLIGHT_VERIFY_HASH_SECRET", "HOOKLIGHT_VERIFY_HASH_SECRET_FILE") or auth_signing_secret()
+    if len(value.encode()) < 32:
+        raise RuntimeConfigurationError("La clave de privacidad debe contener al menos 32 bytes.")
+    return value.encode()
+
+
 def oidc_client_secret() -> str:
     return read_secret("HOOKLIGHT_OIDC_CLIENT_SECRET", "HOOKLIGHT_OIDC_CLIENT_SECRET_FILE")
 
 
 def is_local_environment() -> bool:
     return (os.getenv("HOOKLIGHT_ENVIRONMENT", "local").strip().lower() or "local") == "local"
+
+
+def hooklight_mode() -> str:
+    value = runtime_value('HOOKLIGHT_MODE', "local_safe").strip().lower() or "local_safe"
+    if value not in {"local_safe", "local_live_test"}:
+        raise RuntimeConfigurationError("HOOKLIGHT_MODE must be local_safe or local_live_test")
+    return value
+
+
+def is_local_safe_mode() -> bool:
+    return is_local_environment() and hooklight_mode() == "local_safe"
+
+
+def is_local_live_test_mode() -> bool:
+    return is_local_environment() and hooklight_mode() == "local_live_test"
+
+
+def n8n_webhook_base_url() -> str:
+    value = os.getenv("HOOKLIGHT_N8N_WEBHOOK_BASE_URL", "http://n8n:5678/webhook").strip().rstrip("/")
+    parsed = urlparse(value)
+    if parsed.scheme != "http" or parsed.hostname not in {"n8n", "127.0.0.1", "localhost"}:
+        raise RuntimeConfigurationError("HOOKLIGHT_N8N_WEBHOOK_BASE_URL must target the local n8n service")
+    if parsed.username or parsed.password or parsed.query or parsed.fragment:
+        raise RuntimeConfigurationError("HOOKLIGHT_N8N_WEBHOOK_BASE_URL is invalid")
+    return value
+
+
+def tracking_base_url() -> str:
+    if is_local_live_test_mode():
+        value = os.getenv("HOOKLIGHT_PUBLIC_BASE_URL", "").strip().rstrip("/")
+        if not _is_temporary_https_url(value):
+            raise RuntimeConfigurationError("local_live_test requires a temporary HTTPS tracking URL")
+        return value
+    value = os.getenv("HOOKLIGHT_LOCAL_BASE_URL", "http://127.0.0.1:8010").strip().rstrip("/")
+    if not _is_loopback_http_url(value):
+        raise RuntimeConfigurationError("local_safe tracking must use a loopback URL")
+    return value
+
+
+def live_test_allowlist() -> set[str]:
+    # The environment is no longer recipient authority. An unavailable registry
+    # must close admission, never fall back to old configured addresses.
+    if not is_local_environment():
+        return set()
+    try:
+        import psycopg
+        with audited_connect(os.environ['HOOKLIGHT_DATABASE_URL'],connect_timeout=3) as conn:
+            conn.read_only=True
+            return {row[0] for row in conn.execute('SELECT email FROM local_test_email_authorizations WHERE active').fetchall()}
+    except Exception:
+        return set()
+
+
+def mailgun_webhook_signing_key() -> str:
+    return read_secret("MAILGUN_WEBHOOK_SIGNING_KEY", "MAILGUN_WEBHOOK_SIGNING_KEY_FILE")
 
 
 def local_login_enabled() -> bool:
@@ -38,6 +103,8 @@ def technical_token_enabled() -> bool:
 
 
 def oidc_is_configured() -> bool:
+    if is_local_environment():
+        return False
     return all(
         (
             _is_https_url(os.getenv("HOOKLIGHT_OIDC_ISSUER", "")),
@@ -55,11 +122,38 @@ def runtime_readiness(*, check_database: bool = True) -> dict[str, object]:
         "auth_signing_secret": _secret_has_minimum_length(auth_signing_secret(), 32),
     }
     if is_local_environment():
+        mode = hooklight_mode()
         checks = {
             **common_checks,
+            "known_local_mode": mode in {"local_safe", "local_live_test"},
             "local_login": local_login_enabled(),
             "loopback_operator_redirect": _is_loopback_http_url(os.getenv("HOOKLIGHT_OPERATOR_REDIRECT_URI", "")),
+            "ai_provider_valid": runtime_value('HOOKLIGHT_AI_PROVIDER', "none").strip().lower() in {"groq","none"},
+            "external_search_blocked": runtime_value('HOOKLIGHT_SEARCH_PROVIDER', "none").strip().lower() == "none",
+            "n8n_orchestration": _is_local_n8n_url(os.getenv("HOOKLIGHT_N8N_WEBHOOK_BASE_URL", "")),
         }
+        if mode == "local_safe":
+            checks.update(
+                {
+                    "mailpit_only": runtime_value('HOOKLIGHT_EMAIL_TRANSPORT', "disabled").strip().lower() == "mailpit",
+                    "loopback_tracking": _is_loopback_http_url(
+                        os.getenv("HOOKLIGHT_LOCAL_BASE_URL", "http://127.0.0.1:8010")
+                    ),
+                    "safe_tracking_selected": is_local_safe_mode(),
+                }
+            )
+        else:
+            checks.update(
+                {
+                    "mailgun_only": runtime_value('HOOKLIGHT_EMAIL_TRANSPORT', "disabled").strip().lower() == "mailgun",
+                    "temporary_public_https": _is_temporary_https_url(os.getenv("HOOKLIGHT_PUBLIC_BASE_URL", "")),
+                    "authorized_local_recipients": bool(live_test_allowlist()),
+                    "n8n_mailgun_credential": bool(
+                        os.getenv("HOOKLIGHT_N8N_MAILGUN_CREDENTIAL_ID", "").strip()
+                    ),
+                    "mailgun_webhook_signing_key": _secret_has_minimum_length(mailgun_webhook_signing_key(), 16),
+                }
+            )
     else:
         checks = {
             **common_checks,
@@ -78,10 +172,44 @@ def runtime_readiness(*, check_database: bool = True) -> dict[str, object]:
     ready = all(checks.values())
     return {
         "status": "ready" if ready else "not_ready",
+        "scope": "core_configuration_and_database; external_provider_not_probed",
         "service": "hooklight-ia",
         "environment": os.getenv("HOOKLIGHT_ENVIRONMENT", "local").strip() or "local",
+        "mode": hooklight_mode() if is_local_environment() else "production",
+        "email_transport": runtime_value('HOOKLIGHT_EMAIL_TRANSPORT', "disabled").strip().lower()
+            if runtime_value('HOOKLIGHT_EMAIL_TRANSPORT', "disabled").strip().lower() in {"mailpit", "mailgun", "disabled"} else "unknown",
         "checks": {name: "ok" if passed else "missing_or_invalid" for name, passed in checks.items()},
     }
+
+
+def local_isolation_status() -> dict[str, object]:
+    if not is_local_environment():
+        return {"enabled": False}
+    mode = hooklight_mode()
+    checks = {
+        "ai_without_direct_identifiers": runtime_value('HOOKLIGHT_AI_PROVIDER', "none").strip().lower() in {"groq","none"},
+        "external_search_blocked": runtime_value('HOOKLIGHT_SEARCH_PROVIDER', "none").strip().lower() == "none",
+        "n8n_required": _is_local_n8n_url(os.getenv("HOOKLIGHT_N8N_WEBHOOK_BASE_URL", "")),
+    }
+    if mode == "local_safe":
+        checks.update(
+            {
+                "mailpit_only": runtime_value('HOOKLIGHT_EMAIL_TRANSPORT', "disabled").strip().lower() == "mailpit",
+                "loopback_tracking": _is_loopback_http_url(
+                    os.getenv("HOOKLIGHT_LOCAL_BASE_URL", "http://127.0.0.1:8010")
+                ),
+                "safe_tracking_selected": is_local_safe_mode(),
+            }
+        )
+    else:
+        checks.update(
+            {
+                "mailgun_only": runtime_value('HOOKLIGHT_EMAIL_TRANSPORT', "disabled").strip().lower() == "mailgun",
+                "temporary_https_tracking": _is_temporary_https_url(os.getenv("HOOKLIGHT_PUBLIC_BASE_URL", "")),
+                "authorized_local_recipients": bool(live_test_allowlist()),
+            }
+        )
+    return {"enabled": all(checks.values()), "mode": mode, "checks": checks, "workflows_required": True}
 
 
 def validate_startup_configuration() -> None:
@@ -98,7 +226,7 @@ def _database_is_reachable() -> bool:
     try:
         import psycopg
 
-        with psycopg.connect(os.environ["HOOKLIGHT_DATABASE_URL"], connect_timeout=3) as connection:
+        with audited_connect(os.environ["HOOKLIGHT_DATABASE_URL"], connect_timeout=3) as connection:
             with connection.cursor() as cursor:
                 cursor.execute("SELECT 1")
                 return cursor.fetchone() == (1,)
@@ -119,6 +247,24 @@ def _extension_ids() -> set[str]:
 def _is_https_url(value: str) -> bool:
     parsed = urlparse(value.strip())
     return parsed.scheme == "https" and bool(parsed.netloc) and not parsed.username and not parsed.password
+
+
+def _is_temporary_https_url(value: str) -> bool:
+    parsed = urlparse(value.strip())
+    return (
+        parsed.scheme == "https"
+        and bool(parsed.hostname)
+        and parsed.hostname.endswith(".trycloudflare.com")
+        and not parsed.username
+        and not parsed.password
+        and not parsed.query
+        and not parsed.fragment
+    )
+
+
+def _is_local_n8n_url(value: str) -> bool:
+    parsed = urlparse(value.strip())
+    return parsed.scheme == "http" and parsed.hostname in {"n8n", "127.0.0.1", "localhost"}
 
 
 def _is_postgresql_url(value: str) -> bool:

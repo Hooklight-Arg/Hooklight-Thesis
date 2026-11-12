@@ -1,26 +1,10 @@
+from .admin_audit import connect as audited_connect
 import os
+from pathlib import Path
 from dataclasses import dataclass
 from datetime import datetime
-from io import BytesIO
-from zoneinfo import ZoneInfo
-
-from reportlab.lib import colors
-from reportlab.lib.enums import TA_CENTER, TA_LEFT
-from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
-from reportlab.lib.units import mm
-from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from .auth import AuthPrincipal
-
-
-NAVY = colors.HexColor("#17263C")
-ORANGE = colors.HexColor("#D95700")
-PALE = colors.HexColor("#F5F7FA")
-LINE = colors.HexColor("#D6DCE5")
-TEXT = colors.HexColor("#273548")
-MUTED = colors.HexColor("#5C6B7E")
-ARGENTINA_TZ = ZoneInfo("America/Argentina/Buenos_Aires")
 
 
 class FinalReportError(RuntimeError):
@@ -50,6 +34,19 @@ class CampaignFinalReportData:
     shared_mailbox_count: int = 0
     bounce_events: int = 0
     unique_bounced_recipients: int = 0
+    execution_mode: str = "local_safe"
+    generation_modes: tuple[str, ...] = ()
+    results_close_mode: str = "automatic"
+    results_close_reason: str = ""
+    last_sent_at: datetime | None = None
+    metrics: dict | None = None
+    hooklight_risk_score: int | None = None
+    area_segments: tuple[dict, ...] = ()
+    age_segments: tuple[dict, ...] = ()
+    authorization_id: str | None = None
+    retention_days: int | None = None
+    sent_emails: tuple[dict, ...] = ()
+    click_timeline: tuple[dict, ...] = ()
 
 
 def load_campaign_final_report(campaign_id: str, principal: AuthPrincipal) -> CampaignFinalReportData:
@@ -62,15 +59,24 @@ def load_campaign_final_report(campaign_id: str, principal: AuthPrincipal) -> Ca
         raise FinalReportError("El controlador de PostgreSQL no esta disponible.", status_code=503) from exc
 
     try:
-        with psycopg.connect(database_url) as connection:
+        with audited_connect(database_url) as connection:
+            connection.isolation_level = psycopg.IsolationLevel.REPEATABLE_READ
+            connection.read_only = True
             with connection.cursor() as cursor:
                 cursor.execute("SET LOCAL ROLE hooklight_rls_runtime")
                 cursor.execute("SELECT set_config('hooklight.organization_id', %s, TRUE)", (principal.organization_id,))
                 cursor.execute(
                     """
-                    SELECT c.id, c.name, o.name, c.start_date, c.end_date, c.results_close_at
+                    SELECT c.id, c.name, o.name, c.start_date, c.end_date,
+                           COALESCE(c.results_closed_at, c.results_close_at) AS effective_close_at,
+                           c.results_closed_at, c.tracking_status, c.execution_mode,
+                           c.results_close_mode, c.results_close_reason,
+                           (SELECT MAX(sent_at) FROM campaign_deliveries WHERE campaign_id=c.id),
+                           c.authorization_id::text, consent_record.data_retention_days
                     FROM campaigns c
                     JOIN organizations o ON o.id = c.organization_id
+                    LEFT JOIN organization_authorizations consent_record
+                      ON consent_record.id=c.authorization_id AND consent_record.organization_id=c.organization_id
                     WHERE c.id = %s AND c.organization_id = %s::uuid
                     """,
                     (campaign_id, principal.organization_id),
@@ -82,7 +88,7 @@ def load_campaign_final_report(campaign_id: str, principal: AuthPrincipal) -> Ca
                     raise FinalReportError("La campana no tiene un periodo completo para generar el informe.")
                 cursor.execute("SELECT NOW()")
                 generated_at = cursor.fetchone()[0]
-                if generated_at < campaign[5]:
+                if campaign[6] is None or campaign[7] != 'closed':
                     raise FinalReportError("Los resultados siguen abiertos; el informe final aun no puede cerrarse.")
 
                 cursor.execute(
@@ -107,7 +113,7 @@ def load_campaign_final_report(campaign_id: str, principal: AuthPrincipal) -> Ca
                     """
                     SELECT
                       COUNT(*) FILTER (WHERE event_type = 'open'),
-                      COUNT(DISTINCT user_id) FILTER (WHERE event_type = 'open'),
+                      COUNT(DISTINCT user_id) FILTER (WHERE event_type IN ('open', 'click')),
                       COUNT(*) FILTER (WHERE event_type = 'click'),
                       COUNT(DISTINCT user_id) FILTER (WHERE event_type = 'click'),
                       COUNT(*) FILTER (WHERE event_type = 'bounce'),
@@ -118,6 +124,26 @@ def load_campaign_final_report(campaign_id: str, principal: AuthPrincipal) -> Ca
                     (campaign_id,),
                 )
                 opens, unique_openers, clicks, unique_clickers, bounces, unique_bounced = cursor.fetchone()
+                cursor.execute(
+                    "SELECT DISTINCT generation_mode FROM ai_campaign_drafts WHERE campaign_id = %s ORDER BY generation_mode",
+                    (campaign_id,),
+                )
+                generation_modes = tuple(row[0] for row in cursor.fetchall())
+                from .campaign_metrics import load_metrics
+                metrics = load_metrics(cursor, principal, campaign_id)
+                risk_score, area_segments, age_segments = _load_client_metrics(cursor, principal, campaign_id)
+                from .report_email_projection import load_sent_report_emails
+                sent_emails = load_sent_report_emails(cursor, principal, campaign_id)
+                from .report_charts import load_click_timeline
+                click_timeline = load_click_timeline(cursor, principal, campaign_id, campaign[5])
+                if metrics['emails']:
+                    cursor.execute('''SELECT DISTINCT r.origin,r.provider FROM campaign_delivery_attribution d
+                        JOIN campaign_email_revisions r ON r.id=d.revision_id
+                        WHERE d.campaign_id=%s AND d.organization_id=%s::uuid ORDER BY r.origin,r.provider''',
+                        (campaign_id, principal.organization_id))
+                    executed_origins = cursor.fetchall()
+                    generation_modes = tuple(sorted({row[0] for row in executed_origins}))
+                    metrics['generation_description'] = _executed_generation_label(executed_origins)
     except FinalReportError:
         raise
     except Exception as exc:
@@ -131,141 +157,109 @@ def load_campaign_final_report(campaign_id: str, principal: AuthPrincipal) -> Ca
         unique_openers=unique_openers or 0, click_events=clicks or 0, unique_clickers=unique_clickers or 0,
         individual_recipient_count=individual_count or 0, shared_mailbox_count=shared_count or 0,
         bounce_events=bounces or 0, unique_bounced_recipients=unique_bounced or 0,
+        execution_mode=campaign[8], generation_modes=generation_modes,
+        results_close_mode=campaign[9] or "automatic", results_close_reason=campaign[10] or "",
+        last_sent_at=campaign[11],
+        metrics=metrics,
+        hooklight_risk_score=risk_score, area_segments=area_segments, age_segments=age_segments,
+        authorization_id=campaign[12], retention_days=campaign[13], sent_emails=sent_emails,
+        click_timeline=click_timeline,
     )
+
+
+def _load_client_metrics(cursor, principal, campaign_id):
+    """Read existing aggregate views within the same tenant/read-only snapshot.
+
+    The risk view is per area. Consolidate its counts and apply its existing
+    formula once at campaign scope; averaging already-rounded area scores would
+    produce a different index. Never substitute the click percentage for it.
+    """
+    scope = (campaign_id, principal.organization_id)
+    risk_sql = (Path(__file__).with_name('report_queries') / 'campaign_risk.sql').read_text(encoding='utf-8')
+    cursor.execute('SELECT hooklight_risk_score FROM (' + risk_sql +
+                   ') risk WHERE campaign_id=%s AND organization_id=%s::uuid', scope)
+    risk_row = cursor.fetchone()
+    score = risk_row[0] if risk_row else None
+    segments = []
+    for statement in (
+        '''SELECT area,sent_users,click_users FROM anonymized_area_metrics
+           WHERE campaign_id=%s AND organization_id=%s::uuid ORDER BY area''',
+        '''SELECT age_band,sent_users,click_users FROM anonymized_age_metrics
+           WHERE campaign_id=%s AND organization_id=%s::uuid ORDER BY age_band''',
+    ):
+        cursor.execute(statement, scope)
+        segments.append(tuple(dict(label=label, sent_users=n, click_users=clicks) for label, n, clicks in cursor.fetchall()))
+    return score, *segments
+
+
+def client_report_summary(data: CampaignFinalReportData) -> dict:
+    """Whitelist aggregate values, with canonical accepted-cohort rates first."""
+    total = (data.metrics or {}).get('total')
+    summary = {
+        'hooklight_risk_score': data.hooklight_risk_score,
+        'area_segments': data.area_segments, 'age_segments': data.age_segments,
+        'reaction_time': (data.metrics or {}).get('reaction_time'),
+        'authorization_id': data.authorization_id, 'retention_days': data.retention_days,
+        'generated_at': data.generated_at,
+        'sent_deliveries': data.sent_deliveries, 'participant_count': data.participant_count,
+        'individual_recipient_count': data.individual_recipient_count, 'shared_mailbox_count': data.shared_mailbox_count,
+        'unique_clickers': data.unique_clickers, 'click_timeline': data.click_timeline,
+        'sent_emails': data.sent_emails,
+        'individual_clickers': ((data.metrics or {}).get('reaction_time') or {}).get('individual_clickers'),
+    }
+    if data.participant_count > 0 and 0 < data.unique_bounced_recipients <= data.participant_count:
+        summary['bounce_percent'] = data.unique_bounced_recipients * 100 / data.participant_count
+        summary['unique_bounced'] = data.unique_bounced_recipients
+        summary['bounce_basis'] = (f'Correos que no llegaron: {data.unique_bounced_recipients} direcciones con fallo registrado '
+            f'sobre {data.participant_count} destinatarios de la campaña. Este conteo histórico puede tener una base '
+            'distinta de las tasas con envío acreditado; los fallos repetidos no duplican direcciones.')
+    if total is not None:
+        summary['sent'] = total.get('accepted_deliveries')
+        for metric, count_key, rate_key in [('opened_unique', 'opened', 'open_percent'), ('clicked_unique', 'clicked', 'click_percent')]:
+            rate = next((r for r in total.get('rates', []) if r['population'] == 'accepted'
+                         and r['unit'] == 'unique_recipients' and r['metric'] == metric), None)
+            if rate is not None and rate.get('denominator', 0) > 0 and rate.get('percent') is not None:
+                summary[count_key], summary[rate_key] = rate['numerator'], rate['percent']
+                summary['recipients'] = rate['denominator']
+        summary['cohort_accredited'] = True
+    else:
+        # Historical in-memory callers predate the canonical read. Keep their
+        # declared counts and denominator; an absent denominator is never zero %.
+        summary.update(sent=data.sent_deliveries, recipients=data.participant_count,
+                       opened=data.unique_openers, clicked=data.unique_clickers, cohort_accredited=False)
+        if data.participant_count > 0:
+            for count, key in ((data.unique_openers, 'open_percent'), (data.unique_clickers, 'click_percent')):
+                if 0 <= count <= data.participant_count:
+                    summary[key] = count * 100 / data.participant_count
+    return summary
+
+
+def build_campaign_final_report_html(data: CampaignFinalReportData) -> str:
+    from .client_report import build_client_report_html
+    summary = client_report_summary(data)
+    summary['research_references'] = (data.metrics or {}).get('research_references', ())
+    summary['dimension_metrics'] = data.metrics
+    return build_client_report_html(data.organization_name, data.authorized_start_at, data.authorized_end_at,
+                                    data.results_close_at, summary)
 
 
 def build_campaign_final_report_pdf(data: CampaignFinalReportData) -> bytes:
-    buffer = BytesIO()
-    document = SimpleDocTemplate(
-        buffer, pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm,
-        topMargin=17 * mm, bottomMargin=20 * mm,
-        title=f"Informe final Hooklight - {data.campaign_name}", author="Hooklight",
-    )
-    styles = getSampleStyleSheet()
-    title = ParagraphStyle("FinalTitle", parent=styles["Title"], fontName="Helvetica-Bold", fontSize=20, leading=24, textColor=NAVY, alignment=TA_LEFT, spaceAfter=5)
-    subtitle = ParagraphStyle("FinalSubtitle", parent=styles["BodyText"], fontName="Helvetica", fontSize=9.5, leading=14, textColor=MUTED, spaceAfter=12)
-    heading = ParagraphStyle("FinalHeading", parent=styles["Heading2"], fontName="Helvetica-Bold", fontSize=11, leading=14, textColor=NAVY, spaceBefore=11, spaceAfter=6)
-    body = ParagraphStyle("FinalBody", parent=styles["BodyText"], fontName="Helvetica", fontSize=9, leading=13.5, textColor=TEXT, spaceAfter=5)
-    small = ParagraphStyle("FinalSmall", parent=body, fontSize=7.5, leading=10.5, textColor=MUTED)
-    metric_number = ParagraphStyle("MetricNumber", parent=body, fontName="Helvetica-Bold", fontSize=20, leading=22, textColor=NAVY, alignment=TA_CENTER)
-    metric_label = ParagraphStyle("MetricLabel", parent=small, fontName="Helvetica-Bold", alignment=TA_CENTER)
-
-    def footer(canvas, doc):
-        canvas.saveState()
-        width, _ = A4
-        canvas.setStrokeColor(LINE)
-        canvas.line(18 * mm, 14 * mm, width - 18 * mm, 14 * mm)
-        canvas.setFont("Helvetica", 7.5)
-        canvas.setFillColor(MUTED)
-        canvas.drawString(18 * mm, 8 * mm, "Hooklight - Informe institucional confidencial")
-        canvas.drawRightString(width - 18 * mm, 8 * mm, f"Pagina {doc.page}")
-        canvas.restoreState()
-
-    delivery_rate = _rate(data.sent_deliveries, data.planned_deliveries)
-    open_rate = _rate(data.unique_openers, data.participant_count)
-    click_rate = _rate(data.unique_clickers, data.participant_count)
-    bounce_rate = _rate(data.unique_bounced_recipients, data.participant_count)
-    story = [
-        _brand_header(), Spacer(1, 6 * mm), Paragraph("Informe final de simulacion controlada", title),
-        Paragraph(f"{data.organization_name} | {data.campaign_name}", subtitle),
-        _details_table([
-            ["Campana", data.campaign_id],
-            ["Periodo de envio", f"{_dt(data.authorized_start_at)} a {_dt(data.authorized_end_at)}"],
-            ["Cierre de resultados", _dt(data.results_close_at)],
-            ["Informe generado", _dt(data.generated_at)],
-        ], body, small),
-        Paragraph("Resumen ejecutivo", heading),
-        Paragraph(
-            "Este informe presenta resultados agregados de una simulacion autorizada de phishing. "
-            "Su finalidad es orientar capacitacion y mejoras defensivas; no debe utilizarse para sancionar ni exponer personas.",
-            body,
-        ),
-        *_recipient_scope_paragraphs(data, body),
-        _metric_grid(data, metric_number, metric_label),
-        Paragraph("Indicadores", heading),
-        _rates_table(delivery_rate, open_rate, click_rate, bounce_rate, body, small),
-        Paragraph("Hallazgos y recomendaciones", heading),
-        *_recommendation_paragraphs(data, click_rate, body),
-        Paragraph("Metodologia y alcance", heading),
-        Paragraph(
-            "Los eventos se consolidaron luego de mantener el tracking activo las 24 horas hasta 72 horas despues del ultimo correo. "
-            "Las aperturas pueden verse afectadas por bloqueos de imagenes o protecciones automaticas del proveedor de correo. "
-            "Los clics representan interacciones con enlaces educativos controlados y no implican captura de credenciales reales.",
-            body,
-        ),
-    ]
-    document.build(story, onFirstPage=footer, onLaterPages=footer)
-    return buffer.getvalue()
+    from .client_report import render_client_report_pdf
+    try:
+        return render_client_report_pdf(build_campaign_final_report_html(data))
+    except (ImportError, OSError) as exc:
+        raise FinalReportError('El motor del informe PDF no está disponible. Revisá la instalación de WeasyPrint y sus bibliotecas.', status_code=503) from exc
 
 
-def _brand_header() -> Table:
-    table = Table([[Paragraph("HOOK<span color='#D95700'>LIGHT</span>", ParagraphStyle("FinalBrand", fontName="Helvetica-Bold", fontSize=18, textColor=NAVY)), Paragraph("SIMULATOR", ParagraphStyle("FinalType", fontName="Helvetica-Bold", fontSize=8.5, textColor=MUTED, alignment=TA_CENTER))]], colWidths=[130 * mm, 44 * mm])
-    table.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LINEBELOW", (0, 0), (-1, -1), 1.5, ORANGE), ("BOTTOMPADDING", (0, 0), (-1, -1), 7)]))
-    return table
-
-
-def _metric_grid(data, number_style, label_style) -> Table:
-    values = [
-        (data.participant_count, "Destinatarios autorizados"), (data.sent_deliveries, "Correos capturados/enviados"),
-        (data.unique_openers, "Destinatarios con apertura"), (data.unique_clickers, "Destinatarios con clic"),
-    ]
-    cells = [[[Paragraph(str(value), number_style), Paragraph(label, label_style)] for value, label in values[:2]], [[Paragraph(str(value), number_style), Paragraph(label, label_style)] for value, label in values[2:]]]
-    table = Table(cells, colWidths=[87 * mm, 87 * mm], rowHeights=[27 * mm, 27 * mm])
-    table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), PALE), ("GRID", (0, 0), (-1, -1), 0.6, LINE), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LEFTPADDING", (0, 0), (-1, -1), 8), ("RIGHTPADDING", (0, 0), (-1, -1), 8)]))
-    return table
-
-
-def _rates_table(delivery_rate, open_rate, click_rate, bounce_rate, body_style, small_style) -> Table:
-    rows = [
-        [Paragraph("Indicador", small_style), Paragraph("Resultado", small_style), Paragraph("Lectura", small_style)],
-        [Paragraph("Entregas procesadas", body_style), Paragraph(delivery_rate, body_style), Paragraph("Correos planificados que completaron el transporte configurado.", body_style)],
-        [Paragraph("Apertura unica", body_style), Paragraph(open_rate, body_style), Paragraph("Destinatarios con al menos una apertura registrada.", body_style)],
-        [Paragraph("Clic unico", body_style), Paragraph(click_rate, body_style), Paragraph("Destinatarios con al menos un clic educativo registrado.", body_style)],
-        [Paragraph("Rebote unico", body_style), Paragraph(bounce_rate, body_style), Paragraph("Direcciones con al menos un rebote registrado por el transporte.", body_style)],
-    ]
-    table = Table(rows, colWidths=[48 * mm, 28 * mm, 98 * mm], repeatRows=1)
-    table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), NAVY), ("TEXTCOLOR", (0, 0), (-1, 0), colors.white), ("GRID", (0, 0), (-1, -1), 0.5, LINE), ("VALIGN", (0, 0), (-1, -1), "TOP"), ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, PALE]), ("LEFTPADDING", (0, 0), (-1, -1), 6), ("RIGHTPADDING", (0, 0), (-1, -1), 6), ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5)]))
-    return table
-
-
-def _recommendation_paragraphs(data, click_rate, body_style):
-    click_value = (data.unique_clickers / data.participant_count * 100) if data.participant_count else 0
-    if click_value >= 30:
-        first = "Prioridad alta: reforzar validacion de remitentes, dominios y enlaces mediante una capacitacion breve y practica."
-    elif click_value > 0:
-        first = "Prioridad media: repasar las senales observadas y realizar ejercicios focalizados en los equipos con mayor exposicion agregada."
-    else:
-        first = "Mantener la practica preventiva: no se registraron clics, pero conviene repetir escenarios diferentes para evitar una falsa sensacion de seguridad."
-    second = f"Documentar el resultado ({click_rate} de clic unico), compartirlo de forma agregada y definir una nueva medicion comparativa luego de la capacitacion."
-    if data.failed_deliveries:
-        third = f"Revisar {data.failed_deliveries} entrega(s) fallida(s) antes de comparar tasas; no reintentar automaticamente sin revision humana."
-    else:
-        third = "Conservar la trazabilidad de aprobaciones, horarios y eventos como evidencia de la operacion controlada."
-    return [Paragraph(f"1. {first}", body_style), Paragraph(f"2. {second}", body_style), Paragraph(f"3. {third}", body_style)]
-
-
-def _recipient_scope_paragraphs(data, body_style):
-    if not data.shared_mailbox_count:
-        return []
-    return [
-        Paragraph(
-            f"Alcance: {data.individual_recipient_count} cuenta(s) individual(es) y "
-            f"{data.shared_mailbox_count} casilla(s) compartida(s). Las interacciones de una casilla "
-            "compartida corresponden a la direccion y al proceso de trabajo; no identifican a la persona que interactuo.",
-            body_style,
-        )
-    ]
-
-
-def _details_table(rows, body_style, label_style):
-    table = Table([[Paragraph(str(label).upper(), label_style), Paragraph(str(value), body_style)] for label, value in rows], colWidths=[45 * mm, 129 * mm])
-    table.setStyle(TableStyle([("GRID", (0, 0), (-1, -1), 0.45, LINE), ("BACKGROUND", (0, 0), (0, -1), PALE), ("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 6), ("RIGHTPADDING", (0, 0), (-1, -1), 6), ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5)]))
-    return table
-
-
-def _rate(numerator: int, denominator: int) -> str:
-    return "0,0%" if denominator <= 0 else f"{numerator / denominator * 100:.1f}%".replace(".", ",")
-
-
-def _dt(value: datetime) -> str:
-    return value.astimezone(ARGENTINA_TZ).strftime("%d/%m/%Y %H:%M") if value.tzinfo else value.strftime("%d/%m/%Y %H:%M")
+def _executed_generation_label(origins) -> str:
+    labels = []
+    for origin, provider in origins:
+        if origin == 'ai_provider':
+            labels.append('IA mediante '+provider if provider else 'Proveedor de IA no acreditado')
+        elif origin == 'manual':
+            labels.append('Edicion manual identificada')
+        elif origin == 'offline_fallback':
+            labels.append('Fallback local identificado')
+        else:
+            labels.append('Origen historico sin generacion acreditada')
+    return '; '.join(dict.fromkeys(labels))
