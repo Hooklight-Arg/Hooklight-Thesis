@@ -1,3 +1,4 @@
+from .demographics import historical_age_band
 from html import escape
 from uuid import NAMESPACE_DNS, uuid5
 
@@ -14,23 +15,52 @@ from .models import (
     ParticipantContext,
 )
 from .prompt_builder import build_campaign_prompt
+from .generation_context import resolve_bindings,identity
 
 
 def generate_campaign(request: CampaignGenerationRequest, *, force_offline: bool = False) -> GeneratedCampaign:
+    # New branded compositions share the researched, typed-content renderer.
+    # Repository-backed callers resolve an approved reference before this step;
+    # standalone generation has no approval authority and therefore stays generic.
+    if not force_offline:
+        from .brand_visual_identity import PROFILES,ALIASES
+        from .brand_matching import normalize_brand_name
+        selected=identity(request)['system']
+        key=normalize_brand_name(selected or '')
+        from .research_repository import selected_catalog_brand
+        if ALIASES.get(key,key) in PROFILES or selected_catalog_brand(request) is not None:
+            request=request.model_copy(update={'organization':request.organization.model_copy(update={'brand_reference':None})})
+            from .research_generation import generate_researched_content
+            result=generate_researched_content(request,None,'online')
+            validation=validate_campaign(result,request)
+            if not validation.ok:raise ValueError('; '.join(validation.warnings))
+            return result
+    if not force_offline and not request.organization._brand_reference_prepared:
+        from .brand_reference import get_reference
+        request=request.model_copy(update={'organization':request.organization.model_copy(update={'brand_reference':get_reference(request)})})
+        request.organization._brand_reference_prepared=True
     prompt = build_campaign_prompt(request)
-    provider = None if force_offline else get_ai_provider()
+    try:
+        provider = None if force_offline else get_ai_provider()
+    except AIProviderError:
+        return _fallback_campaign(request, ["Proveedor IA no disponible. Se uso fallback local."], mode="offline_fallback")
 
     if provider is not None:
         try:
             raw_campaign = provider.generate_json(prompt)
+            raw_campaign=resolve_bindings(raw_campaign,request)
             campaign = GeneratedCampaign(**raw_campaign, generation_mode="ai_provider")
             validation = validate_campaign(campaign, request)
             campaign.validation_warnings = validation.warnings
             if validation.ok:
+                from .brand_reference import apply_public_style
+                campaign=apply_public_style(campaign,request)
+                validation=validate_campaign(campaign,request)
+                if not validation.ok:return _fallback_campaign(request,validation.warnings,mode='validated_fallback')
                 return campaign
             return _fallback_campaign(request, validation.warnings, mode="validated_fallback")
-        except (AIProviderError, ValueError, TypeError) as exc:
-            return _fallback_campaign(request, [f"No se pudo usar el proveedor IA: {exc}"], mode="offline_fallback")
+        except (AIProviderError, ValueError, TypeError):
+            return _fallback_campaign(request, ["Proveedor IA no disponible o respuesta invalida. Se uso fallback local."], mode="offline_fallback")
 
     return _fallback_campaign(
         request,
@@ -43,6 +73,21 @@ def generate_campaign_from_row(row: InstitutionalParticipantRow) -> GeneratedCam
     request = _request_from_row(row)
     campaign = generate_campaign(request)
     return _draft_response(row, campaign, variant_number=1)
+
+
+def generate_revision_content(request: CampaignGenerationRequest) -> GeneratedCampaign:
+    """B05 uses a stable scenario; a safe fallback does not choose a legacy slot."""
+    campaign = generate_campaign(request)
+    if campaign.generation_mode != 'ai_provider' and request.campaign.scenario_hint:
+        previous_subject = campaign.subject
+        campaign.subject = request.campaign.scenario_hint
+        campaign.scenario = request.campaign.scenario_hint
+        campaign.html_body = campaign.html_body.replace(previous_subject, escape(campaign.subject))
+        validation = validate_campaign(campaign, request)
+        if not validation.ok:
+            # An unsafe explicit scenario must fail the B05 content command.
+            campaign.validation_warnings = validation.warnings
+    return campaign
 
 
 def generate_campaign_variants_from_row(
@@ -99,11 +144,16 @@ def _request_from_row(row: InstitutionalParticipantRow) -> CampaignGenerationReq
         organization=OrganizationContext(
             company_name=row.organization_name,
             industry=row.organization_industry,
-            country="Argentina",
-            province=row.province,
+            country=row.site_country or 'Sin informar',
+            province=row.site_province,
             corporate_domain=row.organization_domain,
             audience=row.area or "empleados",
             authorized_brand_names=_split_csv(row.authorized_brand_names),
+            brand_contexts=row.brand_contexts,
+            system_names=row.system_names,
+            preferred_brand_name=row.preferred_brand_name,
+            declared_system_contexts=row.declared_system_contexts,
+            known_brand_names=row.known_brand_names,
         ),
         participant=ParticipantContext(
             first_name=row.first_name,
@@ -111,8 +161,8 @@ def _request_from_row(row: InstitutionalParticipantRow) -> CampaignGenerationReq
             email=row.email,
             area=row.area,
             role=row.role,
-            age_range=row.age_range,
-            location=row.department or row.province,
+            age_range=historical_age_band(row.age_range),
+            location=', '.join(filter(None, [row.site_name,row.site_locality,row.site_department,row.site_province,row.site_country])) or None,
             recipient_type=row.recipient_type,
             shared_mailbox_label=row.shared_mailbox_label,
             shared_mailbox_usage_scope=row.shared_mailbox_usage_scope,
@@ -198,6 +248,7 @@ def _fallback_campaign(
     blueprint = _variant_blueprint(campaign.variant_number)
     subject = blueprint["subject"].format(area=area, company=company, role=role)
     sender_name = blueprint["sender_name"]
+    if request.campaign.contextual_generation:sender_name=identity(request)['name']
     scenario_context = blueprint["context"].format(area=area, company=company, role=role)
     call_to_action = blueprint["call_to_action"]
 
