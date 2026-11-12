@@ -1,7 +1,7 @@
 -- Hooklight Risk Score por organizacion, area y campana.
 -- El score combina tasa de apertura, tasa de clic y dificultad.
 
-CREATE OR REPLACE VIEW human_risk_score AS
+CREATE OR REPLACE VIEW human_risk_score WITH (security_invoker = true) AS
 WITH campaign_events AS (
   SELECT
     c.organization_id,
@@ -9,7 +9,7 @@ WITH campaign_events AS (
     COALESCE(NULLIF(TRIM(p.area), ''), 'N/A') AS area,
     COALESCE(c.difficulty, 'media') AS difficulty,
     COUNT(DISTINCT CASE WHEN e.event_type = 'sent' THEN e.user_id END) AS sent_users,
-    COUNT(DISTINCT CASE WHEN e.event_type = 'open' THEN e.user_id END) AS open_users,
+    COUNT(DISTINCT CASE WHEN e.event_type IN ('open', 'click') THEN e.user_id END) AS open_users,
     COUNT(DISTINCT CASE WHEN e.event_type = 'click' THEN e.user_id END) AS click_users
   FROM events e
   LEFT JOIN campaigns c ON c.id = e.campaign_id
@@ -37,3 +37,5 @@ SELECT
     )
   )::INTEGER AS hooklight_risk_score
 FROM campaign_events;
+
+GRANT SELECT ON human_risk_score TO hooklight_rls_runtime;

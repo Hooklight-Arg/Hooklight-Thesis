@@ -1,7 +1,7 @@
 -- Vista canónica para dashboards ejecutivos de Hooklight
 -- Objetivo: unificar parsing, cohortes y filtros reutilizables.
 
-CREATE OR REPLACE VIEW event_facts AS
+CREATE OR REPLACE VIEW event_facts WITH (security_invoker = true) AS
 SELECT
   e.id,
   e.event_time,
@@ -41,3 +41,5 @@ SELECT
 FROM events e
 LEFT JOIN participants p ON p.id = e.user_id
 LEFT JOIN campaigns c ON c.id = e.campaign_id;
+
+GRANT SELECT ON event_facts TO hooklight_rls_runtime;

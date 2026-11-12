@@ -1,7 +1,7 @@
 -- Vista reutilizable para dashboard/reportes:
 -- distribución por departamento de Mendoza
 
-CREATE OR REPLACE VIEW mendoza_department_distribution AS
+CREATE OR REPLACE VIEW mendoza_department_distribution WITH (security_invoker = true) AS
 SELECT
   COALESCE(NULLIF(TRIM(p.department), ''), 'N/A') AS departamento,
   COUNT(*) AS total_eventos,
@@ -13,3 +13,5 @@ FROM events e
 JOIN participants p ON p.id = e.user_id
 WHERE p.province ILIKE 'Mendoza'
 GROUP BY 1;
+
+GRANT SELECT ON mendoza_department_distribution TO hooklight_rls_runtime;
