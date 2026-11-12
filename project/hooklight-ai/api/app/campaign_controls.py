@@ -114,7 +114,7 @@ def delete_empty_campaign(principal,cid,payload):
               OR EXISTS(SELECT 1 FROM campaign_deliveries WHERE campaign_id=%s) AS history''',(cid,cid,cid))
             if cur.fetchone()['history']:
                 raise OperatorRepositoryError('La campaña conserva contenido o historial. Usá Terminar para conservar esa evidencia.',status_code=409)
-            _audit(cur,principal,'campaign_deleted','campaign',cid,{})
+            _audit(cur,principal,'campaign_deleted','campaign',cid,{'campaign_name':campaign['name']})
             cur.execute('DELETE FROM campaigns WHERE id=%s',(cid,))
             return {'deleted':True}
     except OperatorRepositoryError as exc:

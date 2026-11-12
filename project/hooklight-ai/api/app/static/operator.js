@@ -295,7 +295,7 @@ function handleSessionLoadError(error) {
 async function loadSession() {
   state.user = await api("/v1/auth/me");
   if (!["platform_admin", "campaign_manager", "approver", "analyst"].includes(state.user.role)) throw new Error("La cuenta no tiene acceso al panel operativo.");
-  document.querySelector("#operator-identity").textContent = `${state.user.email} · ${({platform_admin:'Dueña',campaign_manager:'Gerente de campañas',approver:'Aprobador',analyst:'Analista'})[state.user.role] || 'Cuenta autorizada'}`;
+  document.querySelector("#operator-identity").textContent = `${state.user.email} · ${({platform_admin:'Administrador',campaign_manager:'Gerente de campañas',approver:'Aprobador',analyst:'Analista'})[state.user.role] || 'Cuenta autorizada'}`;
   // Obtain GLOBAL explicitly from the backend for an admin entrance. Deep links
   // are resolved afterwards; no stored Organization is silently reused.
   if (state.user.role === 'platform_admin' && state.user.organization_id) {

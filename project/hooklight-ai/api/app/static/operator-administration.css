@@ -117,3 +117,5 @@
 }
 
 :root[data-theme='dark'] .audit-filters input[type='date']{color-scheme:dark}
+.pa-team-table :is(.pa-person-name,.pa-person-email){white-space:normal;word-break:normal;overflow-wrap:normal;hyphens:none}
+.pa-team-table :is(.pa-person-name,.pa-person-email)>span{display:inline;white-space:nowrap}

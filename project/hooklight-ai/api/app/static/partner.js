@@ -4,7 +4,7 @@ const appView = document.querySelector("#app-view");
 const messageNode = document.querySelector("#global-message");
 
 function escapeHtml(value) { return String(value ?? "").replace(/[&<>'"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"})[c]); }
-function label(value) { return ({draft:"Borrador",contacted:"Contactado",collecting:"Relevamiento",authorization_pending:"Espera autorización",ready:"Listo",active:"Activo",suspended:"Suspendido",proposed:"Propuesto",trial:"Piloto",paused:"Pausado",closed:"Cerrado",pending:"Pendiente",approved:"Aprobada",rejected:"Rechazada",revoked:"Revocada",expired:"Vencida",invited:"Invitado",partner_admin:"Administrador",partner_manager:"Gestor",partner_analyst:"Analista"})[value] || value; }
+function label(value) { return ({draft:"Borrador",contacted:"Contactado",collecting:"Relevamiento",authorization_pending:"Espera autorización",ready:"Listo",active:"Activo",suspended:"Suspendido",proposed:"Propuesto",trial:"Piloto",paused:"Pausado",closed:"Cerrado",pending:"Pendiente",approved:"Aprobada",rejected:"Rechazada",revoked:"Revocada",expired:"Vencida",invited:"Invitado",platform_admin:"Administrador",partner_admin:"Administrador",partner_manager:"Gestor",partner_analyst:"Analista"})[value] || value; }
 function showMessage(text, success=false) { messageNode.textContent = text || ""; messageNode.classList.toggle("success", success); }
 function setToken(token) { state.token = token.trim(); sessionStorage.setItem("hooklight_partner_token", state.token); }
 

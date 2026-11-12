@@ -85,11 +85,15 @@
     organization_correction_requested:['Corrección de organización solicitada','edit','warning'],
     organization_rejected:['Organización rechazada','reject','error'],
     organization_created:['Organización creada','organization','success'],
+    organization_profile_edited:['Perfil de la organización editado','edit','info'],
     organization_archive:['Organización archivada','archive','warning'],
     organization_restore:['Organización restaurada','restore','success'],
     organization_trash:['Organización movida a papelera','trash','warning'],
     organization_purge:['Organización eliminada definitivamente del panel','trash','error'],
     campaign_created:['Campaña creada','campaign','success'],
+    campaign_deleted:['Campaña eliminada','trash','error'],
+    campaign_preferences_updated:['Preferencias de campaña actualizadas','edit','info'],
+    campaign_programming_edited:['Programación de campaña editada','calendar','info'],
     campaign_started:['Campaña iniciada','play','success'],
     campaign_completed:['Campaña finalizada','check','success'],
     campaign_automatically_prepared:['Campaña preparada para revisión','document','info'],
@@ -121,6 +125,7 @@
     intake_approved:['Solicitud aprobada','check','success'],
     intake_rejected:['Solicitud rechazada','reject','error'],
     intake_correction_requested:['Cambios en solicitud solicitados','edit','warning'],
+    simulation_request_edited:['Solicitud de simulación editada','edit','info'],
     institutional_request_linked:['Solicitud vinculada a la empresa','organization','info'],
     system_approved:['Sistema aprobado','check','success'],
     system_rejected:['Sistema rechazado','reject','error'],
@@ -150,6 +155,10 @@
     let before=label+(subject?' · ':''),after='';
     const templates={
       campaign_created:['Campaña ',' creada'],create_email:['Correo ',' creado'],
+      campaign_deleted:['Campaña ',' eliminada'],
+      campaign_preferences_updated:['Preferencias de la campaña ',' actualizadas'],
+      campaign_programming_edited:['Programación de la campaña ',' editada'],
+      simulation_request_edited:['Solicitud de simulación ',' editada'],
       replace_recipients:['Destinatarios del correo ',' actualizados'],
       select_execution:kind==='email'?['Contenido del correo ',' seleccionado para envío']:['Selección de envío de la campaña ',' confirmada'],
       deselect_execution:['Selección de envío de la campaña ',' retirada'],
@@ -380,7 +389,7 @@ function createOperatorNavigation({api,state,setToken,invalidate,activateSection
     el('header-administration').hidden=!isAdmin();
     el('account-button').dataset.initials=String(state.user.first_name||state.user.display_name||state.user.email||'OP').slice(0,2).toLocaleUpperCase('es-AR');
     applyRoleCapabilities();news.sync();
-    el('operator-identity').textContent=`${state.user.email} · ${({platform_admin:'Dueña',campaign_manager:'Gerente de campañas',approver:'Aprobador',analyst:'Analista'})[state.user.role] || 'Cuenta autorizada'}`;
+    el('operator-identity').textContent=`${state.user.email} · ${({platform_admin:'Administrador',campaign_manager:'Gerente de campañas',approver:'Aprobador',analyst:'Analista'})[state.user.role] || 'Cuenta autorizada'}`;
     el('session-expiry').textContent='Sesión temporal. Si vence, ingresá nuevamente para continuar.';
     el('organization-classification-badge').hidden=true;
   }

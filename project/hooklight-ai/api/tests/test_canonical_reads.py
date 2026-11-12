@@ -67,6 +67,8 @@ def test_every_emitted_audit_action_has_a_human_presentation():
     for prefix in ['intake','system','campaign_drafts']:
         emitted.update(prefix+'_'+value for value in ['approved','rejected','correction_requested'])
     assert not emitted-catalog,sorted(emitted-catalog)
+    from app.audit_presentation import ACTIONS
+    assert not emitted-ACTIONS.keys(),sorted(emitted-ACTIONS.keys())
 
 
 def token(principal=ADMIN):

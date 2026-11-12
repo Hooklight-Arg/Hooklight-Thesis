@@ -2,13 +2,14 @@
 
 import json
 import re
+from datetime import date
 
 AREAS = {
     "users": "Usuarios y roles", "partners": "Partners", "references": "Referencias",
     "plans": "Planes y productos", "configuration": "Configuración", "operations": "Operaciones",
 }
 ROLES = {
-    "platform_admin": "Dueña", "campaign_manager": "Gerente de campañas",
+    "platform_admin": "Administrador", "campaign_manager": "Gerente de campañas",
     "approver": "Aprobador", "analyst": "Analista", "member": "Miembro",
     "partner_admin": "Administrador partner", "partner_manager": "Gestor partner",
     "partner_analyst": "Analista partner", "system": "Sistema",
@@ -17,32 +18,61 @@ ROLES = {
 ACTIONS = {
     "activate_manifest_execution": "Activó la ejecución programada",
     "approve_revision": "Aprobó una revisión de correo",
+    "brand_catalog_import": "Importó el catálogo de sistemas",
     "campaign_activation_authorized": "Autorizó la activación de la campaña",
+    "campaign_automatic_draft_reused": "Vinculó una campaña existente a la aprobación",
+    "campaign_automatically_prepared": "Preparó una campaña para revisión",
     "campaign_created": "Creó una campaña",
     "campaign_deactivated": "Desactivó la campaña",
+    "campaign_deleted": "Eliminó la campaña",
+    "campaign_draft_corrected": "Corrigió un borrador de correo",
     "campaign_drafts_approved": "Aprobó los borradores de la campaña",
+    "campaign_drafts_correction_requested": "Pidió correcciones en los borradores de la campaña",
     "campaign_drafts_generated": "Generó borradores para la campaña",
+    "campaign_drafts_rejected": "Rechazó los borradores de la campaña",
+    "campaign_preferences_updated": "Cambió las preferencias de la campaña",
+    "campaign_programming_edited": "Editó la programación de la campaña",
     "campaign_results_closed_successfully": "Cerró los resultados de la campaña",
+    "campaign_settings_updated": "Actualizó la configuración de la campaña",
     "campaign_started": "Inició la campaña",
     "confirm_schedule": "Confirmó la programación",
     "create_email": "Creó un correo de campaña",
+    "deselect_execution": "Retiró la selección de contenido para el envío",
+    "edit_revision": "Editó una revisión de correo",
     "generate_revision": "Generó una revisión de correo",
+    "guard_disabled": "Deshabilitó Guard para analizar correos",
+    "guard_enabled": "Habilitó Guard para analizar correos",
+    "individual_detail_viewed": "Consultó datos de la solicitud",
     "institutional_request_linked": "Vinculó una solicitud institucional",
     "intake_approved": "Aprobó la solicitud de ingreso",
+    "intake_correction_requested": "Pidió correcciones en la solicitud de ingreso",
+    "intake_rejected": "Rechazó la solicitud de ingreso",
     "live_test_client_session_opened": "Abrió una sesión de prueba autorizada",
     "live_test_content_approved_no_send": "Aprobó el contenido de la prueba sin enviar",
     "live_test_created_without_sending": "Creó una prueba autorizada sin enviar",
     "live_test_send_explicitly_confirmed": "Confirmó explícitamente el envío de prueba",
     "live_test_single_recipient_authorized": "Autorizó al destinatario de la prueba",
     "local_admin_bootstrap": "Preparó el acceso de administración LOCAL",
+    "local_real_execution_requested": "Solicitó el envío de una prueba",
     "organization_archive": "Archivó la organización",
     "organization_created": "Creó una organización",
+    "organization_profile_edited": "Editó el perfil de la organización",
+    "organization_purge": "Quitó definitivamente la organización del panel",
     "organization_restore": "Restauró la organización",
+    "organization_trash": "Movió la organización a la papelera",
+    "phishing_researched": "Completó la investigación para un correo de campaña",
+    "reject_revision": "Rechazó una revisión de correo",
+    "rename_campaign": "Cambió el nombre de la campaña",
+    "rename_email": "Cambió el nombre del correo",
     "rename_organization": "Cambió el nombre de la organización",
     "replace_recipients": "Reemplazó la lista de destinatarios",
     "request_correction": "Pidió correcciones en una revisión",
     "select_execution": "Seleccionó las revisiones para ejecutar",
+    "simulation_request_edited": "Editó la solicitud de simulación",
     "system_approved": "Aprobó automáticamente la campaña",
+    "system_correction_requested": "Pidió correcciones en un sistema",
+    "system_rejected": "Rechazó un sistema",
+    "workbook_conflict_resolved": "Eligió la versión de la planilla para sincronizar",
     "operator_entered_client": "Ingresó al espacio de un cliente",
     "operator_access_changed": "Actualizó el acceso de un operador",
     "operator_role_update": "Cambió el rol de un operador",
@@ -74,6 +104,35 @@ ACTIONS = {
     "campaign_automation_failed": "Detectó un fallo de automatización",
     "campaign_activation_blocked": "Bloqueó la activación de la campaña",
     "workbook_sync_conflict": "Detectó un conflicto al sincronizar la planilla",
+}
+EDITED_RESOURCES = {
+    "campaign_deleted": "campaign_name",
+    "campaign_preferences_updated": "campaign_name",
+    "campaign_programming_edited": "campaign_name",
+    "organization_profile_edited": "organization_name",
+    "simulation_request_edited": "request_name",
+}
+CONTEXT_SUMMARIES = {
+    "campaign_deleted": "Eliminó una campaña",
+    "campaign_preferences_updated": "Cambió las preferencias de una campaña",
+    "campaign_programming_edited": "Editó la programación de una campaña",
+    "simulation_request_edited": "Editó una solicitud de simulación",
+}
+RESOURCE_NAME_KEYS = {
+    "campaign": "campaign_name", "campaigns": "campaign_name",
+    "organization": "organization_name", "organizations": "organization_name",
+}
+CAMPAIGN_HOURS = {"preferred_start": "Inicio de la franja de envío", "preferred_end": "Fin de la franja de envío"}
+EDITED_FIELDS = {
+    "campaign_preferences_updated": CAMPAIGN_HOURS,
+    "campaign_programming_edited": {
+        **CAMPAIGN_HOURS, "allowed_start_date": "Fecha de inicio", "allowed_end_date": "Fecha de fin",
+    },
+    "organization_profile_edited": {
+        "industry": "Rubro", "country": "País", "province": "Provincia", "department": "Departamento",
+        "domain": "Dominio corporativo", "employees": "Cantidad estimada de empleados",
+    },
+    "simulation_request_edited": {"start": "Fecha de inicio", "end": "Fecha de fin", "brands": "Marcas autorizadas"},
 }
 FIELDS = {
     "email_transport": "Modo de envío", "analysis_ai": "IA de refuerzo",
@@ -117,6 +176,7 @@ RESOURCES = {
     "campaign_email_revision": "Revisión de correo", "campaign_email": "Correo de campaña",
     "campaign_revision_reviews": "Revisión de campaña", "brand_catalog": "Catálogo de marcas",
     "brand_reference_reviews": "Revisión de referencia",
+    "intake_submission": "Solicitud de simulación",
 }
 SELFTESTS = ("config_selftest", "installation:configuration_selftest_create", "installation:configuration_selftest_cleanup")
 
@@ -138,6 +198,11 @@ def display_change(key, value):
     if key == "scopes" and isinstance(value, list):
         return ", ".join(str(scope.get("name") or scope.get("organization_name") or scope.get("organization_id"))
                          for scope in value if isinstance(scope, dict)) or "Sin clientes seleccionados"
+    if isinstance(value, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+        try:
+            return date.fromisoformat(value).strftime("%d/%m/%Y")
+        except ValueError:
+            pass
     return value_label(value)
 
 
@@ -150,14 +215,29 @@ def change_values(details):
     return before, after
 
 
+def resource_name(row, details, before, after):
+    action, resource = row["action"], row["resource_type"]
+    key = EDITED_RESOURCES.get(action) or RESOURCE_NAME_KEYS.get(resource)
+    if not key:
+        return None
+    names = (
+        details.get(key), details.get("resource_name"), details.get("target_name"),
+        after.get(key), after.get("name"), before.get(key), before.get("name"),
+        details.get("name"), row.get("current_campaign_name"),
+        row.get("company") if key == "organization_name" else None,
+    )
+    return next((value.strip() for value in names if isinstance(value, str) and value.strip()), None)
+
+
 def describe(row):
     details = row.get("details") or {}
     before, after = change_values(details)
-    keys = [key for key in FIELDS if (key in before or key in after) and before.get(key) != after.get(key)]
-    changes = [{"field": FIELDS[key], "before": display_change(key, before.get(key)), "after": display_change(key, after.get(key))}
-               for key in keys]
     action = row["action"]
     resource = row["resource_type"]
+    fields = FIELDS | EDITED_FIELDS.get(action, {})
+    keys = [key for key in fields if (key in before or key in after) and before.get(key) != after.get(key)]
+    changes = [{"field": fields[key], "before": display_change(key, before.get(key)), "after": display_change(key, after.get(key))}
+               for key in keys]
     summary = ACTIONS.get(action)
     if action in {"PUT:/v1/platform/configuration", "system_config_update"}:
         if "email_transport" in keys:
@@ -187,6 +267,12 @@ def describe(row):
         summary = "Revocó el acceso de un operador"
     elif not summary and after.get("decision") in {"approved", "rejected"} and row["category"] == "references":
         summary = "Aprobó una referencia" if after["decision"] == "approved" else "Rechazó una referencia"
+    if summary and (action in EDITED_RESOURCES or resource in RESOURCE_NAME_KEYS):
+        name = resource_name(row, details, before, after)
+        if name:
+            summary = f"{summary} «{name}»"
+        elif row.get("company") and action in CONTEXT_SUMMARIES:
+            summary = f"{CONTEXT_SUMMARIES[action]} de «{row['company']}»"
     return {
         "summary": summary or f"Registró una operación de {AREAS[row['category']].lower()}",
         "changes": changes,
@@ -203,13 +289,15 @@ GROUPED_HISTORY = """
         nullif(details->>'request_id',''),nullif(details->>'migration_key',''),operation_request_id
     ) AS batch FROM history
 ), display AS (
-    SELECT source.*,coalesce(organization_name_snapshot,o.name) AS company,
-           organization_id IS NOT NULL AND o.id IS NULL AS organization_deleted,
+    SELECT source.*,coalesce(organization_name_snapshot,o.name) AS company,c.name AS current_campaign_name,
+           source.organization_id IS NOT NULL AND o.id IS NULL AS organization_deleted,
            coalesce(actor_kind,'') IN ('system','technical')
              OR coalesce(actor_role,'')='system'
              OR lower(coalesce(actor_email,'')) IN ('sistema','system')
              OR action=ANY(%s) OR lower(coalesce(actor_name,''))='verificación temporal de configuración' AS automatic
     FROM source LEFT JOIN organizations o ON o.id=source.organization_id
+    LEFT JOIN campaigns c ON source.resource_type IN ('campaign','campaigns')
+         AND c.id=source.resource_id AND c.organization_id=source.organization_id
 )
 """
 
@@ -299,7 +387,9 @@ def grouped_audit(cursor, history, *, category, user_id, limit, offset, include_
     if q.strip():
         conditions.append("""translate(lower(concat_ws(' ', action, labels.actions->>action,
             labels.areas->>category, labels.resources->>resource_type, resource_type, resource_id,
-            company,organization_id::text,actor_name,actor_email,
+            company,current_campaign_name,details->>'campaign_name',details->>'organization_name',
+            details->>'request_name',details->>'resource_name',details->>'target_name',details->>'name',
+            organization_id::text,actor_name,actor_email,
             CASE WHEN action LIKE 'PATCH:/v1/platform/users/%%' THEN 'Cambió el rol Actualizó el acceso Suspendió Reactivó' END,
             CASE WHEN action IN ('operator_role_update','operator_access_changed') THEN 'Cambió el rol' END,
             CASE WHEN (details->'before'->'document' ? 'email_transport' OR details->'before' ? 'email_transport')
@@ -344,6 +434,7 @@ def grouped_audit(cursor, history, *, category, user_id, limit, offset, include_
         human = describe(row)
         if row["mixed_details"]:
             human["changes"] = []
+        if row["mixed_details"] or row["resource_count"] > 1 or row["organization_count"] > 1:
             if row["action"] not in {"subscription_migration_auto_assigned","plan_auto_assign"}:
                 human["summary"] = ACTIONS.get(row["action"], f"Registró una operación de {AREAS[row['category']].lower()}")
         affected = row["affected"] or []

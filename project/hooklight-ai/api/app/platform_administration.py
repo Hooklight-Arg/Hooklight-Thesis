@@ -13,7 +13,7 @@ from .organization_directory import _sign,_verify
 
 router=APIRouter(prefix='/v1/platform',tags=['Administración'])
 ROLES={
- 'platform_admin':dict(label='Dueña',description='Administra la plataforma y todos los clientes. Su autoridad pertenece a su identidad.'),
+ 'platform_admin':dict(label='Administrador',description='Administrador · dueño de la plataforma'),
  'campaign_manager':dict(label='Gerente de campañas',description='Gestiona clientes y campañas según su alcance. No aprueba ni administra la plataforma.'),
  'approver':dict(label='Aprobador',description='Revisa y aprueba campañas y referencias según su alcance.'),
  'analyst':dict(label='Analista',description='Consulta resultados e informes según su alcance. No modifica campañas.')}
@@ -21,7 +21,7 @@ PARTNER_ROLES={'partner_admin':'Administrador partner','partner_manager':'Gestor
 Role=Literal['platform_admin','campaign_manager','approver','analyst']
 
 def admin(principal=Depends(require_authenticated_user)):
-    if principal.role!='platform_admin' or principal.token_kind!='user':raise HTTPException(403,'Administración requiere una sesión personal de Dueña.')
+    if principal.role!='platform_admin' or principal.token_kind!='user':raise HTTPException(403,'Para acceder a Administración, iniciá una sesión personal con el rol Administrador.')
     return principal
 
 @contextmanager
@@ -31,7 +31,7 @@ def cursor(principal,write=False):
         with connect(os.environ['HOOKLIGHT_DATABASE_URL'],row_factory=dict_row) as c:
             if not write:c.read_only=True
             if write:c.execute("SELECT pg_advisory_xact_lock(hashtextextended('platform-operator-administration',0))")
-            if not c.execute("SELECT 1 FROM app_users WHERE id=%s AND lower(email)=lower(%s) AND hooklight_platform_role(id)='platform_admin'",(principal.user_id,principal.email)).fetchone():raise HTTPException(403,'La autoridad de Dueña fue revocada.')
+            if not c.execute("SELECT 1 FROM app_users WHERE id=%s AND lower(email)=lower(%s) AND hooklight_platform_role(id)='platform_admin'",(principal.user_id,principal.email)).fetchone():raise HTTPException(403,'Se revocó el acceso de Administrador.')
             yield c
     except HTTPException:raise
     except Exception as e:
@@ -90,7 +90,7 @@ class CreateOperator(BaseModel):
 
 def scopes(c,role,orgs,restricted):
     orgs=list(dict.fromkeys(str(x) for x in orgs))
-    if role=='platform_admin' and (restricted or orgs):raise HTTPException(422,'Dueña tiene alcance general en toda la plataforma.')
+    if role=='platform_admin' and (restricted or orgs):raise HTTPException(422,'El rol Administrador tiene alcance general en toda la plataforma.')
     if not restricted and orgs:raise HTTPException(422,'El alcance general no lleva restricciones.')
     if restricted and not orgs:raise HTTPException(422,'Elegí al menos un cliente para restringir el alcance.')
     if c.execute('SELECT count(*) AS n FROM organizations WHERE id=ANY(%s::uuid[]) AND hooklight_client_visible(id)',(orgs,)).fetchone()['n']!=len(orgs):raise HTTPException(422,'Un cliente no está disponible.')
