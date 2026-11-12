@@ -3,12 +3,27 @@ param()
 
 $ErrorActionPreference = "Stop"
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
+$installedCampaign = Join-Path $repoRoot 'outputs/campaign-install-local-20261022/installation-result.json'
+if (Test-Path -LiteralPath $installedCampaign) {
+    & (Join-Path $PSScriptRoot 'use-installed-campaign-profile.ps1') -Profile Mailpit
+    return
+}
 $baseCompose = Join-Path $repoRoot "docker-compose.yml"
 $apiCompose = Join-Path $repoRoot "docker-compose.hooklight-ai.yml"
 $schemaDirectory = Join-Path $repoRoot "project\sql\schema"
 $secretDirectory = Join-Path $repoRoot "secrets"
 $signingSecret = Join-Path $secretDirectory "hooklight_auth_signing_secret"
 $composeArguments = @("compose", "-f", $baseCompose, "-f", $apiCompose)
+
+# local_safe is always the default and actively clears every live-test switch.
+$env:HOOKLIGHT_MODE = "local_safe"
+$env:HOOKLIGHT_EMAIL_TRANSPORT = "mailpit"
+$env:HOOKLIGHT_AI_PROVIDER = "groq"
+$env:HOOKLIGHT_TECHNICAL_TOKEN_ENABLED = "false"
+$env:HOOKLIGHT_PUBLIC_BASE_URL = ""
+$env:HOOKLIGHT_LIVE_TEST_SEND_ENABLED = "false"
+$env:HOOKLIGHT_LIVE_TEST_WEBHOOKS_READY = "false"
+$env:HOOKLIGHT_LIVE_TEST_CAMPAIGN_ID = ""
 
 if (-not (Test-Path -LiteralPath $signingSecret)) {
     New-Item -ItemType Directory -Force -Path $secretDirectory | Out-Null
@@ -22,7 +37,22 @@ if (-not (Test-Path -LiteralPath $signingSecret)) {
 
 Push-Location $repoRoot
 try {
-    & docker @composeArguments up -d postgres mailpit pgadmin grafana n8n
+    foreach ($volumeName in @('phishing-simulation_postgres_data','phishing-simulation_n8n_data')) {
+        & docker volume inspect $volumeName *> $null
+        if ($LASTEXITCODE -ne 0) {
+            & docker volume create $volumeName | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "No se pudo preparar el volumen $volumeName." }
+        }
+    }
+    $previousErrorAction = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = "SilentlyContinue"
+        & docker @composeArguments --profile live-test stop cloudflare hooklight-tracking-gateway *> $null
+    } finally {
+        $ErrorActionPreference = $previousErrorAction
+    }
+    & docker @composeArguments stop hooklight-ai
+    & docker @composeArguments up -d postgres mailpit pgadmin grafana n8n hooklight-web
     if ($LASTEXITCODE -ne 0) { throw "No se pudieron iniciar los servicios LOCAL de Hooklight." }
 
     $databaseUser = (& docker @composeArguments exec -T postgres printenv POSTGRES_USER).Trim()
@@ -33,15 +63,11 @@ try {
         if ($LASTEXITCODE -ne 0) { throw "No se pudo crear hooklight_app." }
     }
 
-    Get-ChildItem -LiteralPath $schemaDirectory -Filter "*.sql" -File |
-        Sort-Object Name |
-        ForEach-Object {
-            Get-Content -Raw -LiteralPath $_.FullName |
-                & docker @composeArguments exec -T postgres psql -v ON_ERROR_STOP=1 -U $databaseUser -d hooklight_app --quiet
-            if ($LASTEXITCODE -ne 0) { throw "Falló la migración $($_.Name)." }
-        }
+    & (Join-Path $PSScriptRoot 'migrate-local.ps1')
 
-    $managedContainer = (& docker @composeArguments ps --status running -q hooklight-ai).Trim()
+    & (Join-Path $PSScriptRoot "sync-local-n8n-workflow.ps1")
+
+    $managedContainer = [string](& docker @composeArguments ps --status running -q hooklight-ai)
     $listener = Get-NetTCPConnection -LocalPort 8010 -State Listen -ErrorAction SilentlyContinue |
         Select-Object -First 1
     if ($listener -and -not $managedContainer) {
