@@ -3,8 +3,19 @@ from concurrent.futures import ThreadPoolExecutor
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-from .runtime_config import runtime_readiness
-from .local_delivery_worker import local_delivery_worker_enabled
+from .runtime_config import hooklight_mode, local_isolation_status, runtime_readiness
+from .ai_provider import provider_diagnostics
+from .n8n_orchestrator import _post_json, N8nOrchestrationError
+
+
+WORKFLOW_REVISION = '20260922-signed-agenda-v1'
+
+
+def workflow_available() -> bool:
+    try:
+        return _post_json('hooklight-local-status', {}, timeout=4).get('revision') == WORKFLOW_REVISION
+    except N8nOrchestrationError:
+        return False
 
 
 SERVICE_URLS = {
@@ -21,11 +32,10 @@ def _probe_service(urls: tuple[str, ...]) -> bool:
         request = Request(url, headers={"User-Agent": "Hooklight-LOCAL-status/1.0"})
         try:
             with urlopen(request, timeout=2) as response:
-                if response.status < 500:
+                if 200 <= response.status < 400:
                     return True
         except HTTPError as exc:
-            if exc.code < 500:
-                return True
+            continue
         except (OSError, URLError, TimeoutError):
             continue
     return False
@@ -45,10 +55,14 @@ def load_local_service_status() -> dict[str, object]:
     services["simulator"] = core_ready
     services["partner"] = core_ready
     services["intake"] = core_ready
-    services["delivery_worker"] = local_delivery_worker_enabled()
+    services["workflow"] = services["n8n"] and workflow_available()
+    services["orchestrated_delivery"] = services["workflow"] and core_ready and services["mailpit"]
     return {
         "environment": "local",
+        "mode": hooklight_mode(),
         "api": core_ready,
         "database": database_ready,
         "services": services,
+        "isolation": local_isolation_status(),
+        "generation": provider_diagnostics(),
     }

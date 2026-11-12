@@ -5,6 +5,8 @@ const lastCheck = document.querySelector("#last-check");
 const apiState = document.querySelector("#api-state");
 const databaseState = document.querySelector("#database-state");
 const coreLights = [...document.querySelectorAll(".core-row .status-light")];
+const isolationTitle = document.querySelector("#isolation-title");
+const isolationState = document.querySelector("#isolation-state");
 
 function setCoreState(online) {
   const stateText = online ? "Disponible" : "Sin respuesta";
@@ -36,9 +38,24 @@ async function refreshStatus() {
     if (!response.ok) throw new Error("service status unavailable");
     report = await response.json();
     setCoreState(report.api === true && report.database === true);
+    const isolated = report.isolation?.enabled === true && report.isolation?.workflows_required === true && report.services.workflow === true;
+    const mode = report.mode === "local_live_test" ? "LIVE TEST" : "LOCAL SAFE";
+    isolationTitle.textContent = isolated ? `Modo ${mode} protegido con n8n` : "Configuración LOCAL incompleta";
+    isolationState.textContent = isolated ? mode : "REVISAR";
+    const detail = document.querySelector("#isolation-detail");
+    if (detail) {
+      detail.textContent = report.mode === "local_live_test"
+        ? "Groq sin identificadores · un destinatario autorizado · Mailgun con tope de un correo · tracking HTTPS temporal."
+        : "Groq sin identificadores · fallback local · Mailpit como único transporte · n8n obligatorio.";
+      const generation = report.generation || {};
+      const aiState = ({available:"última generación IA correcta",unavailable:"IA no disponible; fallback activo",invalid_response:"respuesta IA inválida; fallback activo",unchecked:"IA todavía no comprobada en esta sesión"})[generation.status] || "IA sin diagnóstico";
+      detail.textContent += ` ${aiState}.`;
+    }
   } catch (_error) {
     setCoreState(false);
     report = { services: {} };
+    isolationTitle.textContent = "No se pudo verificar el aislamiento";
+    isolationState.textContent = "SIN DATOS";
   }
 
   let online = 0;
