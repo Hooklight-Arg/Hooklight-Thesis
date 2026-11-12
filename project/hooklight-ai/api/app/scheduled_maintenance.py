@@ -1,10 +1,11 @@
 """Authenticated n8n cron entry points. No caller dates, recipients or SQL."""
 from datetime import datetime,timezone
 import hmac
+import os
 
 from fastapi import APIRouter,Header,HTTPException,Depends
 from .administrative_notifications import connection
-from .runtime_config import read_secret
+from .runtime_config import is_local_environment, read_secret
 
 
 def require_maintenance(x_hooklight_maintenance_token:str|None=Header(default=None)):
@@ -20,6 +21,8 @@ router = APIRouter(dependencies=[Depends(require_maintenance)])
 
 @router.post('/internal/retention/anonymize-expired',include_in_schema=False)
 def anonymize_expired():
+    if is_local_environment() and os.getenv('HOOKLIGHT_LOCAL_RETENTION_ENABLED', 'false').strip().lower() != 'true':
+        return {'status':'disabled_local','anonymized_campaigns':0,'deferred_campaigns':0}
     with connection() as conn:
         conn.execute("SET LOCAL lock_timeout='5s'")
         return conn.execute('SELECT hooklight_anonymize_expired() AS result').fetchone()['result']

@@ -4,7 +4,7 @@ import re
 
 TEMPLATES = {
  'started': (
-  'Comenzó la simulación de {{organizacion}}',
+  'Hooklight · Tu campaña empezó · {{organizacion}}',
   '''Estimado/a {{responsable}}:
 
 La campaña de simulación autorizada por {{organizacion}} comenzó. Los correos simulados se enviarán conforme a la programación aprobada, dentro del período del {{fecha_inicio}} al {{fecha_fin}}.
@@ -15,7 +15,7 @@ Consultas: {{contacto}}.
 
 Equipo de Hooklight — Proyecto académico de concientización en ciberseguridad.'''),
  'completed': (
-  'Finalizó la simulación de {{organizacion}}',
+  'Hooklight · Tu campaña terminó · {{organizacion}}',
   '''Estimado/a {{responsable}}:
 
 La campaña de simulación autorizada por {{organizacion}} finalizó y sus resultados quedaron cerrados. El período autorizado fue del {{fecha_inicio}} al {{fecha_fin}}.
@@ -26,7 +26,7 @@ Consultas: {{contacto}}.
 
 Equipo de Hooklight — Proyecto académico de concientización en ciberseguridad.'''),
  'before_start': (
-  'Inicio de la simulación de concientización autorizada por {{organizacion}}',
+  'Hooklight · Tu campaña empieza mañana · {{organizacion}}',
   '''Estimado/a {{responsable}}:
 
 Por medio de la presente le informamos que la simulación controlada de phishing autorizada por {{organizacion}} dará comienzo conforme al detalle que se indica a continuación.
@@ -48,7 +48,7 @@ Quedamos a su entera disposición ante cualquier consulta.
 Atentamente,
 Equipo de Hooklight — Proyecto académico de concientización en ciberseguridad.'''),
  'before_end': (
-  'Próxima finalización de la simulación autorizada por {{organizacion}}',
+  'Hooklight · Tu campaña está por terminar · {{organizacion}}',
   '''Estimado/a {{responsable}}:
 
 Nos dirigimos a usted a fin de informarle que la simulación de concientización correspondiente a {{organizacion}} se encuentra próxima a su finalización.
@@ -63,7 +63,7 @@ Ante cualquier consulta, podrá comunicarse a {{contacto}}.
 Atentamente,
 Equipo de Hooklight — Proyecto académico de concientización en ciberseguridad.'''),
  'results': (
-  'Informe de resultados de la simulación autorizada por {{organizacion}}',
+  'Hooklight · Informe de resultados · {{organizacion}}',
   '''Estimado/a {{responsable}}:
 
 Por medio de la presente le hacemos llegar el informe de resultados correspondiente a la simulación de concientización realizada para {{organizacion}}, cuyo período autorizado comprendió del {{fecha_inicio}} al {{fecha_fin}}.

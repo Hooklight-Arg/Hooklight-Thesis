@@ -50,6 +50,8 @@ def eligible_context(source):
 
 
 def permitted_transport(conn, source):
+    if source.get('maintenance_kind'):
+        return is_local_safe_mode() and runtime_value('HOOKLIGHT_EMAIL_TRANSPORT')=='mailpit'
     if is_local_safe_mode():return runtime_value('HOOKLIGHT_EMAIL_TRANSPORT')=='mailpit'
     if not enabled() or not is_local_live_test_mode():return False
     from .campaign_execution import configuration

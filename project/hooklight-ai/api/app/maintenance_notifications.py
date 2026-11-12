@@ -78,7 +78,8 @@ def context(conn, row, now, *, lock=False):
 
 def render(source):
     if source['maintenance_kind'] == 'authorization_expiry':
-        subject = 'Autorización de Hooklight próxima a vencer'
+        organization = ' '.join(source['organization_name'].split())
+        subject = 'Hooklight · Tu autorización está por vencer · ' + organization
         end = source['allowed_end_date'].astimezone(LOCAL_TIMEZONE).strftime('%d/%m/%Y')
         text = (f"La autorización institucional de {source['organization_name']} vence el {end}.\n\n"
                 'Para mantener la continuidad de las simulaciones, solicite la renovación antes de esa fecha. '
@@ -86,7 +87,7 @@ def render(source):
                 'Su presentación quedará sujeta a revisión por el equipo de Hooklight.\n\n'
                 f"{source['renewal_instruction']}\n\nEquipo de Hooklight")
     else:
-        subject = 'Pendientes de revisión en Hooklight'
+        subject = 'Hooklight · Resumen de pendientes del equipo'
         counts = source['counts']
         text = ('El Panel Operativo tiene tareas pendientes de atención.\n\n'
                 f"Solicitudes de alta o actualización: {counts['request']+counts['intake']}\n"
