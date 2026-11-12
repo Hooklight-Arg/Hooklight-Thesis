@@ -14,13 +14,13 @@
       <a class="brand" href="/local/">HOOK<span>LIGHT</span></a>
       <p class="eyebrow">PARTNER · LOCAL</p>
       <h1>Gestión segura de clientes</h1>
-      <p>Ingresá con una cuenta Partner o pegá un token técnico de LOCAL.</p>
+      <p>Ingresá con una cuenta Partner autorizada.</p>
       <form id="login-form" class="stack-form">
         <label>Correo<input id="login-email" type="email" autocomplete="username" required></label>
         <label>Contraseña<input id="login-password" type="password" minlength="12" autocomplete="current-password" required></label>
         <button class="button primary" type="submit">Ingresar</button>
       </form>
-      <details><summary>Acceso técnico LOCAL</summary><form id="token-form" class="stack-form"><label>Token<input id="technical-token" type="password" required></label><button class="button secondary">Usar token</button></form></details>
+      <details id="technical-access" hidden><summary>Acceso técnico LOCAL</summary><form id="token-form" class="stack-form"><label>Token<input id="technical-token" type="password" required></label><button class="button secondary">Usar token</button></form></details>
       <p id="auth-message" class="message" aria-live="polite"></p>
     </section>
   </main>
@@ -28,7 +28,7 @@
   <div id="app-view" hidden>
     <header class="topbar">
       <a class="brand" href="/local/">HOOK<span>LIGHT</span></a>
-      <div><span id="identity"></span><button id="logout" class="button quiet" type="button">Salir</button></div>
+      <div><label id="partner-org-label" hidden>Organización <select id="partner-org"></select></label><span id="identity"></span><button id="logout" class="button quiet" type="button">Salir</button></div>
     </header>
     <div class="layout">
       <nav class="sidebar" aria-label="Secciones Partner">
@@ -56,7 +56,7 @@
             <label>Teléfono<input name="contact_phone"></label><label class="wide">Notas<textarea name="notes" rows="2"></textarea></label>
             <div class="form-actions wide"><button class="button quiet" data-cancel="client-form" type="button">Cancelar</button><button class="button primary">Guardar organización</button></div>
           </form>
-          <div id="client-list" class="client-list"></div>
+          <p class="lede">El estado comercial no habilita envíos ni Guard. La administración de plataforma vincula el cliente con una organización creada desde Intake; las aprobaciones operativas se gestionan en Simulator.</p><div id="client-list" class="client-list"></div>
         </section>
 
         <section id="section-authorizations" class="section">
@@ -78,13 +78,13 @@
           <form id="team-form" class="panel form-grid" hidden>
             <label>Nombre<input name="display_name" required minlength="2"></label><label>Correo<input name="email" type="email" required></label>
             <label>Rol<select name="role"><option value="partner_analyst">Analista</option><option value="partner_manager">Gestor</option><option value="partner_admin">Administrador</option></select></label><label>Estado<select name="status"><option value="invited">Invitado</option><option value="active">Activo</option><option value="suspended">Suspendido</option></select></label>
-            <div class="form-actions wide"><button class="button quiet" data-cancel="team-form" type="button">Cancelar</button><button class="button primary">Guardar usuario</button></div>
+            <label id="initial-password-label" hidden>Contraseña inicial LOCAL<input name="initial_password" type="password" minlength="12" maxlength="128" autocomplete="new-password"><small>Solo para cuentas nuevas sin contraseña. No reemplaza credenciales existentes.</small></label><div class="form-actions wide"><button class="button quiet" data-cancel="team-form" type="button">Cancelar</button><button class="button primary">Guardar usuario</button></div>
           </form>
           <div id="team-list" class="table-panel"></div>
         </section>
       </main>
     </div>
   </div>
-  <script src="/partner/partner.js?v=20260910a" defer></script>
+  <script src="/partner/partner.js?v=20260923-completion" defer></script>
 </body>
 </html>
