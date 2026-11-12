@@ -1,8 +1,59 @@
+# Local configuration and credentials
 .env
+.env.*
+*.env
+*.env.*
+!.env.example
+!*.env.example
+!.env.*.example
+.envrc
+.netrc
+.npmrc
+.pgpass
+.htpasswd
 pass-hook.txt
-project/scripts/
-project/hooklight-ai/api/.venv/
 secrets/
+credentials/
+*.credentials.*
+*credentials*.json
+*.private
+*.private.*
+*.session.json
+sessions*.json
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+*.kdbx
+id_rsa
+id_ed25519
+
+# Local database snapshots and backups
+backup/
+backups/
+*.bak
+*.backup
+*.dump
+*.dump.*
+*.pgdump
+*.sql.gz
+*.sql.zst
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.schema.sql
+*backup*.sql
+*dump*.sql
+
+# Local records containing credentials or operator identities
+/AUDITORIA_FINAL.md
+/docs/docker_compose_explanation.md
+/docs/INSTALACION_USUARIOS_AUDITORIA_LOCAL_2026-11-02.md
+
+project/scripts/
 
 # Local Python environments and caches
 .venv/
@@ -14,3 +65,18 @@ __pycache__/
 output/
 outputs/
 tmp/
+/prototypes/
+captures/
+capturas/
+evidence/
+evidencia/
+screenshots/
+test-results/
+playwright-report/
+
+# Local dependencies
+node_modules/
+
+# Agent tooling (local only, not part of the deliverable)
+.codex/
+.agents/
