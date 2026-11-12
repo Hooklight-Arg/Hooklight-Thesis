@@ -109,7 +109,15 @@ LESSONS = (
 )
 
 
+from .academy_personalization import extra_lessons
+LESSONS = (*LESSONS, *extra_lessons())
+
 SIGNAL_LESSONS = {
+    "lookalike_domain": "detectar-dominios-parecidos",
+    "display_domain_mismatch": "nombre-y-dominio",
+    "display_brand_mismatch": "nombre-y-dominio",
+    "brand_sender_mismatch": "nombre-y-dominio",
+    "brand_link_mismatch": "marca-y-enlace",
     "urgent_language": "pausa-ante-urgencia",
     "action_link": "pausa-ante-urgencia",
     "trusted_identity": "verificar-remitente",
@@ -196,10 +204,8 @@ def submit_organization_attempt(principal: AuthPrincipal, lesson_slug: str, payl
     saved = save_organization_attempt(
         principal, lesson_slug=lesson_slug, exercise_id=exercise["id"], correct=correct,
     )
-    context = {
-        "verify": {"signal_codes": [], "maximum_risk_score": 0},
-        "progress": load_organization_member_progress(principal),
-    }
+    from .academy_personalization import subscriber_context
+    context = subscriber_context(principal)
     path = build_personal_path(context, audience="organization_member")
     return AcademyAttemptResponse(
         correct=correct, explanation=exercise["explanation"], attempts=int(saved["attempts"]),
@@ -227,6 +233,10 @@ def build_personal_path(context: dict[str, object], *, audience: str = "personal
             lesson_slug="verificar-remitente", source="Base preventiva",
             reason="Es un buen punto de partida mientras no haya señales previas suficientes.", priority="media",
         ))
+    from .academy_personalization import recommendations as personalized
+    evidence = personalized(context, SIGNAL_LESSONS)
+    if evidence:
+        recommendations = evidence
     ordered_slugs = [item.lesson_slug for item in recommendations]
     ordered_slugs.extend(lesson["slug"] for lesson in LESSONS if lesson["slug"] not in ordered_slugs)
     lessons = [_lesson_response(_lesson(slug), progress.get(slug)) for slug in ordered_slugs]
@@ -265,3 +275,8 @@ def _database_url() -> str:
     if not value:
         raise RuntimeError("HOOKLIGHT_DATABASE_URL no está configurada.")
     return value
+
+
+def subscriber_academy_path(principal):
+    from .academy_personalization import subscriber_context
+    return build_personal_path(subscriber_context(principal), audience='organization_member' if principal.organization_id else 'personal')
