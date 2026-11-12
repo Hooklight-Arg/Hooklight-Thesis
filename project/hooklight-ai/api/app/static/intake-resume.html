@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>Recuperar formulario · Hooklight</title><link rel="stylesheet" href="/intake/intake.css?v=20261019-intake-refined"></head>
+<body><main class="paper recovery-paper"><h1>Recuperar el formulario</h1>
+<p>Ingresá el código privado que recibiste por correo para retomar tu formulario desde cualquier dispositivo.</p>
+<form id="resume-form"><label>Código privado<input id="resume-code" required maxlength="150" autocomplete="off" spellcheck="false"></label><button class="primary" type="submit">Abrir borrador guardado</button></form>
+<details><summary>No encuentro el correo</summary><form id="recover-form"><label>Organización<input id="recover-organization" required maxlength="200" autocomplete="organization"></label><label>Correo del responsable<input id="recover-email" type="email" required autocomplete="email"></label><button class="outline" type="submit">Volver a enviar el enlace</button></form></details>
+<p id="recovery-status" role="status" aria-live="polite"></p>
+<p class="field-help">El borrador se elimina al enviar la autorización o al vencer el plazo indicado al guardar. No constituye una autorización válida hasta revisar, firmar y enviar.</p>
+<a href="/intake/">Volver al formulario</a></main><script src="/intake/intake-resume.js?v=20261019-browser-draft-reference"></script></body></html>
