@@ -1,0 +1,161 @@
+/* Product navigation is presentation only. API authorization remains authoritative. */
+(function(root){
+  const products={
+    simulation:{name:'Simulator',icon:'simulator',start:'#/global',description:'Creá campañas y seguí quién abre, hace clic o reporta.'},
+    guard:{name:'Guard',icon:'guard',start:'#/products/guard',open:'https://mail.google.com/mail/u/0/',description:'Mirá cómo la extensión de Gmail analiza y marca el riesgo.',menu:[['overview','Resumen'],['configuration','Configuración'],['emails','Correos analizados']]},
+    verify:{name:'Verify',icon:'verify',start:'#/products/verify',open:'/soluciones/verify.html',description:'Revisá mensajes y enlaces sospechosos y lo que consulta el equipo.',menu:[['overview','Resumen'],['consultations','Consultas'],['quota','Configuración del producto']]},
+    academy:{name:'Academy',icon:'academy',start:'#/products/academy',open:'/soluciones/academy.html',description:'Asigná ejercicios y seguí el avance de formación de cada persona.',menu:[['overview','Ejercicios'],['progress','Progreso'],['configuration','Configuración del producto']]},
+    partner:{hidden:true,name:'Partner',icon:'partner',start:'#/products/partner',open:'/partner/',description:'Gestioná revendedores y las organizaciones a cargo de cada uno.',menu:[['overview','Resumen'],['configuration','Configuración del producto']]}
+  };
+  const administration={
+    partners:{name:'Partners',icon:'partner',description:'Gobierno del programa: accesos, derechos y suspensión. La operación ocurre en la plataforma partner.'},
+    catalog:{name:'Catálogo de marcas',icon:'tag',description:'Marcas, identidad visual y referencias para revisión.'},
+    data:{name:'Datos del sistema',icon:'database',description:'Consulta de la información del sistema, en solo lectura.'},
+    users:{name:'Usuarios y roles',icon:'users',description:'Equipo Hooklight: puestos de plataforma y alcance de clientes.'},
+    configuration:{name:'Configuración del sistema',icon:'settings',description:'Operación segura, integraciones, seguridad y automatización.'},
+    plans:{name:'Planes y productos',icon:'package',description:'Productos, planes y suscriptores: personas, empresas y partners.'},
+    audit:{name:'Auditoría',icon:'history',description:'Trazabilidad de las operaciones: quién hizo qué y cuándo.'}
+  };
+  const paths={pause:'M9 5v14M15 5v14',simulator:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M12 12h.01',guard:'m12 3 7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6l7-3 M9 12l2 2 4-4',verify:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14 M16 16l5 5',academy:'m3 8 9-4 9 4-9 4-9-4 M7 10v5c0 3 10 3 10 0v-5',partner:'M8 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6 M2 20c0-7 12-7 12 0 M16 6a3 3 0 0 1 0 6 M16 15c4 0 6 2 6 5',tag:'M3 3h7l11 11-7 7L3 10Z M7 7h.01',database:'M4 6c0-5 16-5 16 0s-16 5-16 0v12c0 5 16 5 16 0V6 M4 12c0 5 16 5 16 0',users:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M18 4a4 4 0 0 1 0 7 M22 21v-2a4 4 0 0 0-3-4',settings:'M4 6h16 M4 12h16 M4 18h16 M8 3v6 M16 9v6 M10 15v6',package:'m3 7 9-5 9 5v10l-9 5-9-5V7 m0 0 9 5 9-5 M12 12v10 M7 4l10 6',history:'M3 11a9 9 0 1 1 2 7 M3 3v8h8 M12 7v5l3 2'};
+  const icon=name=>`<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]||paths.settings}"/></svg>`;
+  function route(hash){
+    if(!hash||hash==='#'||hash==='#/'||hash==='#/home')return {view:'hub'};
+    const path=hash.replace(/^#/,'').split('?')[0],parts=path.split('/').filter(Boolean);
+    if(parts[0]==='products'&&parts[1]==='simulation'&&parts[2]==='configuration'&&parts.length===3)return {view:'product',product:'simulation',section:'configuration'};
+    if(parts[0]==='account'&&parts.length===1)return {view:'account'};
+    if(parts[0]==='products'){
+      const p=products[parts[1]],section=parts[2]||'overview';
+      if(!p?.menu||parts.length>3||!p.menu.some(([key])=>key===section))throw new Error('Ruta inválida');
+      return {view:'product',product:parts[1],section};
+    }
+    if(parts[0]==='administration'&&parts[1]==='plans'){
+      if(parts.length>4||parts[2]&&!['products','plans','subscribers'].includes(parts[2])||parts[3]&&(parts[2]!=='products'||!['verify','guard','simulation','academy','metrics','partners'].includes(parts[3])))throw new Error('Ruta inválida');
+      return {view:'administration',section:'plans',entitlementTab:parts[2]||'products',productCode:parts[3]||null};
+    }
+    if(parts[0]==='administration'){
+      if(parts.length>2 && !(parts.length===3&&parts[1]==='catalog'&&parts[2]==='pending') || parts[1]&&!administration[parts[1]])throw new Error('Ruta inválida');
+      if(parts[2])return {view:'administration',section:'catalog',subsection:'pending'};
+      return {view:'administration',section:parts[1]||'home'};
+    }
+    return null;
+  }
+  function productForRoute(r,previous='simulation'){
+    return r.view==='product'?r.product:r.view==='administration'?'administration':['hub','account'].includes(r.view)?'hub':'simulation';
+  }
+  function surface(product){
+    const target=products[product].open;
+    // Same LOCAL website origin already used by local-home.html; hosted paths stay relative.
+    const local=typeof location!=='undefined'&&['localhost','127.0.0.1'].includes(location.hostname);
+    return local&&['verify','academy'].includes(product)?`http://${location.hostname}:8765${target}`:target;
+  }
+  function switcher(){return '';}
+  function hub(user={role:"platform_admin"},entitlements=null){return `<div class="product-hub-grid">${Object.entries(products).filter(([key,p])=>!p.hidden&&(key!=='guard'||['platform_admin','campaign_manager'].includes(user.role))).map(([key,p])=>{const blocked=entitlements&&!entitlements.products.includes(key);return `<a class="product-tile${blocked?' product-unavailable':''}" data-product="${key}" href="${blocked?'#/products/'+key+'/'+(key==='verify'?'quota':'configuration'):p.start}"><div class="product-tile-top"><span class="product-tile-icon">${icon(p.icon)}</span><h2>${p.name}</h2><p>${p.description}</p></div><span class="product-enter"><span aria-hidden="true">↗</span>${blocked?'Ver disponibilidad':'Entrar'}</span></a>`;}).join('')}</div>`;}
+  function adminLink(admin,r,navIcon){return false?`<div class="transversal-navigation"><a class="nav-item${r.view==='administration'?' active':''}" ${r.view==='administration'?'aria-current="page"':''} href="#/administration">${navIcon('administration')}<span>Administración</span></a></div>`:'';}
+  function sidebar(product,r,admin,navIcon,role='platform_admin'){const p=products[product];return `<div class="sidebar-links"><p class="nav-group">${p.name}</p>${p.menu.filter(([key])=>!(product==='academy'&&role==='analyst'&&key==='progress')).map(([key,label])=>`<a class="nav-item${r.view==='product'&&r.section===key?' active':''}" ${r.view==='product'&&r.section===key?'aria-current="page"':''} href="#/products/${product}${key==='overview'?'':'/'+key}">${navIcon(key==='configuration'?'administration':key==='emails'?'campaign':'activity')}<span>${label}</span></a>`).join('')}${adminLink(admin,r,navIcon)}</div>`;}
+  const api={products,administration,route,productForRoute,surface,switcher,hub,sidebar,adminLink,icon};
+  root.HooklightProducts=api;if(typeof module!=='undefined')module.exports=api;
+})(typeof globalThis!=='undefined'?globalThis:this);
+
+function createProductWorkspace({api,state,escapeHtml:E,context,current,allOrganizations,legacyAdministration,activityHistory}){
+  const P=HooklightProducts,el=id=>document.getElementById(id);
+  const panel=(title,description)=>`<article class="product-shell-card"><h2>${E(title)}</h2><p>${E(description)}</p></article>`;
+  function heading(title,description,kind){
+    el('navigation-title').textContent=title;el('navigation-description').textContent=description;
+    el('navigation-kind').textContent=kind;el('navigation-icon').innerHTML=P.icon('settings');
+    el('navigation-actions').replaceChildren();el('navigation-count').textContent='';
+    el('breadcrumbs').hidden=true;el('navigation-back').hidden=true;
+  }
+  const platformAdministration=createPlatformAdministration({api,state,escapeHtml:E,current});
+  async function administration(route,version){
+    if(state.user?.role!=='platform_admin')throw new Error('Sección no disponible.');
+    const section=route.section||'home',host=el('navigation-results'),definition=P.administration[section];
+    el('navigation-panel').dataset.kind='administration';
+    if(section==='home'){
+      heading('Administración','Centro de control del sistema. Elegí una sección para entrar.','TRANSVERSAL · SOLO ADMINISTRACIÓN');
+      host.innerHTML=`<div class="administration-grid">${['users','plans','partners','catalog','data','configuration','audit'].map(key=>[key,P.administration[key]]).map(([key,d])=>`<a class="administration-card" href="#/administration/${key}"><span class="administration-card-icon">${P.icon(d.icon)}</span><h2>${d.name}</h2><p>${d.description}</p><span class="administration-card-open">Abrir sección <span aria-hidden="true">→</span></span></a>`).join('')}</div>`;
+      return;
+    }
+    heading(definition.name,definition.description,'ADMINISTRACIÓN');el('navigation-icon').innerHTML=P.icon(definition.icon);
+    el('navigation-back').hidden=false;el('navigation-back').href='#/administration';el('navigation-back').textContent='← Administración';
+    if(section==='partners'){await HooklightOrder.partners({host,api,E,current:()=>current(version)});return;}
+    if(section==='plans'){await HooklightEntitlements.mount({host,api,state,E,current,version,route});return;}
+    if(section==='configuration'){await mountConfiguration({host,api,E,current:()=>current(version)});return;}
+    if(section==='data'){await mountSystemData({host,api,E,current:()=>current(version)});return;}
+    if(section==='users'){await platformAdministration.users(host,version);return;}
+    if(section==='audit'){await platformAdministration.audit(host,version);return;}
+    if(section==='catalog'){await createBrandCatalog({api,state,escapeHtml:E,current}).render(route,version);return;}
+    host.innerHTML=panel(definition.name,({catalog:'Espacio para consultar marcas y revisar referencias. La nueva gestión del catálogo se incorporará en la próxima etapa.',data:'La consulta y los filtros de datos se incorporarán en la próxima etapa.',users:'La gestión de accesos y permisos se incorporará en la próxima etapa.',plans:'La nueva organización de productos, planes y suscriptores se incorporará en la próxima etapa.',audit:'La vista completa de auditoría se incorporará en la próxima etapa.'})[section]);
+    if(section==='catalog')el('administration-tools').hidden=false;
+    if(section==='configuration'||section==='data'){
+      const health=await api('/health/ready');if(!current(version))return;
+      host.insertAdjacentHTML('beforeend',`<article class="product-shell-card"><h2>Estado actual del sistema</h2><dl class="product-facts"><div><dt>Entorno</dt><dd>${E(health.environment||'Sin confirmar')}</dd></div><div><dt>Transporte de correo</dt><dd>${E(health.email_transport||'Sin confirmar')}</dd></div></dl><p class="help-copy">Consultado en el servicio actual. Solo lectura.</p></article>`);
+    }
+    if(section==='audit')host.insertAdjacentHTML('beforeend','<a class="button secondary" href="#/activity">Consultar actividad existente →</a>');
+  }
+  async function product(route,version){
+    if(route.product==='partner'){location.replace('#/administration/partners');return;}
+    if(route.product==='guard'&&route.section==='overview'){await guardDashboard(version);return;}
+    if(route.product==='verify'||route.product==='academy'&&state.user.role==='analyst'||route.product==='guard'&&route.section==='overview'||route.section==='configuration'||route.section==='quota'){await HooklightOrder.productConfiguration({host:el('navigation-results'),api,state,E,context,allOrganizations,current:()=>current(version),version,product:route.product,heading});return;}
+    const p=P.products[route.product],title=p.menu.find(([key])=>key===route.section)[1],host=el('navigation-results');
+    heading(route.section==='overview'?p.name:title,'',p.name);
+    el('navigation-icon').innerHTML=P.icon(p.icon);
+    el('navigation-panel').dataset.kind='product';
+    const configuration=route.product==='verify'?'quota':'configuration';
+    const hasConfiguration=p.menu.some(([key])=>key===configuration);
+    el('navigation-actions').innerHTML=`<a class="button primary" href="${P.surface(route.product)}" target="_blank" rel="noopener">Abrir ${p.name}</a>${hasConfiguration?`<a class="button secondary" href="#/products/${route.product}/${configuration}">Configuración del producto</a>`:'<button class="button secondary" type="button" disabled title="Este producto todavía no tiene configuración en el panel">Configuración del producto</button>'}`;
+    const labels=({guard:['Analizados','Riesgo medio','Alto / crítico'],verify:['Consultas','Riesgo alto','Plan actual'],academy:['Ejercicios','Completado','Participantes'],partner:['Partners','Clientes','Campañas activas']})[route.product];
+    const facts=`<dl class="product-facts product-overview-facts">${labels.map(label=>`<div><dd aria-label="Sin datos">—</dd><dt>${label}</dt></div>`).join('')}</dl><p class="product-data-note">${route.product==='guard'?'Guard se usa desde la extensión instalada en Gmail. ':''}Sin datos</p>`;
+    const copy={configuration:'Espacio para la configuración de Guard. Los controles detallados se incorporarán en la próxima etapa.',emails:'El listado de correos analizados se incorporará en la próxima etapa.',consultations:'El historial de consultas se incorporará en la próxima etapa.',quota:'La consulta de cuotas y planes se incorporará en la próxima etapa.'};
+    host.innerHTML=panel(p.name,copy[route.section]||'Consultá la información disponible por organización.');
+    if(route.product==='partner'){host.innerHTML=route.section==='configuration'?panel('Configuración de Partner','La gestión de clientes y equipo está disponible en la superficie actual de Partner, desde Abrir Partner.'):facts;return;}
+    if(route.section==='overview')host.innerHTML=facts;
+    if(route.product==='verify'){
+
+      return;
+    }
+    if(route.product==='guard'&&route.section!=='overview')return;
+    const organizations=state.user.role==='platform_admin'?await allOrganizations(version):[{id:state.user.organization_id,name:state.user.organization_name||'Mi organización'}];
+    if(!current(version))return;
+    host.insertAdjacentHTML('beforeend',`<article class="product-shell-card"><label class="product-organization">Organización<select data-product-organization><option value="">Elegí una organización</option>${organizations.map(org=>`<option value="${E(org.id)}">${E(org.name)}</option>`).join('')}</select></label><div data-product-content class="product-read-content"><p>Seleccioná una organización para consultar sus datos actuales.</p></div></article>`);
+    const select=host.querySelector('select'),content=host.querySelector('[data-product-content]');
+    select.onchange=async()=>{
+      if(!select.value){content.textContent='Seleccioná una organización para consultar sus datos actuales.';return;}
+      select.disabled=true;content.textContent='Consultando…';
+      try{
+        await context(select.value,version);if(!current(version))return;
+        const data=await api(route.product==='guard'?'/v1/guard/status':'/v1/academy/organization/overview');if(!current(version))return;
+        if(route.product==='guard')content.innerHTML=`<dl class="product-facts"><div><dt>Permiso de Guard</dt><dd>${data.permission_enabled?'Habilitado':'Deshabilitado'}</dd></div><div><dt>Campaña activa</dt><dd>${data.campaign_active?'Sí':'No'}</dd></div><div><dt>Disponibilidad</dt><dd>${data.available?'Disponible':'No disponible'}</dd></div></dl>${data.blocked_reason?`<p>${E(data.blocked_reason)}</p>`:''}<p class="help-copy">Estado actual consultado en Guard.</p>`;
+        else if(route.section==='progress')content.innerHTML=`<dl class="product-facts">${[['active_learners','Participantes con progreso'],['completed_exercises','Ejercicios completados'],['attempted_exercises','Ejercicios intentados']].map(([key,label])=>`<div><dt>${label}</dt><dd>${E(String(data[key]??'Sin datos'))}</dd></div>`).join('')}</dl><p class="help-copy">${E(data.privacy_notice||'Datos agregados por organización.')}</p>`;
+        else content.innerHTML=`<div class="product-lessons">${(data.recommendations||[]).map(item=>`<article><h3>${E(({'verificar-remitente':'Comprobar quién escribe','verificar-enlaces':'Revisar enlaces sin abrirlos','proteger-datos':'Proteger datos y credenciales','pausa-ante-urgencia':'Frenar la urgencia','adjuntos-seguros':'Tratar adjuntos con cuidado','casillas-compartidas':'Decidir en casillas compartidas'})[item.lesson_slug]||'Contenido recomendado')}</h3><p>${E(item.reason||'Recomendación de Academy')}</p></article>`).join('')||'<p>No hay recomendaciones registradas para esta organización.</p>'}</div>`;
+      }catch(error){if(current(version))content.textContent=error.message;}
+      finally{if(current(version))select.disabled=false;}
+    };
+  }
+  async function guardDashboard(version){
+    const host=el('navigation-results');heading('Guard','Revisá las señales y entendé cada resultado.','Guard');
+    el('navigation-panel').dataset.kind='product';el('navigation-icon').innerHTML=P.icon('guard');
+    el('navigation-actions').innerHTML='<a class="button secondary" href="#/products/guard/configuration">Configuración del producto</a>';
+    const orgs=state.user.role==='platform_admin'?await allOrganizations(version):[{id:state.user.organization_id,name:state.user.organization_name||'Mi organización'}];
+    if(!current(version))return;
+    host.innerHTML='<section class="analysis-guard"><div class="analysis-pause-slot" role="status"></div><header class="analysis-hero"><div><span class="analysis-eyebrow">GUARD · ACTIVIDAD</span><h2>Una señal. Una explicación.</h2><p>Análisis de los últimos 180 días, con el motivo de cada puntaje.</p></div><label class="product-organization">Organización<select data-product-organization><option value="">Elegí una organización</option>'+orgs.map(o=>'<option value="'+E(o.id)+'">'+E(o.name)+'</option>').join('')+'</select></label></header><div data-guard-dashboard><p>Sin datos · Elegí una organización para consultar su actividad.</p></div></section>';
+    const select=host.querySelector('select'),content=host.querySelector('[data-guard-dashboard]'),notice=host.querySelector('.analysis-pause-slot');let request=0;
+    select.onchange=async()=>{const turn=++request;notice.replaceChildren();if(!select.value){content.textContent='Sin datos';return;}select.disabled=true;content.textContent='Consultando…';try{
+      await context(select.value,version);const data=await api('/v1/guard/status');if(!current(version)||turn!==request)return;
+      const a=data.activity||{},facts=[['analyzed','Analizados'],['medium','Riesgo medio'],['high_critical','Alto / crítico'],['catalog_impersonations','Posible suplantación']];
+      const paused = data.permission_enabled && data.campaign_active;
+      if (paused) {
+        notice.innerHTML = `<div class="analysis-pause">
+          <span class="analysis-pause-icon">${P.icon('pause')}</span>
+          <div><strong>Guard está en pausa</strong><p>Simulator tiene una campaña en curso. Guard vuelve solo cuando termine, para no alterar la medición.</p></div>
+        </div>`;
+      }
+      const statusText = data.available ? '● Disponible según el plan' : !data.permission_enabled
+        ? 'Guard no está disponible con tu plan.' : data.blocked_reason || 'No disponible';
+      const statusClass = data.available ? 'analysis-status' : 'analysis-status analysis-status-unavailable';
+      const status = paused ? '' : `<div class="${statusClass}">${E(statusText)}</div>`;
+      content.innerHTML=status+'<div class="analysis-stats">'+facts.map(([key,label])=>'<article><span>'+label+'</span><strong>'+E(String(a[key]??'Sin datos'))+'</strong>'+(key==='catalog_impersonations'?'<small>Marcas del catálogo</small>':'')+'</article>').join('')+'</div><div class="analysis-section-title"><h3>Actividad reciente</h3><span>Solo evidencia técnica · sin contenido del correo</span></div><div class="analysis-entries">'+(a.recent||[]).map(row=>'<details class="analysis-entry"><summary><span class="analysis-risk">'+E(row.risk_level)+'</span><strong>'+row.risk_score+'/100</strong><span>'+E(new Date(row.created_at).toLocaleString('es-AR'))+'</span><span>Ver señales +</span></summary><ul>'+row.reasons.map(r=>'<li><strong>+'+r.weight+'</strong> '+E(r.description||r.code)+(r.evidence?.brand_name?'<small>Catálogo: '+E(r.evidence.brand_name)+' · '+E(r.evidence.observed_domain||'Sin datos')+'</small>':'')+'</li>').join('')+'</ul></details>').join('')+(a.has_data?'':'<p class="analysis-empty">Sin datos · Los análisis aparecerán acá después de usar Guard.</p>')+'</div><p class="analysis-footnote">'+E(a.notice||'Sin datos')+'</p>';
+    }catch(e){if(current(version))content.textContent=e.message;}finally{if(current(version))select.disabled=false;}};
+    if(orgs.length===1){select.value=orgs[0].id;await select.onchange();}
+  }
+  return {administration,product};
+}

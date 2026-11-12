@@ -19,6 +19,12 @@ MUTED = colors.HexColor("#475467")
 LINE = colors.HexColor("#CBD5E1")
 
 
+def build_authority_results_pdf(organization_name, start, end, closed_at, summary):
+    """Public institutional projection: whitelist aggregates, never recipient rows."""
+    from .client_report import build_client_report_html, render_client_report_pdf
+    return render_client_report_pdf(build_client_report_html(organization_name, start, end, closed_at, summary))
+
+
 def _uses_organization_domain(email: str, domains: list[str]) -> bool:
     email_domain = str(email).strip().lower().rsplit("@", 1)[-1]
     return any(email_domain == domain or email_domain.endswith(f".{domain}") for domain in domains)
@@ -89,7 +95,7 @@ def build_information_document() -> bytes:
             "Las personas autorizadas y las casillas compartidas declaradas podrán recibir uno o más correos simulados. Podrán registrarse el envío, la entrega, la apertura, el acceso a un enlace de prueba y el rebote. Cuando se produzca un clic, se mostrará contenido educativo y no una captura de credenciales reales.",
         ]),
         ("3. Información que será tratada", [
-            "Para cuentas individuales podrán tratarse nombre y apellido, correo, área, rol o puesto, edad y, cuando sea informado, sede o localidad. Para casillas compartidas se tratarán su nombre o función, dirección, área, cantidad aproximada de usuarios y sede. También podrán registrarse datos técnicos mínimos vinculados con los eventos autorizados y su fecha y hora.",
+            "Para cuentas individuales podrán tratarse nombre y apellido, correo, área, rol o puesto, rango de edad y, cuando sea informado, sede o localidad. Se registra el rango de edad de las personas incluidas con finalidad exclusivamente estadística y agregada; no se asocia a la persona en los resultados. Para casillas compartidas se tratarán su nombre o función, dirección, área, cantidad aproximada de usuarios y sede. También podrán registrarse datos técnicos mínimos vinculados con los eventos autorizados y su fecha y hora.",
             "Las interacciones de una casilla compartida se informarán por dirección y no se atribuirán a una persona concreta.",
             "No se requiere DNI, domicilio particular, información médica, datos financieros ni ninguna categoría ajena a la finalidad indicada.",
         ]),
@@ -110,7 +116,7 @@ def build_information_document() -> bytes:
         ]),
         ("8. Cierre, reporte y alternativas posteriores", [
             "El seguimiento permanecerá abierto hasta 72 horas después del último correo enviado para registrar aperturas y clics tardíos. Recién entonces se cerrarán los resultados y Hooklight preparará un reporte PDF con resultados generales, principales riesgos, recomendaciones y próximos pasos para la autoridad responsable.",
-            "El mensaje de cierre podrá invitar a una reunión y ofrecer capacitación, una nueva campaña comparativa, reportes periódicos o el detector defensivo para Gmail. La extensión defensiva no se instalará ni habilitará durante la simulación para no advertir a las personas ni alterar la medición. Su activación posterior requerirá explicación, acuerdo y contratación expresa de la autoridad.",
+            "El mensaje de cierre podrá invitar a una reunión y ofrecer capacitación, una nueva campaña comparativa, reportes periódicos o el detector defensivo para Gmail. Durante una simulación activa de Simulator, Guard queda en pausa. La extensión defensiva no se instalará ni habilitará durante la simulación para no advertir a las personas ni alterar la medición. Su primera activación requerirá explicación, acuerdo y contratación expresa de la autoridad.",
         ]),
         ("9. Contacto y consultas", [
             "La autoridad podrá comunicar dudas, errores, cambios de alcance, solicitudes de retiro o incidentes vinculados con la actividad mediante el correo hooklightar@gmail.com o por el mismo canal oficial de WhatsApp desde el cual recibió la invitación.",
@@ -139,7 +145,7 @@ def build_authorization_receipt(payload: IntakeSubmissionRequest, submission_id:
     document = SimpleDocTemplate(buffer, pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm, topMargin=18 * mm, bottomMargin=22 * mm, title=f"Constancia de autorización {submission_id}", author="Hooklight")
     styles = getSampleStyleSheet()
     title = ParagraphStyle("ReceiptTitle", parent=styles["Title"], fontName="Helvetica-Bold", fontSize=18, leading=23, textColor=NAVY, alignment=TA_LEFT, spaceAfter=10)
-    heading = ParagraphStyle("ReceiptHeading", parent=styles["Heading2"], fontName="Helvetica-Bold", fontSize=10, leading=14, textColor=NAVY, spaceBefore=9, spaceAfter=5)
+    heading = ParagraphStyle("ReceiptHeading", parent=styles["Heading2"], fontName="Helvetica-Bold", fontSize=10, leading=14, textColor=NAVY, spaceBefore=9, spaceAfter=5, keepWithNext=True)
     body = ParagraphStyle("ReceiptBody", parent=styles["BodyText"], fontName="Helvetica", fontSize=8.8, leading=13, textColor=colors.HexColor("#273548"), alignment=TA_JUSTIFY)
     small = ParagraphStyle("ReceiptSmall", parent=body, fontSize=7.8, leading=11, textColor=MUTED, alignment=TA_LEFT)
     metadata_value = ParagraphStyle("ReceiptMetadataValue", parent=body, alignment=TA_LEFT)
@@ -185,7 +191,13 @@ def build_authorization_receipt(payload: IntakeSubmissionRequest, submission_id:
         ["Forma de uso", recipient_labels[payload.recipient_mode]], ["Desglose", _recipient_origin_breakdown(payload)],
         ["Ubicación", f"{payload.organization_department or ''}, {payload.organization_province or ''}, {payload.organization_country}".strip(", ")],
     ]
+    if payload.sites:
+        organization_rows=[row for row in organization_rows if row[0]!='Ubicación']
     story.append(_details_table(organization_rows, body, small))
+    site_names={s.id:s.name for s in payload.sites}
+    if payload.sites:
+        story.append(Paragraph('Sedes de trabajo declaradas', heading))
+        story.append(_details_table([[s.name, ' → '.join(v or 'Sin informar' for v in [s.country,s.province,s.department,s.locality])] for s in payload.sites],body,small))
     story.append(Paragraph("2. AUTORIDAD FIRMANTE", heading))
     story.append(_details_table([["Nombre y apellido", payload.contact_name], ["Cargo o función", payload.contact_role], ["Correo institucional", payload.contact_email], ["Teléfono", payload.contact_phone or "No informado"]], body, small))
     story.append(Paragraph("3. PERÍODO AUTORIZADO", heading))
@@ -200,10 +212,10 @@ def build_authorization_receipt(payload: IntakeSubmissionRequest, submission_id:
     section_number = 5
     if payload.participants:
         story.append(Paragraph(f"{section_number}. PERSONAS INCLUIDAS", heading))
-        participant_rows = [["Nombre y apellido", "Correo", "Área", "Rol o puesto", "Edad", "Sede"]]
-        participant_rows.extend([[f"{p.first_name} {p.last_name}", p.email, p.area, p.role, str(p.age), p.location or "-"] for p in payload.participants])
+        participant_rows = [["Nombre y apellido", "Correo", "Área", "Rol o puesto", "Rango de edad", "Sede"]]
+        participant_rows.extend([[f"{p.first_name} {p.last_name}", p.email, p.area, p.role, str(p.age), site_names.get(p.site_id,p.location or 'Sin informar')] for p in payload.participants])
         participant_cells = [[Paragraph(escape(str(value)), table_header if row_index == 0 else small) for value in row] for row_index, row in enumerate(participant_rows)]
-        participant_table = Table(participant_cells, repeatRows=1, colWidths=[34 * mm, 47 * mm, 25 * mm, 28 * mm, 13 * mm, 21 * mm])
+        participant_table = Table(participant_cells, repeatRows=1, colWidths=[34 * mm, 47 * mm, 25 * mm, 25 * mm, 20 * mm, 17 * mm])
         participant_table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), NAVY), ("TEXTCOLOR", (0, 0), (-1, 0), colors.white), ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"), ("GRID", (0, 0), (-1, -1), 0.45, LINE), ("VALIGN", (0, 0), (-1, -1), "TOP"), ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F8FAFC")]), ("LEFTPADDING", (0, 0), (-1, -1), 4), ("RIGHTPADDING", (0, 0), (-1, -1), 4), ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4)]))
         story.append(participant_table)
         section_number += 1
@@ -212,7 +224,7 @@ def build_authorization_receipt(payload: IntakeSubmissionRequest, submission_id:
         story.append(Paragraph("Las métricas de estas direcciones se presentarán por casilla y sin atribución individual.", body))
         usage_scope_labels = {"single_area": "Un equipo o sector", "multiple_areas": "Varios sectores", "organization": "Toda la organización"}
         mailbox_rows = [["Nombre o función", "Correo", "Alcance", "Sector/es", "Usuarios", "Sede"]]
-        mailbox_rows.extend([[m.label, m.email, usage_scope_labels[m.usage_scope], m.area, str(m.estimated_users), m.location or "-"] for m in payload.shared_mailboxes])
+        mailbox_rows.extend([[m.label, m.email, usage_scope_labels[m.usage_scope], m.area, str(m.estimated_users), site_names.get(m.site_id,m.location or 'Sin informar')] for m in payload.shared_mailboxes])
         mailbox_cells = [[Paragraph(escape(str(value)), table_header if row_index == 0 else small) for value in row] for row_index, row in enumerate(mailbox_rows)]
         mailbox_table = Table(mailbox_cells, repeatRows=1, colWidths=[28 * mm, 43 * mm, 27 * mm, 27 * mm, 20 * mm, 23 * mm])
         mailbox_table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), NAVY), ("TEXTCOLOR", (0, 0), (-1, 0), colors.white), ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"), ("GRID", (0, 0), (-1, -1), 0.45, LINE), ("VALIGN", (0, 0), (-1, -1), "TOP"), ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F8FAFC")]), ("LEFTPADDING", (0, 0), (-1, -1), 4), ("RIGHTPADDING", (0, 0), (-1, -1), 4), ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4)]))
@@ -221,6 +233,9 @@ def build_authorization_receipt(payload: IntakeSubmissionRequest, submission_id:
     story.append(Paragraph(f"{section_number}. DECLARACIÓN REGISTRADA", heading))
     declaration = "La autoridad firmante declaró haber abierto y comprendido el Documento Informativo Previo, contar con facultades suficientes para actuar en nombre de la organización y prestar su consentimiento libre, previo, expreso e informado sobre las personas y casillas compartidas incluidas, exclusivamente dentro del período indicado."
     story.append(Paragraph(declaration, body))
+    withdrawal = Table([[Paragraph("<b>Derecho a retirar la autorización</b><br/>Esta autorización puede retirarse antes de la fecha de inicio a través del canal de contacto informado.", body)]], colWidths=[168 * mm])
+    withdrawal.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#FFF7F2")), ("LINEBEFORE", (0, 0), (0, -1), 2, ORANGE), ("LEFTPADDING", (0, 0), (-1, -1), 10), ("TOPPADDING", (0, 0), (-1, -1), 8), ("BOTTOMPADDING", (0, 0), (-1, -1), 8)]))
+    story.extend([withdrawal, Spacer(1, 9)])
     notice = Table([[Paragraph("Esta constancia acredita la recepción de la autorización institucional y el período elegido. No podrán efectuarse envíos antes de las 07:00 de la fecha de inicio ni después de las 23:00 de la fecha de finalización, horario de Argentina. El registro de aperturas y clics continuará hasta el cierre de resultados, 72 horas después del último correo.", ParagraphStyle("ReceiptNotice", parent=body, fontName="Helvetica-Bold", textColor=colors.HexColor("#7A3210"), alignment=TA_LEFT))]], colWidths=[168 * mm])
     notice.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#FFF7F2")), ("BOX", (0, 0), (-1, -1), 0.8, ORANGE), ("LEFTPADDING", (0, 0), (-1, -1), 8), ("RIGHTPADDING", (0, 0), (-1, -1), 8), ("TOPPADDING", (0, 0), (-1, -1), 7), ("BOTTOMPADDING", (0, 0), (-1, -1), 7)]))
     story.append(notice)

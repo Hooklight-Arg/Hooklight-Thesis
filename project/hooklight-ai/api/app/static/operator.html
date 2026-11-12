@@ -1,26 +1,56 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="color-scheme" content="light">
-  <title>Hooklight Simulator · Panel operativo</title>
-  <link rel="stylesheet" href="/operator/operator.css?v=20260910b">
+  <meta name="color-scheme" content="dark light">
+  <script src="/operator/operator-extras.js?v=20261105"></script>
+  <script src="/operator/operator-order.js?v=20261105"></script>
+  <script src="/operator/operator-system-data.js?v=20261102-data"></script>
+  <script src="/operator/operator-administration.js?v=20261110-audit"></script>
+  <script src="/operator/operator-brand-catalog.js?v=20261102"></script>
+  <script src="/operator/operator-configuration.js?v=20261105"></script>
+  <script src="/operator/entitlements.js?v=20261105"></script>
+  <script src="/operator/operator-products.js?v=20261111-guard-pausa"></script>
+  <script src="/operator/operator-navigation.js?v=20261105-config"></script>
+  <title>Hooklight · Panel Operativo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/operator/operator.css?v=20261030-send-problem-style">
+  <link rel="stylesheet" href="/operator/operator-metrics.css?v=20261023-prompt-a">
+  <link rel="stylesheet" href="/operator/vendor/leaflet.css?v=1.9.4">
+  <link rel="stylesheet" href="/operator/organization-detail.css?v=20261029-real">
+  <link rel="stylesheet" href="/operator/campaign-detail.css?v=20261030-installed">
+  <link rel="stylesheet" href="/operator/operator-products.css?v=20261102">
+  <link rel="stylesheet" href="/operator/operator-system-data.css?v=20261102-data">
+<link rel="stylesheet" href="/operator/operator-administration.css?v=20261110-audit">
+<link rel="stylesheet" href="/operator/operator-brand-catalog.css?v=20261102">
+  <link rel="stylesheet" href="/operator/operator-ui.css?v=20261111-guard-pausa">
+  <link rel="stylesheet" href="/operator/operator-configuration.css?v=20261105">
+<link rel="stylesheet" href="/operator/entitlements.css?v=20261105">
+<link rel="stylesheet" href="/operator/operator-order.css?v=20261105">
+<link rel="stylesheet" href="/operator/operator-extras.css?v=20261105">
 </head>
 <body>
+  <div id="environment-banner" class="environment-banner" data-mode="unknown" role="status" aria-live="polite">Consultando modo de envío…</div>
   <div id="auth-view" class="auth-shell">
     <section class="auth-card">
-      <div class="brand-mark">HOOK<span>LIGHT</span></div>
-      <p class="eyebrow">SIMULATOR · USO INTERNO</p>
-      <h1>Panel operativo</h1>
-      <p>Ingresá con la identidad autorizada de Hooklight. El panel trabaja con una organización por vez.</p>
-      <form id="local-login-form" class="auth-form" hidden>
+      <div class="auth-brand"><span class="hooklight-monogram" aria-hidden="true">H</span><h1>Iniciar sesión</h1><p>Panel operativo de Hooklight</p></div>
+      <form id="local-login-form" class="auth-form" method="post" autocomplete="on" hidden>
         <label for="local-email">Correo</label>
-        <input id="local-email" name="email" type="email" autocomplete="username" required>
+        <input id="local-email" name="email" type="email" autocomplete="username" placeholder="tu@organizacion.com" required>
         <label for="local-password">Contraseña</label>
-        <input id="local-password" name="password" type="password" autocomplete="current-password" minlength="12" maxlength="128" required>
-        <button class="button primary" type="submit">Ingresar al panel</button>
+        <div class="password-field">
+          <input id="local-password" name="password" type="password" placeholder="••••••••••••" autocomplete="current-password" minlength="8" maxlength="128" required>
+          <button id="toggle-local-password" class="password-toggle" type="button" aria-label="Mostrar contraseña" title="Mostrar contraseña" aria-controls="local-password" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path data-password-slash d="m3 3 18 18" hidden/></svg>
+          </button>
+        </div>
+        <button class="button primary" type="submit">Ingresar</button>
       </form>
+      <button id="password-help-button" class="text-button" type="button" aria-expanded="false" aria-controls="password-help">¿Olvidaste tu contraseña?</button>
+      <p id="password-help" class="help-copy" hidden>La recuperación de contraseña todavía no está disponible en este panel. Contactá a la administración de Hooklight para recuperar tu acceso.</p>
       <button id="login-button" class="button secondary" type="button" hidden>Ingresar con identidad externa</button>
       <details id="technical-login-panel" hidden>
         <summary>Sesión técnica LOCAL</summary>
@@ -29,70 +59,115 @@
         <button id="technical-login" class="button secondary" type="button">Usar token en esta pestaña</button>
         <small>Sólo LOCAL: dura como máximo 15 minutos y se conserva únicamente en esta pestaña.</small>
       </details>
-      <p id="auth-message" class="message" aria-live="polite"></p>
+      <p id="auth-message" class="message" aria-live="polite"></p><div class="auth-foot">Acceso solo para operadores autorizados de Hooklight.</div>
     </section>
   </div>
 
   <div id="app-view" class="app-shell" hidden>
+    <a class="skip-link" href="#main-content">Saltar al contenido</a>
     <header class="topbar">
-      <div>
-        <div class="brand-mark compact">HOOK<span>LIGHT</span></div>
-        <p>Simulator · Panel interno</p>
+      <div class="header-brand"><a class="brand-mark compact" href="#/" aria-label="Hooklight · Inicio"><span class="hooklight-monogram" aria-hidden="true">H</span><b>Hooklight</b></a><span class="panel-label">Panel Operativo</span></div>
+      <button id="command-palette-button" type="button" class="button quiet command-trigger" aria-haspopup="dialog" aria-controls="command-palette">Ir a… <kbd>Ctrl/⌘ K</kbd></button>
+      <nav id="product-switcher" class="product-switcher" aria-label="Productos de Hooklight"></nav>
+      <div class="header-search-field"><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg><div id="header-search-host"></div></div>
+      <div class="session-controls"><a class="icon-button" href="#/" aria-label="Inicio" title="Inicio"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m3 11 9-7 9 7M5 10v9h14v-9"/></svg></a>
+        <div class="header-disclosure"><button id="notifications-button" class="icon-button" type="button" aria-label="Notificaciones" aria-expanded="false" aria-controls="notifications-panel"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="notifications-badge" class="notifications-badge" hidden></span></button><section id="notifications-panel" class="header-popover" hidden><h2>Notificaciones</h2><div id="request-notifications" aria-live="polite"></div><p class="help-copy">Novedades de Hooklight. Los asuntos que requieren una acción se consultan en Pendientes.</p></section></div>
+        <div class="header-disclosure"><button id="account-button" class="icon-button" type="button" aria-label="Menú de cuenta" aria-expanded="false" aria-controls="account-panel"><span aria-hidden="true">●</span></button><section id="account-panel" class="header-popover account-menu" aria-label="Cuenta y preferencias" hidden><p id="operator-identity"></p><p id="session-expiry" class="help-copy"></p><a class="account-menu-item" href="#/account">Mi cuenta <span aria-hidden="true">→</span></a><div class="account-menu-theme"><span>Tema claro / oscuro</span>        <button id="theme-toggle" class="icon-button" type="button" aria-label="Activar tema claro" title="Activar tema claro"><svg data-theme-sun aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><svg data-theme-moon hidden aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg></button>
+</div><a id="header-administration" class="account-menu-item" href="#/administration" hidden>Administración <span aria-hidden="true">→</span></a><button id="logout-button" class="account-menu-item" type="button">Cerrar sesión</button></section></div>
       </div>
-      <div class="session-controls">
-        <a class="home-link" href="/local/">Centro LOCAL</a>
-        <label for="organization-select">Organización</label>
-        <select id="organization-select" aria-label="Organización seleccionada"></select>
-        <span id="operator-identity"></span>
-        <button id="logout-button" class="button quiet" type="button">Salir</button>
-      </div>
+      <div hidden aria-hidden="true"><strong id="context-label"></strong><a id="global-return" href="#/global">Inicio</a><span id="organization-classification-badge"></span><details id="context-switch"><select id="organization-select" aria-label="Organización autorizada"></select></details></div>
     </header>
-
-    <button id="menu-button" class="menu-button" type="button" aria-expanded="false">Menú</button>
+    <details id="visual-filters" class="visual-filters" hidden><summary>Filtros de organizaciones</summary><div class="organization-filters">
+      <label><input id="organization-show-tests" type="checkbox"> Incluir organizaciones de ensayo</label><label><input id="organization-show-archived" type="checkbox"> Mostrar archivadas</label><p id="home-filter-scope" hidden></p>
+      <span id="organization-directory-count" hidden></span><button id="organization-previous" type="button" hidden></button><button id="organization-next" type="button" hidden></button>
+    </div></details>
     <div class="workspace">
-      <nav id="sidebar" class="sidebar" aria-label="Secciones del panel">
-        <button class="nav-item active" data-section="overview">Resumen</button>
-        <button class="nav-item" data-section="intakes">Solicitudes</button>
-        <button class="nav-item" data-section="drafts">Borradores</button>
-        <button class="nav-item" data-section="schedule">Agenda y activación</button>
-        <button class="nav-item" data-section="monitoring">Monitoreo e informe</button>
-        <button class="nav-item" data-section="academy">Academy</button>
-        <button class="nav-item" data-section="audit">Auditoría</button>
-        <button class="nav-item" data-section="guard">Guard <span class="badge">LOCAL</span></button>
-      </nav>
+      <nav id="sidebar" class="sidebar" aria-label="Navegación del panel"></nav>
 
-      <main class="content">
+      <main id="main-content" class="content" tabindex="-1">
+        <nav id="breadcrumbs" aria-label="Ruta de navegación"></nav>
+        <a id="navigation-back" class="back-link" href="#/global" hidden>← Volver</a>
+        <nav id="workspace-tabs" class="workspace-tabs" aria-label="Secciones de trabajo" hidden></nav>
+        <section id="section-navigation" class="panel-section"><article id="navigation-panel" aria-busy="false">
+          <div class="navigation-heading"><div class="entity-heading"><span id="navigation-icon" class="entity-icon" aria-hidden="true"></span><div><p id="navigation-kind" class="eyebrow"></p><h1 id="navigation-title" tabindex="-1">Inicio</h1><p id="navigation-description"></p><div id="navigation-state"></div></div></div>
+          <div class="navigation-heading-tools"><div id="home-status-host" hidden></div><div id="navigation-actions" class="navigation-actions"></div></div></div><div id="navigation-summary"></div>
+          <form id="navigation-search" class="search-form" hidden><label for="navigation-query">Buscar en Hooklight</label><div><input id="navigation-query" type="search" maxlength="160" placeholder="Buscar en Hooklight…" autocomplete="off"><button class="button primary" type="submit">Buscar</button></div><p>Organizaciones, campañas, correos y versiones disponibles para tu cuenta.</p></form>
+          <p id="navigation-count" class="results-count" role="status"></p><div id="navigation-results"></div><div id="navigation-pagination" class="toolbar" hidden><button id="navigation-previous" type="button" class="button quiet" disabled>Anterior</button><button id="navigation-next" type="button" class="button quiet" disabled>Siguiente</button></div><div id="administration-tools" hidden></div>
+        </article></section>
+        <div id="organization-alerts" role="status" aria-live="polite"></div>
         <p id="global-message" class="message" aria-live="polite"></p>
 
         <section id="section-overview" class="panel-section active">
           <div class="section-heading"><div><p class="eyebrow">HOY</p><h1>Resumen operativo</h1></div><button class="button secondary" data-action="refresh-overview">Actualizar</button></div>
+          <article id="context-campaigns" class="detail-panel" hidden>
+            <div class="section-heading"><div><p class="eyebrow">CAMPAÑAS DE LA ORGANIZACIÓN</p><h2 id="campaign-organization-name"></h2></div><button id="new-campaign" class="button primary" type="button">+ Nueva campaña</button></div>
+            <form id="campaign-create-form" class="campaign-create-form" hidden>
+              <p>La campaña se creará en <strong id="campaign-create-organization"></strong>.</p>
+              <label for="campaign-create-name">Nombre de campaña</label>
+              <input id="campaign-create-name" maxlength="240" required placeholder="Concientización Octubre 2026" autocomplete="off">
+              <label for="campaign-create-authorization">Autorización institucional</label>
+              <select id="campaign-create-authorization" required aria-describedby="campaign-consent-help"></select>
+              <p id="campaign-consent-help">Se conserva el período y alcance de la autorización elegida. Crear no genera ni envía correos.</p>
+              <p id="campaign-authorization-detail"></p>
+              <div class="toolbar"><button id="campaign-create-submit" class="button primary" type="submit">Crear campaña</button><button id="campaign-create-cancel" class="button quiet" type="button">Cancelar</button></div>
+            </form>
+            <p id="campaign-create-message" role="status" aria-live="polite"></p>
+            <div id="context-campaign-list" class="card-list"></div>
+            <div class="toolbar"><button id="campaign-list-previous" class="button quiet" type="button">Anterior</button><button id="campaign-list-next" class="button quiet" type="button">Siguiente</button><button id="campaign-list-refresh" class="button secondary" type="button">Actualizar campañas</button></div>
+          </article>
           <div id="overview-cards" class="metric-grid"></div>
           <article class="notice safe"><strong>Envíos bloqueados por defecto.</strong><span>Confirmar una agenda no activa la campaña. La activación necesita una acción humana separada.</span></article>
         </section>
 
         <section id="section-intakes" class="panel-section">
           <div class="section-heading"><div><p class="eyebrow">INGRESO INSTITUCIONAL</p><h1>Solicitudes y autorización</h1></div><button class="button secondary" data-action="load-intakes">Actualizar</button></div>
+          <article class="detail-panel"><h2>Sincronización de Información de simulación.xlsx</h2><div id="workbook-sync-status" role="status">Consultando estado…</div></article>
           <div class="split-layout"><div id="intake-list" class="list-panel"></div><div id="intake-detail" class="detail-panel empty-state">Seleccioná una solicitud para revisar su alcance.</div></div>
         </section>
 
         <section id="section-drafts" class="panel-section">
-          <div class="section-heading"><div><p class="eyebrow">CONTENIDO CONTROLADO</p><h1>Borradores por lote</h1></div></div>
-          <form id="draft-search" class="toolbar"><label>Campaña<input id="draft-campaign-id" required placeholder="intake-..."></label><button class="button secondary">Cargar</button><button id="generate-drafts" class="button primary" type="button">Generar faltantes</button></form>
+          <div class="section-heading"><div><p class="eyebrow">CONTENIDO CONTROLADO</p><h1>Revisión de correos</h1></div></div>
+          <a id="catalog-administration-link" class="text-button" href="#/administration">Herramientas de administración</a>
+          <article class="detail-panel auxiliary-catalog">
+            <details><summary>Herramientas · Catálogo académico de marcas</summary>
+            <h2>Catálogo académico de marcas</h2>
+            <p>El catálogo de marcas de “Información de simulación.xlsx” ya sirve como contexto de los borradores. Cada formulario institucional actualiza automáticamente la hoja “Sistemas por empresa” de ese mismo archivo y deja sus sistemas pendientes de revisión. Usá esta carga solo para incorporar cambios manuales del catálogo; no genera ni envía correos.</p>
+            <div class="toolbar"><label>Planilla Excel<input id="brand-catalog-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label><button id="brand-catalog-preview" class="button secondary" type="button">Revisar planilla</button><button id="brand-catalog-import" class="button primary" type="button" disabled>Importar catálogo</button></div>
+            <p id="brand-catalog-status" role="status">Seleccioná la planilla para revisar las marcas antes de importarlas.</p>
+            </details>
+          </article>
+          <form id="draft-search" class="toolbar"><details class="support-route"><summary>Soporte avanzado · abrir otra campaña por ID</summary><label>Campaña<input id="draft-campaign-id" required placeholder="intake-..."></label><button class="button secondary">Cargar</button></details><button id="generate-drafts" class="button primary" type="button">Generar faltantes</button></form>
           <div class="batch-bar"><label><input id="select-all-drafts" type="checkbox"> Seleccionar todos</label><button class="button approve" data-draft-action="approved">Aprobar</button><button class="button secondary" data-draft-action="correction_requested">Pedir corrección</button><button class="button danger" data-draft-action="rejected">Rechazar</button></div>
+          <div id="revision-review-list" class="card-list" hidden></div>
           <div id="draft-list" class="card-list empty-state">Ingresá una campaña para revisar sus borradores.</div>
         </section>
 
         <section id="section-schedule" class="panel-section">
           <div class="section-heading"><div><p class="eyebrow">CONTROL DE EJECUCIÓN</p><h1>Agenda y activación</h1></div></div>
-          <form id="schedule-form" class="toolbar"><label>Campaña<input id="schedule-campaign-id" required placeholder="intake-..."></label><label>Correos por destinatario<input id="emails-per-participant" type="number" min="1" max="32" value="4"></label><button class="button secondary" data-schedule-action="preview">Previsualizar</button><button class="button primary" data-schedule-action="confirm">Confirmar desactivada</button></form>
+          <article id="runtime-mode-notice" class="notice safe"><strong>Consultando modo LOCAL…</strong><span>La ejecución permanece bloqueada hasta completar las validaciones.</span></article>
+          <form id="schedule-form" class="toolbar"><label>Campaña<select id="schedule-campaign-id" required><option value="">Elegí una campaña</option></select></label><label>Correos por destinatario<input id="emails-per-participant" type="number" min="1" max="32" value="4"></label><label id="quick-demo-label"><input id="quick-demo" type="checkbox">Demostración LOCAL en dos minutos (1 correo por destinatario)</label><button class="button secondary" data-schedule-action="preview">Previsualizar</button><button class="button primary" data-schedule-action="confirm">Agendar sin enviar</button></form>
+          <div id="manifest-schedule-period" class="toolbar" hidden><label>Desde<input id="schedule-start" type="date"></label><label>Hasta<input id="schedule-end" type="date"></label><label>Primer horario (opcional)<input id="schedule-first-at" type="datetime-local"><small>Buenos Aires; una entrega por minuto, un correo por destinatario al día.</small></label><label>Semilla de distribución<input id="schedule-seed" value="hooklight-operator-v1" maxlength="200"></label><p>Horarios de Buenos Aires. Sólo se agendan los correos de la selección confirmada. Agendar no activa ni envía.</p></div>
+          <form id="live-test-authorization" class="toolbar" hidden><label>Único destinatario autorizado<input id="live-test-recipient" type="email" autocomplete="off"></label><label>Confirmación escrita<input id="live-test-confirmation" autocomplete="off" placeholder="AUTORIZO UN ENVIO REAL A correo@dominio"></label><button class="button danger">Autorizar un correo real</button></form>
           <article class="activation-card"><div><strong>Activación humana</strong><p>Solo estará disponible después de confirmar una agenda válida.</p></div><button id="activate-campaign" class="button danger" type="button">Activar campaña</button><button id="deactivate-campaign" class="button quiet" type="button">Desactivar</button></article>
           <div id="schedule-summary" class="detail-panel empty-state">La agenda todavía no fue previsualizada.</div>
+          <div id="mailpit-execution"></div>
         </section>
 
         <section id="section-monitoring" class="panel-section">
-          <div class="section-heading"><div><p class="eyebrow">RESULTADOS AGREGADOS</p><h1>Monitoreo e informe</h1></div></div>
-          <form id="monitoring-form" class="toolbar"><label>Campaña<input id="monitoring-campaign-id" required placeholder="intake-..."></label><button class="button primary">Consultar</button><button id="download-report" class="button secondary" type="button">Descargar PDF</button></form>
+          <div class="section-heading"><div><p class="eyebrow">RESULTADOS AGREGADOS</p><h1>Resultados e informe</h1></div></div>
+          <form id="monitoring-form" class="toolbar"><details class="support-route"><summary>Soporte avanzado · cambiar campaña por ID</summary><label>Campaña<input id="monitoring-campaign-id" required placeholder="intake-..."></label></details><button class="button primary">Consultar</button><button id="close-results" class="button approve" type="button">Cerrar resultados</button><button id="download-report" class="button secondary" type="button">Descargar PDF</button></form>
+          <article class="notice safe"><strong>Cierre exitoso, no cancelación.</strong><span>Requiere confirmación humana y motivo. Al cerrar se detienen nuevas entregas y eventos, y se habilita el informe final.</span></article>
           <div id="monitoring-content" class="empty-state">Consultá una campaña para ver entregas, aperturas, clics, rebotes y cierre.</div>
+        </section>
+
+        <section id="section-live" class="panel-section">
+          <div class="section-heading"><div><p class="eyebrow">PRUEBA CONTROLADA · UN CORREO</p><h1>Live test</h1></div><button id="live-refresh" class="button secondary">Actualizar</button></div>
+          <article class="notice safe"><strong>Preparar y aprobar no envía.</strong><span>El envío real exige modo live, destinatario autorizado, contenido aprobado y confirmación escrita. Una reserva consumida no se reutiliza.</span></article>
+          <form id="live-create" class="toolbar" hidden><label>Destinatario autorizado<input id="live-new-recipient" type="email" autocomplete="off" required></label><button class="button secondary">Crear prueba nueva sin enviar</button></form>
+          <div class="toolbar"><label>Campaña nueva<select id="live-campaign"></select></label><button id="live-load" class="button secondary">Revisar correo</button><button id="live-generate" class="button secondary">Generar con Groq</button></div>
+          <div id="live-review" class="detail-panel">Seleccioná una prueba.</div>
+          <div class="toolbar"><button id="live-approve" class="button approve" disabled>Aprobar este contenido sin enviar</button><button id="live-client" class="button secondary" disabled>Abrir sesión de cliente de prueba</button></div>
+          <form id="live-send" class="detail-panel"><h2>ENVÍO REAL · MAILGUN</h2><p>Esta es la única acción que solicita un correo real. Verificá arriba destinatario, asunto, contenido y enlace. No reintentes si el resultado es incierto.</p><label>Confirmación escrita<input id="live-send-confirmation" autocomplete="off" placeholder="ENVIAR 1 CORREO REAL A dirección autorizada" required></label><p><button id="live-send-button" class="button danger" disabled>ENVIAR 1 CORREO REAL</button></p><p id="live-blockers"></p></form>
         </section>
 
         <section id="section-academy" class="panel-section">
@@ -139,6 +214,26 @@
     </form>
   </dialog>
 
-  <script src="/operator/operator.js?v=20260910b" defer></script>
+  <dialog id="resource-dialog" aria-labelledby="resource-dialog-title"><form></form></dialog>
+  <dialog id="campaign-selection-dialog" aria-labelledby="campaign-selection-title"><form></form></dialog>
+  <script src="/operator/vendor/chart.umd.min.js?v=4.5.1" defer></script>
+  <script src="/operator/vendor/leaflet.js?v=1.9.4" defer></script>
+  <script src="/operator/operator-metrics.js?v=20261023-prompt-a" defer></script>
+  <script src="/operator/organization-selector.js?v=20261021-approved-ux" defer></script>
+  <script src="/operator/campaign-create.js?v=20261018-renewal-entry" defer></script>
+  <script src="/operator/revision-review.js?v=20261027-curated-v2" defer></script>
+  <script src="/operator/manifest-schedule.js?v=20261009-brand-versions" defer></script>
+  <script src="/operator/operator-workspace.js?v=20261016-org-profile" defer></script>
+  <script src="/operator/renewal-diff.js?v=20261018" defer></script>
+  <script src="/operator/operator-flow.js?v=20261030-send-problem-style" defer></script>
+  <script src="/operator/operator-notifications.js?v=20261009-brand-versions" defer></script>
+  <script src="/operator/organization-directory.js?v=20261104-polish" defer></script>
+  <script src="/operator/organization-detail.js?v=20261029-real" defer></script>
+  <script src="/operator/campaign-directory.js?v=20261020-consistency" defer></script>
+
+  <script src="/operator/local-authorized-tests.js?v=20261020-consistency" defer></script>
+  <script src="/operator/campaign-detail.js?v=20261030-installed" defer></script>
+  <script src="/operator/operator.js?v=20261105-config" defer></script>
+  <script src="/operator/operator-live.js?v=20260928" defer></script>
 </body>
 </html>
