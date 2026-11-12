@@ -1,0 +1,166 @@
+{
+  "name": "Workflow 12 - Hooklight Administrative Intake Notification",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "hooklight-admin-notification",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "admin-notification-0",
+      "name": "Administrative Notification Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "hooklight-admin-notification",
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://hooklight-ai:8010/internal/n8n/admin-notifications/prepare",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Hooklight-Orchestration",
+              "value": "={{ $json.headers[\"x-hooklight-orchestration\"] }}"
+            },
+            {
+              "name": "X-Hooklight-Orchestrated-By",
+              "value": "hooklight-local-orchestrator-v1"
+            },
+            {
+              "name": "X-Hooklight-Mailgun-Credential-ID",
+              "value": "xLPVFF4JgAZRyYsn"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "admin-notification-1",
+      "name": "Release Administrative Notification Once",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        0
+      ],
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ String($json.sender_name).replace(/[\\r\\n<>]/g, ' ').slice(0, 80) + ' <' + $json.sender_email + '>' }}",
+        "toEmail": "={{ $json.to_email }}",
+        "subject": "={{ $json.subject }}",
+        "html": "={{ $json.html_body }}",
+        "ccEmail": "",
+        "bccEmail": "",
+        "text": "",
+        "attachments": ""
+      },
+      "id": "admin-notification-2",
+      "name": "Send Administrative Notification Once",
+      "type": "n8n-nodes-base.mailgun",
+      "typeVersion": 1,
+      "position": [
+        520,
+        0
+      ],
+      "continueOnFail": true,
+      "credentials": {
+        "mailgunApi": {
+          "id": "xLPVFF4JgAZRyYsn",
+          "name": "Mailgun account"
+        }
+      },
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://hooklight-ai:8010/internal/n8n/admin-notifications/complete",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Hooklight-Orchestrated-By",
+              "value": "hooklight-local-orchestrator-v1"
+            },
+            {
+              "name": "X-Hooklight-Orchestration",
+              "value": "={{ $('Release Administrative Notification Once').item.json.completion_capability }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({notification_email_id:$('Release Administrative Notification Once').item.json.notification_email_id,accepted:!$json.error && Boolean($json.id),provider_message_id:$json.id || null}) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "admin-notification-3",
+      "name": "Confirm Administrative Notification",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        780,
+        0
+      ],
+      "retryOnFail": false
+    }
+  ],
+  "connections": {
+    "Administrative Notification Webhook": {
+      "main": [
+        [
+          {
+            "node": "Release Administrative Notification Once",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Release Administrative Notification Once": {
+      "main": [
+        [
+          {
+            "node": "Send Administrative Notification Once",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Administrative Notification Once": {
+      "main": [
+        [
+          {
+            "node": "Confirm Administrative Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "id": "hooklight-admin-notification-v1",
+  "versionId": "c233c791-09a9-4bde-a97a-96d69ff17bad"
+}

@@ -1,0 +1,166 @@
+{
+  "name": "Workflow 10 - Hooklight LOCAL Authorized B10 Real Execution",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "hooklight-manifest-live",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "authorized-b10-webhook",
+      "name": "Authorized Live Manifest Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "authorized-b10-live",
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://hooklight-ai:8010/internal/n8n/manifest-live/prepare",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Hooklight-Orchestration",
+              "value": "={{ $json.headers[\"x-hooklight-orchestration\"] }}"
+            },
+            {
+              "name": "X-Hooklight-Orchestrated-By",
+              "value": "hooklight-local-orchestrator-v1"
+            },
+            {
+              "name": "X-Hooklight-Mailgun-Credential-ID",
+              "value": "xLPVFF4JgAZRyYsn"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "authorized-b10-prepare",
+      "name": "Release Exact Real Payload Once",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        0
+      ],
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ String($json.sender_name).replace(/[\\r\\n<>]/g, ' ').slice(0, 80) + ' <' + $json.sender_email + '>' }}",
+        "toEmail": "={{ $json.to_email }}",
+        "subject": "={{ $json.subject }}",
+        "html": "={{ $json.html_body }}",
+        "ccEmail": "",
+        "bccEmail": "",
+        "text": "",
+        "attachments": ""
+      },
+      "id": "authorized-b10-mailgun",
+      "name": "Send Authorized B10 Payload Once",
+      "type": "n8n-nodes-base.mailgun",
+      "typeVersion": 1,
+      "position": [
+        520,
+        0
+      ],
+      "continueOnFail": true,
+      "credentials": {
+        "mailgunApi": {
+          "id": "xLPVFF4JgAZRyYsn",
+          "name": "Mailgun account"
+        }
+      },
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://hooklight-ai:8010/internal/n8n/manifest-live/complete",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Hooklight-Orchestrated-By",
+              "value": "hooklight-local-orchestrator-v1"
+            },
+            {
+              "name": "X-Hooklight-Orchestration",
+              "value": "={{ $('Release Exact Real Payload Once').item.json.completion_capability }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({...$('Release Exact Real Payload Once').item.json.reference, outcome: !$json.error && Boolean($json.id) ? 'sent' : 'uncertain', provider_message_id: $json.id || null}) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "authorized-b10-complete",
+      "name": "Confirm Exact Real Unit",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        780,
+        0
+      ],
+      "retryOnFail": false
+    }
+  ],
+  "connections": {
+    "Authorized Live Manifest Webhook": {
+      "main": [
+        [
+          {
+            "node": "Release Exact Real Payload Once",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Release Exact Real Payload Once": {
+      "main": [
+        [
+          {
+            "node": "Send Authorized B10 Payload Once",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Authorized B10 Payload Once": {
+      "main": [
+        [
+          {
+            "node": "Confirm Exact Real Unit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "id": "hooklight-local-authorized-b10-v1",
+  "versionId": "4613e4f0-85d0-4a1c-85a2-044ab32afe23"
+}

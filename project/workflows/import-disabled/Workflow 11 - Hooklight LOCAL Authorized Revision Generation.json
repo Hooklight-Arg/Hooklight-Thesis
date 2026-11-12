@@ -1,0 +1,82 @@
+{
+  "id": "hooklight-local-generation-v1",
+  "versionId": "24db5dea-c5c4-4d27-b754-aad22aafaa97",
+  "name": "Workflow 11 - Hooklight LOCAL Authorized Revision Generation",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "hooklight-local-generate",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "authorized-generation-0",
+      "name": "Generation Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "authorized-local-revision-generation",
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'http://hooklight-ai:8010/internal/n8n/operator/campaigns/' + encodeURIComponent($json.body.campaign_id) + ($json.body.email_id ? '/emails/' + encodeURIComponent($json.body.email_id) + '/revisions/generate' : '/drafts/generate') }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ $json.headers.authorization }}"
+            },
+            {
+              "name": "X-Hooklight-Orchestrated-By",
+              "value": "hooklight-local-orchestrator-v1"
+            },
+            {
+              "name": "X-Hooklight-Orchestration",
+              "value": "={{ $json.headers[\"x-hooklight-orchestration\"] }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify($json.body.revision_request || {}) }}"
+      },
+      "id": "authorized-generation-1",
+      "name": "Generate Privacy Safe Drafts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        0
+      ],
+      "retryOnFail": false
+    }
+  ],
+  "connections": {
+    "Generation Webhook": {
+      "main": [
+        [
+          {
+            "node": "Generate Privacy Safe Drafts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
