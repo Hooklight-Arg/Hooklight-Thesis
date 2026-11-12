@@ -13,6 +13,8 @@ from app.auth import issue_access_token
 from app.auth_repository import Membership
 from app.main import app
 from app.final_report import CampaignFinalReportData
+from app.models import IntakeSubmissionResponse
+from app.pdf_documents import build_authorization_receipt
 
 
 client = TestClient(app)
@@ -77,7 +79,7 @@ def campaign_request():
 
 
 def intake_request():
-    start_date = date.today() + timedelta(days=1)
+    start_date = date.today() + timedelta(days=2)
     end_date = start_date + timedelta(days=7)
     return {
         "organization_name": "Empresa Demo",
@@ -100,7 +102,7 @@ def intake_request():
             "email": "ana@empresa.com",
             "area": "Administracion",
             "role": "Analista",
-            "age": 30,
+            "age": "26-35",
             "location": "Mendoza",
         }],
         "campaign_goal": "piloto controlado",
@@ -163,7 +165,7 @@ def test_readiness_never_exposes_configuration_values():
 def test_participant_template_is_parsed():
     workbook = load_workbook(STATIC_DIR / "plantilla_participantes_hooklight.xlsx")
     sheet = workbook["Participantes"]
-    values = ["Ana", "Prueba", "ana@example.com", "Administracion", "Analista", 30, "Mendoza"]
+    values = ["Ana", "Prueba", "ana@example.com", "Administracion", "Analista", "26-35", "Mendoza"]
     for column, value in enumerate(values, start=1):
         sheet.cell(row=6, column=column, value=value)
     stream = BytesIO()
@@ -191,6 +193,21 @@ def test_participant_parser_rejects_wrong_media_type():
     assert response.json()["accepted"] is False
 
 
+def test_public_brand_logos_are_local_png_assets():
+    response=client.get('/intake/brand-logos/manifest.json')
+    assert response.status_code==200
+    manifest=response.json()
+    assert manifest and response.headers['cache-control']=='no-cache'
+    image=client.get('/intake/brand-logos/'+manifest['arca']['file'])
+    assert image.status_code==200 and image.headers['content-type']=='image/png'
+    assert image.content.startswith(b'\x89PNG\r\n\x1a\n')
+
+
+@pytest.mark.parametrize('filename',['main.py','unknown.png','asset.svg','manifest.tmp','a'*20+'.png'])
+def test_brand_logo_route_does_not_expose_other_files(filename):
+    assert client.get('/intake/brand-logos/'+filename).status_code==404
+
+
 def test_intake_validation_rejects_missing_authorization():
     payload = intake_request()
     payload["authorization_confirmed"] = False
@@ -208,7 +225,10 @@ def test_intake_validation_rejects_an_end_date_before_start_date():
 def test_intake_accepts_shared_mailboxes_without_individual_participants(monkeypatch):
     monkeypatch.setenv("HOOKLIGHT_INTAKE_WEBHOOK_URL", "https://n8n.invalid/webhook/intake")
     monkeypatch.setenv("HOOKLIGHT_INTAKE_WEBHOOK_SECRET", "test-secret")
-    monkeypatch.setattr("app.intake_service.urllib.request.urlopen", lambda *_args, **_kwargs: FakeResponse())
+    monkeypatch.setattr(
+        "app.institutional_requests.receive_request",
+        lambda saved,key: {'id':str(key),'replayed':False},
+    )
     payload = intake_request()
     payload.update({
         "organization_domain": None,
@@ -246,21 +266,16 @@ def test_intake_mixed_mode_requires_people_and_shared_mailboxes():
     assert response.status_code == 422
 
 
-def test_intake_rejects_an_email_declared_as_individual_and_shared():
+def test_intake_rejects_duplicate_with_both_recipient_positions():
     payload = intake_request()
-    payload.update({
-        "recipient_mode": "mixed",
-        "shared_mailboxes": [{
-            "label": "Administracion",
-            "email": "ana@empresa.com",
-            "area": "Administracion",
-            "estimated_users": 2,
-        }],
-    })
-
-    response = client.post("/intake/submissions", json=payload)
-
+    payload.update(recipient_mode="mixed", shared_mailboxes=[{
+        "label": "Administracion", "email": "ANA@empresa.com", "area": "Administracion", "estimated_users": 2,
+    }])
+    response = client.post('/intake/submissions',json=payload)
     assert response.status_code == 422
+    message = response.json()['detail'][0]['msg']
+    assert 'ana@empresa.com' in message
+    assert 'persona 1' in message and 'casilla compartida 1' in message
 
 
 def test_intake_rejects_external_address_when_only_corporate_domain_is_selected():
@@ -286,7 +301,10 @@ def test_intake_mixed_origin_requires_corporate_and_external_addresses():
 def test_intake_accepts_corporate_and_external_addresses_together(monkeypatch):
     monkeypatch.setenv("HOOKLIGHT_INTAKE_WEBHOOK_URL", "https://n8n.invalid/webhook/intake")
     monkeypatch.setenv("HOOKLIGHT_INTAKE_WEBHOOK_SECRET", "test-secret")
-    monkeypatch.setattr("app.intake_service.urllib.request.urlopen", lambda *_args, **_kwargs: FakeResponse())
+    monkeypatch.setattr(
+        "app.institutional_requests.receive_request",
+        lambda saved,key: {'id':str(key),'replayed':False},
+    )
     payload = intake_request()
     payload["email_setup_type"] = "mixed"
     payload["participants"].append({
@@ -295,7 +313,7 @@ def test_intake_accepts_corporate_and_external_addresses_together(monkeypatch):
         "email": "beatriz@gmail.com",
         "area": "Ventas",
         "role": "Analista",
-        "age": 34,
+        "age": "26-35",
         "location": "Mendoza",
     })
 
@@ -305,29 +323,31 @@ def test_intake_accepts_corporate_and_external_addresses_together(monkeypatch):
     assert response.json()["accepted"] is True
 
 
-def test_intake_submission_forwards_and_returns_receipt(monkeypatch):
+def test_intake_submission_receives_pending_request_and_returns_receipt(monkeypatch):
     monkeypatch.setenv("HOOKLIGHT_INTAKE_WEBHOOK_URL", "https://n8n.invalid/webhook/intake")
     monkeypatch.setenv("HOOKLIGHT_INTAKE_WEBHOOK_SECRET", "test-secret")
-    forwarded_payload = {}
-    def fake_urlopen(request, *_args, **_kwargs):
-        forwarded_payload.update(json.loads(request.data.decode("utf-8")))
-        return FakeResponse()
-    monkeypatch.setattr("app.intake_service.urllib.request.urlopen", fake_urlopen)
+    persisted_payload = []
+    def fake_receive(saved,key):
+        persisted_payload.append(saved)
+        submission_id = str(uuid4())
+        return {'id':submission_id,'replayed':False}
+
+    monkeypatch.setattr("app.institutional_requests.receive_request", fake_receive)
     payload = intake_request()
     response = client.post("/intake/submissions", json=payload)
     assert response.status_code == 200
     body = response.json()
     assert body["accepted"] is True
     assert len(base64.b64decode(body["receipt_pdf_base64"])) > 500
-    assert forwarded_payload["allowed_start_date"] == payload["allowed_start_date"]
-    assert forwarded_payload["allowed_end_date"] == payload["allowed_end_date"]
-    assert forwarded_payload["email_setup_type"] == "corporate_domain"
-    assert forwarded_payload["recipient_mode"] == "individual"
+    assert persisted_payload[0].allowed_start_date.isoformat() == payload["allowed_start_date"]
+    assert persisted_payload[0].allowed_end_date.isoformat() == payload["allowed_end_date"]
+    assert persisted_payload[0].email_setup_type == "corporate_domain"
+    assert persisted_payload[0].recipient_mode == "individual"
 
 
 def test_campaign_generation_and_batch_keep_safety_contract(monkeypatch):
     monkeypatch.setenv("HOOKLIGHT_AI_PROVIDER", "none")
-    single = client.post("/campaigns/generate", json=campaign_request())
+    single = client.post("/campaigns/generate", headers=auth_headers(role="campaign_manager"), json=campaign_request())
     assert single.status_code == 200
     campaign = single.json()
     assert campaign["requires_human_approval"] is True
@@ -335,7 +355,7 @@ def test_campaign_generation_and_batch_keep_safety_contract(monkeypatch):
     assert "{{OPEN_PIXEL}}" in campaign["html_body"]
     assert campaign["generation_mode"] == "offline_fallback"
 
-    batch = client.post("/campaigns/generate-batch", json={"items": [campaign_request(), campaign_request()]})
+    batch = client.post("/campaigns/generate-batch", headers=auth_headers(role="campaign_manager"), json={"items": [campaign_request(), campaign_request()]})
     assert batch.status_code == 200
     assert batch.json()["generated_items"] == 2
 
@@ -351,8 +371,8 @@ def test_generation_from_row_is_deterministic(monkeypatch):
         "area": "Administracion",
         "role": "Analista",
     }
-    first = client.post("/campaigns/generate-from-row", json=row)
-    second = client.post("/campaigns/generate-from-row", json=row)
+    first = client.post("/campaigns/generate-from-row", headers=auth_headers(role="campaign_manager"), json=row)
+    second = client.post("/campaigns/generate-from-row", headers=auth_headers(role="campaign_manager"), json=row)
     assert first.status_code == 200
     assert first.json()["user_id"] == second.json()["user_id"]
     assert first.json()["email"] == "ana@example.com"
@@ -371,7 +391,7 @@ def test_generation_from_row_creates_four_distinct_safe_variants(monkeypatch):
         "role": "Analista",
     }
 
-    response = client.post("/campaigns/generate-variants-from-row", json=row)
+    response = client.post("/campaigns/generate-variants-from-row", headers=auth_headers(role="campaign_manager"), json=row)
 
     assert response.status_code == 200
     body = response.json()
@@ -406,7 +426,7 @@ def test_generation_for_shared_mailbox_keeps_process_level_identity(monkeypatch)
         "shared_mailbox_estimated_users": 4,
     }
 
-    response = client.post("/campaigns/generate-variants-from-row", json=row)
+    response = client.post("/campaigns/generate-variants-from-row", headers=auth_headers(role="campaign_manager"), json=row)
 
     assert response.status_code == 200
     variants = response.json()["variants"]
@@ -566,7 +586,7 @@ def test_local_auth_capabilities_are_explicit_and_do_not_expose_secrets(monkeypa
     assert response.status_code == 200
     assert response.json() == {
         "environment": "local",
-        "oidc_enabled": True,
+        "oidc_enabled": False,
         "local_login_enabled": True,
         "technical_token_enabled": True,
     }
@@ -618,6 +638,7 @@ def test_local_login_and_technical_token_fail_closed_outside_local(monkeypatch):
 
 
 def test_oidc_exchange_issues_short_hooklight_token(monkeypatch):
+    monkeypatch.setenv("HOOKLIGHT_ENVIRONMENT", "production")
     membership = Membership(
         user_id=str(uuid4()),
         email="persona@example.com",
@@ -650,6 +671,7 @@ def test_oidc_exchange_issues_short_hooklight_token(monkeypatch):
 
 
 def test_approval_confirmation_forwards_valid_decision(monkeypatch):
+    monkeypatch.setenv("HOOKLIGHT_ENVIRONMENT", "production")
     monkeypatch.setenv("HOOKLIGHT_APPROVAL_WEBHOOK_URL", "https://n8n.invalid/webhook/approval")
     monkeypatch.setenv("HOOKLIGHT_APPROVAL_WEBHOOK_SECRET", "test-secret")
     monkeypatch.setattr(
@@ -659,3 +681,28 @@ def test_approval_confirmation_forwards_valid_decision(monkeypatch):
     response = client.post("/reviews/confirm", json={"token": str(uuid4()), "action": "approved"})
     assert response.status_code == 200
     assert response.json()["accepted"] is True
+
+
+def test_public_brands_match_is_rate_limited():
+    payload = {"submitted_name": "Marca Prueba"}
+    codes = [client.post("/brands/match", json=payload).status_code for _ in range(40)]
+    # Below the limit the endpoint answers normally; beyond it, requests are throttled.
+    assert 200 in codes
+    assert 429 in codes
+
+
+def test_public_intake_submission_is_rate_limited():
+    payload = intake_request()
+    codes = [client.post("/intake/submissions", json=payload).status_code for _ in range(14)]
+    # The orchestration target is unreachable in tests (503), but once the limit is
+    # exceeded the request is rejected before reaching the handler (429).
+    assert 429 in codes
+
+
+def test_public_participants_parse_is_rate_limited():
+    headers = {"Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}
+    codes = [
+        client.post("/intake/participants/parse", content=b"x", headers=headers).status_code
+        for _ in range(20)
+    ]
+    assert 429 in codes
