@@ -1,10 +1,13 @@
 import re
 import unicodedata
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from uuid import UUID
+from typing import Literal
 from zoneinfo import ZoneInfo
 
-from pydantic import BaseModel, EmailStr, Field, model_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, PrivateAttr, SecretStr, model_validator, field_validator, model_serializer
+from .demographics import AgeBand
+from .organization_sites import IntakeSiteInput
 
 
 def _normalized_catalog_name(value: str) -> str:
@@ -27,6 +30,13 @@ class OrganizationContext(BaseModel):
     corporate_domain: str | None = None
     audience: str = "empleados"
     authorized_brand_names: list[str] = Field(default_factory=list)
+    brand_contexts: list[dict[str, str | None]] = Field(default_factory=list)
+    system_names: list[str] = Field(default_factory=list)
+    preferred_brand_name: str | None = None
+    declared_system_contexts: list[dict] = Field(default_factory=list)
+    known_brand_names: list[str] = Field(default_factory=list)
+    brand_reference: dict | None = None
+    _brand_reference_prepared: bool = PrivateAttr(default=False)
 
 
 class ParticipantContext(BaseModel):
@@ -35,8 +45,8 @@ class ParticipantContext(BaseModel):
     email: str = Field(..., min_length=5)
     area: str | None = None
     role: str | None = None
-    age: int | None = Field(default=None, ge=16, le=90)
-    age_range: str | None = None
+    # Generation also reads historical recipients and shared mailboxes without demographics.
+    age_range: AgeBand | None = None
     location: str | None = None
     recipient_type: str = Field(default="individual", pattern="^(individual|shared_mailbox)$")
     shared_mailbox_label: str | None = Field(default=None, min_length=2, max_length=120)
@@ -44,7 +54,7 @@ class ParticipantContext(BaseModel):
         default=None,
         pattern="^(single_area|multiple_areas|organization)$",
     )
-    shared_mailbox_estimated_users: int | None = Field(default=None, ge=2, le=1000)
+    shared_mailbox_estimated_users: int | None = Field(default=None, ge=1, le=1000)
 
     @model_validator(mode="after")
     def validate_recipient_identity(self):
@@ -64,6 +74,8 @@ class CampaignContext(BaseModel):
     variant_number: int = Field(default=1, ge=1, le=32)
     scenario_hint: str | None = Field(default=None, max_length=240)
     used_scenarios: list[str] = Field(default_factory=list, max_length=32)
+    contextual_generation: bool = False
+    scenario_label: str | None = None
 
 
 class CampaignGenerationRequest(BaseModel):
@@ -90,6 +102,7 @@ class ScheduleParticipant(BaseModel):
 
 
 class CampaignSchedulePreviewRequest(BaseModel):
+    local_quick_demo: bool = False
     campaign_id: str = Field(..., min_length=1, max_length=200)
     participants: list[ScheduleParticipant] = Field(..., min_length=1, max_length=10000)
     allowed_start_date: date
@@ -152,6 +165,12 @@ class CampaignScheduleCommitResponse(CampaignSchedulePreviewResponse):
 
 
 class InstitutionalParticipantRow(BaseModel):
+    site_id: UUID | None = None
+    site_name: str | None = None
+    site_country: str | None = None
+    site_province: str | None = None
+    site_department: str | None = None
+    site_locality: str | None = None
     organization_name: str
     organization_industry: str
     organization_domain: str | None = None
@@ -163,6 +182,11 @@ class InstitutionalParticipantRow(BaseModel):
     allowed_start_date: str | None = None
     allowed_end_date: str | None = None
     authorized_brand_names: str | None = None
+    brand_contexts: list[dict[str, str | None]] = Field(default_factory=list)
+    system_names: list[str] = Field(default_factory=list)
+    preferred_brand_name: str | None = None
+    declared_system_contexts: list[dict] = Field(default_factory=list)
+    known_brand_names: list[str] = Field(default_factory=list)
     notes: str | None = None
     campaign_id: str = "camp01"
     campaign_goal: str = "medir riesgo ante comunicaciones internas falsas"
@@ -181,7 +205,7 @@ class InstitutionalParticipantRow(BaseModel):
         default=None,
         pattern="^(single_area|multiple_areas|organization)$",
     )
-    shared_mailbox_estimated_users: int | None = Field(default=None, ge=2, le=1000)
+    shared_mailbox_estimated_users: int | None = Field(default=None, ge=1, le=1000)
 
     @model_validator(mode="after")
     def validate_row_recipient_identity(self):
@@ -194,6 +218,8 @@ class InstitutionalParticipantRow(BaseModel):
 
 
 class GeneratedCampaign(BaseModel):
+    # Internal preparation metadata; preserve the existing public/legacy serialization.
+    research_generation: dict | None = Field(default=None,exclude=True)
     scenario: str
     subject: str
     sender_name: str
@@ -278,12 +304,17 @@ class EmailAnalysisRequest(BaseModel):
 
 
 class RiskReason(BaseModel):
+    evidence: dict = Field(default_factory=dict)
     code: str
     description: str
     weight: int
 
 
 class EmailAnalysisResponse(BaseModel):
+    engine_version: str = "rules-20261105"
+    rules_score: int = 0
+    catalog_status: str = "unavailable"
+    ai_status: str = "disabled"
     risk_level: str
     risk_score: int
     reasons: list[RiskReason]
@@ -308,6 +339,8 @@ class VerifyConsultationRequest(BaseModel):
 
 
 class VerifyQuotaResponse(BaseModel):
+    limit: int | None = None
+    window_hours: int | None = None
     plan: str
     remaining: int | None
     plus_expires_at: datetime | None = None
@@ -403,6 +436,7 @@ class AcademyOrganizationOverviewResponse(BaseModel):
 
 
 class GuardStatusResponse(BaseModel):
+    activity: dict = Field(default_factory=dict)
     available: bool
     permission_enabled: bool
     campaign_active: bool
@@ -484,6 +518,12 @@ class PartnerTeamMemberRequest(BaseModel):
     display_name: str = Field(..., min_length=2, max_length=160)
     role: str = Field(..., pattern="^(partner_admin|partner_manager|partner_analyst)$")
     status: str = Field(default="invited", pattern="^(invited|active|suspended)$")
+    initial_password: SecretStr | None = Field(default=None, min_length=12, max_length=128)
+
+
+class PartnerOrganizationLinkRequest(BaseModel):
+    organization_id: UUID
+    confirmation: str = Field(pattern="^VINCULAR$")
 
 
 class OIDCAuthConfigResponse(BaseModel):
@@ -503,6 +543,7 @@ class AuthCapabilitiesResponse(BaseModel):
 class LocalLoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(..., min_length=12, max_length=128)
+    context: Literal['organization', 'global', 'auto'] = 'organization'
 
 
 class OIDCExchangeRequest(BaseModel):
@@ -510,12 +551,13 @@ class OIDCExchangeRequest(BaseModel):
     code_verifier: str = Field(..., min_length=43, max_length=128)
     redirect_uri: str = Field(..., min_length=20, max_length=500)
     organization_id: UUID | None = None
+    context: Literal['organization', 'global', 'auto'] = 'organization'
 
 
 class AuthenticatedUserResponse(BaseModel):
     email: EmailStr
-    organization_id: str
-    organization_name: str
+    organization_id: str | None
+    organization_name: str | None
     role: str
     analysis_enabled: bool = False
 
@@ -586,21 +628,35 @@ class IntakeSystemInput(BaseModel):
 
 
 class IntakeParticipantInput(BaseModel):
+    site_id: UUID | None = None
+
+    @model_serializer(mode='wrap')
+    def historical_site_wire(self,handler):
+        data=handler(self)
+        if self.site_id is None:data.pop('site_id',None)
+        return data
     first_name: str = Field(..., min_length=1, max_length=100)
     last_name: str = Field(..., min_length=1, max_length=100)
     email: EmailStr
     area: str = Field(..., min_length=1, max_length=120)
     role: str = Field(..., min_length=1, max_length=120)
-    age: int = Field(..., ge=18, le=100)
+    age: AgeBand
     location: str | None = Field(default=None, max_length=120)
 
 
 class IntakeSharedMailboxInput(BaseModel):
+    site_id: UUID | None = None
+
+    @model_serializer(mode='wrap')
+    def historical_site_wire(self,handler):
+        data=handler(self)
+        if self.site_id is None:data.pop('site_id',None)
+        return data
     label: str = Field(..., min_length=2, max_length=120)
     email: EmailStr
     usage_scope: str = Field(default="single_area", pattern="^(single_area|multiple_areas|organization)$")
     area: str = Field(..., min_length=2, max_length=120)
-    estimated_users: int = Field(..., ge=2, le=1000)
+    estimated_users: int = Field(..., ge=1, le=1000)
     location: str | None = Field(default=None, max_length=120)
 
     @model_validator(mode="after")
@@ -611,7 +667,11 @@ class IntakeSharedMailboxInput(BaseModel):
 
 
 class IntakeSubmissionRequest(BaseModel):
+    sites: list[IntakeSiteInput] = Field(default_factory=list, max_length=100)
+    organization_locality: str | None = Field(default=None, max_length=120)
+    submission_key: UUID | None = None
     organization_name: str = Field(..., min_length=2, max_length=200)
+    organization_logo: str | None = Field(default=None, max_length=2796236)
     organization_sector: str = Field(..., min_length=2, max_length=120)
     organization_domain: str | None = Field(default=None, max_length=255)
     organization_domains: list[str] = Field(default_factory=list, max_length=10)
@@ -640,11 +700,57 @@ class IntakeSubmissionRequest(BaseModel):
     accepts_data_minimization: bool = True
     systems: list[IntakeSystemInput] = Field(..., min_length=1, max_length=50)
 
+    @model_serializer(mode='wrap')
+    def historical_submission_wire(self,handler):
+        data=handler(self)
+        if not self.sites:data.pop('sites',None)
+        if self.organization_locality is None:data.pop('organization_locality',None)
+        return data
+
+    @model_validator(mode='before')
+    @classmethod
+    def workplace_compatibility_projection(cls, value):
+        if isinstance(value,dict) and value.get('sites'):
+            value=dict(value)
+            site=value['sites'][0]
+            if isinstance(site,BaseModel):site=site.model_dump()
+            for key in ('country','province','department','locality'):
+                value['organization_'+key]=site.get(key)
+        return value
+
+    @field_validator('organization_logo')
+    @classmethod
+    def validate_organization_logo(cls, value):
+        from .organization_logos import normalize_logo
+        return normalize_logo(value)
+
+    @field_validator('organization_name','organization_sector','contact_name','contact_role',mode='before')
+    @classmethod
+    def human_intake_names(cls,value):
+        if not isinstance(value,str) or not value.strip() or any(unicodedata.category(c).startswith('C') for c in value):
+            raise ValueError('Escribí un nombre visible sin caracteres de control.')
+        return value.strip()
+
     @model_validator(mode="after")
     def validate_institutional_authorization(self):
+        if self.sites:
+            ids = [s.id for s in self.sites]
+            names = [s.name.casefold() for s in self.sites]
+            if len(set(ids)) != len(ids) or len(set(names)) != len(names):
+                raise ValueError('Las sedes deben tener nombres e identificadores distintos.')
+            for recipient in [*self.participants, *self.shared_mailboxes]:
+                if recipient.site_id is None and len(ids) == 1:
+                    recipient.site_id = ids[0]
+                if recipient.site_id not in ids:
+                    raise ValueError('Elegí una sede declarada para cada destinatario.')
+            first = self.sites[0]
+            self.organization_country, self.organization_province = first.country, first.province
+            self.organization_department, self.organization_locality = first.department, first.locality
+        elif any(r.site_id is not None for r in [*self.participants,*self.shared_mailboxes]):
+            raise ValueError('Declará las sedes de los destinatarios.')
         today = datetime.now(ZoneInfo("America/Argentina/Buenos_Aires")).date()
-        if self.allowed_start_date < today:
-            raise ValueError("La fecha de inicio no puede ser anterior a la fecha actual.")
+        if self.allowed_start_date < today + timedelta(days=2):
+            raise ValueError("La fecha de inicio debe ser al menos dos días después de hoy (horario de Argentina), para permitir retirar la autorización antes del inicio.")
         if self.allowed_end_date < self.allowed_start_date:
             raise ValueError("La fecha de finalización no puede ser anterior a la fecha de inicio.")
         if not self.detailed_information_opened:
@@ -670,6 +776,16 @@ class IntakeSubmissionRequest(BaseModel):
         self.organization_domains = normalized_domains
         self.organization_domain = normalized_domains[0] if normalized_domains else None
 
+        occurrences = {}
+        for label, items in (("persona", self.participants), ("casilla compartida", self.shared_mailboxes)):
+            for index, item in enumerate(items, 1):
+                email = str(item.email).strip().lower()
+                occurrences.setdefault(email, []).append(f"{label} {index}")
+        repeated = [f'El correo "{email}" está repetido en: {", ".join(positions)}.'
+                    for email, positions in occurrences.items() if len(positions) > 1]
+        if repeated:
+            raise ValueError(" ".join(repeated) + " Revisá las entradas indicadas y dejá cada dirección una sola vez antes de continuar. No se descartó ningún destinatario.")
+
         if self.recipient_mode == "individual" and not self.participants:
             raise ValueError("Debe incorporar al menos una persona autorizada.")
         if self.recipient_mode == "shared" and not self.shared_mailboxes:
@@ -678,13 +794,7 @@ class IntakeSubmissionRequest(BaseModel):
             raise ValueError("La modalidad mixta requiere personas y casillas compartidas.")
 
         participant_emails = [str(participant.email).strip().lower() for participant in self.participants]
-        if len(participant_emails) != len(set(participant_emails)):
-            raise ValueError("La nómina contiene correos institucionales duplicados.")
         shared_emails = [str(mailbox.email).strip().lower() for mailbox in self.shared_mailboxes]
-        if len(shared_emails) != len(set(shared_emails)):
-            raise ValueError("La lista contiene casillas compartidas duplicadas.")
-        if set(participant_emails) & set(shared_emails):
-            raise ValueError("Un correo no puede declararse a la vez como cuenta individual y casilla compartida.")
         recipient_emails = [*participant_emails, *shared_emails]
         corporate_matches = [_email_uses_organization_domain(email, normalized_domains) for email in recipient_emails]
         if self.email_setup_type == "corporate_domain" and any(not matches for matches in corporate_matches):
@@ -702,6 +812,13 @@ class IntakeSubmissionResponse(BaseModel):
     submission_id: str
     message: str
     receipt_pdf_base64: str
+
+
+class N8nIntakeEnvelope(BaseModel):
+    timestamp: int
+    nonce: str = Field(..., min_length=36, max_length=36)
+    payload: IntakeSubmissionRequest
+    signature: str = Field(..., min_length=64, max_length=64)
 
 
 class ApprovalConfirmationRequest(BaseModel):
@@ -756,6 +873,8 @@ class OperatorDraftBatchReviewRequest(BaseModel):
 
 
 class OperatorScheduleRequest(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    local_quick_demo: bool = False
     emails_per_participant: int = Field(default=4, ge=1, le=32)
     randomization_seed: str = Field(default="hooklight-operator-v1", min_length=1, max_length=200)
 
@@ -765,9 +884,49 @@ class OperatorCampaignActivationRequest(BaseModel):
     notes: str | None = Field(default=None, max_length=2000)
 
 
+class LiveTestAuthorizationRequest(BaseModel):
+    recipient_email: EmailStr
+    confirmation: str = Field(..., min_length=20, max_length=500)
+
+    @model_validator(mode="after")
+    def require_literal_confirmation(self):
+        expected = f"AUTORIZO UN ENVIO REAL A {str(self.recipient_email).lower()}"
+        if self.confirmation.strip() != expected:
+            raise ValueError(f"La confirmacion debe ser exactamente: {expected}")
+        return self
+
+
+class N8nMailgunCompletionRequest(BaseModel):
+    accepted: bool
+    provider_message_id: str | None = Field(default=None, max_length=500)
+    failure_reason: str | None = Field(default=None, max_length=500)
+
+    @model_validator(mode="after")
+    def require_provider_id_for_accepted_delivery(self):
+        if self.accepted and not (self.provider_message_id or "").strip():
+            raise ValueError("Mailgun debe devolver un identificador para confirmar el envio.")
+        return self
+
+
 class OperatorCampaignDeactivationRequest(BaseModel):
     reason: str = Field(..., min_length=5, max_length=2000)
 
 
+class OperatorCampaignCloseRequest(BaseModel):
+    confirmation: str = Field(..., pattern="^CERRAR_RESULTADOS$")
+    reason: str = Field(..., min_length=10, max_length=2000)
+
+
 class OperatorOrganizationSwitchRequest(BaseModel):
     organization_id: UUID
+
+
+OrganizationClassification = Literal["operational", "demo", "qa", "live_test", "unclassified"]
+
+
+class OrganizationClassificationUpdateRequest(BaseModel):
+    model_config = {"extra": "forbid"}
+    classification: OrganizationClassification
+    archived: bool = Field(strict=True)
+    expected_version: int = Field(ge=1, strict=True)
+    reason: str = Field(min_length=10, max_length=1000, pattern=r"\S")
