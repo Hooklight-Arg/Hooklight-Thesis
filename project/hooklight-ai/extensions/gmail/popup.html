@@ -10,9 +10,21 @@
     <main>
       <div class="title-row"><h1>Hooklight Guard</h1><span id="environment">LOCAL</span></div>
       <p id="status">Comprobando acceso…</p>
-      <p id="detail" class="detail"></p>
+      <p id="detail" class="detail" role="status"></p>
+      <div class="pause-notice" role="status" hidden>
+        <span class="pause-icon" aria-hidden="true"></span>
+        <div>
+          <strong>Guard está en pausa</strong>
+          <p>Simulator tiene una campaña en curso. Guard vuelve solo cuando termine, para no alterar la medición.</p>
+        </div>
+      </div>
       <p class="scope">Solo analiza el correo que abrís y elegís con el botón de Guard. No recorre tu bandeja.</p>
       <button id="login" type="button" hidden>Iniciar sesión</button>
+      <form id="local-login" hidden>
+        <label>Correo <input id="email" type="email" autocomplete="username" required></label>
+        <label>Contraseña <input id="password" type="password" autocomplete="current-password" required></label>
+        <button type="submit">Ingresar en LOCAL</button>
+      </form>
       <button id="logout" class="secondary" type="button" hidden>Cerrar sesión</button>
     </main>
     <script src="guard_config.js"></script>

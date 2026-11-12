@@ -4,7 +4,13 @@ const API_BASE_URL = self.HOOKLIGHT_GUARD_CONFIG.apiBaseUrl;
 const SESSION_KEY = "hooklightSession";
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message?.type === "HOOKLIGHT_LOCAL_LOGIN" && _sender.url !== chrome.runtime.getURL("popup.html")) {
+    sendResponse({ok: false, error: "El ingreso solo se permite desde el panel de Guard."});
+    return false;
+  }
   const handlers = {
+    HOOKLIGHT_LOCAL_LOGIN: () => localLogin(message.payload),
+    HOOKLIGHT_AUTH_CAPABILITIES: authCapabilities,
     HOOKLIGHT_AUTH_STATUS: authStatus,
     HOOKLIGHT_LOGIN: login,
     HOOKLIGHT_LOGOUT: logout,
@@ -18,6 +24,27 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     .catch((error) => sendResponse({ ok: false, error: error.message || "Hooklight request failed" }));
   return true;
 });
+
+async function authCapabilities() {
+  const response = await fetch(`${API_BASE_URL}/auth/capabilities`);
+  if (!response.ok) throw new Error("No se pudo comprobar el acceso de Guard.");
+  return response.json();
+}
+
+async function localLogin(payload) {
+  const capabilities = await authCapabilities();
+  if (capabilities.environment !== "local" || !capabilities.local_login_enabled) throw new Error("El ingreso LOCAL no esta habilitado.");
+  const response = await fetch(`${API_BASE_URL}/auth/local-login`, {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({email: payload.email, password: payload.password}),
+  });
+  const exchange = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(exchange.detail || "No se pudo ingresar.");
+  await chrome.storage.session.set({[SESSION_KEY]: {
+    access_token: exchange.access_token, expires_at: Date.now() + exchange.expires_in * 1000, user: exchange.user,
+  }});
+  return authStatus();
+}
 
 async function authStatus() {
   const session = await readSession();
