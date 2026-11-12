@@ -37,7 +37,7 @@ def test_verify_requires_explicit_voluntary_submission():
 
 
 def test_verify_analyzes_without_persisting_raw_content(monkeypatch):
-    monkeypatch.setenv("HOOKLIGHT_VERIFY_HASH_SECRET", "test-verify-secret-long-enough")
+    monkeypatch.setenv("HOOKLIGHT_VERIFY_HASH_SECRET", "test-verify-secret-at-least-32-bytes-long")
     monkeypatch.setenv("HOOKLIGHT_DATABASE_URL", "postgresql://user:password@postgres/hooklight_app")
     saved = {}
 
