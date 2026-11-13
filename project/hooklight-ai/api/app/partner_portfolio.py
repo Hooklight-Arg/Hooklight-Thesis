@@ -209,7 +209,7 @@ def overview(principal, portfolio_id=None):
                 client['simulator_valid_until'] = authorizations.get(client['id'])
                 client['show_reminders'] = settings.get(client['id'],{}).get('reminders',True)
                 client['default_difficulty'] = settings.get(client['id'],{}).get('difficulty','media')
-        cur.execute('SELECT id::text,client_id::text,state,title,created_at FROM hooklight_partner_requests()')
+        cur.execute('SELECT id::text,client_id::text,state,title,created_at,request_type FROM hooklight_partner_requests()')
         requests = list(cur.fetchall())
         cur.execute("SELECT details->>'logo' AS logo FROM partner_portfolio_profiles WHERE organization_id=%s",
                     (principal.organization_id,))

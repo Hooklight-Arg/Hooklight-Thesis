@@ -508,7 +508,9 @@ class PartnerAuthorizationCreateRequest(BaseModel):
     @model_validator(mode="after")
     def validate_authorization_dates(self):
         if self.status == "approved" and (not self.valid_from or not self.valid_until):
-            raise ValueError("Una autorizacion aprobada requiere fecha de inicio y fin.")
+            raise ValueError("Una autorización aprobada requiere fecha de inicio y fin.")
+        if self.status == "approved" and not (self.evidence_reference or "").strip():
+            raise ValueError("Ingresá una referencia de evidencia para aprobar la autorización.")
         if self.valid_from and self.valid_until and self.valid_until < self.valid_from:
             raise ValueError("La fecha de fin no puede ser anterior al inicio.")
         return self

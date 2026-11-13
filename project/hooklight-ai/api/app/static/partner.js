@@ -281,8 +281,10 @@ const directory = createOrganizationDirectory({
 function pendingGroups() {
   const expires = analyst() ? [] : state.data.clients.filter(expiring).filter(client=>client.show_reminders !== false);
   const requests = state.data.requests.filter(item=>item.state === 'pending' || item.state === 'correction_requested');
+  const plans = requests.filter(item=>item.request_type === 'partner_plan');
   return [
-    {count:requests.length, single:'Solicitud pendiente', plural:'Solicitudes pendientes', path:'requests', icon:'requests'},
+    {count:requests.length-plans.length, single:'Solicitud pendiente', plural:'Solicitudes pendientes', path:'requests', icon:'requests'},
+    {count:plans.length, single:'Cambio de plan esperando aprobación', plural:'Cambios de plan esperando aprobación', path:'requests', icon:'requests'},
     {count:expires.length, single:'Autorización por vencer', plural:'Autorizaciones por vencer', path:'authorizations', icon:'authorizations'}
   ].filter(group=>group.count);
 }
@@ -324,6 +326,7 @@ function overview() {
 }
 
 function campaignTable(clients, onlyCompleted = false, requests = []) {
+  requests = requests.filter(item=>item.request_type !== 'partner_plan');
   const campaigns = clients.flatMap(c => c.campaigns.filter(row => !onlyCompleted || row.state === 'completed').map(row => ({...row,client:c})));
   const items = campaigns.map(campaign => {
     const period = campaign.start_date ? D(campaign.start_date) + ' – ' + D(campaign.end_date) : D(campaign.date);
@@ -509,8 +512,15 @@ async function route() {
     (clients.length ? clients.map(client => '<article class="panel"><h2 class="product-client-heading">' +
       link(clientPath(client)+'/products',nameOf(client)) + '</h2>' + clientProducts(client) + '</article>').join('') :
       card('Uso por cliente','<p class="empty">Todavía no hay datos para mostrar.</p>'));
-  if (panel === 'requests') root.innerHTML = heading('Solicitudes',requestButton()) + card('Solicitudes de campaña',table(
-    ['SOLICITUD','CLIENTE','FECHA','ESTADO'],requests.map(item => [E(item.title),E(nameOf(clients.find(c => c.id === item.client_id) || {})),D(item.created_at),chip(requestState(item.state))]),'Solicitudes de campaña'));
+  if (panel === 'requests') {
+    const pending = requests.filter(item=>item.state === 'pending' || item.state === 'correction_requested');
+    const requestTable = items=>table(['SOLICITUD','EMPRESA','FECHA','ESTADO'],items.map(item=>[
+      E(item.title),E(nameOf(clients.find(client=>client.id===item.client_id) || {})),D(item.created_at),chip(requestState(item.state))
+    ]),'Solicitudes pendientes');
+    const plans = pending.filter(item=>item.request_type === 'partner_plan');
+    root.innerHTML = heading('Pendientes') + card('Solicitudes de campaña',requestTable(pending.filter(item=>item.request_type !== 'partner_plan'))) +
+      card(N(plans.length)+(plans.length===1?' cambio de plan esperando aprobación':' cambios de plan esperando aprobación'),requestTable(plans));
+  }
   if (panel === 'team') renderTeam();
   if (panel === 'account' || panel === 'profile') renderSettings(root,panel,revision).catch(error => { if (revision === state.version) blocked(panel,error.message); });
   if (panel === 'metrics') mountMetrics(root);
@@ -586,7 +596,15 @@ $('#app-view').addEventListener('submit',event => {
   if (form.id==='client-data-form') return mutate(form,'/v1/partner/organizations/'+id+'/data','PATCH',body);
   if (form.dataset.onboarding) return mutate(form,'/v1/partner/organizations/'+id+'/onboarding','PATCH',body);
   if ('settings' in form.dataset) return mutate(form,'/v1/partner/organizations/'+id+'/settings','PUT',{difficulty:body.difficulty,reminders:form.elements.reminders.checked});
-  if ('plan' in form.dataset) return mutate(form,'/v1/partner/organizations/'+id+'/plan-requests','POST',body);
+  if ('plan' in form.dataset) {
+    const fingerprint = JSON.stringify(body);
+    if (form.dataset.planBody !== fingerprint) {
+      form.dataset.planBody = fingerprint;
+      form.dataset.planKey = crypto.randomUUID();
+    }
+    return mutate(form,'/v1/partner/organizations/'+id+'/plan-requests','POST',
+      {...body,idempotency_key:form.dataset.planKey});
+  }
   if ('campaignNote' in form.dataset) return mutate(form,'/v1/partner/organizations/'+id+'/campaign-note','PUT',{campaign_id:form.dataset.campaignNote,note:body.note || ''});
 });
 

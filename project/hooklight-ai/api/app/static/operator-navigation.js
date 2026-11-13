@@ -237,7 +237,7 @@
     return 'access';
   }
   function reviewType(item){return ['organization','request','intake'].includes(item.kind)?'organizations':'campaigns';}
-  const reviewLabels={new:'Empresa nueva',renewal:'Nueva simulación',review:'Campaña por revisar',problem:'Envío con problema'};
+  const reviewLabels={plan:'Cambio de plan',new:'Empresa nueva',renewal:'Nueva simulación',review:'Campaña por revisar',problem:'Envío con problema'};
   function groupReview(rows,now=Date.now()) {
     const unique=new Map(),groups=new Map();
     for(const item of rows)unique.set(`${item.kind}:${item.id}:${item.reason||''}`,item);
@@ -247,7 +247,7 @@
       if(problem&&!['accepted_unconfirmed','failed_or_uncertain'].includes(item.state))continue;
       if(!organization&&!problem&&item.kind!=='revision'&&item.reason!=='campaign_schedule_review')continue;
       if(!organization&&!item.campaign_id)throw new Error('No se pudo identificar la campaña pendiente.');
-      const key=organization?(item.metadata?.review_purpose==='partner_campaign'?`partner-request:${item.id}`:`organization:${item.organization_id||item.kind+':'+item.id}`):`campaign:${item.organization_id}:${item.campaign_id}`;
+      const key=organization?(['partner_campaign','partner_plan'].includes(item.metadata?.review_purpose)?`partner-request:${item.id}`:`organization:${item.organization_id||item.kind+':'+item.id}`):`campaign:${item.organization_id}:${item.campaign_id}`;
       if(!groups.has(key))groups.set(key,[]);groups.get(key).push(item);
     }
     return [...groups].map(([key,sources])=>{
@@ -256,7 +256,7 @@
       const primary=organization?(sources.find(i=>i.kind==='request')||sources.find(i=>i.kind==='intake')||first):(sources.find(i=>i.reason==='live_test_attention')||first);
       const deadlines=sources.map(i=>i.review_deadline||i.metadata?.review_deadline).filter(Boolean).sort((a,b)=>Date.parse(a)-Date.parse(b));
       const waits=sources.map(i=>i.waiting_since).filter(Boolean).sort((a,b)=>Date.parse(a)-Date.parse(b));
-      const subtype=organization?(sources.some(i=>['authorization_renewal','partner_campaign'].includes(i.metadata?.review_purpose))?'renewal':'new'):(sources.some(i=>i.reason==='live_test_attention')?'problem':'review');
+      const subtype=organization?(sources.some(i=>i.metadata?.review_purpose==='partner_plan')?'plan':sources.some(i=>['authorization_renewal','partner_campaign'].includes(i.metadata?.review_purpose))?'renewal':'new'):(sources.some(i=>i.reason==='live_test_attention')?'problem':'review');
       return {...primary,...(!organization?{kind:'campaign',id:first.campaign_id,email_id:null,revision_id:null}:{}),
         name:organization?(first.metadata?.campaign_title||first.organization_name||first.name):(sources.find(i=>i.metadata?.campaign_name)?.metadata.campaign_name||sources.find(i=>i.kind==='campaign')?.name||'Campaña pendiente'),
         review_key:key,review_subtype:subtype,sources,review_deadline:deadlines[0]||null,waiting_since:waits[0]||null,
@@ -270,7 +270,7 @@
     return items.filter(item=>(!types.length||types.includes(reviewType(item)))&&(!correction||item.correction_requested)
       &&(!query||normalize(item.name+' '+(item.organization_name||'')).includes(normalize(query)))
       &&(!reason||item.sources.some(i=>i.reason===reason))
-      &&(!subtypes.some(sub=>reviewType(item)===(['new','renewal'].includes(sub)?'organizations':'campaigns'))||subtypes.includes(item.review_subtype)));
+      &&(!subtypes.some(sub=>reviewType(item)===(['new','renewal','plan'].includes(sub)?'organizations':'campaigns'))||subtypes.includes(item.review_subtype)));
   }
   function reviewPriority(item,now=Date.now()) {
     const day=86400000,raw=item.review_deadline||item.metadata?.review_deadline;
@@ -663,10 +663,12 @@ function createOperatorNavigation({api,state,setToken,invalidate,activateSection
         const institutional=item.kind==='request',p=institutional?data.payload:data.intake;
         if((institutional?data.state:p.operator_review_status)!==item.state)throw new Error('La solicitud cambió. Actualizá Inicio antes de decidir.');
         const partnerCampaign=institutional&&p._partner_campaign;
+        const partnerPlan=institutional&&p._partner_plan;
         const systems=institutional?p.systems:data.systems;
         panel.innerHTML=institutional?`<h3>Solicitud de ${E(p.organization_name)}</h3><p>${E(p.contact_name)} · ${E(p.contact_role)} · ${E(p.contact_email)}</p><p>${E(p.organization_sector)} · ${E(p.organization_department)}, ${E(p.organization_province)}</p><p>Período: ${E(p.allowed_start_date)} al ${E(p.allowed_end_date)} · ${E(p.campaign_difficulty)}</p><p>${E(p.campaign_goal||'')}</p><h4>Destinatarios</h4><ul>${(p.participants||[]).map(x=>`<li>${E(x.first_name)} ${E(x.last_name)} · ${E(x.email)} · ${E(x.area)} · ${E(x.role)}</li>`).join('')}${(p.shared_mailboxes||[]).map(x=>`<li>${E(x.label)} · ${E(x.email)} · ${E(x.area)}</li>`).join('')}</ul>`:`<h3>Solicitud recibida</h3><p>${E(p.contact_name)} · ${E(p.contact_role)} · ${E(p.contact_email)}</p><p>Alcance autorizado: ${E(p.authorized_scope)}</p><p>Período: ${E(p.allowed_start_date)} al ${E(p.allowed_end_date)}</p><p>${E((data.recipient_counts||[]).map(x=>`${x.count} ${x.recipient_type==='shared_mailbox'?'casillas compartidas':'personas'}`).join(' · '))}</p>`;
         if(partnerCampaign)panel.innerHTML=`<h3>${E(p.campaign_title)}</h3><p>Solicitud de Partner · ${E(p.organization_name)}</p><p>Fechas propuestas: ${E(p.allowed_start_date)} al ${E(p.allowed_end_date)}</p><p>${E(p.campaign_goal||'')}</p>`;
-        panel.innerHTML+=`${partnerCampaign?'':`<h4>Sistemas declarados</h4><ul>${(systems||[]).map(s=>`<li>${E(s.name||s.submitted_name)} · ${E(s.declared_usage)}</li>`).join('')}</ul><p>${institutional?'Aprobar esta solicitud incluye sus sistemas declarados.':'Esta decisión corresponde a la solicitud; los sistemas conservan su revisión propia.'}</p>`}<div class="home-task-actions">${['approved','correction_requested','rejected'].map((d,i)=>`<button class="button ${i===0?'approve':i===2?'danger':'secondary'}" type="button" data-inline-decision="${d}">${['Aprobar','Pedir cambios','Rechazar'][i]}</button>`).join('')}</div>`;
+        if(partnerPlan)panel.innerHTML=`<h3>${E(item.name)}</h3><p>${E(p.organization_name)}</p><p>${E(p.request)}</p>`;
+        panel.innerHTML+=`${partnerCampaign||partnerPlan?'':`<h4>Sistemas declarados</h4><ul>${(systems||[]).map(s=>`<li>${E(s.name||s.submitted_name)} · ${E(s.declared_usage)}</li>`).join('')}</ul><p>${institutional?'Aprobar esta solicitud incluye sus sistemas declarados.':'Esta decisión corresponde a la solicitud; los sistemas conservan su revisión propia.'}</p>`}<div class="home-task-actions">${['approved','correction_requested','rejected'].map((d,i)=>`<button class="button ${i===0?'approve':i===2?'danger':'secondary'}" type="button" data-inline-decision="${d}">${['Aprobar','Pedir cambios','Rechazar'][i]}</button>`).join('')}</div>`;
         if(institutional&&p._renewal){panel.insertAdjacentHTML('afterbegin',HooklightRenewalDiff.render(p._renewal.changes,p._renewal.period));panel.querySelector('[data-inline-decision="approved"]').textContent=p._renewal.scope_changed?'Aprobar renovación y alcance':'Validar período y aprobar renovación';}
         let busy=false;
         const path=base+encodeURIComponent(item.id)+'/review',key=`hooklight_home_review:${state.user.email}:${path}`;
@@ -943,7 +945,7 @@ function createOperatorNavigation({api,state,setToken,invalidate,activateSection
     const categories={organizations:'Organizaciones',campaigns:'Campañas'},host=el('navigation-results');
     const savedPageSize=Number(new URLSearchParams(location.hash.split('?')[1]||'').get('per_page'));let pageSize=[15,25,50].includes(savedPageSize)?savedPageSize:15;
     let types=String(r.type||'').split(',').map(type=>type==='requests'?'organizations':type).filter(type=>categories[type]);types=[...new Set(types)];
-    let subs=String(r.sub||'').split(',').filter(sub=>N.reviewLabels[sub]&&types.includes(['new','renewal'].includes(sub)?'organizations':'campaigns'));
+    let subs=String(r.sub||'').split(',').filter(sub=>N.reviewLabels[sub]&&types.includes(['new','renewal','plan'].includes(sub)?'organizations':'campaigns'));
     let query=r.query||'',correction=r.correction==='1',page=Math.max(0,(Number(r.page)||1)-1);
     pendingReturn=location.hash;
     const save=()=>{const p=new URLSearchParams();if(types.length)p.set('type',types.join(','));if(subs.length)p.set('sub',subs.join(','));if(query)p.set('q',query);if(correction)p.set('correction','1');if(r.reason)p.set('reason',r.reason);if(page)p.set('page',page+1);if(pageSize!==15)p.set('per_page',pageSize);history.replaceState(history.state||{},'','#/review'+(p.size?'?'+p:''));pendingReturn=location.hash;el('navigation-panel').dataset.route=location.hash;};
@@ -956,8 +958,8 @@ function createOperatorNavigation({api,state,setToken,invalidate,activateSection
     };
     const draw=()=>{
       if(version!==generation)return;
-      host.innerHTML=`<div class="pending-search-row"><label class="pending-search"><span class="sr-only">Buscar empresa o campaña</span>${navIcon('search')}<input type="search" name="q" autocomplete="off" data-pending-search placeholder="Buscar empresa o campaña" value="${E(query)}" maxlength="160"></label><label class="pending-only-correction"><input type="checkbox" data-pending-correction ${correction?'checked':''}>Solo con corrección pedida</label></div><div class="review-filters pending-primary" role="group" aria-label="Tipo de pendiente">${Object.entries(categories).map(([type,label])=>`<button class="review-toggle" type="button" data-review-type="${type}" aria-pressed="${types.includes(type)}">${navIcon(type==='organizations'?'organization':'campaign')}${label}<span>${items.filter(item=>N.reviewType(item)===type).length}</span></button>`).join('')}</div><div class="pending-secondary">${types.map(type=>`<div role="group" aria-label="${categories[type]}"><span>${categories[type]}</span>${(type==='organizations'?['new','renewal']:['review','problem']).map(sub=>`<button class="review-toggle" type="button" data-review-sub="${sub}" aria-pressed="${subs.includes(sub)}">${N.reviewLabels[sub]}<span>${items.filter(i=>i.review_subtype===sub).length}</span></button>`).join('')}</div>`).join('')}</div><p class="pending-filter-note">${types.length===1?'Elegí un subtipo para afinar la lista.':'Ambos o ninguno = todos los pendientes.'}</p>${r.reason?'<p class="help-copy">Vista filtrada por el asunto del enlace. <a href="#/review">Ver todos los pendientes</a></p>':''}<div data-pending-results></div>`;
-      host.querySelectorAll('[data-review-type]').forEach(button=>button.onclick=()=>{const type=button.dataset.reviewType;types=types.includes(type)?types.filter(t=>t!==type):[...types,type];subs=subs.filter(sub=>types.includes(['new','renewal'].includes(sub)?'organizations':'campaigns'));page=0;draw();save();});
+      host.innerHTML=`<div class="pending-search-row"><label class="pending-search"><span class="sr-only">Buscar empresa o campaña</span>${navIcon('search')}<input type="search" name="q" autocomplete="off" data-pending-search placeholder="Buscar empresa o campaña" value="${E(query)}" maxlength="160"></label><label class="pending-only-correction"><input type="checkbox" data-pending-correction ${correction?'checked':''}>Solo con corrección pedida</label></div><div class="review-filters pending-primary" role="group" aria-label="Tipo de pendiente">${Object.entries(categories).map(([type,label])=>`<button class="review-toggle" type="button" data-review-type="${type}" aria-pressed="${types.includes(type)}">${navIcon(type==='organizations'?'organization':'campaign')}${label}<span>${items.filter(item=>N.reviewType(item)===type).length}</span></button>`).join('')}</div><div class="pending-secondary">${types.map(type=>`<div role="group" aria-label="${categories[type]}"><span>${categories[type]}</span>${(type==='organizations'?['new','renewal','plan']:['review','problem']).map(sub=>`<button class="review-toggle" type="button" data-review-sub="${sub}" aria-pressed="${subs.includes(sub)}">${N.reviewLabels[sub]}<span>${items.filter(i=>i.review_subtype===sub).length}</span></button>`).join('')}</div>`).join('')}</div><p class="pending-filter-note">${types.length===1?'Elegí un subtipo para afinar la lista.':'Ambos o ninguno = todos los pendientes.'}</p>${r.reason?'<p class="help-copy">Vista filtrada por el asunto del enlace. <a href="#/review">Ver todos los pendientes</a></p>':''}<div data-pending-results></div>`;
+      host.querySelectorAll('[data-review-type]').forEach(button=>button.onclick=()=>{const type=button.dataset.reviewType;types=types.includes(type)?types.filter(t=>t!==type):[...types,type];subs=subs.filter(sub=>types.includes(['new','renewal','plan'].includes(sub)?'organizations':'campaigns'));page=0;draw();save();});
       host.querySelectorAll('[data-review-sub]').forEach(button=>button.onclick=()=>{const sub=button.dataset.reviewSub;subs=subs.includes(sub)?subs.filter(s=>s!==sub):[...subs,sub];page=0;draw();save();});
       const searchInput=host.querySelector('[data-pending-search]');
       const filterFromSearch=event=>{if(version!==generation||currentRoute?.view!=='review'||event.isComposing)return;const next=event.currentTarget.value;if(next===query)return;query=next;page=0;results();save();};

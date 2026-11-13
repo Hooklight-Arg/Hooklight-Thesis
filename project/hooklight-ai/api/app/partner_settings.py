@@ -1,6 +1,6 @@
 """Self-service settings and allowlisted requests for Partner."""
 from typing import Literal
-from uuid import uuid4
+from uuid import UUID
 
 from pydantic import EmailStr, Field, HttpUrl, field_validator
 
@@ -40,6 +40,7 @@ class CampaignNote(Contract):
 
 
 class PlanRequest(Contract):
+    idempotency_key: UUID
     product: Literal['simulator','guard','verify','academy']
     request: str = Field(min_length=10,max_length=1200)
 
@@ -81,7 +82,7 @@ def request_plan(principal, client_id, payload):
     with _partner_cursor(principal) as cur:
         _client(cur,client_id)
         cur.execute("SELECT hooklight_submit_partner_plan_change(%s,%s,%s,%s) AS id",
-                    (client_id,uuid4(),payload.product,payload.request))
+                    (client_id,payload.idempotency_key,payload.product,payload.request))
         identity = cur.fetchone()['id']
     return {'requested': True,'id':identity}
 
