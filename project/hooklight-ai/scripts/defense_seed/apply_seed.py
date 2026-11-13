@@ -73,6 +73,20 @@ COMPANIES=[
  ('retail','Almacenes Puente Andino','Comercio minorista',320,80,'Mendoza','Guaymallén'),
  ('logistica','Logística Senda del Oeste','Transporte y logística',110,32,'San Juan','Capital'),
  ('nueva','Fundación Semillas del Mañana','Organización social',22,0,'Mendoza','Luján de Cuyo')]
+DEFENSE_CUITS = {
+    'clinica': '30987543015',
+    'fintech': '30987543023',
+    'escuela': '30987543031',
+    'software': '30987543511',
+    'cooperativa': '30987543058',
+    'contable': '30987543066',
+    'retail': '30987543074',
+    'logistica': '30987543082',
+    'nueva': '30987543090',
+    'nexo': '30987543104',
+    'trama': '30987543112',
+}
+
 CONFIG={
  'clinica':[('baseline','completed','Diagnóstico inicial · credenciales',.82,.46,0),('mejora','completed','Segunda medición · después de capacitar',.90,.08,0),('aprobacion','pending','Actualización de cobertura · revisar contenido',0,0,0),('borrador','draft','Próximo ciclo · diseño preventivo',0,0,0)],
  'fintech':[('activa','running','Accesos corporativos · medición en curso',.75,.30,0),('previa','completed','Validación de pagos · primera medición',.78,.25,1),('agenda','scheduled','Aviso de seguridad · agenda confirmada',0,0,0)],
@@ -147,7 +161,7 @@ def main():
   approver=user(c,'laura.perez.defensa','Laura Pérez')
   for index,(key,name,industry,size,n,province,department) in enumerate(COMPANIES):
    oid=uid('org:'+key);orgs[key]=oid;auth=uid('authorization:'+key);sid=uid('subscriber:org:'+key)
-   ins(c,'organizations',id=oid,name=name,industry=industry,country='Argentina',province=province,department=department,corporate_domain=key+'.example.com',employee_count_estimate=size,organization_domains=js([key+'.example.com']),email_setup_type='corporate',created_at=at(-90+index))
+   ins(c,'organizations',id=oid,name=name,cuit=DEFENSE_CUITS[key],industry=industry,country='Argentina',province=province,department=department,corporate_domain=key+'.example.com',employee_count_estimate=size,organization_domains=js([key+'.example.com']),email_setup_type='corporate',created_at=at(-90+index))
    site=c.execute('SELECT * FROM organization_sites WHERE organization_id=%s ORDER BY is_default DESC LIMIT 1',(oid,)).fetchone()
    if site:
     siteid=site['id'];c.execute("UPDATE organization_sites SET name='Casa central',country='Argentina',province=%s,department=%s,locality=%s,legacy_incomplete=false WHERE id=%s",(province,department,department,siteid))
@@ -179,7 +193,7 @@ def main():
   # Two partner organizations and explicit access to three existing client companies each.
   for j,(key,name,clients) in enumerate([('nexo','Nexo Austral Consultores',['clinica','escuela','cooperativa']),('trama','Trama Cuyo Tecnología',['fintech','retail','logistica'])]):
    oid=uid('org:'+key);orgs[key]=oid;sid=uid('subscriber:org:'+key)
-   ins(c,'organizations',id=oid,name=name,industry='Consultoría tecnológica',country='Argentina',province='Mendoza',department='Capital',corporate_domain=key+'.example.com',employee_count_estimate=12+j*8)
+   ins(c,'organizations',id=oid,name=name,cuit=DEFENSE_CUITS[key],industry='Consultoría tecnológica',country='Argentina',province='Mendoza',department='Capital',corporate_domain=key+'.example.com',employee_count_estimate=12+j*8)
    ins(c,'entitlement_subscribers',id=sid,kind='partner',organization_id=oid,plan_code='clients')
    ins(c,'organization_entitlements',organization_id=oid,subscription_id=sid,email_analysis_enabled=True)
    c.execute("INSERT INTO organization_classifications(organization_id,classification,source,reason) VALUES(%s,'operational','admin_review','Partner sintético del seed') ON CONFLICT(organization_id) DO UPDATE SET classification='operational'",(oid,))

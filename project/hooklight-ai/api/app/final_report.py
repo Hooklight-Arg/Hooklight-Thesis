@@ -47,6 +47,7 @@ class CampaignFinalReportData:
     retention_days: int | None = None
     sent_emails: tuple[dict, ...] = ()
     click_timeline: tuple[dict, ...] = ()
+    organization_cuit: str | None = None
 
 
 def load_campaign_final_report(campaign_id: str, principal: AuthPrincipal) -> CampaignFinalReportData:
@@ -72,7 +73,7 @@ def load_campaign_final_report(campaign_id: str, principal: AuthPrincipal) -> Ca
                            c.results_closed_at, c.tracking_status, c.execution_mode,
                            c.results_close_mode, c.results_close_reason,
                            (SELECT MAX(sent_at) FROM campaign_deliveries WHERE campaign_id=c.id),
-                           c.authorization_id::text, consent_record.data_retention_days
+                           c.authorization_id::text, consent_record.data_retention_days, o.cuit
                     FROM campaigns c
                     JOIN organizations o ON o.id = c.organization_id
                     LEFT JOIN organization_authorizations consent_record
@@ -163,7 +164,7 @@ def load_campaign_final_report(campaign_id: str, principal: AuthPrincipal) -> Ca
         metrics=metrics,
         hooklight_risk_score=risk_score, area_segments=area_segments, age_segments=age_segments,
         authorization_id=campaign[12], retention_days=campaign[13], sent_emails=sent_emails,
-        click_timeline=click_timeline,
+        click_timeline=click_timeline, organization_cuit=campaign[14],
     )
 
 
@@ -199,6 +200,7 @@ def client_report_summary(data: CampaignFinalReportData) -> dict:
         'hooklight_risk_score': data.hooklight_risk_score,
         'area_segments': data.area_segments, 'age_segments': data.age_segments,
         'reaction_time': (data.metrics or {}).get('reaction_time'),
+        'organization_cuit': data.organization_cuit,
         'authorization_id': data.authorization_id, 'retention_days': data.retention_days,
         'generated_at': data.generated_at,
         'sent_deliveries': data.sent_deliveries, 'participant_count': data.participant_count,

@@ -295,3 +295,13 @@ tr:nth-child(3n) .client-initials {background:var(--warn-bg);color:var(--warn)}
   .card-heading {flex-wrap:wrap}
   .metric .metric-pill {font-size:.68rem}
 }
+
+@media (min-width: 651px) {
+  .table-wrap th:first-child { width: 15rem; min-width: 15rem; text-align: left; }
+  .table-wrap th:not(:first-child), .table-wrap td { text-align: center; }
+}
+.client-metrics .metric strong { overflow-wrap: anywhere; }
+.operator-metrics { --orange: var(--primary); --paper: var(--surface); --canvas: var(--page);
+  --green: var(--ok); --yellow: var(--warn); --red: var(--error); }
+.profile-logo { width: 64px; height: 64px; object-fit: contain; }
+[data-consent-output] { overflow-wrap: anywhere; }

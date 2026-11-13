@@ -194,6 +194,23 @@ function createPlatformAdministration({api,state,escapeHtml:E,current}){
     <section><h3>Qué cambió</h3>${row.changes.length?'<div class="audit-change-legend"><span>Antes</span><span>Ahora</span></div>':''}${changes}</section>${group}
     <section><h3>Detalle técnico (para rastrear)</h3><p>Para investigar qué se tocó, quién lo hizo y cuándo.</p><dl class="audit-technical">${technical.map(([key,value])=>'<div><dt>'+E(key)+'</dt><dd>'+E(value)+'</dd></div>').join('')}</dl></section>`;
    detail.querySelector('button').onclick=()=>detail.close();
+   if (row.resource_id && /^[0-9a-f-]{36}$/i.test(row.resource_id) && row.event_count===1 &&
+       ['institutional_request_linked','institutional_renewal_approved'].includes(row.action)) {
+    const receipt=document.createElement('button');receipt.type='button';receipt.className='button secondary';
+    receipt.textContent='Descargar constancia PDF';
+    const message=document.createElement('p');message.setAttribute('role','status');
+    detail.append(receipt,message);
+    receipt.onclick=async()=>{
+      receipt.disabled=true;
+      try {
+        const response=await api('/v1/operator/requests/'+encodeURIComponent(row.resource_id)+'/receipt.pdf');
+        const url=URL.createObjectURL(await response.blob());
+        const anchor=document.createElement('a');anchor.href=url;anchor.download='hooklight-autorizacion.pdf';anchor.click();
+        setTimeout(()=>URL.revokeObjectURL(url),1000);
+      } catch(error) {message.textContent=error.message;}
+      finally {receipt.disabled=false;}
+    };
+   }
    detail.showModal();
   }
   history.onclick=event=>{

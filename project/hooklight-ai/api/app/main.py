@@ -307,6 +307,10 @@ from .campaign_batch_reviews import router as campaign_batch_reviews_router
 app.include_router(campaign_batch_reviews_router)
 from .intake_drafts import router as intake_drafts_router
 app.include_router(intake_drafts_router)
+from .password_recovery import router as password_recovery_router
+app.include_router(password_recovery_router)
+from .partner_account import router as partner_account_router
+app.include_router(partner_account_router)
 from .organization_sites_api import router as organization_sites_router
 app.include_router(organization_sites_router)
 from .organization_reviews import router as organization_reviews_router
@@ -751,8 +755,8 @@ async def intake_participants_parse(request: Request) -> dict[str, object]:
 
 
 @app.post("/intake/submissions", response_model=IntakeSubmissionResponse, dependencies=[Depends(limit_intake_submission)])
-def intake_submissions(payload: IntakeSubmissionRequest) -> IntakeSubmissionResponse:
-    return submit_intake(payload)
+def intake_submissions(payload: IntakeSubmissionRequest, x_hooklight_partner_consent: str | None = Header(default=None)) -> IntakeSubmissionResponse:
+    return submit_intake(payload,x_hooklight_partner_consent)
 
 
 @app.get('/intake/capabilities',include_in_schema=False)
@@ -1016,6 +1020,63 @@ def require_partner_team_writer(principal: AuthPrincipal = Depends(require_partn
     return principal
 
 
+from .operator_metrics import query_filters as partner_metric_filters
+
+
+@app.get('/v1/partner/metrics')
+def partner_metrics(portfolio_id: UUID | None = None, filters=Depends(partner_metric_filters),
+                    principal: AuthPrincipal = Depends(require_partner_read_access)):
+    response = _operator_result(lambda: _partner_result(lambda: partner_portfolio.dashboard(principal, portfolio_id, **filters)))
+    return response
+
+
+from . import institutional_receipts, partner_settings
+
+
+@app.post('/v1/partner/organizations/{client_id}/consent-link')
+def partner_consent_link(client_id: UUID, principal: AuthPrincipal = Depends(require_partner_writer)):
+    return _partner_result(lambda: institutional_receipts.issue_link(principal,client_id))
+
+
+@app.get('/v1/partner/authorizations/{identity}/receipt.pdf')
+def partner_consent_pdf(identity: UUID, portfolio_id: UUID | None = None,
+                        principal: AuthPrincipal = Depends(require_partner_read_access)):
+    return _partner_result(lambda: institutional_receipts.partner_receipt(principal,identity,portfolio_id))
+
+
+@app.get('/v1/operator/requests/{identity}/receipt.pdf')
+def operator_consent_pdf(identity: UUID, principal: AuthPrincipal = Depends(require_operator_read_access)):
+    return _operator_result(lambda: institutional_receipts.operator_receipt(principal,identity))
+
+
+@app.get('/v1/partner/profile')
+def partner_profile(portfolio_id: UUID | None = None, principal: AuthPrincipal = Depends(require_partner_read_access)):
+    return _partner_result(lambda: partner_settings.profile(principal,portfolio_id))
+
+
+@app.put('/v1/partner/profile')
+def partner_profile_update(payload: partner_settings.ProfileInput, principal: AuthPrincipal = Depends(require_partner_team_writer)):
+    return _partner_result(lambda: partner_settings.update_profile(principal,payload))
+
+
+@app.put('/v1/partner/organizations/{client_id}/campaign-note')
+def partner_campaign_note(client_id: UUID, payload: partner_settings.CampaignNote,
+                          principal: AuthPrincipal = Depends(require_partner_writer)):
+    return _partner_result(lambda: partner_settings.campaign_note(principal,client_id,payload))
+
+
+@app.put('/v1/partner/organizations/{client_id}/settings')
+def partner_settings_update(client_id: UUID, payload: partner_settings.ClientSettings,
+                            principal: AuthPrincipal = Depends(require_partner_writer)):
+    return _partner_result(lambda: partner_settings.client_settings(principal,client_id,payload))
+
+
+@app.post('/v1/partner/organizations/{client_id}/plan-requests')
+def partner_plan_request(client_id: UUID, payload: partner_settings.PlanRequest,
+                         principal: AuthPrincipal = Depends(require_partner_writer)):
+    return _partner_result(lambda: partner_settings.request_plan(principal,client_id,payload))
+
+
 @app.get('/v1/partner/portfolios')
 def partner_portfolios(principal: AuthPrincipal = Depends(require_partner_read_access)):
     return _partner_result(lambda: partner_portfolio.portfolios(principal))
@@ -1086,7 +1147,7 @@ def partner_update_product(
     payload: PartnerProductUpdateRequest,
     principal: AuthPrincipal = Depends(require_partner_writer),
 ):
-    return _partner_result(lambda: update_partner_product(principal, str(client_id), payload))
+    raise HTTPException(403,'Los cambios de plan se solicitan a Hooklight desde Productos.')
 
 
 @app.post("/v1/partner/organizations/{client_id}/authorizations", status_code=201)

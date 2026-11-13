@@ -112,23 +112,30 @@ def _tenant(cur, organization_id):
 
 def load_dashboard(principal, *, scope='organization', organization_id=None, site_id=None,
                    recipient_type='all', area=None, campaign_id=None, period='90', start=None, end=None,
-                   details=False):
+                   details=False, cursor_context=None, portfolio=None):
     if scope == 'organization' and organization_id and organization_id != principal.organization_id:
         raise OperatorRepositoryError('Organización fuera del contexto autorizado.', status_code=403)
     if scope == 'organization':
         organization_id = principal.organization_id
     start, end = bounds(period, start, end)
+    if portfolio is not None:
+        # Partner results use whole campaigns; changing the selected range
+        # can include or exclude a campaign but cannot split its population.
+        period_start, period_end = start, end
     filters = dict(organization_id=organization_id, site_id=site_id,
                    recipient_type=None if recipient_type == 'all' else recipient_type,
                    area=area, campaign_id=campaign_id)
     campaigns, sites, dimensions, grouped, diagnostics = [], [], [], [], []
     available_ids = {'site_id': set(), 'campaign_id': set()}
-    with read_cursor(principal, scope) as cur:
+    with (cursor_context() if portfolio is not None else read_cursor(principal, scope)) as cur:
         cur.execute("SET LOCAL statement_timeout='15s'")
-        cur.execute('''SELECT o.id::text,o.name FROM organizations o
+        if portfolio is None:
+            cur.execute('''SELECT o.id::text,o.name FROM organizations o
             LEFT JOIN organization_classifications m ON m.organization_id=o.id
             WHERE m.deleted_at IS NULL AND m.purged_at IS NULL ORDER BY o.name LIMIT 1001''')
-        organizations = cur.fetchall()
+            organizations = cur.fetchall()
+        else:
+            organizations = portfolio(cur)
         if len(organizations) > 1000:
             raise OperatorRepositoryError('Acotá la consulta a una organización.', status_code=422)
         if organization_id and not any(o['id'] == organization_id for o in organizations):
@@ -156,7 +163,9 @@ def load_dashboard(principal, *, scope='organization', organization_id=None, sit
                 dimensions.extend(dict(organization_id=oid, organization_name=org['name'], site_id=s['id'], site_name=s['name']) for s in catalog)
             if organization_id and oid != organization_id:
                 continue
-            params = parameters(start, end, organization=oid, campaign=campaign_id, site=site_id,
+            params = parameters(EPOCH if portfolio is not None else start,
+                                datetime.now(timezone.utc) if portfolio is not None else end,
+                                organization=oid, campaign=campaign_id, site=site_id,
                                 recipient_type=filters['recipient_type'], area=area)
             cur.execute(cohort_sql() + ''' SELECT id,name,status,start_date,end_date,from_ts,to_ts,
                 results_closed_at,execution_mode FROM cs ORDER BY start_date NULLS LAST,id''', params)
@@ -165,17 +174,34 @@ def load_dashboard(principal, *, scope='organization', organization_id=None, sit
             group = [dict(r, organization_id=oid) for r in cur.fetchall()]
             indexed = {(r['kind'], r['key']): r for r in group}
             for c in metadata:
+                if portfolio is not None:
+                    closed = c['results_closed_at']
+                    if c['status'] != 'completed' or closed is None:
+                        continue
+                    if closed.tzinfo is None:
+                        closed = closed.replace(tzinfo=timezone.utc)
+                    if not period_start <= closed <= period_end:
+                        continue
                 counts = indexed.get(('campaign', c['id']), {})
                 known = c['start_date'] is not None and c['to_ts'] is not None and c['from_ts'] <= c['to_ts']
                 quality = ('Período desconocido' if not known else 'Identidad incompleta' if counts.get('missing_identity')
                            else 'Sin envíos en rango' if not counts.get('sent')
                            else 'Provisional' if c['status'] == 'running' else 'Final' if c['status'] == 'completed' else 'Sin cierre final')
                 value = rates(*(counts.get(k, 0) for k in ('sent', 'opened', 'clicked')))
+                if portfolio is not None and value['sent'] < 5:
+                    continue
                 if not known:
                     value.update(open_percent=None, click_percent=None, effectiveness_percent=None)
                 campaigns.append(dict(id=c['id'], name=c['name'], organization_id=oid, organization_name=org['name'],
+                    **({'client_id':org['client_id']} if portfolio is not None else {}),
                     status=c['status'], start=c['start_date'], period_start=c['from_ts'] if known else None,
                     period_end=c['to_ts'] if known else None, quality=quality, execution_mode=c['execution_mode'], **value))
+            if portfolio is not None:
+                # Reuse the authorized site map without presenting a second
+                # breakdown of the campaign population.
+                sites.extend({**site,'sent':None,'opened':None,'clicked':None,
+                              'click_percent':None} for site in catalog)
+                continue
             for s in catalog:
                 if site_id and s['id'] != site_id:
                     continue
@@ -202,12 +228,15 @@ def load_dashboard(principal, *, scope='organization', organization_id=None, sit
                     AND e.event_time AT TIME ZONE 'UTC' BETWEEN c.from_ts AND c.to_ts GROUP BY 1,2''', params)
                 diagnostics.extend(dict(r, kind='diagnostic') for r in cur.fetchall())
     options = facets(dimensions, organizations, filters, fixed_organization=scope != 'global')
+    if portfolio is not None:
+        options = {key: dict(value, visible=False, items=[]) if key != 'campaign_id' else value
+                   for key,value in options.items()}
     # Invalid selected IDs cannot silently become an unfiltered query.
     for key in ('site_id', 'campaign_id'):
         if filters[key] and filters[key] not in available_ids[key]:
             raise OperatorRepositoryError('El filtro seleccionado no está disponible en este contexto.', status_code=404)
     total = sum_rates(campaigns)
-    per_org = [dict(o, **sum_rates([c for c in campaigns if c['organization_id'] == o['id']]))
+    per_org = [dict(id=o['id'],name=o['name'], **sum_rates([c for c in campaigns if c['organization_id'] == o['id']]))
                for o in organizations if not organization_id or o['id'] == organization_id]
     population = defaultdict(list)
     for r in grouped:
@@ -217,7 +246,7 @@ def load_dashboard(principal, *, scope='organization', organization_id=None, sit
     quality = dict(missing_identity=sum(r['missing_identity'] for r in grouped if r['kind'] == 'total'),
                    inferred_openings=sum(r['inferred'] for r in grouped if r['kind'] == 'total'),
                    unknown_period_campaigns=sum(c['quality'] == 'Período desconocido' for c in campaigns),
-                   site_counts_additive=sum(s['sent'] for s in sites) == total['sent'])
+                   site_counts_additive=portfolio is None and sum(s['sent'] for s in sites) == total['sent'])
     total['people'] = sum(r['people'] for r in grouped if r['kind'] == 'total')
     total['individual_exposures'] = type_totals.get('individual', {}).get('sent', 0)
     total['shared_mailbox_exposures'] = type_totals.get('shared_mailbox', {}).get('sent', 0)
@@ -226,9 +255,13 @@ def load_dashboard(principal, *, scope='organization', organization_id=None, sit
         unit='recipient_per_campaign', totals=total, organizations=per_org, campaigns=campaigns, sites=sites,
         options=options, quality=quality, populations=type_totals,
         visibility={'ranking': len(campaigns) >= 2, 'evolution': len(campaigns) >= 2,
-                    'site_results': len(options['site_id']['items']) >= 2},
+                    'site_results': portfolio is None and len(options['site_id']['items']) >= 2},
         benchmark={'percent': 33.1, 'year': 2025, 'source': 'KnowBe4',
                    'url': 'https://www.knowbe4.com/press/knowbe4-report-reveals-security-training-reduces-global-phishing-click-rates-by-86'})
+    if portfolio is not None:
+        document['totals']['people'] = None
+        document['totals']['shared_mailbox_exposures'] = None
+        document['totals']['individual_exposures'] = None
     if details:
         segments = {}
         for kind in ('area', 'age'):

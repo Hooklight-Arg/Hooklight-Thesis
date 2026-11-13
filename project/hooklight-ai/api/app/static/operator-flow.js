@@ -32,6 +32,19 @@ function createOperatorFlow({api,context,escapeHtml,ask,onSaved}) {
   async function request(host,id){
     const version=epoch,r=await api('/v1/operator/requests/'+encodeURIComponent(id));if(version!==epoch)return;
     const p=r.payload;
+    if(p._partner_plan){
+      document.getElementById('navigation-title').textContent='Cambio de plan solicitado';
+      host.innerHTML='<article class="detail-panel"><h2>'+E(status[r.state])+'</h2><p>'+E(p.organization_name)+'</p>'+
+        '<p>'+E(p.product)+'</p><p>'+E(p.request)+'</p><p data-message role="status"></p>'+
+        (['pending','correction_requested'].includes(r.state)?'<div class="toolbar"><button class="button primary" data-action="approved">Aprobar solicitud</button><button class="button secondary" data-action="correction_requested">Pedir corrección</button><button class="button danger" data-action="rejected">Rechazar</button></div>':'')+'</article>';
+      host.querySelectorAll('[data-action]').forEach(b=>b.onclick=async()=>{
+        const notes=await ask({title:'Revisar cambio de plan',label:'Observaciones',confirmLabel:'Registrar decisión'});
+        if(notes!==null&&version===epoch)await command('/v1/operator/requests/'+id+'/review',
+          {action:b.dataset.action,notes,expected_version:r.version,idempotency_key:crypto.randomUUID()},
+          b,host.querySelector('[data-message]'),onSaved);
+      });
+      return;
+    }
     if(p._partner_campaign){
       document.getElementById('navigation-title').textContent=p.campaign_title;
       host.innerHTML=`<article class="detail-panel"><h2>Solicitud de Partner · ${E(status[r.state])}</h2><p>${E(p.organization_name)}</p><p>Fechas propuestas: ${E(p.allowed_start_date)} al ${E(p.allowed_end_date)}</p><p>${E(p.campaign_goal||'Sin objetivo adicional')}</p><p data-message role="status"></p>${['pending','correction_requested'].includes(r.state)?'<div class="toolbar"><button class="button primary" data-action="approved">Aprobar solicitud</button><button class="button secondary" data-action="correction_requested">Pedir corrección</button><button class="button danger" data-action="rejected">Rechazar</button></div>':''}${r.state==='approved'&&r.organization_id?`<a class="button primary" href="#/organizations/${E(r.organization_id)}?create=campaign">Crear campaña en esta organización</a>`:''}<details><summary>Historial de revisión</summary>${r.decisions.map(d=>`<p>${E(status[d.decision])} · ${E(d.notes)}</p>`).join('')||'<p>Sin decisiones registradas.</p>'}</details></article>`;
@@ -46,6 +59,20 @@ function createOperatorFlow({api,context,escapeHtml,ask,onSaved}) {
     document.getElementById('navigation-title').textContent=p.organization_name;
     host.innerHTML=`<article class="detail-panel"><h2>${E(({pending:'Solicitud pendiente',approved:'Solicitud aprobada',linked:'Solicitud finalizada · Organización vinculada',rejected:'Solicitud rechazada',correction_requested:'Solicitud que requiere corrección'})[r.state])}</h2><p>${E(p.organization_sector)} · ${E(p.organization_department)}, ${E(p.organization_province)}</p><p>${E(p.contact_name)} · ${E(p.contact_role)} · ${E(p.contact_email)}</p><p>Período: ${E(p.allowed_start_date)} al ${E(p.allowed_end_date)} · ${E(p.campaign_difficulty)}</p><p>${E(p.campaign_goal||'Sin objetivo adicional')}</p><h3>Sistemas declarados</h3><ul>${p.systems.map(s=>`<li>${E(s.name)} · ${E(s.declared_usage)}</li>`).join('')}</ul><h3>Destinatarios ingresados</h3><ul>${people.map(s=>`<li>${E(s)}</li>`).join('')}</ul><p>La revisión aprueba también los sistemas declarados. Vincular conserva el perfil y la evidencia previa de la organización elegida.</p><p data-message role="status"></p>${['pending','correction_requested'].includes(r.state)?'<div class="toolbar"><button class="button primary" data-action="approved">Aprobar solicitud y sistemas</button><button class="button secondary" data-action="correction_requested">Pedir corrección</button><button class="button danger" data-action="rejected">Rechazar</button></div>':''}${r.state==='approved'?'<div class="detail-panel"><h3>Admitir organización</h3><button data-create-org class="button primary">Crear organización con estos datos</button><p>O elegí una organización existente:</p><label>Buscar organización<input data-org-search autocomplete="off"></label><select data-org-options aria-label="Organización existente"><option value="">Elegí una organización</option></select><button data-link-org class="button secondary">Vincular organización elegida</button></div>':''}${r.organization_id?`<p>Organización vinculada: <strong>${E(r.organization_name||'Organización vinculada')}</strong></p><a class="button primary" href="#/organizations/${E(r.organization_id)}?create=campaign">Crear campaña en esta organización</a> <a href="#/organizations/${E(r.organization_id)}">Abrir organización</a>`:''}<details><summary>Historial de revisión</summary>${r.decisions.map(d=>`<p>${E(status[d.decision])} · ${E(new Date(d.created_at).toLocaleString('es-AR'))} · ${E(d.notes)}</p>`).join('')||'<p>Sin decisiones registradas.</p>'}</details></article>`;
     const message=host.querySelector('[data-message]');
+    if(r.receipt_available){
+      const download=document.createElement('button');download.type='button';download.className='button secondary';download.textContent='Descargar constancia PDF';
+      message.before(download);
+      download.onclick=async()=>{
+        download.disabled=true;
+        try{
+          const response=await api('/v1/operator/requests/'+encodeURIComponent(id)+'/receipt.pdf');
+          const url=URL.createObjectURL(await response.blob());
+          const anchor=document.createElement('a');anchor.href=url;anchor.download='hooklight-autorizacion.pdf';anchor.click();
+          setTimeout(()=>URL.revokeObjectURL(url),1000);
+        }catch(error){message.textContent=error.message;}
+        finally{download.disabled=false;}
+      };
+    }
     if(p._renewal){
       host.querySelector('article h2').insertAdjacentHTML('afterend',HooklightRenewalDiff.render(p._renewal.changes,p._renewal.period));
       const approve=host.querySelector('[data-action="approved"]');if(approve)approve.textContent=p._renewal.scope_changed?'Aprobar renovación y cambios de alcance':'Validar período y aprobar renovación';

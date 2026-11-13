@@ -27,7 +27,7 @@ COOKIE = 'hooklight_intake_draft'
 logger = logging.getLogger(__name__)
 limited = rate_limit(namespace='intake-draft', limit=30, window_seconds=300)
 email_limited = rate_limit(namespace='intake-draft-email', limit=5, window_seconds=900)
-FIELDS = {'organization_locality','multiple_sites','organization_name','organization_sector','organization_country','organization_province',
+FIELDS = {'organization_cuit','organization_locality','multiple_sites','organization_name','organization_sector','organization_country','organization_province',
           'organization_department','contact_name','contact_role','contact_email','contact_phone',
           'email_setup_type','recipient_mode','participant_source','allowed_start_date','allowed_end_date','campaign_goal'}
 

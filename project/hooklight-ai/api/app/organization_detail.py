@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, EmailStr, model_validator
 
 from .auth import require_operator_read_access
+from .cuit import OrganizationCUIT
 from .canonical_reads import read_cursor
 from .operator_repository import OperatorRepositoryError, _organization_cursor, _audit
 from .runtime_config import is_local_environment
@@ -84,7 +85,8 @@ def load_profile(cur, oid):
         contact_phone=body.get('contact_phone'), address=None, tax_id=None)
     values.update(row['operator_data'])
     values.update(name=row['name'], industry=row['industry'], country=row['country'], province=row['province'],
-        department=row.get('department'), domain=row.get('corporate_domain'), employees=row.get('employee_count_estimate'))
+        department=row.get('department'), domain=row.get('corporate_domain'), employees=row.get('employee_count_estimate'),
+        tax_id=row.get('cuit') or values.get('tax_id'))
     return dict(id=str(row['id']), **values, sites=sites, logo_data_url=row.get('logo_data_url'),
         state='archived' if row['archived'] else 'active' if row['review_state']=='approved' else 'new',
         review_state=row['review_state'], review_version=row['review_version'], review_reason=row['review_reason'],
@@ -231,7 +233,7 @@ class ProfileInput(Contract):
     contact_role: str = Field(min_length=2,max_length=120)
     contact_email: EmailStr
     contact_phone: str | None = Field(default=None,max_length=50)
-    tax_id: str | None = Field(default=None,max_length=50)
+    tax_id: OrganizationCUIT = None
     address: str | None = Field(default=None,max_length=240)
 
 
@@ -269,11 +271,11 @@ def save_profile(principal,oid,body):
         if profile['version']!=body.expected_version:raise OperatorRepositoryError('Los datos cambiaron; actualizá el detalle.',status_code=409)
         value=body.model_dump(mode='json',exclude={'expected_version'})
         cur.execute('''UPDATE organizations SET name=%s,industry=%s,country=%s,province=%s,department=%s,
-            corporate_domain=%s,employee_count_estimate=%s WHERE id=%s''',
-            tuple(value[k] for k in ('name','industry','country','province','department','domain','employees'))+(oid,))
+            corporate_domain=%s,employee_count_estimate=%s,cuit=%s WHERE id=%s''',
+            tuple(value[k] for k in ('name','industry','country','province','department','domain','employees','tax_id'))+(oid,))
         cur.execute('''INSERT INTO organization_operator_profiles(organization_id,version,data,updated_by)
             VALUES(%s,1,%s::jsonb,%s) ON CONFLICT(organization_id) DO UPDATE SET version=organization_operator_profiles.version+1,
-            data=EXCLUDED.data,updated_by=EXCLUDED.updated_by,updated_at=now() RETURNING version''',(oid,json.dumps(value),principal.user_id))
+            data=EXCLUDED.data,updated_by=EXCLUDED.updated_by,updated_at=now() RETURNING version''',(oid,json.dumps({k:v for k,v in value.items() if k!='tax_id'}),principal.user_id))
         version=cur.fetchone()['version']
         _audit(cur,principal,'organization_profile_edited','organization',str(oid),{'version':version})
     return {'version':version}
@@ -361,7 +363,7 @@ def save_request(principal,oid,sid,body):
         table='organization_pending_request_edits' if item['kind']=='institutional' else 'organization_simulation_requests'
         cur.execute(f'''INSERT INTO {table}(organization_id,submission_id,version,edits,updated_by)
             VALUES(%s,%s,1,%s::jsonb,%s) ON CONFLICT(submission_id) DO UPDATE SET version=organization_simulation_requests.version+1,
-            edits=EXCLUDED.edits,updated_by=EXCLUDED.updated_by,updated_at=now() RETURNING version'''.replace('organization_simulation_requests.version',table+'.version'),(oid,sid,json.dumps(value),principal.user_id))
+            edits=EXCLUDED.edits,updated_by=EXCLUDED.updated_by,updated_at=now() RETURNING version'''.replace('organization_simulation_requests.version',table+'.version'),(oid,sid,json.dumps({k:v for k,v in value.items() if k!='tax_id'}),principal.user_id))
         version=cur.fetchone()['version']
         _audit(cur,principal,'simulation_request_edited','intake_submission',str(sid),{'version':version})
         return {'version':version}

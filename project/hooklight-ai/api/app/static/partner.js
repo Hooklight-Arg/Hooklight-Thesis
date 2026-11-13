@@ -21,6 +21,7 @@ const visualPaths = {
   requests:'M4 13l2.5-7h11L20 13v6H4zM4 13h4.5l1.5 2.5h4l1.5-2.5H20',
   team:'M8 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6M2 20c0-7 12-7 12 0M16 6a3 3 0 1 1 0 6M16 15c4 0 6 2 6 5',
   activity:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5V12l3 2',
+  metrics:'M4 20V11M10 20V5M16 20v-6M3 20h18', account:'M8 5a4 4 0 1 0 8 0 4 4 0 0 0-8 0M4 20c0-8 16-8 16 0', profile:'M4 21V6h16v15M8 10h8M8 14h8',
   home:'m3 11 9-7 9 7M6 10v10h12V10', lock:'M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3',
   report:'M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6', pulse:'M3 12h4l2.5-6 4 12 2.5-6H21',
   plus:'M12 5v14M5 12h14', moon:'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z',
@@ -53,7 +54,7 @@ const table = (headers, rows, title) => rows.length
   : '<p class="empty">Todavía no hay datos para mostrar.</p>';
 const card = (title, body) => '<article class="panel"><h2>' + E(title) + '</h2>' + body + '</article>';
 const metric = (value, title, hint = '', warn = false) => '<article class="metric"><div class="metric-label"><span class="metric-icon">' +
-  icon(metricIcons[title]) + '</span>' + E(title) + '</div><strong>' + E(value) + '</strong>' +
+  icon(metricIcons[title] || 'pulse') + '</span>' + E(title) + '</div><strong>' + E(value) + '</strong>' +
   (hint ? '<small class="metric-pill' + (warn ? ' warn' : '') + '">' + E(hint) + '</small>' : '') + '</article>';
 const heading = (title, control = '') => '<div class="heading"><h1>' + E(title) + '</h1>' + control + '</div>';
 const requestButton = (id = '') => manager() ? '<button type="button" class="button primary" data-request="' + E(id) + '">' + icon('plus') + 'Solicitar campaña</button>' : '';
@@ -145,10 +146,11 @@ async function refresh() {
 
 const sections = {
   overview:'Resumen', clients:'Clientes', campaigns:'Campañas', results:'Resultados', products:'Uso de productos',
-  authorizations:'Autorizaciones', requests:'Solicitudes', team:'Equipo', activity:'Actividad'
+  authorizations:'Autorizaciones', requests:'Solicitudes', team:'Equipo', activity:'Actividad',
+  account:'Mi cuenta', profile:'Datos del Partner', metrics:'Métricas'
 };
 const allowedSections = () => Object.keys(sections).filter(section =>
-  (section !== 'team' || team()) && (!['authorizations','requests','activity'].includes(section) || !analyst()));
+  (section !== 'account' || state.user?.role !== 'platform_admin') && (section !== 'team' || team()) && (!['authorizations','requests','activity'].includes(section) || !analyst()));
 
 function nav(current) {
   const { clients, requests, authorizations } = state.data;
@@ -164,8 +166,8 @@ function nav(current) {
       '<a class="nav-item" href="#/' + key + '"' + (current === key ? ' aria-current="page"' : '') + '>' +
       icon(key) + '<span class="nav-label">' + sections[key] + '</span>' + (Object.hasOwn(counts,key) ? '<span class="nav-count">' + N(counts[key]) + '</span>' : '') + '</a>').join('') : '';
   };
-  $('#partner-navigation').innerHTML = group('CARTERA', ['overview','clients','campaigns','results','products']) +
-    group('GESTIÓN', ['authorizations','requests','team','activity']);
+  $('#partner-navigation').innerHTML = group('CARTERA', ['overview','clients','campaigns','results','products','metrics']) +
+    group('GESTIÓN', ['authorizations','requests','team','activity','profile','account']);
   $('#mobile-section').replaceChildren(...keys.map(key => new Option(sections[key],key)));
   $('#mobile-section').value = current;
 }
@@ -197,6 +199,11 @@ function overview() {
   const expires = analyst() ? [] : clients.filter(expiring).sort((a,b) => expiringDays(a)-expiringDays(b));
   const active = clients.filter(client => client.onboarding_status === 'active');
   $('#metrics').innerHTML = [
+    metric(N(metrics.active_clients),'Clientes activos'),
+    metric(N(metrics.recent_campaigns),'Campañas del último mes',N(metrics.recent_completed) + ' terminadas'),
+    metric(N(metrics.people_reached),'Personas alcanzadas','Últimos 30 días'),
+    metric(metrics.exposure_score == null ? '—' : N(metrics.exposure_score) + '/100','Índice de exposición promedio',metrics.exposure_band),
+  ].join('') + [
     metric(N(metrics.active_clients),'Clientes activos', !analyst() && active.length && active.every(c => c.simulator_valid_until) ? 'Todos con autorización vigente' : ''),
     metric(N(metrics.running),'Campañas en curso', N(metrics.preparation) + ' en preparación'),
     metric(pct(metrics.click_rate),'Clic promedio de la cartera',metrics.click_delta == null ? '' : (metrics.click_delta > 0 ? '+' : '') + N(metrics.click_delta) + ' pts vs. ciclo anterior'),
@@ -205,7 +212,7 @@ function overview() {
   ].join('');
   $('#overview-clients').innerHTML = clientTable(clients);
   $('#client-count').textContent = N(clients.length) + (clients.length === 1 ? ' organización' : ' organizaciones');
-  const attention = expires.map(c => ['warning',link(clientPath(c)+'/authorizations',nameOf(c)) + ' · La autorización de Simulator vence el ' + D(c.simulator_valid_until) + '.'])
+  const attention = expires.filter(c => c.show_reminders !== false).map(c => ['warning',link(clientPath(c)+'/authorizations',nameOf(c)) + ' · La autorización de Simulator vence el ' + D(c.simulator_valid_until) + '.'])
     .concat(requests.filter(item => item.state === 'pending').map(item => ['accent',link('requests',item.title) + ' · Esperando aprobación de Hooklight.']))
     .concat(clients.filter(c => c.campaigns.some(campaign => campaign.report_ready)).map(c => ['success',link(clientPath(c),nameOf(c)) + ' · Informe de resultados disponible.']));
   const visible = attention.slice(0,7);
@@ -219,7 +226,7 @@ function campaignTable(clients, onlyCompleted = false, requests = []) {
   const campaigns = clients.flatMap(c => c.campaigns.filter(row => !onlyCompleted || row.state === 'completed').map(row => ({...row,client:c})));
   const items = campaigns.map(campaign => {
     const period = campaign.start_date ? D(campaign.start_date) + ' – ' + D(campaign.end_date) : D(campaign.date);
-    return [E(campaign.name), ...(clients.length === 1 ? [] : [E(nameOf(campaign.client))]), E(period), pct(campaign.click_rate), window.HooklightCampaignStatus(campaign.state,E),
+    return [link(clientPath(campaign.client)+'/campaigns/'+encodeURIComponent(campaign.id),campaign.name), ...(clients.length === 1 ? [] : [E(nameOf(campaign.client))]), E(period), pct(campaign.click_rate), window.HooklightCampaignStatus(campaign.state,E),
       campaign.report_ready ? action('Ver informe', 'data-report="' + E(campaign.id) + '" data-client="' + E(campaign.client.id) + '"','quiet') : ''];
   });
   requests.forEach(item => {
@@ -231,13 +238,15 @@ function campaignTable(clients, onlyCompleted = false, requests = []) {
 }
 
 function productTable(clients) {
-  return table(['CLIENTE','GUARD','VERIFY','ACADEMY'],clients.map(c => [link(clientPath(c)+'/products',nameOf(c)),N(c.usage.guard),N(c.usage.verify),N(c.usage.academy)]),'Uso de productos');
+  return table(['CLIENTE','SIMULATOR','GUARD','VERIFY','ACADEMY'],clients.map(client => [
+    link(clientPath(client)+'/products',nameOf(client)),...Object.values(productUsage(client)).map(E)
+  ]),'Uso de productos');
 }
 
 function authorizationsTable(items) {
-  return table(['CLIENTE','PRODUCTO','RESPONSABLE','ESTADO','VIGENCIA','EVIDENCIA'],items.map(a => [
+  return table(['CLIENTE','PRODUCTO','RESPONSABLE','ESTADO','VIGENCIA','AUTORIZACIÓN'],items.map(a => [
     E(a.client_name), E(label(a.product_code)), E(a.authority_name),chip(label(a.status),a.status==='approved'?'success':'neutral'),
-    D(a.valid_from)+' – '+D(a.valid_until),E(a.evidence_reference||'—')
+    D(a.valid_from)+' – '+D(a.valid_until),a.receipt_available ? action('Descargar PDF', 'data-authorization="' + E(a.id) + '"','quiet') : '—'
   ]),'Autorizaciones por producto');
 }
 
@@ -247,19 +256,34 @@ function renderTeam() {
   ]),'Equipo de la cartera'));
 }
 
-function clientProducts(client) {
-  const rows = ['simulator','guard','verify','academy'].map(code => {
-    const p = client.products.find(item => item.product_code === code);
-    const count = code === 'simulator' ? client.campaigns.length : client.usage[code];
-    return [E(label(code)),N(count),chip(label(p?.status),p?.status==='active'?'success':'neutral')];
-  });
-  return table(['PRODUCTO','USO','ESTADO'],rows,'Uso de productos del cliente') +
-    '<p class="meta">Conteos agregados de los últimos 30 días para Guard, Verify y Academy.</p>';
+function productUsage(client) {
+    const usage = client.usage;
+    const quota = usage.verify_quota;
+    const employees = client.employee_count_estimate;
+    return {
+      simulator: N(client.campaigns.length) + ' campañas',
+      guard: usage.guard == null ? '—' : N(usage.guard) + ' análisis' +
+        (usage.guard_people == null ? '' : ' · ' + N(usage.guard_people) + ' personas con actividad' +
+        (employees ? ' (' + pct(100 * usage.guard_people / employees) + ' del total estimado)' : '')),
+      verify: quota ? N(quota.used) + ' / ' + N(quota.limit) + ' (' + pct(100 * quota.used / quota.limit) +
+        ' de cuota en ' + N(quota.window_hours) + ' h)' : '—',
+      academy: usage.academy_active ? N(usage.academy) + ' / ' + N(usage.academy_active) +
+        ' (' + pct(100 * usage.academy / usage.academy_active) + ' de personas activas)' : '—'
+    };
 }
 
-const tabs = {results:'Resultados',campaigns:'Campañas',products:'Productos',authorizations:'Autorizaciones',data:'Datos'};
+function clientProducts(client) {
+  const rows = Object.entries(productUsage(client)).map(([code,usage]) => {
+    const p = client.products.find(item => item.product_code === code);
+    return [E(label(code)),E(usage),chip(label(p?.status),p?.status==='active'?'success':'neutral')];
+  });
+  return table(['PRODUCTO','USO','ESTADO'],rows,'Uso de productos del cliente') +
+    '<p class="meta">Guard y Academy corresponden a los últimos 30 días.</p>';
+}
+
+const tabs = {results:'Resumen',campaigns:'Campañas',products:'Productos',authorizations:'Autorizaciones',data:'Datos'};
 const allowedTabs = () => Object.keys(tabs).filter(tab => !analyst() || tab !== 'authorizations');
-function renderClient({client,requests,authorizations}, tab) {
+function renderClient({client,requests,authorizations,settings}, tab) {
   const latest = lastClosed(client);
   const first = client.campaigns.filter(c => c.click_rate != null).at(-1);
   const delta = latest?.click_rate != null && first && first !== latest ? latest.click_rate-first.click_rate : null;
@@ -278,11 +302,16 @@ function renderClient({client,requests,authorizations}, tab) {
       '<button class="button primary" type="submit">Guardar datos</button></form>' :
       (analyst() ? '' : fields.map(([field,text]) => '<p><strong>' + text + '</strong> ' + E(client[field] || '—') + '</p>').join('')));
   const body = {results:report,campaigns:card('Campañas del cliente',campaignTable([client],false,requests)),
-    products:card('Uso de productos (30 días)',clientProducts(client) + (manager() ? productForm(client) : '')),
-    authorizations:card('Autorizaciones del cliente',authorizationsTable(authorizations)),
+    products:card('Uso de productos (30 días)',clientProducts(client) + (manager() ? productForm(client,settings) : '')),
+    authorizations:card('Autorizaciones del cliente',authorizationsTable(authorizations) + (manager() && client.operational_organization_id ?
+      action('Generar y copiar enlace del formulario','data-consent="'+E(client.id)+'"','secondary') +
+      '<p class="meta" data-consent-output hidden></p>' : '')),
     data:card('Datos del cliente',clientData + (manager() ? onboardingForm(client) : ''))};
   renderBreadcrumb('clients',nameOf(client));
-  $('#section-client').innerHTML = '<div class="heading"><div><h1>' + E(nameOf(client)) + '</h1>' + clientStatus(client) + '</div>' + requestButton(client.id) +
+  $('#section-client').innerHTML = '<div class="heading"><div><h1>' + E(nameOf(client)) + '</h1>' + clientStatus(client) +
+    '<p class="meta">' + E([client.industry,client.locality,client.cuit && 'CUIT ' + client.cuit].filter(Boolean).join(' · ')) + '</p></div>' + requestButton(client.id) + '</div>' +
+    '<div class="metric-grid client-metrics">' + (analyst() ? '' : metric(client.contact_name || '—','Contacto') +
+      metric(client.contact_email || '—','Correo de contacto')) + metric(N(client.employee_count_estimate),'Personas (estimado)') +
     '</div><nav class="tabs" aria-label="Detalle del cliente">' + allowedTabs().map(key => '<a href="#/' + clientPath(client) + '/' + key +
       '"' + (tab===key?' aria-current="page"':'') + '>' + tabs[key] + '</a>').join('') + '</nav>' + body[tab];
 }
@@ -294,13 +323,20 @@ function onboardingForm(client) {
     '</select></label><div class="form-actions"><button class="button secondary" type="submit">Actualizar estado</button></div></form>';
 }
 
-function productForm(client) {
-  return '<h3>Estado comercial</h3>' + ['simulator','guard','verify','academy'].map(code => {
-    const current = client.products.find(p => p.product_code === code)?.status;
-    const options = ['proposed','trial','active','paused','closed'].map(v => '<option value="' + v + '"' + (current===v?' selected':'') + '>' + E(label(v)) + '</option>').join('');
-    return '<form class="form-grid" data-product="' + code + '" data-client="' + E(client.id) + '"><label>' + E(label(code)) +
-      '<select name="status">' + options + '</select></label><div class="form-actions"><button class="button secondary" type="submit">Guardar estado</button></div></form>';
-  }).join('');
+function productForm(client, settings) {
+  const id = E(client.id);
+  const difficulties = ['baja','media','alta'].map(value =>
+    '<option ' + (settings.difficulty === value ? 'selected' : '') + '>' + value + '</option>').join('');
+  const products = ['simulator','guard','verify','academy'].map(value =>
+    '<option value="' + value + '">' + label(value) + '</option>').join('');
+  return '<h3>Preferencias de Simulator</h3><form class="form-grid" data-client="' + id + '" data-settings>' +
+    '<label>Dificultad por defecto<select name="difficulty">' + difficulties + '</select></label>' +
+    '<label><input type="checkbox" name="reminders"' + (settings.reminders ? ' checked' : '') + '> Recordatorios</label>' +
+    '<button type="submit" class="button secondary">Guardar preferencias</button></form>' +
+    '<h3>Solicitar cambio de plan</h3><form class="form-grid" data-client="' + id + '" data-plan>' +
+    '<label>Producto<select name="product">' + products + '</select></label>' +
+    '<label>Cambio solicitado<textarea name="request" required minlength="10" maxlength="1200"></textarea></label>' +
+    '<button type="submit" class="button secondary">Enviar solicitud</button></form>';
 }
 
 function blocked(section, text) {
@@ -320,7 +356,8 @@ function renderBreadcrumb(section, clientName) {
 async function route() {
   if (!state.data) return;
   const revision = ++state.version;
-  const [view, id, tab = 'results'] = location.hash.slice(2).split('/');
+  const [view, id, tab = 'results', campaign] = location.hash.slice(2).split('?')[0].split('/');
+  if (view !== 'metrics') partnerMetrics?.reset();
   const current = view === 'clients' && id ? 'client' : view || 'overview';
   const allowed = allowedSections().includes(view || 'overview');
   const panel = allowed ? current : 'client';
@@ -334,10 +371,12 @@ async function route() {
   if (panel === 'clients') $('#client-list').innerHTML = clientTable(clients);
   if (panel === 'campaigns') root.innerHTML = heading('Campañas',requestButton()) + card('Campañas de la cartera',campaignTable(clients,false,requests));
   if (panel === 'results') root.innerHTML = heading('Resultados') + card('Resultados por campaña',campaignTable(clients,true));
-  if (panel === 'products') root.innerHTML = heading('Uso de productos') + card('Últimos 30 días',productTable(clients));
+  if (panel === 'products') root.innerHTML = heading('Uso de productos') + card('Uso por cliente',productTable(clients));
   if (panel === 'requests') root.innerHTML = heading('Solicitudes',requestButton()) + card('Solicitudes de campaña',table(
     ['SOLICITUD','CLIENTE','FECHA','ESTADO'],requests.map(item => [E(item.title),E(nameOf(clients.find(c => c.id === item.client_id) || {})),D(item.created_at),chip(requestState(item.state))]),'Solicitudes de campaña'));
   if (panel === 'team') renderTeam();
+  if (panel === 'account' || panel === 'profile') renderSettings(root,panel,revision).catch(error => { if (revision === state.version) blocked(panel,error.message); });
+  if (panel === 'metrics') mountMetrics(root);
   if (panel === 'authorizations') {
     $('#authorization-list').innerHTML = card('Autorizaciones de la cartera',authorizationsTable(authorizations));
     $('#authorization-form [name=client_id]').replaceChildren(...clients.map(c => new Option(nameOf(c),c.id)));
@@ -348,18 +387,24 @@ async function route() {
       if (panel === 'client') {
         if (!allowedTabs().includes(tab)) { blocked(panel,'Tu rol no tiene acceso a esta pestaña.'); return; }
         const data = await api('/v1/partner/organizations/' + encodeURIComponent(id) + query());
-        if (revision === state.version) renderClient(data,tab);
+        if (revision === state.version) {
+          if (tab === 'campaigns' && campaign) renderCampaign(root,data.client,decodeURIComponent(campaign));
+          else renderClient(data,tab);
+        }
       } else {
         const {items} = await api('/v1/partner/activity'+query());
         const verbs = {'partner.client.created':'Cliente registrado','partner.client.updated':'Datos actualizados',
           'partner.onboarding.updated':'Estado de cliente actualizado','partner.product.updated':'Producto actualizado',
           'partner.authorization.recorded':'Autorización registrada','partner.team.updated':'Equipo actualizado',
+          'partner.authorization.linked':'Constancia institucional archivada','partner.campaign.note_updated':'Seguimiento de campaña actualizado',
+          'partner.client.settings_updated':'Preferencias de producto actualizadas','partner.plan_change.requested':'Cambio de plan solicitado',
+          'password_recovery_requested':'Recupero de contraseña solicitado','password_recovery_changed':'Contraseña recuperada',
           'partner.organization.linked':'Organización vinculada','partner.campaign.requested':'Campaña solicitada',
           campaign_created:'Campaña creada',campaign_activated:'Campaña activada',campaign_deactivated:'Campaña detenida',
           campaign_results_closed_successfully:'Resultados cerrados'};
         if (revision === state.version) root.innerHTML = heading('Actividad') + card('Actividad de la cartera',table(
-          ['ACCIÓN','CLIENTE','ROL','FECHA'],items.map(item => [E(verbs[item.action] || 'Cambio registrado'),E(item.client_name||'—'),
-            E(label(item.actor_role)),D(item.occurred_at)]),'Actividad de la cartera'));
+          ['ACCIÓN','CLIENTE','ROL','FECHA','DOCUMENTO'],items.map(item => [E(verbs[item.action] || 'Cambio registrado'),E(item.client_name||'—'),
+            E(label(item.actor_role)),D(item.occurred_at),item.action==='partner.authorization.linked' ? action('Descargar PDF','data-authorization="'+E(item.resource_id)+'"','quiet') : '—']),'Actividad de la cartera'));
       }
     } catch (error) { if (revision === state.version) blocked(panel,error.message); }
   }
@@ -373,13 +418,13 @@ async function mutate(form, path, method, body) {
   const button = $('button[type=submit],button:not([type])',form);
   button.disabled = true;
   try {
-    await api(path,{method,body:JSON.stringify(body)});
+    const result = await api(path,{method,body:JSON.stringify(body)});
     if (form.id && ['client-form','authorization-form','team-form'].includes(form.id)) {
       form.reset();
       form.hidden = true;
     }
     await refresh();
-    showMessage('Cambios guardados.',true);
+    showMessage(result.requested ? 'Solicitud enviada a Hooklight.' : 'Cambios guardados.',true);
   } catch (error) { showMessage(error.message); }
   finally { button.disabled = false; }
 }
@@ -387,6 +432,8 @@ async function mutate(form, path, method, body) {
 $('#app-view').addEventListener('submit',event => {
   const form = event.target;
   event.preventDefault();
+  if (form.id === 'partner-password-form') return changePassword(form);
+  if (form.id === 'partner-profile-form') return saveProfile(form);
   if (!manager()) return;
   const body = formData(form);
   if (form.id==='client-form') return mutate(form,'/v1/partner/organizations','POST',body);
@@ -398,7 +445,9 @@ $('#app-view').addEventListener('submit',event => {
   const id = encodeURIComponent(form.dataset.client || form.dataset.onboarding);
   if (form.id==='client-data-form') return mutate(form,'/v1/partner/organizations/'+id+'/data','PATCH',body);
   if (form.dataset.onboarding) return mutate(form,'/v1/partner/organizations/'+id+'/onboarding','PATCH',body);
-  if (form.dataset.product) return mutate(form,'/v1/partner/organizations/'+id+'/products','PUT',{...body,product_code:form.dataset.product});
+  if ('settings' in form.dataset) return mutate(form,'/v1/partner/organizations/'+id+'/settings','PUT',{difficulty:body.difficulty,reminders:form.elements.reminders.checked});
+  if ('plan' in form.dataset) return mutate(form,'/v1/partner/organizations/'+id+'/plan-requests','POST',body);
+  if ('campaignNote' in form.dataset) return mutate(form,'/v1/partner/organizations/'+id+'/campaign-note','PUT',{campaign_id:form.dataset.campaignNote,note:body.note || ''});
 });
 
 const dialog = $('#request-dialog');
@@ -410,6 +459,9 @@ function openRequest(id) {
   const candidates = state.data.clients.filter(c => c.simulator_valid_until);
   form.elements.client_id.replaceChildren(...candidates.map(c => new Option(nameOf(c),c.id)));
   if (candidates.some(c => c.id === id)) form.elements.client_id.value = id;
+  const chooseDifficulty = () => { form.elements.difficulty.value = candidates.find(c=>c.id===form.elements.client_id.value)?.default_difficulty || 'media'; };
+  form.elements.client_id.onchange = chooseDifficulty;
+  chooseDifficulty();
   form.elements.start_date.min = form.elements.end_date.min = today();
   $('[type=submit]',form).disabled = !candidates.length;
   $('#request-message').textContent = candidates.length ? '' : 'Registrá una autorización vigente de Simulator para el cliente.';
@@ -439,13 +491,17 @@ form.onsubmit = async event => {
 
 async function downloadReport(button) {
   const params = new URLSearchParams({campaign_id:button.dataset.report,portfolio_id:state.portfolio});
-  const response = await fetch('/v1/partner/organizations/'+encodeURIComponent(button.dataset.client)+'/report?'+params,
+  return downloadFile('/v1/partner/organizations/'+encodeURIComponent(button.dataset.client)+'/report?'+params,'hooklight-informe.pdf');
+}
+
+async function downloadFile(path,filename) {
+  const response = await fetch(path,
     {headers:{Authorization:'Bearer '+state.token}});
-  if (!response.ok) throw new Error('El informe no está disponible.');
+  if (!response.ok) throw new Error('El documento no está disponible.');
   const url = URL.createObjectURL(await response.blob());
   const anchor = document.createElement('a');
   anchor.href = url;
-  anchor.download = 'hooklight-informe.pdf';
+  anchor.download = filename;
   anchor.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -464,6 +520,8 @@ $('#app-view').addEventListener('click', event => {
   }
   if (Object.hasOwn(button.dataset,'request') && manager()) openRequest(button.dataset.request);
   if (button.dataset.report) downloadReport(button).catch(error => showMessage(error.message));
+  if (button.dataset.authorization) downloadFile('/v1/partner/authorizations/'+encodeURIComponent(button.dataset.authorization)+'/receipt.pdf'+query(),'hooklight-autorizacion.pdf').catch(error => showMessage(error.message));
+  if (button.dataset.consent) copyConsent(button).catch(error => showMessage(error.message));
 });
 $('#login-form').onsubmit = async event => {
   event.preventDefault();
@@ -501,8 +559,115 @@ window.addEventListener('hashchange',() => {
 });
 api('/v1/auth/capabilities').then(result => {
   $('#technical-access').hidden = !result.technical_token_enabled;
+  $('[href="/partner/recupero"]').parentElement.hidden = !result.local_login_enabled;
   $('#login-form').hidden = !result.local_login_enabled;
   $('#initial-password-label').hidden = !result.local_login_enabled;
 
 }).catch(() => {});
 if (state.token) loadSession().catch(error => { logout(); $('#auth-message').textContent = error.message; });
+
+const partnerMetrics = window.createOperatorMetrics?.({
+  portfolio:true,
+  campaignHref:campaign => '#/clients/'+encodeURIComponent(campaign.client_id)+'/campaigns/'+encodeURIComponent(campaign.id),
+  api:(path,options) => api(path.replace('/v1/operator/metrics','/v1/partner/metrics')+'&portfolio_id='+encodeURIComponent(state.portfolio),options)
+});
+function mountMetrics(root) {
+  root.innerHTML = heading('Métricas') + '<p class="meta">Cartera: ' +
+    E(state.data.partner.organization_name) + ' · Filtro fijo</p><div data-metrics-host></div>';
+  partnerMetrics?.mount($('[data-metrics-host]',root));
+}
+
+function renderCampaign(root,client,id) {
+  const campaign = client.campaigns.find(item => item.id === id);
+  if (!campaign) { blocked('client','Campaña no disponible en esta cartera.'); return; }
+  renderBreadcrumb('clients',nameOf(client));
+  root.innerHTML = link(clientPath(client)+'/campaigns','← Campañas del cliente') + heading(campaign.name) +
+    card('Detalle de campaña',window.HooklightCampaignStatus(campaign.state,E) + '<p>' +
+      D(campaign.start_date) + ' – ' + D(campaign.end_date) + '</p><p>Dificultad: ' + E(campaign.difficulty || '—') + '</p>' +
+      (campaign.report_ready ? action('Ver informe','data-report="'+E(id)+'" data-client="'+E(client.id)+'"','secondary') : '') +
+      (manager() ? '<form class="form-grid" data-client="'+E(client.id)+'" data-campaign-note="'+E(id)+'">' +
+        '<label>Nota de seguimiento de Partner<textarea name="note" maxlength="1200">'+E(campaign.partner_note)+'</textarea></label>' +
+        '<button type="submit" class="button secondary">Guardar nota</button></form>' : ''));
+}
+
+const profileFields = [
+  ['legal_name','Nombre o razón social','text'],['support_email','Correo de soporte','email'],
+  ['phone','Teléfono','tel'],['cuit','CUIT','text'],['website','Sitio web','url'],
+  ['address','Dirección','text'],['responsible','Responsable','text'],['industry','Rubro','text'],
+  ['description','Descripción','text']
+];
+
+async function renderSettings(root, panel, revision) {
+  root.textContent = 'Cargando…';
+  if (panel === 'account') {
+    const account = await api('/v1/partner/account');
+    if (revision !== state.version) return;
+    root.innerHTML = heading('Mi cuenta') + card(account.name,'<p>'+E(account.email)+'</p>' +
+      (account.password_editable ? '<form id="partner-password-form" class="form-grid">' +
+        '<label>Contraseña actual<input name="current_password" required type="password" autocomplete="current-password"></label>' +
+        '<label>Nueva contraseña<input name="new_password" required type="password" autocomplete="new-password"></label>' +
+        '<label>Repetí la nueva contraseña<input name="confirmation" required type="password" autocomplete="new-password"></label>' +
+        '<button type="submit" class="button primary">Cambiar contraseña</button></form>' :
+        '<p>La contraseña se administra en tu proveedor de identidad.</p>'));
+    return;
+  }
+  const {details} = await api('/v1/partner/profile'+query());
+  if (revision !== state.version) return;
+  const editable = state.user.role === 'partner_admin';
+  const logo = details.logo ? '<img class="profile-logo" alt="Logo del Partner" src="'+E(details.logo)+'">' : '';
+  const fields = profileFields.map(([key,title,type]) => editable ?
+    '<label>'+title+'<input name="'+key+'" type="'+type+'" value="'+E(details[key])+'" '+
+    (['legal_name','support_email'].includes(key) ? 'required' : '')+'></label>' :
+    '<p><strong>'+title+'</strong> '+E(details[key] || '—')+'</p>').join('');
+  root.innerHTML = heading('Datos del Partner') + card(details.legal_name,logo +
+    (editable ? '<form class="form-grid" id="partner-profile-form"><label>Logo del Partner<input name="logo" type="file" accept="image/png,image/jpeg,image/webp"></label>'+
+    fields+'<button class="button primary" type="submit">Guardar datos del Partner</button></form>' : fields));
+  const form = $('#partner-profile-form',root);
+  if (form) form.dataset.logo = details.logo || '';
+}
+
+async function saveProfile(form) {
+  const fields = new FormData(form);
+  const body = Object.fromEntries(profileFields.map(([key]) => [key,String(fields.get(key)).trim()]));
+  body.cuit ||= null;
+  body.website ||= null;
+  const image = fields.get('logo');
+  try {
+    body.logo = form.dataset.logo || null;
+    if (image?.size) {
+      if (image.size > 1500000) throw new Error('Elegí una imagen de hasta 1,5 MB.');
+      body.logo = await new Promise((resolve,reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('No se pudo leer el archivo de imagen.'));
+        reader.readAsDataURL(image);
+      });
+    }
+    await mutate(form,'/v1/partner/profile','PUT',body);
+  } catch (error) { showMessage(error.message); }
+}
+
+async function changePassword(form) {
+  const button = $('button[type=submit]',form);
+  button.disabled = true;
+  try {
+    await api('/v1/partner/account/password',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(form)))});
+    logout();
+    $('#auth-message').textContent = 'Contraseña actualizada. Ingresá con la nueva contraseña.';
+  } catch (error) { showMessage(error.message); }
+  finally { button.disabled = false; }
+}
+
+async function copyConsent(button) {
+  const {path} = await api('/v1/partner/organizations/'+encodeURIComponent(button.dataset.consent)+'/consent-link',{method:'POST'});
+  const url = new URL(path,location.origin).href;
+  const output = $('[data-consent-output]');
+  output.hidden = false;
+  output.textContent = url;
+  try {
+    await navigator.clipboard.writeText(url);
+    showMessage('Enlace copiado. Vence en 7 días.',true);
+  } catch {
+    showMessage('Seleccioná y copiá el enlace. Vence en 7 días.');
+  }
+}

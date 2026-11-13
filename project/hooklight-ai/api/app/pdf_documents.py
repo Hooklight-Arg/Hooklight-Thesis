@@ -139,7 +139,7 @@ def build_information_document() -> bytes:
     return buffer.getvalue()
 
 
-def build_authorization_receipt(payload: IntakeSubmissionRequest, submission_id: str) -> bytes:
+def build_authorization_receipt(payload: IntakeSubmissionRequest, submission_id: str, *, include_roster: bool = True) -> bytes:
     buffer = BytesIO()
     issued_at = datetime.now(ZoneInfo("America/Argentina/Buenos_Aires"))
     document = SimpleDocTemplate(buffer, pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm, topMargin=18 * mm, bottomMargin=22 * mm, title=f"Constancia de autorización {submission_id}", author="Hooklight")
@@ -186,7 +186,7 @@ def build_authorization_receipt(payload: IntakeSubmissionRequest, submission_id:
     }
     domains = ", ".join(f"@{domain}" for domain in payload.organization_domains) or "No utiliza dominio propio"
     organization_rows = [
-        ["Razón o denominación", payload.organization_name], ["Rubro declarado", payload.organization_sector],
+        ["Razón o denominación", payload.organization_name], ["CUIT", payload.organization_cuit or "No informado"], ["Rubro declarado", payload.organization_sector],
         ["Origen de las direcciones", email_setup_labels[payload.email_setup_type]], ["Dominios propios", domains],
         ["Forma de uso", recipient_labels[payload.recipient_mode]], ["Desglose", _recipient_origin_breakdown(payload)],
         ["Ubicación", f"{payload.organization_department or ''}, {payload.organization_province or ''}, {payload.organization_country}".strip(", ")],
@@ -210,7 +210,7 @@ def build_authorization_receipt(payload: IntakeSubmissionRequest, submission_id:
     systems = ", ".join(system.name for system in payload.systems)
     story.extend([Paragraph(f"<b>Marcas, aplicaciones y sistemas autorizados:</b> {escape(systems)}", body), Spacer(1, 2 * mm), Paragraph(f"<b>Finalidad específica:</b> {escape(payload.campaign_goal or 'No se indicó una finalidad adicional.')}", body)])
     section_number = 5
-    if payload.participants:
+    if include_roster and payload.participants:
         story.append(Paragraph(f"{section_number}. PERSONAS INCLUIDAS", heading))
         participant_rows = [["Nombre y apellido", "Correo", "Área", "Rol o puesto", "Rango de edad", "Sede"]]
         participant_rows.extend([[f"{p.first_name} {p.last_name}", p.email, p.area, p.role, str(p.age), site_names.get(p.site_id,p.location or 'Sin informar')] for p in payload.participants])
@@ -219,7 +219,7 @@ def build_authorization_receipt(payload: IntakeSubmissionRequest, submission_id:
         participant_table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), NAVY), ("TEXTCOLOR", (0, 0), (-1, 0), colors.white), ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"), ("GRID", (0, 0), (-1, -1), 0.45, LINE), ("VALIGN", (0, 0), (-1, -1), "TOP"), ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F8FAFC")]), ("LEFTPADDING", (0, 0), (-1, -1), 4), ("RIGHTPADDING", (0, 0), (-1, -1), 4), ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4)]))
         story.append(participant_table)
         section_number += 1
-    if payload.shared_mailboxes:
+    if include_roster and payload.shared_mailboxes:
         story.append(Paragraph(f"{section_number}. CUENTAS COMPARTIDAS", heading))
         story.append(Paragraph("Las métricas de estas direcciones se presentarán por casilla y sin atribución individual.", body))
         usage_scope_labels = {"single_area": "Un equipo o sector", "multiple_areas": "Varios sectores", "organization": "Toda la organización"}

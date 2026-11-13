@@ -50,8 +50,7 @@
         </div>
         <button class="button primary" type="submit">Ingresar</button>
       </form>
-      <button id="password-help-button" class="text-button" type="button" aria-expanded="false" aria-controls="password-help">¿Olvidaste tu contraseña?</button>
-      <p id="password-help" class="help-copy" hidden>La recuperación de contraseña todavía no está disponible en este panel. Contactá a la administración de Hooklight para recuperar tu acceso.</p>
+      <a id="password-help-button" class="text-button" href="/operator/recupero" hidden>¿Olvidaste tu contraseña?</a>
       <button id="login-button" class="button secondary" type="button" hidden>Ingresar con identidad externa</button>
       <details id="technical-login-panel" hidden>
         <summary>Sesión técnica LOCAL</summary>
@@ -219,7 +218,7 @@
   <dialog id="campaign-selection-dialog" aria-labelledby="campaign-selection-title"><form></form></dialog>
   <script src="/operator/vendor/chart.umd.min.js?v=4.5.1" defer></script>
   <script src="/operator/vendor/leaflet.js?v=1.9.4" defer></script>
-  <script src="/operator/operator-metrics.js?v=20261023-prompt-a" defer></script>
+  <script src="/operator/operator-metrics.js?v=cartera-20261113" defer></script>
   <script src="/operator/organization-selector.js?v=20261021-approved-ux" defer></script>
   <script src="/operator/campaign-create.js?v=20261018-renewal-entry" defer></script>
   <script src="/operator/revision-review.js?v=20261027-curated-v2" defer></script>

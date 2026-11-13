@@ -342,7 +342,7 @@ def report_context(organization_name, start, end, closed_at, summary):
     reading_groups = [dict(title='Sobre las tasas', points=rate_notes),
                       dict(title='Sobre el tiempo', points=[time_note]),
                       dict(title='Sobre la retención', points=[retention])]
-    return dict(organization=organization_name, cover_meta=cover_meta, authorization_id=summary.get('authorization_id'),
+    return dict(organization=organization_name, organization_cuit=summary.get('organization_cuit'), cover_meta=cover_meta, authorization_id=summary.get('authorization_id'),
         scope=scope, risk=risk, bands=BANDS, click_percent=click_rate, impact=impact, kpis=kpis, main_recommendation=main_recommendation,
         external_benchmark=external_benchmark, contact=CONTACT, watermark_uri=report_watermark()[0], volume=volume, donut=donut,
         section_numbers={key:f'{i:02}' for i,key in enumerate(sections,1)},

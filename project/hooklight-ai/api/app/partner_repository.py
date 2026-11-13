@@ -71,7 +71,8 @@ def load_partner_overview(principal: AuthPrincipal) -> dict[str, object]:
             SELECT auth_record.id::text, auth_record.client_id::text, client.legal_name AS client_name,
                    auth_record.product_code, auth_record.authority_name, auth_record.authority_role,
                    auth_record.authority_email, auth_record.authorized_scope, auth_record.status,
-                   auth_record.valid_from, auth_record.valid_until, auth_record.evidence_reference,
+                   auth_record.valid_from, auth_record.valid_until,
+                   auth_record.institutional_request_id IS NOT NULL AS receipt_available,
                    auth_record.created_at
             FROM partner_client_authorizations auth_record
             JOIN partner_clients client ON client.id = auth_record.client_id

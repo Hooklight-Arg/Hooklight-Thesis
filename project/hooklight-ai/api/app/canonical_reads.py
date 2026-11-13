@@ -47,6 +47,13 @@ def read_cursor(principal, scope):
 
 # One resource identity/projection shared by lists, search, detail and activity.
 # No documents/recipients or technical provenance masquerading as human names.
+CAMPAIGN_METADATA = """jsonb_build_object('is_active',c.is_active,'results_closed_at',c.results_closed_at,
+     'tracking_status',c.tracking_status,'execution_mode',c.execution_mode,
+     'campaign_goal',c.campaign_goal,'difficulty',c.difficulty,'review_deadline',c.end_date,
+     'report_available',c.start_date IS NOT NULL AND c.end_date IS NOT NULL
+       AND c.results_closed_at IS NOT NULL AND c.tracking_status='closed')"""
+
+
 CATALOG = '''WITH orgs AS (
  SELECT o.id,o.name,COALESCE(m.classification,'unclassified') AS classification,
    COALESCE(m.archived,false) AS archived,o.created_at,
@@ -63,11 +70,7 @@ CATALOG = '''WITH orgs AS (
    jsonb_build_object('review_version',o.review_version,'created_at',o.created_at) AS metadata FROM orgs o
  UNION ALL
  SELECT 'campaign',c.id,c.name,c.organization_id,o.name,c.id,NULL,NULL,c.status,
-   jsonb_build_object('is_active',c.is_active,'results_closed_at',c.results_closed_at,
-     'tracking_status',c.tracking_status,'execution_mode',c.execution_mode,
-     'campaign_goal',c.campaign_goal,'difficulty',c.difficulty,'review_deadline',c.end_date,
-     'report_available',c.start_date IS NOT NULL AND c.end_date IS NOT NULL
-       AND c.results_closed_at IS NOT NULL AND c.tracking_status='closed')
+   ''' + CAMPAIGN_METADATA + '''
  FROM campaigns c JOIN orgs o ON o.id=c.organization_id
  UNION ALL
  SELECT 'email',e.id::text,e.name,e.organization_id,o.name,e.campaign_id,e.id,NULL,NULL,
