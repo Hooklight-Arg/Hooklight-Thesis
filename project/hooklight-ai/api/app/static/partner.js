@@ -12,6 +12,29 @@ const manager = () => ['partner_admin','partner_manager'].includes(state.user?.r
 const analyst = () => state.user?.role === 'partner_analyst';
 const team = () => ['partner_admin','platform_admin'].includes(state.user?.role);
 const nameOf = client => client.trade_name || client.legal_name;
+const initials = name => String(name || '').trim().split(/\s+/).slice(0,2).map(part => part[0]?.toUpperCase() || '').join('');
+const visualPaths = {
+  overview:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+  clients:'M3 21h18M5 21V8l7-5 7 5v13M9 21v-5h6v5', campaigns:'M5 21V4M5 4h11l-2 4 2 4H5',
+  results:'M4 20V11M10 20V5M16 20v-6M3 20h18', products:'M12 3l7 3v6c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z',
+  authorizations:'M6 5h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM8 12l2.5 2.5L16 9',
+  requests:'M4 13l2.5-7h11L20 13v6H4zM4 13h4.5l1.5 2.5h4l1.5-2.5H20',
+  team:'M8 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6M2 20c0-7 12-7 12 0M16 6a3 3 0 1 1 0 6M16 15c4 0 6 2 6 5',
+  activity:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5V12l3 2',
+  home:'m3 11 9-7 9 7M6 10v10h12V10', lock:'M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3',
+  report:'M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6', pulse:'M3 12h4l2.5-6 4 12 2.5-6H21',
+  plus:'M12 5v14M5 12h14', moon:'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z',
+  sun:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11 1.5 1.5m0-14-1.5 1.5m-11 11L5 19'
+};
+const icon = name => '<svg class="visual-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' + visualPaths[name] + '"/></svg>';
+const metricIcons = {
+  'Clientes activos':'clients','Campañas en curso':'campaigns','Clic promedio de la cartera':'results',
+  'Análisis de Guard y Verify':'pulse','Autorizaciones por vencer':'authorizations','Participantes únicos':'team',
+  'Hicieron clic':'results','Mediana apertura → clic':'activity','Completaron Academy':'authorizations'
+};
+const clientName = (client,path) => '<span class="client-identity"><span class="client-initials" aria-hidden="true">' +
+  E(initials(nameOf(client))) + '</span><span>' + link(path,nameOf(client)) + '<small class="meta">' +
+  E([client.industry,client.city || client.locality].filter(Boolean).join(' · ')) + '</small></span></span>';
 const label = value => ({
   platform_admin:'Administrador de Hooklight', partner_admin:'Administrador', partner_manager:'Gestor', partner_analyst:'Analista',
   draft:'Borrador', contacted:'Contactado', collecting:'Relevamiento', authorization_pending:'Espera autorización',
@@ -29,18 +52,23 @@ const table = (headers, rows, title) => rows.length
     rows.map(row => '<tr><th scope="row">' + row[0] + '</th>' + row.slice(1).map((cell,index) => '<td data-label="' + E(headers[index+1]) + '">' + cell + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>'
   : '<p class="empty">Todavía no hay datos para mostrar.</p>';
 const card = (title, body) => '<article class="panel"><h2>' + E(title) + '</h2>' + body + '</article>';
-const metric = (value, title, hint = '', warn = false) => '<article class="metric"><strong>' + E(value) + '</strong><span>' + E(title) +
-  '</span>' + (hint ? '<small class="' + (warn ? 'warn' : '') + '">' + E(hint) + '</small>' : '') + '</article>';
+const metric = (value, title, hint = '', warn = false) => '<article class="metric"><div class="metric-label"><span class="metric-icon">' +
+  icon(metricIcons[title]) + '</span>' + E(title) + '</div><strong>' + E(value) + '</strong>' +
+  (hint ? '<small class="metric-pill' + (warn ? ' warn' : '') + '">' + E(hint) + '</small>' : '') + '</article>';
 const heading = (title, control = '') => '<div class="heading"><h1>' + E(title) + '</h1>' + control + '</div>';
-const requestButton = (id = '') => manager() ? action('+ Solicitar campaña', 'data-request="' + E(id) + '"') : '';
+const requestButton = (id = '') => manager() ? '<button type="button" class="button primary" data-request="' + E(id) + '">' + icon('plus') + 'Solicitar campaña</button>' : '';
 const requestState = status => status === 'pending' ? 'Esperando aprobación' : label(status);
 const clientPath = client => 'clients/' + encodeURIComponent(client.id);
 const setTheme = theme => {
   document.documentElement.dataset.theme = theme;
-  localStorage.setItem('hooklight_operator_theme', theme);
-  $('#theme').textContent = theme === 'dark' ? 'Tema claro' : 'Tema oscuro';
+  localStorage.setItem('hooklight_partner_theme', theme);
+  const button = $('#theme');
+  const label = theme === 'dark' ? 'Activar tema claro' : 'Activar tema oscuro';
+  button.innerHTML = icon(theme === 'dark' ? 'sun' : 'moon');
+  button.setAttribute('aria-label',label);
+  button.title = label;
 };
-setTheme(localStorage.getItem('hooklight_operator_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+setTheme(localStorage.getItem('hooklight_partner_theme') === 'dark' ? 'dark' : 'light');
 $('#theme').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
 
 async function api(path, options = {}) {
@@ -108,8 +136,9 @@ async function refresh() {
   if (portfolio !== state.portfolio || token !== state.token) return;
   state.data = result;
   $('#partner-name').textContent = result.partner.organization_name;
+  $('#portfolio-initials').textContent = initials(result.partner.organization_name);
   $('#read-only').hidden = !result.read_only;
-  $('#isolation-copy').innerHTML = '<strong>Cartera aislada</strong><br>Solo ves los clientes de ' + E(result.partner.organization_name) + '. Hooklight aprueba y lanza cada campaña.';
+  $('#isolation-copy').innerHTML = '<strong>' + icon('lock') + 'Cartera aislada</strong><span>Solo ves los clientes de ' + E(result.partner.organization_name) + '. Hooklight aprueba y lanza cada campaña.</span>';
   all('[data-manage]').forEach(element => element.hidden = !manager());
   await route();
 }
@@ -133,7 +162,7 @@ function nav(current) {
     const entries = names.filter(key => keys.includes(key));
     return entries.length ? '<p class="nav-group">' + title + '</p>' + entries.map(key =>
       '<a class="nav-item" href="#/' + key + '"' + (current === key ? ' aria-current="page"' : '') + '>' +
-      sections[key] + (Object.hasOwn(counts,key) ? '<span class="nav-count">' + N(counts[key]) + '</span>' : '') + '</a>').join('') : '';
+      icon(key) + '<span class="nav-label">' + sections[key] + '</span>' + (Object.hasOwn(counts,key) ? '<span class="nav-count">' + N(counts[key]) + '</span>' : '') + '</a>').join('') : '';
   };
   $('#partner-navigation').innerHTML = group('CARTERA', ['overview','clients','campaigns','results','products']) +
     group('GESTIÓN', ['authorizations','requests','team','activity']);
@@ -156,7 +185,7 @@ function clientTable(clients) {
   return table(['CLIENTE','PLAN','ÚLTIMA CAMPAÑA','CLIC','ESTADO'], clients.map(client => {
     const latest = client.campaigns.find(row => row.state === 'running') || lastClosed(client) || client.campaigns[0];
     const rate = latest?.click_rate;
-    return [link(clientPath(client),nameOf(client)),E(client.plan || '—'),
+    return [clientName(client,clientPath(client)),E(client.plan || '—'),
       latest ? window.HooklightCampaignStatus(latest.state,E) + '<small class="meta">' + D(latest.date) + '</small>' : 'Sin campañas',
       rate == null ? (latest?.state === 'running' ? 'Al cerrar' : '—') : '<span class="bar" aria-hidden="true"><i style="width:' + Number(rate) + '%"></i></span>' + pct(rate),
       clientStatus(client)];
@@ -175,12 +204,15 @@ function overview() {
     analyst() ? '' : metric(N(expires.length),'Autorizaciones por vencer',expires.length ? 'Próxima: ' + D(expires[0].simulator_valid_until) : '',true)
   ].join('');
   $('#overview-clients').innerHTML = clientTable(clients);
+  $('#client-count').textContent = N(clients.length) + (clients.length === 1 ? ' organización' : ' organizaciones');
   const attention = expires.map(c => ['warning',link(clientPath(c)+'/authorizations',nameOf(c)) + ' · La autorización de Simulator vence el ' + D(c.simulator_valid_until) + '.'])
     .concat(requests.filter(item => item.state === 'pending').map(item => ['accent',link('requests',item.title) + ' · Esperando aprobación de Hooklight.']))
     .concat(clients.filter(c => c.campaigns.some(campaign => campaign.report_ready)).map(c => ['success',link(clientPath(c),nameOf(c)) + ' · Informe de resultados disponible.']));
-  $('#attention').innerHTML = (attention.length ? '<ul class="attention-list">' + attention.slice(0,7).map(([tone,text]) => '<li data-tone="' + tone + '"><span>' + text + '</span></li>').join('') + '</ul>'
+  const visible = attention.slice(0,7);
+  $('#attention-count').textContent = N(visible.length) + (visible.length === 1 ? ' novedad' : ' novedades');
+  $('#attention').innerHTML = (visible.length ? '<ul class="attention-list">' + visible.map(([tone,text]) => '<li data-tone="' + tone + '"><span class="attention-icon">' + icon(tone === 'warning' ? 'authorizations' : tone === 'accent' ? 'requests' : 'report') + '</span><span>' + text + '</span></li>').join('') + '</ul>'
     : '<p class="empty">No hay asuntos para atender.</p>') +
-    (manager() ? '<div class="form-actions">' + requestButton() + '<a class="button secondary" href="#/authorizations">Registrar autorización</a></div>' : '');
+    (manager() ? '<div class="form-actions">' + '<a class="button secondary" href="#/authorizations">Registrar autorización</a></div>' : '');
 }
 
 function campaignTable(clients, onlyCompleted = false, requests = []) {
@@ -249,8 +281,8 @@ function renderClient({client,requests,authorizations}, tab) {
     products:card('Uso de productos (30 días)',clientProducts(client) + (manager() ? productForm(client) : '')),
     authorizations:card('Autorizaciones del cliente',authorizationsTable(authorizations)),
     data:card('Datos del cliente',clientData + (manager() ? onboardingForm(client) : ''))};
-  $('#section-client').innerHTML = '<p class="breadcrumb">' + link('clients','Clientes') + ' › ' + E(nameOf(client)) +
-    '</p><div class="heading"><div><h1>' + E(nameOf(client)) + '</h1>' + clientStatus(client) + '</div>' + requestButton(client.id) +
+  renderBreadcrumb('clients',nameOf(client));
+  $('#section-client').innerHTML = '<div class="heading"><div><h1>' + E(nameOf(client)) + '</h1>' + clientStatus(client) + '</div>' + requestButton(client.id) +
     '</div><nav class="tabs" aria-label="Detalle del cliente">' + allowedTabs().map(key => '<a href="#/' + clientPath(client) + '/' + key +
       '"' + (tab===key?' aria-current="page"':'') + '>' + tabs[key] + '</a>').join('') + '</nav>' + body[tab];
 }
@@ -276,6 +308,15 @@ function blocked(section, text) {
   root.innerHTML = heading('Acceso no disponible') + card('No se pudo abrir esta vista','<p>' + E(text) + '</p>' + link('overview','Volver al resumen'));
 }
 
+function renderBreadcrumb(section, clientName) {
+  const separator = '<span aria-hidden="true">/</span>';
+  const home = '<a href="#/overview" aria-label="Inicio de Partner">' + icon('home') + '</a>';
+  const title = section === 'overview' ? 'Resumen de cartera' : sections[section] || 'Partner';
+  const parent = clientName ? link('clients','Clientes') + separator : '';
+  $('#section-breadcrumb').innerHTML = home + separator + parent +
+    '<span aria-current="page">' + E(clientName || title) + '</span>';
+}
+
 async function route() {
   if (!state.data) return;
   const revision = ++state.version;
@@ -285,6 +326,7 @@ async function route() {
   const panel = allowed ? current : 'client';
   all('.section').forEach(node => node.classList.toggle('active',node.id === 'section-' + panel));
   nav(current === 'client' ? 'clients' : current);
+  renderBreadcrumb(current === 'client' ? 'clients' : current);
   if (!allowed) { blocked(panel,'Tu rol no tiene acceso a esta sección.'); return; }
   const {clients,requests,authorizations} = state.data;
   const root = $('#section-'+panel);
@@ -461,11 +503,6 @@ api('/v1/auth/capabilities').then(result => {
   $('#technical-access').hidden = !result.technical_token_enabled;
   $('#login-form').hidden = !result.local_login_enabled;
   $('#initial-password-label').hidden = !result.local_login_enabled;
-  if (result.oidc_enabled) {
-    const anchor = document.createElement('a');
-    anchor.href = '/operator/';
-    anchor.textContent = 'Ingresar desde Hooklight';
-    $('.auth-card').append(anchor);
-  }
+
 }).catch(() => {});
 if (state.token) loadSession().catch(error => { logout(); $('#auth-message').textContent = error.message; });
