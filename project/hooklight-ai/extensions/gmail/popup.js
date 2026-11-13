@@ -4,6 +4,10 @@ const pauseNotice = document.querySelector(".pause-notice");
 const loginButton = document.querySelector("#login");
 const logoutButton = document.querySelector("#logout");
 const localForm = document.querySelector("#local-login");
+const contextSelect = document.querySelector("#product-context");
+const contextLabel = document.querySelector("#product-context-label");
+const clientPlan = document.querySelector("#client-plan");
+const internalId = "5241b34f-8cf7-5b66-8066-86ea741e0280";
 document.querySelector("#environment").textContent = self.HOOKLIGHT_GUARD_CONFIG.environment;
 
 async function refresh() {
@@ -11,6 +15,8 @@ async function refresh() {
   const response = await chrome.runtime.sendMessage({ type: "HOOKLIGHT_AUTH_STATUS" }).catch(() => null);
   setBusy(false);
   if (!response?.ok || !response.data?.authenticated) {
+    contextLabel.hidden = true;
+    clientPlan.hidden = true;
     pauseNotice.hidden = true;
     detailElement.hidden = false;
     detailElement.classList.remove("blocked");
@@ -24,7 +30,16 @@ async function refresh() {
   }
 
   const user = response.data.user;
-  statusElement.textContent = user.email;
+  const internal = user.organization_id === internalId;
+  statusElement.textContent = internal ? user.organization_name : user.email;
+  contextLabel.hidden = !response.data.contexts?.internal;
+  contextSelect.replaceChildren(new Option(response.data.contexts?.team_name || "Equipo Hooklight", "internal"));
+  for (const org of response.data.contexts?.organizations || []) {
+    contextSelect.append(new Option(org.organization_name, org.organization_id));
+  }
+  contextSelect.value = internal ? "internal" : user.organization_id;
+  clientPlan.hidden = !user.support;
+  clientPlan.querySelector('strong').textContent = user.support ? `Modo soporte · Estás viendo el plan de ${user.organization_name} · Tu uso no descuenta ni cuenta para el cliente` : "";
   const { available, permission_enabled, campaign_active, blocked_reason } = response.data;
   const paused = permission_enabled && campaign_active;
   pauseNotice.hidden = !paused;
@@ -39,6 +54,26 @@ async function refresh() {
   localForm.hidden = true;
   logoutButton.hidden = false;
 }
+
+async function changeContext(value) {
+  if(contextSelect.disabled)return;
+  contextSelect.disabled = true;
+  try {
+    const result = await chrome.runtime.sendMessage({type: "HOOKLIGHT_PRODUCT_CONTEXT", payload: value});
+    await refresh();
+    if (!result?.ok) {
+      detailElement.hidden = false;
+      detailElement.textContent = result?.error || "No se pudo cambiar de cuenta.";
+    }
+  } catch {
+    detailElement.hidden = false;
+    detailElement.textContent = "No se pudo cambiar de cuenta.";
+  } finally {
+    contextSelect.disabled = false;
+  }
+}
+contextSelect.addEventListener('change',()=>changeContext(contextSelect.value));
+clientPlan.querySelector('button').onclick=()=>changeContext('internal');
 
 loginButton.addEventListener("click", async () => {
   setBusy(true);

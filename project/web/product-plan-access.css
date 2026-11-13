@@ -1,1 +1,9 @@
 .product-plan-access{padding:18px 22px;margin:18px 0 28px;border:1px solid var(--line);border-radius:14px;background:var(--surface-soft);color:var(--ink)}.product-plan-access summary{cursor:pointer;font-weight:650;font-size:14px}.product-plan-access p{font-size:13px;line-height:1.65;color:var(--ink-soft);margin:13px 0}.product-plan-access form{display:grid;grid-template-columns:1fr 1fr auto;gap:14px;align-items:end;margin:18px 0}.product-plan-access label{display:grid;gap:8px;font-size:12px;font-weight:600}.product-plan-access input,.product-plan-access select{width:100%;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:11px 12px;font:inherit;min-height:44px}.product-plan-access [data-product-context-label]{max-width:650px;margin:16px 0}.product-plan-access [data-product-logout]{font-size:12px;min-height:40px;padding:9px 14px}.product-plan-access [hidden]{display:none!important}.product-plan-access :focus-visible{outline:2px solid var(--violet);outline-offset:3px}@media(max-width:720px){.product-plan-access{padding:17px}.product-plan-access form{grid-template-columns:1fr}.product-plan-access form .button{width:100%;justify-content:center}}
+.team-support-banner:not([hidden]) {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+  padding: 12px; margin: 0 0 14px; border: 1px solid #a76511;
+  border-radius: 10px; background: #fff0cb; color: #623706;
+}
+.team-support-banner strong { flex: 1 1 220px; font-size: 13px; }
+.team-support-banner button { padding: 7px 10px; border: 1px solid currentColor; border-radius: 7px; color: inherit; background: transparent; font: inherit; cursor: pointer; }
+[data-theme="dark"] .team-support-banner { background: #402b16; color: #ffe0a1; border-color: #c78332; }

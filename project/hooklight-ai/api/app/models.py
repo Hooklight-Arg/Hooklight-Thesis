@@ -543,7 +543,7 @@ class AuthCapabilitiesResponse(BaseModel):
 class LocalLoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(..., min_length=12, max_length=128)
-    context: Literal['organization', 'global', 'auto'] = 'organization'
+    context: Literal['organization', 'global', 'auto', 'products'] = 'organization'
 
 
 class OIDCExchangeRequest(BaseModel):
@@ -551,7 +551,7 @@ class OIDCExchangeRequest(BaseModel):
     code_verifier: str = Field(..., min_length=43, max_length=128)
     redirect_uri: str = Field(..., min_length=20, max_length=500)
     organization_id: UUID | None = None
-    context: Literal['organization', 'global', 'auto'] = 'organization'
+    context: Literal['organization', 'global', 'auto', 'products'] = 'organization'
 
 
 class AuthenticatedUserResponse(BaseModel):
@@ -560,6 +560,7 @@ class AuthenticatedUserResponse(BaseModel):
     organization_name: str | None
     role: str
     analysis_enabled: bool = False
+    support: bool = False
 
 
 class OIDCExchangeResponse(BaseModel):

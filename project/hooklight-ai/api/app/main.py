@@ -277,6 +277,28 @@ app = FastAPI(
 )
 
 from .live_test import router as live_test_router
+from .entitlements import router as entitlements_router, gate_request
+app.include_router(entitlements_router)
+
+
+@app.middleware('http')
+async def subscription_gate(request: Request, call_next):
+    from starlette.concurrency import run_in_threadpool
+    from fastapi.responses import JSONResponse
+    try:
+        authorization=request.headers.get('authorization','')
+        if authorization.startswith('Bearer ') and request.url.path.startswith(('/v1/','/campaigns/')):
+            from .auth import verify_access_token
+            from .internal_workspace import allows,is_internal
+            if not allows(request.method,request.url.path):
+                principal=await run_in_threadpool(verify_access_token,authorization.removeprefix('Bearer ').strip(),check_credential_stamp=False)
+                if is_internal(principal.organization_id) or principal.support:
+                    raise HTTPException(403,'Este contexto solo permite usar Guard, Verify y Academy.')
+        await run_in_threadpool(gate_request,request)
+    except HTTPException as exc:
+        return JSONResponse({'detail':exc.detail},status_code=exc.status_code,headers=exc.headers)
+    return await call_next(request)
+
 app.include_router(live_test_router)
 from .platform_administration import router as platform_administration_router
 from .admin_audit import request_identity
@@ -1666,9 +1688,11 @@ def emails_analyze(
 
 @app.get("/v1/verify/quota", response_model=VerifyQuotaResponse)
 def public_verify_quota(
-    visitor_id: UUID = Header(alias="X-Hooklight-Verify-Visitor"),
+    authorization: str | None = Header(default=None),
+    visitor_id: UUID | None = Header(default=None,alias="X-Hooklight-Verify-Visitor"),
 ) -> VerifyQuotaResponse:
-    return verify_quota(visitor_id)
+    from .entitlements import subscription_verify_quota
+    return subscription_verify_quota(authorization,visitor_id)
 
 
 @app.post("/v1/operator/verify/plan", response_model=VerifyPlanChangeResponse)
@@ -1677,7 +1701,7 @@ def operator_verify_plan(
     principal: AuthPrincipal = Depends(require_platform_admin_access),
 ) -> VerifyPlanChangeResponse:
     try:
-        return update_verify_plan(principal, payload)
+        raise HTTPException(409,"Plus se administra desde el suscriptor autenticado en Planes y productos.")
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
@@ -1689,10 +1713,12 @@ def operator_verify_plan(
 )
 def public_verify_consultation(
     payload: VerifyConsultationRequest,
-    visitor_id: UUID = Header(alias="X-Hooklight-Verify-Visitor"),
+    authorization: str | None = Header(default=None),
+    visitor_id: UUID | None = Header(default=None,alias="X-Hooklight-Verify-Visitor"),
 ) -> VerifyConsultationResponse:
     try:
-        return create_verify_consultation(visitor_id, payload)
+        from .entitlements import subscription_verify_consultation
+        return subscription_verify_consultation(authorization,visitor_id,payload)
     except VerifyQuotaExceededError as exc:
         raise HTTPException(
             status_code=429,

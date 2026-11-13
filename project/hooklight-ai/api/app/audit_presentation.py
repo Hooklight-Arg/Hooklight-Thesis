@@ -76,6 +76,7 @@ ACTIONS = {
     "system_rejected": "Rechazó un sistema",
     "workbook_conflict_resolved": "Eligió la versión de la planilla para sincronizar",
     "operator_entered_client": "Ingresó al espacio de un cliente",
+    "operator_entered_internal_workspace": "Ingresó a Equipo Hooklight",
     "operator_access_changed": "Actualizó el acceso de un operador",
     "operator_role_update": "Cambió el rol de un operador",
     "operator_revoked": "Revocó el acceso de un operador",
@@ -262,6 +263,14 @@ def describe(row):
             summary = "Reactivó el acceso de un operador"
         else:
             summary = "Actualizó el acceso de un operador"
+    elif action == "operator_entered_internal_workspace":
+        summary = f"Ingresó a «{row.get('company') or 'Equipo Hooklight'}»"
+    elif action == "operator_entered_team_support":
+        summary = f"Entró en modo soporte para «{row.get('company') or 'Organización'}»"
+    elif action == "operator_used_product" and details.get("product") in {"Guard", "Verify", "Academy"}:
+        scope = row.get("company") or 'Equipo Hooklight'
+        mode = "en modo soporte para" if details.get("scope") == "client_support" else "en"
+        summary = f"Usó {details['product']} {mode} «{scope}»"
     elif action.startswith("DELETE:") and action.endswith("/permanent-deletion"):
         summary = "Eliminó datos operativos" if details.get("operation") == "DELETE" else "Desvinculó una referencia histórica"
     elif action in {"INSERT", "UPDATE", "DELETE", "Registro histórico"} and resource in RESOURCES:
@@ -270,7 +279,7 @@ def describe(row):
         summary = "Revocó el acceso de un operador"
     elif not summary and after.get("decision") in {"approved", "rejected"} and row["category"] == "references":
         summary = "Aprobó una referencia" if after["decision"] == "approved" else "Rechazó una referencia"
-    if summary and (action in EDITED_RESOURCES or resource in RESOURCE_NAME_KEYS):
+    if summary and action not in {"operator_entered_internal_workspace","operator_entered_team_support","operator_used_product"} and (action in EDITED_RESOURCES or resource in RESOURCE_NAME_KEYS):
         name = resource_name(row, details, before, after)
         if name:
             summary = f"{summary} «{name}»"

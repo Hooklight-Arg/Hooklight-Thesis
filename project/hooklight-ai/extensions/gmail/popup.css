@@ -37,6 +37,9 @@ body {
   background: var(--panel);
 }
 
+#product-context-label:not([hidden]) { display: grid; gap: 5px; margin: 12px 0; }
+#product-context { min-width: 0; width: 100%; padding: 7px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+
 main {
   padding: 20px;
 }
@@ -145,3 +148,12 @@ button:disabled {
 
 #local-login label { display:block; margin:12px 0; }
 #local-login input { display:block; box-sizing:border-box; width:100%; padding:10px; margin-top:5px; border:1px solid #68778e; border-radius:8px; }
+.team-support-banner:not([hidden]) {
+  display: grid; grid-template-columns: auto 1fr; gap: 8px;
+  padding: 10px; margin-bottom: 12px; border: 1px solid var(--accent);
+  border-radius: 8px; background: #fff0cb; color: #623706; font-size: 13px;
+}
+.team-support-banner button { grid-column: 2; color: inherit; background: transparent; border: 1px solid currentColor; }
+@media (prefers-color-scheme: dark) {
+  .team-support-banner:not([hidden]) { background: #402b16; color: #ffe0a1; }
+}

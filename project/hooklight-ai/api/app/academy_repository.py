@@ -154,7 +154,12 @@ def save_organization_attempt(
             """,
             (uuid4(), principal.organization_id, subject_hash, lesson_slug, exercise_id, correct, correct, correct),
         )
-        return dict(cursor.fetchone())
+        saved = dict(cursor.fetchone())
+        from .internal_workspace import audit,is_internal
+        if is_internal(principal.organization_id):
+            cursor.execute('RESET ROLE')
+            audit(cursor.connection,principal,'operator_used_product','Academy')
+        return saved
 
 
 def load_organization_member_progress(principal: AuthPrincipal) -> list[dict[str, object]]:
@@ -185,6 +190,7 @@ def _organization_cursor(principal: AuthPrincipal):
             with connection.cursor() as cursor:
                 cursor.execute("SET LOCAL ROLE hooklight_rls_runtime")
                 cursor.execute("SELECT set_config('hooklight.organization_id', %s, TRUE)", (principal.organization_id,))
+                cursor.execute("SELECT set_config('hooklight.actor_user_id', %s, TRUE)", (principal.user_id,))
                 yield cursor
     except AcademyRepositoryError:
         raise

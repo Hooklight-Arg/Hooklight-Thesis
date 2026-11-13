@@ -20,6 +20,10 @@ def load_guard_status(principal: AuthPrincipal) -> GuardStatusResponse:
     permission_enabled=guard_permission(principal)
     from .analysis_activity import guard_activity
     activity=guard_activity(principal)
+    from .internal_workspace import is_internal
+    if is_internal(principal.organization_id):
+        return GuardStatusResponse(activity=activity,available=permission_enabled,permission_enabled=permission_enabled,
+            campaign_active=False,blocked_reason=None if permission_enabled else 'Guard está deshabilitado.')
     if principal.organization_id is None:
         return GuardStatusResponse(activity=activity,available=permission_enabled,permission_enabled=permission_enabled,
             campaign_active=False,blocked_reason=None if permission_enabled else 'Guard no está incluido en tu plan.')
@@ -34,6 +38,7 @@ def load_guard_status(principal: AuthPrincipal) -> GuardStatusResponse:
               ) AS campaign_active
             """
         )
+
         row = cursor.fetchone()
     # The plan is authoritative; legacy projection is retained for old readers.
     campaign_active = bool(row["campaign_active"])
@@ -58,6 +63,10 @@ def save_guard_analysis(
 ) -> None:
     from .entitlements import database,effective,require_product
     require_product(principal,'guard')
+    if principal.support:
+        from .internal_workspace import support_event
+        support_event(principal,'Guard',{'risk_level':analysis.risk_level,'risk_score':analysis.risk_score})
+        return
     fingerprint = content_hash(payload.sender, payload.subject, payload.body, *payload.links, *payload.attachments)
     if principal.organization_id is None:
         subscriber=effective(principal)['subscriber']
@@ -83,6 +92,10 @@ def save_guard_analysis(
                 analysis.model_dump_json(),
             ),
         )
+        from .internal_workspace import audit,is_internal
+        if is_internal(principal.organization_id):
+            cursor.execute('RESET ROLE')
+            audit(cursor.connection,principal,'operator_used_product','Guard')
 
 
 def set_guard_authorization(principal: AuthPrincipal, *, enabled: bool, reason: str) -> GuardStatusResponse:
@@ -139,6 +152,7 @@ def _organization_cursor(principal: AuthPrincipal):
             with connection.cursor() as cursor:
                 cursor.execute("SET LOCAL ROLE hooklight_rls_runtime")
                 cursor.execute("SELECT set_config('hooklight.organization_id', %s, TRUE)", (principal.organization_id,))
+                cursor.execute("SELECT set_config('hooklight.actor_user_id', %s, TRUE)", (principal.user_id,))
                 yield cursor
     except GuardRepositoryError:
         raise

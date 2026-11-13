@@ -15,6 +15,7 @@ class Membership:
     organization_name: str | None
     role: str
     analysis_enabled: bool
+    support: bool = False
 
 def _organization(c, user_id, email, organization_id):
     # The definer returns authorized IDs/names only. No tenant data query precedes this check.
@@ -35,6 +36,10 @@ def _organization(c, user_id, email, organization_id):
 
 def _context(c,user_id,email,context,organization_id=None):
     role=c.execute('SELECT hooklight_platform_role(%s::uuid)',(user_id,)).fetchone()[0]
+    if context=='products':
+        from .internal_workspace import ROLES,membership
+        if role in ROLES:
+            return membership(c,user_id,email)
     if context in {'global','auto'} and organization_id is None:
         if role=='platform_admin':return Membership(str(user_id),email,None,None,role,False)
         if context=='global':return None
@@ -53,6 +58,9 @@ def find_local_membership(*,email,password,context='organization'):
             if row is None or not row[2] or not verify_password(password,row[2]):return None
             membership=_context(c,row[0],row[1],context)
             if membership:c.execute('UPDATE app_users SET last_login_at=now() WHERE id=%s',(row[0],))
+            if membership and context=='products':
+                from .internal_workspace import audit,is_internal
+                if is_internal(membership.organization_id): audit(c,membership,'operator_entered_internal_workspace')
             return membership
     except Exception as exc:raise AuthRepositoryError('Could not resolve the local Hooklight identity') from exc
 
@@ -69,9 +77,12 @@ def find_active_membership(*,issuer,subject,email,organization_id=None,context='
             row=c.execute('''SELECT id::text,email FROM app_users WHERE is_active AND oidc_issuer=%s
               AND (oidc_subject=%s OR (oidc_subject IS NULL AND lower(email)=lower(%s))) FOR UPDATE''',(issuer,subject,email)).fetchone()
             if not row:return None
-            if context in {'global','auto'} and organization_id is not None:return None
+            if context in {'global','auto','products'} and organization_id is not None:return None
             membership=_context(c,*row,context,organization_id)
             if membership:c.execute('UPDATE app_users SET oidc_subject=%s,last_login_at=now() WHERE id=%s',(subject,row[0]))
+            if membership and context=='products':
+                from .internal_workspace import audit,is_internal
+                if is_internal(membership.organization_id): audit(c,membership,'operator_entered_internal_workspace')
             return membership
     except Exception as exc:raise AuthRepositoryError('Could not resolve the Hooklight identity') from exc
 

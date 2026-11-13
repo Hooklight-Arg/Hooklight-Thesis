@@ -11,6 +11,7 @@ import urllib.request
 from dataclasses import dataclass
 
 from fastapi import Header, HTTPException, status
+from .internal_workspace import ROLES, is_internal
 
 from .auth_repository import (
     AuthRepositoryError,
@@ -56,6 +57,7 @@ class AuthPrincipal:
     role: str
     analysis_enabled: bool
     token_kind: str = 'user'
+    support: bool = False
 
 
 def configured_extension_origins() -> list[str]:
@@ -100,7 +102,7 @@ def authenticate_local_user(payload: LocalLoginRequest) -> OIDCExchangeResponse:
     if not local_login_enabled():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Local login is not available")
     try:
-        options = {'context': payload.context} if payload.context in {'global', 'auto'} else {}
+        options = {'context': payload.context} if payload.context in {'global', 'auto', 'products'} else {}
         membership = find_local_membership(email=str(payload.email).lower(), password=payload.password, **options)
     except AuthRepositoryError as exc:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
@@ -120,7 +122,7 @@ def authenticate_local_user(payload: LocalLoginRequest) -> OIDCExchangeResponse:
 
 
 def exchange_oidc_code(payload: OIDCExchangeRequest) -> OIDCExchangeResponse:
-    if payload.context in {'global', 'auto'} and payload.organization_id is not None:
+    if payload.context in {'global', 'auto', 'products'} and payload.organization_id is not None:
         raise HTTPException(status_code=422,detail='El contexto global no acepta una organización.')
     extension_match = CHROME_REDIRECT_RE.fullmatch(payload.redirect_uri)
     operator_redirect_uri = os.getenv("HOOKLIGHT_OPERATOR_REDIRECT_URI", "").strip()
@@ -167,7 +169,7 @@ def exchange_oidc_code(payload: OIDCExchangeRequest) -> OIDCExchangeResponse:
             subject=subject,
             email=email,
             organization_id=str(payload.organization_id) if payload.organization_id else None,
-            **({'context': payload.context} if payload.context in {'global', 'auto'} else {}),
+            **({'context': payload.context} if payload.context in {'global', 'auto', 'products'} else {}),
         )
     except AuthRepositoryError as exc:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
@@ -197,13 +199,23 @@ def require_authenticated_user(authorization: str | None = Header(default=None))
     if membership is None or membership.role != principal.role:
         raise HTTPException(status_code=401, detail="La sesion fue revocada o sus permisos cambiaron.")
     return AuthPrincipal(membership.user_id, membership.email, membership.organization_id,
-                         membership.organization_name, membership.role, membership.analysis_enabled,principal.token_kind)
+                         membership.organization_name, membership.role, membership.analysis_enabled,principal.token_kind,principal.support)
 
 
 def resolve_session_membership(principal: AuthPrincipal) -> Membership | None:
     """Read current membership on every request, including entitlement revocations."""
+    if is_internal(principal.organization_id):
+        from .internal_workspace import resolve
+        return resolve(principal.user_id,principal.email) if principal.token_kind=='user' and principal.role in ROLES else None
     if principal.organization_id is None:
+        if principal.role=='member':
+            from .entitlements import personal_membership
+            return personal_membership(principal.user_id,principal.email)
         return resolve_global_membership(user_id=principal.user_id,email=principal.email)
+    if principal.support:
+        from .auth_repository import list_accessible_organizations
+        if not any(r['organization_id']==principal.organization_id for r in list_accessible_organizations(principal.user_id)):
+            return None
     return switch_active_organization(user_id=principal.user_id, email=principal.email,
                                       organization_id=principal.organization_id)
 
@@ -335,7 +347,9 @@ def issue_access_token(
 ) -> str:
     if token_kind not in {"user", "technical"}:
         raise ValueError("Unsupported token kind")
-    if membership.organization_id is None and (membership.role != 'platform_admin' or token_kind != 'user'
+    if (is_internal(membership.organization_id) or membership.support) and (membership.role not in ROLES or token_kind!='user'):
+        raise ValueError('El espacio de Equipo Hooklight requiere una sesión de operador.')
+    if membership.organization_id is None and (membership.role not in {'platform_admin','member'} or token_kind != 'user'
             or membership.organization_name is not None):
         raise ValueError('Global requires a platform administrator user')
     now = int(time.time())
@@ -349,7 +363,8 @@ def issue_access_token(
         "role": membership.role,
         "analysis_enabled": membership.analysis_enabled,
         "token_kind": token_kind,
-        "context": 'global' if membership.organization_id is None else 'organization',
+        "context": 'internal_products' if is_internal(membership.organization_id) else 'team_support' if membership.support else (
+            ('personal' if membership.role=='member' else 'global') if membership.organization_id is None else 'organization'),
         "iat": now,
         "exp": now + (lifetime or _token_lifetime_seconds(token_kind=token_kind)),
     }
@@ -363,7 +378,7 @@ def issue_access_token(
     return f"{encoded_header}.{encoded_claims}.{_base64url(signature)}"
 
 
-def verify_access_token(token: str) -> AuthPrincipal:
+def verify_access_token(token: str, *, check_credential_stamp: bool = True) -> AuthPrincipal:
     try:
         encoded_header, encoded_claims, encoded_signature = token.split(".")
         signing_input = f"{encoded_header}.{encoded_claims}".encode("ascii")
@@ -389,16 +404,24 @@ def verify_access_token(token: str) -> AuthPrincipal:
     if token_kind == "technical" and not technical_token_enabled():
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Technical tokens are only available locally")
 
+    personal_context = claims.get('context') == 'personal'
+    if personal_context and (claims.get('role')!='member' or token_kind!='user'
+            or claims.get('organization_id') is not None or claims.get('organization_name') is not None):
+        raise HTTPException(401,detail='Invalid personal context')
     global_context = claims.get('context') == 'global'
     if global_context and (claims.get('role') != 'platform_admin' or token_kind != 'user'
             or 'organization_id' not in claims or 'organization_name' not in claims
             or claims.get('organization_id') is not None or claims.get('organization_name') is not None):
         raise HTTPException(status_code=401,detail='Invalid global context')
-    required_claims = ('sub','email') if global_context else ("sub", "email", "organization_id", "organization_name")
+    internal = is_internal(claims.get('organization_id'))
+    support = claims.get('context')=='team_support'
+    if internal != (claims.get('context')=='internal_products') or ((internal or support) and (claims.get('role') not in ROLES or token_kind!='user')):
+        raise HTTPException(401,detail='Contexto interno inválido.')
+    required_claims = ('sub','email') if global_context or personal_context else ("sub", "email", "organization_id", "organization_name")
     if any(not isinstance(claims.get(name), str) or not claims[name] for name in required_claims):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Access token is invalid")
 
-    if is_local_environment() and token_kind=='user':
+    if check_credential_stamp and is_local_environment() and token_kind=='user':
         stamp=_credential_stamp(claims['sub'])
         if claims.get('credential_stamp')!=stamp:
             # Legacy sessions are allowed only if issued after the credential's last change.
@@ -413,6 +436,7 @@ def verify_access_token(token: str) -> AuthPrincipal:
         role=claims["role"],
         analysis_enabled=claims.get("analysis_enabled") is True,
         token_kind=token_kind,
+        support=support,
     )
 
 
@@ -423,6 +447,7 @@ def principal_response(principal: AuthPrincipal) -> AuthenticatedUserResponse:
         organization_name=principal.organization_name,
         role=principal.role,
         analysis_enabled=principal.analysis_enabled,
+        support=principal.support,
     )
 
 
@@ -467,6 +492,7 @@ def _membership_response(membership: Membership) -> AuthenticatedUserResponse:
         organization_name=membership.organization_name,
         role=membership.role,
         analysis_enabled=membership.analysis_enabled,
+        support=membership.support,
     )
 
 

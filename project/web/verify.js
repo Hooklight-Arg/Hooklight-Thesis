@@ -23,7 +23,8 @@
   var currentQuota = null;
   function quotaText(quota) {
     currentQuota=quota;
-    form.querySelector('button[type=submit]').disabled=quota.remaining===0;
+    form.querySelector('button[type=submit]').disabled=quota.remaining===0&&!quota.support;
+    if(quota.plan==='internal')return `${window.HooklightProductAccess.state().user.organization_name} · Consultas sin límite de plan`;
     var label=quota.plan==='free'?'Gratis':quota.plan.toUpperCase();
     return label+' · '+quota.remaining+' consultas disponibles'+(quota.limit?' de '+quota.limit:'')+(quota.window_hours?' · ventana móvil de '+quota.window_hours+' h':'')+(quota.remaining===0?' · Cuota agotada. Se libera el '+new Date(quota.next_available_at).toLocaleString('es-AR')+'.':'');
   }
@@ -68,7 +69,7 @@
       statusNode.textContent = error.message;
     } finally {
       await refreshQuota();
-      button.disabled = currentQuota?.remaining===0;
+      button.disabled = currentQuota?.remaining===0&&!currentQuota?.support;
     }
   });
 

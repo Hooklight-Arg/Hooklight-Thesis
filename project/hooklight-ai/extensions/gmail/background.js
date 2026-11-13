@@ -4,12 +4,13 @@ const API_BASE_URL = self.HOOKLIGHT_GUARD_CONFIG.apiBaseUrl;
 const SESSION_KEY = "hooklightSession";
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-  if (message?.type === "HOOKLIGHT_LOCAL_LOGIN" && _sender.url !== chrome.runtime.getURL("popup.html")) {
+  if (["HOOKLIGHT_LOCAL_LOGIN","HOOKLIGHT_PRODUCT_CONTEXT"].includes(message?.type) && _sender.url !== chrome.runtime.getURL("popup.html")) {
     sendResponse({ok: false, error: "El ingreso solo se permite desde el panel de Guard."});
     return false;
   }
   const handlers = {
     HOOKLIGHT_LOCAL_LOGIN: () => localLogin(message.payload),
+    HOOKLIGHT_PRODUCT_CONTEXT: () => productContext(message.payload),
     HOOKLIGHT_AUTH_CAPABILITIES: authCapabilities,
     HOOKLIGHT_AUTH_STATUS: authStatus,
     HOOKLIGHT_LOGIN: login,
@@ -36,7 +37,7 @@ async function localLogin(payload) {
   if (capabilities.environment !== "local" || !capabilities.local_login_enabled) throw new Error("El ingreso LOCAL no esta habilitado.");
   const response = await fetch(`${API_BASE_URL}/auth/local-login`, {
     method: "POST", headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({email: payload.email, password: payload.password}),
+    body: JSON.stringify({email: payload.email, password: payload.password, context: "products"}),
   });
   const exchange = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(exchange.detail || "No se pudo ingresar.");
@@ -50,11 +51,31 @@ async function authStatus() {
   const session = await readSession();
   if (!session) return { authenticated: false, available: false, permission_enabled: false, campaign_active: false };
   const guard = await fetchGuardStatus(session);
+  const contexts = ["platform_admin","campaign_manager","approver","analyst"].includes(session.user.role) ? await fetch(`${API_BASE_URL}/subscriber/contexts`, {
+    headers: {Authorization: `Bearer ${session.access_token}`},
+  }).then(response => response.ok ? response.json() : null) : null;
   return {
     authenticated: true,
     ...guard,
     user: session.user,
+    contexts,
   };
+}
+
+async function productContext(value) {
+  const session = await readSession();
+  if (!session) throw new Error("Volvé a iniciar sesión.");
+  const internal = value === "internal";
+  const response = await fetch(`${API_BASE_URL}${internal ? "/auth/context/internal-products" : "/auth/context/team-support"}`, {
+    method: "POST", headers: {Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json"},
+    body: internal ? undefined : JSON.stringify({organization_id: value}),
+  });
+  const exchange = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(exchange.detail || "No se pudo cambiar de cuenta.");
+  await chrome.storage.session.set({[SESSION_KEY]: {
+    access_token: exchange.access_token, expires_at: Date.now() + exchange.expires_in * 1000, user: exchange.user,
+  }});
+  return authStatus();
 }
 
 async function login() {
@@ -90,7 +111,7 @@ async function login() {
   const exchangeResponse = await fetch(`${API_BASE_URL}/auth/exchange`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ code, code_verifier: verifier, redirect_uri: redirectUri }),
+    body: JSON.stringify({ code, code_verifier: verifier, redirect_uri: redirectUri, context: "products" }),
   });
   const exchange = await exchangeResponse.json().catch(() => ({}));
   if (!exchangeResponse.ok) throw new Error(exchange.detail || "Hooklight no autorizó esta cuenta.");

@@ -72,6 +72,12 @@ def subscriber_context(principal):
     from .verify_repository import content_hash
     from .academy_repository import learning_subject_hash,load_personal_context,load_organization_member_progress,_organization_cursor
     import os
+    from . import internal_workspace as workspace
+    if workspace.is_internal(principal.organization_id):
+        with database() as c:
+            rows=workspace.verify_signals(c,principal)
+        return {'progress':load_organization_member_progress(principal),
+                'verify':{'signal_codes':[code for r in rows for code in r['signal_codes']]}}
     hashed = learning_subject_hash(principal.user_id)
     # Only identity-bound consultations; old organization/shared subscription usage is not attributed to an individual.
     with database() as c:

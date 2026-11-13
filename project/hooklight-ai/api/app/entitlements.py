@@ -14,7 +14,8 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from .auth import (AuthPrincipal, require_authenticated_user, issue_access_token,
                    _membership_response)
 from .auth_repository import Membership
-from .models import AcademyAttemptRequest
+from .models import AcademyAttemptRequest, OperatorOrganizationSwitchRequest, VerifyQuotaResponse
+from . import internal_workspace as workspace
 
 PRODUCTS={'verify','guard','simulation','academy','metrics','partners'}
 router=APIRouter()
@@ -46,6 +47,10 @@ def authority(c,p):
 
 def snapshot(c,*,organization_id=None,user_id=None):
     # Context is explicit. An organization never inherits an operator's personal plan.
+    if workspace.is_internal(organization_id):
+        products=[r['code'] for r in c.execute('SELECT code FROM entitlement_products WHERE enabled AND code=ANY(%s) ORDER BY code',
+                                            (list(workspace.PRODUCTS),))]
+        return dict(subscriber=None, plan={'code':'internal','name':'Equipo Hooklight'}, products=products)
     if organization_id:
         row=c.execute('SELECT * FROM entitlement_subscribers WHERE organization_id=%s',(organization_id,)).fetchone()
     else:
@@ -60,7 +65,10 @@ def snapshot(c,*,organization_id=None,user_id=None):
 
 def effective(principal):
     with database() as c:
-        return snapshot(c,organization_id=principal.organization_id,user_id=principal.user_id)
+        result=snapshot(c,organization_id=principal.organization_id,user_id=principal.user_id)
+        if workspace.is_internal(principal.organization_id):
+            result['plan']['name']=workspace.name(principal.role)
+        return result
 
 def require_product(principal,product):
     if product not in effective(principal)['products']:
@@ -95,6 +103,40 @@ def personal_context(p=Depends(require_authenticated_user)):
     if not member or p.token_kind!='user': raise HTTPException(403,'No tenés un suscriptor personal.')
     return dict(access_token=issue_access_token(member),token_type='bearer',expires_in=3600,user=_membership_response(member))
 
+
+@router.post('/v1/auth/context/internal-products')
+def internal_product_context(p=Depends(require_authenticated_user)):
+    from .auth import _token_lifetime_seconds
+    from .admin_audit import connect
+    if p.role not in workspace.ROLES or p.token_kind!='user':
+        raise HTTPException(403,'El espacio requiere una sesión del Equipo Hooklight.')
+    with connect(os.environ['HOOKLIGHT_DATABASE_URL']) as c:
+        member=workspace.membership(c,p.user_id,p.email)
+        if not member or member.role!=p.role:
+            raise HTTPException(403,'El espacio del equipo no está disponible para esta cuenta.')
+        workspace.audit(c,member,'operator_entered_internal_workspace')
+    lifetime=_token_lifetime_seconds()
+    return dict(access_token=issue_access_token(member,lifetime=lifetime),token_type='bearer',expires_in=lifetime,user=_membership_response(member))
+
+
+@router.post('/v1/auth/context/team-support')
+def team_support_context(payload: OperatorOrganizationSwitchRequest,p=Depends(require_authenticated_user)):
+    from dataclasses import replace
+    from .auth import _token_lifetime_seconds
+    from .auth_repository import list_accessible_organizations,switch_active_organization
+    target=str(payload.organization_id)
+    if p.role not in workspace.ROLES or p.token_kind!='user' or not any(
+        row['organization_id']==target for row in list_accessible_organizations(p.user_id)):
+        raise HTTPException(403,'La organización no está dentro de tu alcance de soporte.')
+    member=switch_active_organization(user_id=p.user_id,email=p.email,organization_id=target)
+    if not member or member.role!=p.role:
+        raise HTTPException(403,'El alcance de soporte cambió.')
+    member=replace(member,support=True)
+    with database() as c:
+        workspace.audit(c,member,'operator_entered_team_support')
+    lifetime=_token_lifetime_seconds()
+    return dict(access_token=issue_access_token(member,lifetime=lifetime),token_type='bearer',expires_in=lifetime,user=_membership_response(member))
+
 @router.get('/v1/entitlements/me')
 def my_entitlements(p=Depends(require_authenticated_user)):
     return effective(p)
@@ -104,7 +146,9 @@ def subscriber_contexts(p=Depends(require_authenticated_user)):
     from .auth_repository import list_accessible_organizations
     with database() as c:
         personal=c.execute('SELECT 1 FROM entitlement_subscribers WHERE user_id=%s',(p.user_id,)).fetchone() is not None
-    return dict(personal=personal,organizations=list_accessible_organizations(p.user_id))
+    return dict(personal=personal,organizations=list_accessible_organizations(p.user_id),
+                internal=p.role in workspace.ROLES and p.token_kind=='user',
+                team_name=workspace.name(p.role) if p.role in workspace.ROLES and p.token_kind=='user' else None)
 
 @router.get('/v1/subscriber/academy/path')
 def subscriber_academy(p=Depends(require_authenticated_user)):
@@ -118,6 +162,14 @@ def subscriber_academy_attempt(slug:str,payload:AcademyAttemptRequest,p=Depends(
     from .academy_service import submit_personal_attempt,submit_organization_attempt
     from .academy_repository import AcademyRepositoryError
     try:
+        if p.support:
+            from .academy_service import _lesson,subscriber_academy_path
+            from .models import AcademyAttemptResponse
+            exercise=_lesson(slug)['exercise']
+            correct=payload.answer.strip().casefold()==exercise['answer'].casefold()
+            workspace.support_event(p,'Academy',{'lesson':slug,'correct':correct})
+            return AcademyAttemptResponse(correct=correct,explanation=exercise['explanation'],attempts=1,
+                completed=correct,path=subscriber_academy_path(p))
         if p.organization_id is None:
             result=submit_personal_attempt(UUID(p.user_id),slug,payload)
             from .academy_service import subscriber_academy_path
@@ -275,11 +327,10 @@ def audit_list(p=Depends(admin)):
         authority(c,p)
         return c.execute('SELECT * FROM entitlement_audit ORDER BY id DESC LIMIT 100').fetchall()
 
-def verify_subject(c,authorization,visitor_id):
+def verify_subject(c,principal,visitor_id):
     from .verify_repository import visitor_hash,content_hash
-    if authorization:
-        p=require_authenticated_user(authorization)
-        ent=snapshot(c,organization_id=p.organization_id,user_id=p.user_id)
+    if principal:
+        ent=snapshot(c,organization_id=principal.organization_id,user_id=principal.user_id)
         if 'verify' not in ent['products']: raise HTTPException(403,'Verificación no incluida en el plan.')
         return content_hash('subscriber',str(ent['subscriber']['id'])),ent['plan']
     if visitor_id is None: raise HTTPException(422,'Se requiere una sesión o identificador de visitante.')
@@ -297,8 +348,12 @@ def quota(c,subject,plan):
         next_available_at=row['oldest']+timedelta(hours=plan['verify_window_hours']) if row['used']>=plan['verify_limit'] else None)
 
 def subscription_verify_quota(authorization,visitor_id):
+    principal=require_authenticated_user(authorization) if authorization else None
+    if principal and workspace.is_internal(principal.organization_id):
+        require_product(principal,'verify')
+        return VerifyQuotaResponse(plan='internal',remaining=None)
     with database() as c:
-        subject,plan=verify_subject(c,authorization,visitor_id)
+        subject,plan=verify_subject(c,principal,visitor_id)
         return quota(c,subject,plan)
 
 def subscription_verify_consultation(authorization,visitor_id,payload):
@@ -306,10 +361,35 @@ def subscription_verify_consultation(authorization,visitor_id,payload):
     from .risk_engine import analyze_email_risk
     from .verify_repository import content_hash
     from .verify_service import VERIFY_ACTIONS
+    principal=require_authenticated_user(authorization) if authorization else None
+    if principal and principal.support:
+        require_product(principal,'verify')
+        analysis=analyze_email_risk(EmailAnalysisRequest(sender=payload.sender,subject=payload.subject,body=payload.content,
+            links=payload.links,attachments=payload.attachment_names))
+        analysis=analysis.model_copy(update={'suggested_action':VERIFY_ACTIONS[analysis.risk_level]})
+        workspace.support_event(principal,'Verify',{'risk_level':analysis.risk_level,'risk_score':analysis.risk_score,
+            'consultation_type':payload.consultation_type})
+        return VerifyConsultationResponse(consultation_id=uuid4(),analysis=analysis,quota=subscription_verify_quota(authorization,visitor_id))
+    if principal and workspace.is_internal(principal.organization_id):
+        require_product(principal,'verify')
+        analysis=analyze_email_risk(EmailAnalysisRequest(sender=payload.sender,subject=payload.subject,body=payload.content,
+            links=payload.links,attachments=payload.attachment_names))
+        analysis=analysis.model_copy(update={'suggested_action':VERIFY_ACTIONS[analysis.risk_level]})
+        cid=uuid4()
+        fingerprint=content_hash(payload.sender,payload.subject,payload.content,*payload.links,*payload.attachment_names)
+        with database() as c:
+            with workspace.verify_cursor(c,principal) as cur:
+                cur.execute('''INSERT INTO internal_verify_consultations
+                   (id,organization_id,user_id,content_hash,risk_level,risk_score,signal_codes)
+                   VALUES (%s,%s,%s,%s,%s,%s,%s::jsonb)''',
+                   (cid,principal.organization_id,principal.user_id,fingerprint,analysis.risk_level,analysis.risk_score,
+                    json.dumps([r.code for r in analysis.reasons])))
+            workspace.audit(c,principal,'operator_used_product','Verify')
+        return VerifyConsultationResponse(consultation_id=cid,analysis=analysis,quota=VerifyQuotaResponse(plan='internal',remaining=None))
     with database() as c:
         # Serialize quota, subscriber/plan edits and consultation insert together.
         lock_catalog(c)
-        subject,plan=verify_subject(c,authorization,visitor_id)
+        subject,plan=verify_subject(c,principal,visitor_id)
         c.execute('INSERT INTO verify_accounts(visitor_hash) VALUES(%s) ON CONFLICT DO NOTHING',(subject,))
         c.execute('SELECT visitor_hash FROM verify_accounts WHERE visitor_hash=%s FOR UPDATE',(subject,))
         available=quota(c,subject,plan)
@@ -322,9 +402,9 @@ def subscription_verify_consultation(authorization,visitor_id,payload):
         analysis=analysis.model_copy(update={'suggested_action':VERIFY_ACTIONS[analysis.risk_level]})
         cid=uuid4()
         learning_hash=None
-        if authorization:
+        if principal:
             from .academy_repository import learning_subject_hash
-            learning_hash=learning_subject_hash(require_authenticated_user(authorization).user_id)
+            learning_hash=learning_subject_hash(principal.user_id)
         c.execute('''INSERT INTO verify_consultations(id,visitor_hash,consultation_type,risk_level,risk_score,signal_codes,content_hash,analysis_details,learning_subject_hash)
             VALUES(%s,%s,%s,%s,%s,%s::jsonb,%s,%s::jsonb,%s)''',(cid,subject,payload.consultation_type,analysis.risk_level,analysis.risk_score,
             json.dumps([r.code for r in analysis.reasons]),content_hash(payload.sender,payload.subject,payload.content,*payload.links,*payload.attachment_names),analysis.model_dump_json(),learning_hash))
