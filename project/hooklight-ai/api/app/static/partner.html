@@ -72,8 +72,9 @@
         </section>
 
         <section id="section-clients" class="section">
-          <div class="heading"><h1>Empresas</h1><button class="button primary" data-toggle="client-form" data-manage>Nueva organización</button></div>
+          <div class="heading"><h1>Empresas</h1><button class="button primary" type="button" data-toggle="client-form" data-requires-local data-manage>Nueva organización · Solo LOCAL</button></div>
           <form id="client-form" class="panel form-grid" hidden>
+            <p class="meta wide">En el servidor las empresas llegan por el formulario.</p>
             <label>Razón social<input name="legal_name" required minlength="2"></label><label>Nombre comercial<input name="trade_name"></label>
             <label>Industria<input name="industry" required minlength="2"></label><label>Tamaño<select name="size_band"><option value="micro">Micro</option><option value="small">Pequeña</option><option value="medium">Mediana</option><option value="large">Grande</option></select></label>
             <label>Contacto<input name="contact_name" required minlength="2"></label><label>Correo<input name="contact_email" type="email" required></label>
@@ -137,6 +138,7 @@
   <script src="/operator/operator-metrics.js?v=ajustes-20261113" defer></script>
   <script src="/operator/campaign-detail.js?v=ajustes-20261113" defer></script>
   <script src="/operator/operator-workspace.js?v=partner-v3" defer></script>
-  <script src="/partner/partner.js?v=partner-v3" defer></script>
+  <script src="/operator/organization-directory.js?v=partner-v3" defer></script>
+  <script src="/partner/partner.js?v=partner-v3-b" defer></script>
 </body>
 </html>

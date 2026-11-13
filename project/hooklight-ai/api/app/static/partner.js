@@ -239,16 +239,44 @@ function clientStatus(client) {
 }
 const lastClosed = client => client.campaigns.find(campaign => campaign.state === 'completed');
 
-function clientTable(clients) {
-  return table(['CLIENTE','PLAN','ÚLTIMA CAMPAÑA','CLIC','ESTADO'], clients.map(client => {
-    const latest = client.campaigns.find(row => row.state === 'running') || lastClosed(client) || client.campaigns[0];
-    const rate = latest?.click_rate;
-    return [clientName(client,clientPath(client)),E(client.plan || '—'),
-      latest ? window.HooklightCampaignStatus(latest.state,E) + '<small class="meta">' + D(latest.date) + '</small>' : 'Sin campañas',
-      rate == null ? (latest?.state === 'running' ? 'Al cerrar' : '—') : '<span class="bar" aria-hidden="true"><i style="width:' + Number(rate) + '%"></i></span>' + pct(rate),
-      clientStatus(client)];
-  }), 'Clientes de la cartera');
-}
+const preparationStates = ['pending','draft','approved','scheduled'];
+const directory = createOrganizationDirectory({
+  context:()=>({...state,user:{...state.user,organization_id:state.portfolio}}),
+  escapeHtml:E, onError:error=>showMessage(error.message),
+  portfolio:params=>{
+    const term = searchText(params.get('search'));
+    const industries = params.getAll('industries');
+    const states = params.getAll('campaign_states');
+    const offset = Number(params.get('offset'));
+    const limit = Number(params.get('limit'));
+    const clients = state.data.clients;
+    const rows = clients.filter(client=>
+      (searchText(nameOf(client)).includes(term) || searchText(client.legal_name).includes(term))
+      && (!industries.length || industries.includes(client.industry))
+      && (!states.length || client.campaigns.some(c=>states.includes(c.state)) || (!client.campaigns.length && states.includes('none')))
+      && (!params.get('locality') || params.get('locality') === client.locality)
+      && (params.get('needs_attention') !== 'true' || expiring(client) || client.pending_authorizations > 0)
+    ).map(client=>{
+      const count = states=>client.campaigns.filter(campaign=>states.includes(campaign.state)).length;
+      return {id:client.id,name:nameOf(client),industry:client.industry,created_at:client.created_at,
+        campaigns:client.campaigns.length,running_campaigns:count(['running']),preparation_campaigns:count(preparationStates),
+        completed_campaigns:count(['completed']),cancelled_campaigns:count(['cancelled']),
+        status_label:label(client.onboarding_status)};
+    });
+    const sort = params.get('sort');
+    const compare = {
+      name_desc:(a,b)=>b.name.localeCompare(a.name,'es-AR'),
+      newest:(a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at),
+      oldest:(a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at),
+      campaigns_desc:(a,b)=>b.campaigns-a.campaigns,
+      campaigns_asc:(a,b)=>a.campaigns-b.campaigns
+    }[sort];
+    rows.sort((a,b)=>compare?.(a,b) || a.name.localeCompare(b.name,'es-AR') || a.id.localeCompare(b.id));
+    return {items:rows.slice(offset,offset+limit),matched_total:rows.length,
+      industries:[...new Set(clients.map(client=>client.industry).filter(Boolean))].sort(),
+      can_view_pending:!analyst(),can_manage:false};
+  }
+});
 
 function pendingGroups() {
   const expires = analyst() ? [] : state.data.clients.filter(expiring).filter(client=>client.show_reminders !== false);
@@ -313,8 +341,15 @@ function campaignTable(clients, onlyCompleted = false, requests = []) {
 function authorizationsTable(items) {
   return table(['CLIENTE','PRODUCTO','RESPONSABLE','ESTADO','VIGENCIA','AUTORIZACIÓN'],items.map(a => [
     E(a.client_name), E(label(a.product_code)), E(a.authority_name),chip(label(a.status),a.status==='approved'?'success':'neutral'),
-    D(a.valid_from)+' – '+D(a.valid_until),a.receipt_available ? action('Descargar PDF', 'data-authorization="' + E(a.id) + '"','quiet') : '—'
+    authorizationPeriod(a),a.receipt_available ? action('Ver / descargar PDF', 'data-authorization="' + E(a.id) + '"','quiet') : 'Sin constancia archivada'
   ]),'Autorizaciones por producto');
+}
+
+function authorizationPeriod(authorization) {
+  const range = D(authorization.valid_from)+' – '+D(authorization.valid_until);
+  const days = expiringDays({simulator_valid_until:authorization.valid_until});
+  return range + (authorization.status === 'approved' && days >= 0 && days !== null
+    ? '<small class="meta">'+(days === 0 ? 'Vence hoy' : 'Vence en '+days+(days === 1 ? ' día' : ' días'))+'</small>' : '');
 }
 
 function renderTeam() {
@@ -365,8 +400,8 @@ function clientProducts(client) {
   }).join('') + '</div>';
 }
 
-const tabs = {results:'Resumen',campaigns:'Campañas',products:'Productos',authorizations:'Autorizaciones',data:'Datos'};
-const allowedTabs = () => Object.keys(tabs).filter(tab => !analyst() || tab !== 'authorizations');
+const tabs = {results:'Resumen',campaigns:'Campañas',products:'Productos',authorizations:'Autorizaciones',receipts:'Formularios y constancias',data:'Datos'};
+const allowedTabs = () => Object.keys(tabs).filter(tab => !analyst() || !['authorizations','receipts','data'].includes(tab));
 function renderClient({client,requests,authorizations,settings}, tab) {
   const latest = lastClosed(client);
   const first = client.campaigns.filter(c => c.click_rate != null).at(-1);
@@ -387,16 +422,18 @@ function renderClient({client,requests,authorizations,settings}, tab) {
       (analyst() ? '' : fields.map(([field,text]) => '<p><strong>' + text + '</strong> ' + E(client[field] || '—') + '</p>').join('')));
   const body = {results:report,campaigns:card('Campañas del cliente',campaignTable([client],false,requests)),
     products:card('Uso de productos',clientProducts(client)) + (manager() ? card('Configuración por producto',productForm(client,settings)) : ''),
-    authorizations:card('Autorizaciones del cliente',authorizationsTable(authorizations) + (manager() && client.operational_organization_id ?
+    authorizations:card('Autorizaciones del cliente',authorizationsTable(authorizations)),
+    receipts:card('Formularios y constancias', (authorizations.some(item=>item.receipt_available)
+      ? authorizationsTable(authorizations.filter(item=>item.receipt_available)) : '<p class="empty">Sin constancia archivada</p>') + (state.data.capabilities.create_client && client.operational_organization_id ?
       action('Generar y copiar enlace del formulario','data-consent="'+E(client.id)+'"','secondary') +
       '<p class="meta" data-consent-output hidden></p>' : '')),
     data:card('Datos del cliente',clientData + (manager() ? onboardingForm(client) : ''))};
   renderBreadcrumb('clients',nameOf(client));
   $('#section-client').innerHTML = '<div class="heading"><div><h1>' + E(nameOf(client)) + '</h1>' + clientStatus(client) +
     '<p class="meta">' + E([client.industry,client.locality,client.cuit && 'CUIT ' + client.cuit].filter(Boolean).join(' · ')) + '</p></div>' + requestButton(client.id) + '</div>' +
-    '<div class="metric-grid client-metrics">' + (analyst() ? '' : metric(client.contact_name || '—','Contacto') +
-      metric(client.contact_email || '—','Correo de contacto')) + metric(N(client.employee_count_estimate),'Personas (estimado)') +
-    '</div><nav class="tabs" aria-label="Detalle del cliente">' + allowedTabs().map(key => '<a href="#/' + clientPath(client) + '/' + key +
+    '<dl class="client-contact">' + (analyst() ? '' : '<div><dt>Contacto</dt><dd>'+E(client.contact_name || '—')+
+      '</dd></div><div><dt>Correo de contacto</dt><dd>'+E(client.contact_email || '—')+'</dd></div>') +
+    '<div><dt>Personas (estimado)</dt><dd>'+N(client.employee_count_estimate)+'</dd></div></dl><nav class="tabs" aria-label="Detalle del cliente">' + allowedTabs().map(key => '<a href="#/' + clientPath(client) + '/' + key +
       '"' + (tab===key?' aria-current="page"':'') + '>' + tabs[key] + '</a>').join('') + '</nav>' + body[tab];
 }
 
@@ -464,7 +501,8 @@ async function route() {
   const {clients,requests,authorizations} = state.data;
   const root = $('#section-'+panel);
   if (panel === 'overview') overview();
-  if (panel === 'clients') $('#client-list').innerHTML = clientTable(clients);
+  if (panel === 'clients') await directory.mount($('#client-list'));
+  else directory.reset();
   if (panel === 'campaigns') root.innerHTML = heading('Campañas',requestButton()) + card('Campañas de la cartera',campaignTable(clients,false,requests));
   if (panel === 'results') root.innerHTML = heading('Resultados') + card('Resultados por campaña',campaignTable(clients,true));
   if (panel === 'products') root.innerHTML = heading('Uso de productos') +

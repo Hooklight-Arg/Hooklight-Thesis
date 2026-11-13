@@ -98,6 +98,8 @@ def load_partner_overview(principal: AuthPrincipal) -> dict[str, object]:
 
 
 def create_partner_client(principal: AuthPrincipal, payload: PartnerClientCreateRequest) -> dict[str, object]:
+    if not is_local_environment():
+        raise PartnerRepositoryError('En el servidor las empresas llegan por el formulario.', 403)
     client_id = str(uuid4())
     with _partner_cursor(principal) as cursor:
         cursor.execute("""

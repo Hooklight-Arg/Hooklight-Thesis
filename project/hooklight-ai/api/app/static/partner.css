@@ -1,3 +1,6 @@
+@import url("/operator/operator.css") layer(operator);
+@import url("/operator/operator-ui.css") layer(operator);
+
 :root {
   color-scheme: light;
   --page:#f4f6fa; --surface:#fff; --soft:#f7f9fc; --text:#1d2433; --muted:#506078;
@@ -328,6 +331,9 @@ tr:nth-child(3n) .client-initials {background:var(--warn-bg);color:var(--warn)}
 .home-tools {grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .home-tools a {padding:16px;background:var(--surface);border:1px solid var(--line);border-radius:12px;font-weight:700;text-decoration:none}
 .home-section {margin-bottom:14px}
+.client-contact {display:flex;flex-wrap:wrap;gap:16px 32px;margin:0 0 18px}
+.client-contact dt {font-size:.8rem;color:var(--muted)}
+.client-contact dd {margin:3px 0 0;overflow-wrap:anywhere}
 .password-form .password-field {position:relative}
 .password-form .password-field input {padding-right:50px}
 .password-form .password-toggle {position:absolute;right:3px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--muted)}
@@ -377,3 +383,5 @@ tr:nth-child(3n) .client-initials {background:var(--warn-bg);color:var(--warn)}
 @media (max-width: 650px) {
   .product-usage-grid { grid-template-columns: 1fr; }
 }
+
+#client-list {--paper:var(--surface);--canvas:var(--soft);--orange:var(--accent);--navy:var(--text);--border:var(--line);--ink:var(--text)}

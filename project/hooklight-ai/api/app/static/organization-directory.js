@@ -1,5 +1,5 @@
 /* Explicit filters and selection; no lifecycle command runs without a preview. */
-function createOrganizationDirectory({api,context,escapeHtml,onError,onSuccess=()=>{}}) {
+function createOrganizationDirectory({api,context,escapeHtml,onError,onSuccess=()=>{},portfolio=null}) {
   const E=escapeHtml,defaults={search:'',country:'',province:'',department:'',locality:'',statuses:['current'],industries:[],provinces:[],campaign_states:[],needs_attention:false,sort:'name'};
   const states={draft:'Borrador',approved:'Aprobada',scheduled:'Programada',running:'En curso',completed:'Finalizada',cancelled:'Cancelada',none:'Sin campañas'};
   const orgStates={current:'Disponibles',archived:'Archivadas'};
@@ -14,6 +14,7 @@ function createOrganizationDirectory({api,context,escapeHtml,onError,onSuccess=(
   const calendarIcon='<svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 11h18"/></svg>';
   const columnFilters={industries:{label:'Sector',choices:()=>data.industries.map(value=>[value,value])},statuses:{label:'Estado',choices:()=>Object.entries(orgStates)},campaign_states:{label:'Campañas',choices:()=>Object.entries(states)}};
   const orderChoices={organization:[['name','Nombre A–Z','A↓Z'],['name_desc','Nombre Z–A','Z↓A'],['newest','Más recientes','↓'],['oldest','Más antiguas','↑'],['recipients_asc','Destinatarios cargados · menor a mayor','↑'],['recipients_desc','Destinatarios cargados · mayor a menor','↓']],campaign:[['campaigns_desc','Mayor cantidad','↓'],['campaigns_asc','Menor cantidad','↑']]};
+  if(portfolio)orderChoices.organization=orderChoices.organization.filter(([key])=>!key.startsWith('recipients_'));
   function saveView(){
     if(!identity)return;
     const view={version:3,options,limit,offset};savedViews.set(identity,JSON.stringify(view));
@@ -99,8 +100,8 @@ function createOrganizationDirectory({api,context,escapeHtml,onError,onSuccess=(
   const count=()=>all?Math.max(0,(data?.matched_total||0)-excluded.size):selected.size;
   const isSelected=id=>all?!excluded.has(id):selected.has(id);
   function clearSelection(){all=false;selected.clear();excluded.clear();}
-  const caption=r=>r.archived?'Archivada':'Disponible';
-  const link=r=>'#/organizations/'+encodeURIComponent(r.id);
+  const caption=r=>portfolio ? r.status_label : (r.archived?'Archivada':'Disponible');
+  const link=r=>portfolio ? '#/clients/'+encodeURIComponent(r.id) : '#/organizations/'+encodeURIComponent(r.id);
   function avatar(r){
     const initials=String(r.name||'').trim().split(/\s+/).slice(0,2).map(word=>Array.from(word)[0]||'').join('').toLocaleUpperCase('es-AR');
     const valid=typeof r.logo_data_url==='string'&&r.logo_data_url.length<=96000&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(r.logo_data_url);
@@ -120,7 +121,7 @@ function createOrganizationDirectory({api,context,escapeHtml,onError,onSuccess=(
   function filters(){
     const definitions=[['industries','Sector',{}],['campaign_states','Campañas',states],['statuses','Estado',orgStates]];
     const active=definitions.filter(([key])=>changed(key)),geo=['country','province','department','locality'].filter(changed),anyChange=Object.keys(defaults).some(changed);
-    return `<form class="org-filters" aria-label="Filtros de organizaciones"><div class="org-filter-main"><label class="org-name-search">Buscar organización<input name="search" type="search" autocomplete="off" maxlength="160" value="${E(options.search)}" placeholder="Nombre de la organización"></label>${data.can_view_pending!==false?`<label class="org-pending-toggle"><input name="needs_attention" type="checkbox" ${options.needs_attention?'checked':''}><span>Ver pendientes</span></label>`:''}<button class="button secondary" type="button" data-filter-toggle aria-expanded="${filtersOpen}" aria-controls="organization-filter-options">${filterIcon}Ubicación${geo.length?`<span class="org-filter-count">${geo.length}</span>`:''}</button><label>Ordenar por<select name="sort">${Object.values(orderChoices).flat().map(([value,label])=>`<option value="${value}" ${options.sort===value?'selected':''}>${label}</option>`).join('')}</select></label><button class="text-button org-clear-filters" type="button" data-clear-filters ${anyChange?'':'hidden'}>Limpiar todo</button></div><div id="organization-filter-options" class="org-geography" ${filtersOpen?'':'hidden'}>${locationControls()}</div>${active.length?`<div class="org-filter-chips" aria-label="Filtros activos">${active.map(([key,label,names])=>`<button type="button" data-remove-filter="${key}">${label}: ${E(options[key].map(value=>names[value]||value).join(', '))} ×</button>`).join('')}</div>`:''}</form>`;
+    return `<form class="org-filters" aria-label="Filtros de organizaciones"><div class="org-filter-main"><label class="org-name-search">Buscar ${portfolio?'empresa':'organización'}<input name="search" type="search" autocomplete="off" maxlength="160" value="${E(options.search)}" placeholder="${portfolio?'Nombre de la empresa':'Nombre de la organización'}"></label>${data.can_view_pending!==false?`<label class="org-pending-toggle"><input name="needs_attention" type="checkbox" ${options.needs_attention?'checked':''}><span>Ver pendientes</span></label>`:''}<button ${portfolio?'hidden':''} class="button secondary" type="button" data-filter-toggle aria-expanded="${filtersOpen}" aria-controls="organization-filter-options">${filterIcon}Ubicación${geo.length?`<span class="org-filter-count">${geo.length}</span>`:''}</button><label>Ordenar por<select name="sort">${Object.values(orderChoices).flat().map(([value,label])=>`<option value="${value}" ${options.sort===value?'selected':''}>${label}</option>`).join('')}</select></label><button class="text-button org-clear-filters" type="button" data-clear-filters ${anyChange?'':'hidden'}>Limpiar todo</button></div><div id="organization-filter-options" class="org-geography" ${filtersOpen?'':'hidden'}>${locationControls()}</div>${active.length?`<div class="org-filter-chips" aria-label="Filtros activos">${active.map(([key,label,names])=>`<button type="button" data-remove-filter="${key}">${label}: ${E(options[key].map(value=>names[value]||value).join(', '))} ×</button>`).join('')}</div>`:''}</form>`;
   }
   function selectionBar(){
     if(!data.can_manage||!selectionMode)return '';
@@ -136,7 +137,7 @@ function createOrganizationDirectory({api,context,escapeHtml,onError,onSuccess=(
     const selecting=data.can_manage&&selectionMode,hasActions=data.can_manage&&data.items.some(r=>r.archived);
     return `<p class="org-table-hint">Deslizá para ver todas las columnas →</p><div class="org-table-wrap" role="region" aria-label="Organizaciones" tabindex="0"><table class="org-table ${selecting?'is-selecting':''} ${hasActions?'has-actions':''}"><caption class="sr-only">Organizaciones y sus campañas</caption>
       <colgroup>${selecting?'<col class="org-col-select">':''}<col class="org-col-identity"><col class="org-col-sector"><col class="org-col-campaigns"><col class="org-col-state">${hasActions?'<col class="org-col-actions">':''}<col class="org-col-open"></colgroup>
-      <thead><tr>${selecting?'<th scope="col" class="org-select-column"><span class="sr-only">Selección</span></th>':''}<th scope="col" class="org-table-identity-heading" aria-sort="${options.sort.startsWith('recipients_')?'none':sortDirection('organization')}"><span class="org-column-heading">Organización ${sortHeading('organization')}</span></th><th scope="col">${columnHeading('industries')}</th><th scope="col" class="org-table-number" aria-sort="${sortDirection('campaign')}"><span class="org-column-heading">Campañas ${columnHeading('campaign_states',true)} ${sortHeading('campaign')}</span></th><th scope="col" class="org-table-state">${columnHeading('statuses')}</th>${hasActions?'<th scope="col">Acciones</th>':''}<th scope="col" class="org-table-open"><span class="sr-only">Abrir</span></th></tr></thead>
+      <thead><tr>${selecting?'<th scope="col" class="org-select-column"><span class="sr-only">Selección</span></th>':''}<th scope="col" class="org-table-identity-heading" aria-sort="${options.sort.startsWith('recipients_')?'none':sortDirection('organization')}"><span class="org-column-heading">${portfolio?'Empresa':'Organización'} ${sortHeading('organization')}</span></th><th scope="col">${columnHeading('industries')}</th><th scope="col" class="org-table-number" aria-sort="${sortDirection('campaign')}"><span class="org-column-heading">Campañas ${columnHeading('campaign_states',true)} ${sortHeading('campaign')}</span></th><th scope="col" class="org-table-state">${portfolio?'Estado':columnHeading('statuses')}</th>${hasActions?'<th scope="col">Acciones</th>':''}<th scope="col" class="org-table-open"><span class="sr-only">Abrir</span></th></tr></thead>
       <tbody>${data.items.map(r=>`<tr class="organization-row resource-row ${isSelected(r.id)?'selected':''} ${r.archived?'is-inactive':''}">
         ${selecting?`<td class="org-select-column"><input type="checkbox" data-org-id="${E(r.id)}" ${isSelected(r.id)?'checked':''} aria-label="Seleccionar ${E(r.name)}"></td>`:''}
         <th scope="row" class="org-table-identity"><a class="org-table-link" href="${link(r)}" ${selecting?`role="button" aria-pressed="${isSelected(r.id)}" aria-label="Seleccionar ${E(r.name)}"`:''}>${avatar(r)}<span class="org-table-name"><strong>${E(r.name)}</strong>${creationDate(r)}</span></a></th>
@@ -197,10 +198,11 @@ function createOrganizationDirectory({api,context,escapeHtml,onError,onSuccess=(
     saveView();const version=epoch,current=++ticket,owner=context().token,target=host;
     target.setAttribute('aria-busy','true');
     target.querySelectorAll('[data-selection-mode],[data-bulk],[data-select-page],[data-select-all],[data-select-none],[data-org-id],[data-page-size],[data-next],[data-previous]').forEach(n=>n.disabled=true);
-    try{const query=new URLSearchParams({status:options.statuses.length?'all':'current',limit,offset});for(const [key,value] of Object.entries(options)){if(Array.isArray(value))value.forEach(item=>query.append(key,item));else query.set(key,value);}const response=await api('/v1/operator/organization-directory?'+query);if(version!==epoch||current!==ticket||owner!==context().token||host!==target)return;data=response;if(offset>=data.matched_total&&offset>0){offset=Math.max(0,Math.ceil(data.matched_total/limit)-1)*limit;return load(focusName,caret);}draw(focusName,caret);}
+    try{const query=new URLSearchParams({status:options.statuses.length?'all':'current',limit,offset});for(const [key,value] of Object.entries(options)){if(Array.isArray(value))value.forEach(item=>query.append(key,item));else query.set(key,value);}const response=await (portfolio?portfolio(query):api('/v1/operator/organization-directory?'+query));if(version!==epoch||current!==ticket||owner!==context().token||host!==target)return;data=response;if(offset>=data.matched_total&&offset>0){offset=Math.max(0,Math.ceil(data.matched_total/limit)-1)*limit;return load(focusName,caret);}draw(focusName,caret);}
     finally{if(version===epoch&&current===ticket&&host===target)target.setAttribute('aria-busy','false');}
   }
   function openCampaigns(button){
+    if(portfolio){location.hash='#/clients/'+encodeURIComponent(button.dataset.campaignOrganization)+'/campaigns';return;}
     closeColumnFilter();
     const organization=data.items.find(row=>row.id===button.dataset.campaignOrganization),stage=button.dataset.campaignStage;
     if(!organization)return;
@@ -247,7 +249,7 @@ function createOrganizationDirectory({api,context,escapeHtml,onError,onSuccess=(
     catch(error){if(version!==epoch||owner!==context().token||error.name==='AbortError')return;message.textContent=error.message;if(error.status&&error.status<500&&![408,429].includes(error.status)){pending=null;button.hidden=true;message.textContent+=' Cerrá esta vista y revisá una nueva selección.';}else{button.textContent='Reintentar confirmación';message.textContent+=' El reintento conserva la misma operación.';}}
     finally{if(version===epoch){button.disabled=false;close.disabled=false;}}
   }
-  async function mount(target){const user=context().user,who='hooklight_org_directory:v1:'+JSON.stringify([user.id||user.email,user.role,user.organization_id||null]);if(identity!==who){saveView();identity=who;restoreView();}host=target;host.innerHTML='<p>Cargando organizaciones…</p>';await load();}
+  async function mount(target){const user=context().user,who=(portfolio?'hooklight_partner_directory:v1:':'hooklight_org_directory:v1:')+JSON.stringify([user.id||user.email,user.role,user.organization_id||null]);if(identity!==who){saveView();identity=who;restoreView();}host=target;host.innerHTML='<p>Cargando organizaciones…</p>';await load();}
   function information(target,organization){
     const panel=document.createElement('details');panel.className='organization-info auxiliary-tools';
     panel.innerHTML='<summary>Información de la organización</summary><div data-organization-information></div>';target.append(panel);
