@@ -246,7 +246,7 @@
       if(problem&&!['accepted_unconfirmed','failed_or_uncertain'].includes(item.state))continue;
       if(!organization&&!problem&&item.kind!=='revision'&&item.reason!=='campaign_schedule_review')continue;
       if(!organization&&!item.campaign_id)throw new Error('No se pudo identificar la campaña pendiente.');
-      const key=organization?`organization:${item.organization_id||item.kind+':'+item.id}`:`campaign:${item.organization_id}:${item.campaign_id}`;
+      const key=organization?(item.metadata?.review_purpose==='partner_campaign'?`partner-request:${item.id}`:`organization:${item.organization_id||item.kind+':'+item.id}`):`campaign:${item.organization_id}:${item.campaign_id}`;
       if(!groups.has(key))groups.set(key,[]);groups.get(key).push(item);
     }
     return [...groups].map(([key,sources])=>{
@@ -255,9 +255,9 @@
       const primary=organization?(sources.find(i=>i.kind==='request')||sources.find(i=>i.kind==='intake')||first):(sources.find(i=>i.reason==='live_test_attention')||first);
       const deadlines=sources.map(i=>i.review_deadline||i.metadata?.review_deadline).filter(Boolean).sort((a,b)=>Date.parse(a)-Date.parse(b));
       const waits=sources.map(i=>i.waiting_since).filter(Boolean).sort((a,b)=>Date.parse(a)-Date.parse(b));
-      const subtype=organization?(sources.some(i=>i.metadata?.review_purpose==='authorization_renewal')?'renewal':'new'):(sources.some(i=>i.reason==='live_test_attention')?'problem':'review');
+      const subtype=organization?(sources.some(i=>['authorization_renewal','partner_campaign'].includes(i.metadata?.review_purpose))?'renewal':'new'):(sources.some(i=>i.reason==='live_test_attention')?'problem':'review');
       return {...primary,...(!organization?{kind:'campaign',id:first.campaign_id,email_id:null,revision_id:null}:{}),
-        name:organization?(first.organization_name||first.name):(sources.find(i=>i.metadata?.campaign_name)?.metadata.campaign_name||sources.find(i=>i.kind==='campaign')?.name||'Campaña pendiente'),
+        name:organization?(first.metadata?.campaign_title||first.organization_name||first.name):(sources.find(i=>i.metadata?.campaign_name)?.metadata.campaign_name||sources.find(i=>i.kind==='campaign')?.name||'Campaña pendiente'),
         review_key:key,review_subtype:subtype,sources,review_deadline:deadlines[0]||null,waiting_since:waits[0]||null,
         correction_requested:sources.some(i=>i.state==='correction_requested'||i.metadata?.approval?.decision==='correction_requested')};
     }).sort((a,b)=>compareReview(a,b,now));
@@ -661,9 +661,11 @@ function createOperatorNavigation({api,state,setToken,invalidate,activateSection
         const data=await client(base+encodeURIComponent(item.id));if(!current())return;
         const institutional=item.kind==='request',p=institutional?data.payload:data.intake;
         if((institutional?data.state:p.operator_review_status)!==item.state)throw new Error('La solicitud cambió. Actualizá Inicio antes de decidir.');
+        const partnerCampaign=institutional&&p._partner_campaign;
         const systems=institutional?p.systems:data.systems;
         panel.innerHTML=institutional?`<h3>Solicitud de ${E(p.organization_name)}</h3><p>${E(p.contact_name)} · ${E(p.contact_role)} · ${E(p.contact_email)}</p><p>${E(p.organization_sector)} · ${E(p.organization_department)}, ${E(p.organization_province)}</p><p>Período: ${E(p.allowed_start_date)} al ${E(p.allowed_end_date)} · ${E(p.campaign_difficulty)}</p><p>${E(p.campaign_goal||'')}</p><h4>Destinatarios</h4><ul>${(p.participants||[]).map(x=>`<li>${E(x.first_name)} ${E(x.last_name)} · ${E(x.email)} · ${E(x.area)} · ${E(x.role)}</li>`).join('')}${(p.shared_mailboxes||[]).map(x=>`<li>${E(x.label)} · ${E(x.email)} · ${E(x.area)}</li>`).join('')}</ul>`:`<h3>Solicitud recibida</h3><p>${E(p.contact_name)} · ${E(p.contact_role)} · ${E(p.contact_email)}</p><p>Alcance autorizado: ${E(p.authorized_scope)}</p><p>Período: ${E(p.allowed_start_date)} al ${E(p.allowed_end_date)}</p><p>${E((data.recipient_counts||[]).map(x=>`${x.count} ${x.recipient_type==='shared_mailbox'?'casillas compartidas':'personas'}`).join(' · '))}</p>`;
-        panel.innerHTML+=`<h4>Sistemas declarados</h4><ul>${(systems||[]).map(s=>`<li>${E(s.name||s.submitted_name)} · ${E(s.declared_usage)}</li>`).join('')}</ul><p>${institutional?'Aprobar esta solicitud incluye sus sistemas declarados.':'Esta decisión corresponde a la solicitud; los sistemas conservan su revisión propia.'}</p><div class="home-task-actions">${['approved','correction_requested','rejected'].map((d,i)=>`<button class="button ${i===0?'approve':i===2?'danger':'secondary'}" type="button" data-inline-decision="${d}">${['Aprobar','Pedir cambios','Rechazar'][i]}</button>`).join('')}</div>`;
+        if(partnerCampaign)panel.innerHTML=`<h3>${E(p.campaign_title)}</h3><p>Solicitud de Partner · ${E(p.organization_name)}</p><p>Fechas propuestas: ${E(p.allowed_start_date)} al ${E(p.allowed_end_date)}</p><p>${E(p.campaign_goal||'')}</p>`;
+        panel.innerHTML+=`${partnerCampaign?'':`<h4>Sistemas declarados</h4><ul>${(systems||[]).map(s=>`<li>${E(s.name||s.submitted_name)} · ${E(s.declared_usage)}</li>`).join('')}</ul><p>${institutional?'Aprobar esta solicitud incluye sus sistemas declarados.':'Esta decisión corresponde a la solicitud; los sistemas conservan su revisión propia.'}</p>`}<div class="home-task-actions">${['approved','correction_requested','rejected'].map((d,i)=>`<button class="button ${i===0?'approve':i===2?'danger':'secondary'}" type="button" data-inline-decision="${d}">${['Aprobar','Pedir cambios','Rechazar'][i]}</button>`).join('')}</div>`;
         if(institutional&&p._renewal){panel.insertAdjacentHTML('afterbegin',HooklightRenewalDiff.render(p._renewal.changes,p._renewal.period));panel.querySelector('[data-inline-decision="approved"]').textContent=p._renewal.scope_changed?'Aprobar renovación y alcance':'Validar período y aprobar renovación';}
         let busy=false;
         const path=base+encodeURIComponent(item.id)+'/review',key=`hooklight_home_review:${state.user.email}:${path}`;
@@ -982,7 +984,7 @@ function createOperatorNavigation({api,state,setToken,invalidate,activateSection
       event.target.disabled=true;target.textContent='Consultando productos…';
       try{
         await context(selected,version);if(version!==generation||ticket!==selection)return;
-        const [guard,partner]=await Promise.allSettled([api('/v1/guard/status'),api('/v1/partner/overview')]);if(version!==generation||ticket!==selection)return;
+        const [guard,partner]=await Promise.allSettled([api('/v1/guard/status'),api('/v1/partner/portfolios')]);if(version!==generation||ticket!==selection)return;
         const org=organizations.find(item=>item.id===selected),g=guard.status==='fulfilled'?guard.value:null;
         el('navigation-count').textContent='4 resultados · productos';
         target.innerHTML=`<div class="resource-grid admin-product-list">${[
@@ -990,18 +992,17 @@ function createOperatorNavigation({api,state,setToken,invalidate,activateSection
           ['Verify','El plan Plus se administra por visitante autorizado.', '<button type="button" class="button secondary" data-verify-form>Gestionar Verify Plus</button>','Plan por visitante','neutral'],
           ['Guard',g?.blocked_reason||'Análisis de correos elegidos por la persona.',buttonLink(N.href(org,'guard'),'Gestionar permiso'),g?g.campaign_active?'Bloqueado por campaña':g.permission_enabled?'Habilitado':'Deshabilitado':'Estado no disponible',g?.permission_enabled?'success':'neutral'],
           ['Academy','Formación y seguimiento de esta empresa.',buttonLink(N.href(org,'academy'),'Abrir formación'),'Gestión de formación','neutral']
-        ].map(([name,detail,action,status,tone])=>`<article class="resource-row"><div class="row-name"><h3>${name}</h3><p>${E(detail)}</p></div><span class="state-chip ${tone}">${E(status)}</span><div>${action}</div></article>`).join('')}</div><p class="help-copy">La activación comercial de Simulator y Academy se gestiona en Partner. Los permisos operativos se consultan dentro de cada producto.</p><div data-verify-editor hidden></div><section class="admin-partner"><h2>Gestión de Partner</h2><p>Clientes, productos comerciales, autorizaciones y equipo de esta empresa.</p><button type="button" class="button secondary" data-open-partner>Abrir gestión de Partner</button><div data-partner-products></div></section>`;
-        target.querySelector('[data-open-partner]').onclick=()=>{sessionStorage.setItem('hooklight_partner_token',state.token);location.href='/partner/';};
+        ].map(([name,detail,action,status,tone])=>`<article class="resource-row"><div class="row-name"><h3>${name}</h3><p>${E(detail)}</p></div><span class="state-chip ${tone}">${E(status)}</span><div>${action}</div></article>`).join('')}</div><p class="help-copy">La activación comercial de Simulator y Academy se gestiona en Partner. Los permisos operativos se consultan dentro de cada producto.</p><div data-verify-editor hidden></div><section class="admin-partner"><h2>Gestión de Partner</h2><p>Consultá las carteras Partner en modo de solo lectura.</p><button type="button" class="button secondary" data-open-partner>Abrir gestión de Partner</button></section>`;
+        target.querySelector('[data-open-partner]').onclick=()=>{
+          const url=new URL('/partner/',location.origin);
+          if(partner.status==='fulfilled'&&partner.value.some(p=>p.id===selected))url.searchParams.set('portfolio_id',selected);
+          sessionStorage.setItem('hooklight_partner_token',state.token);
+          const opened=window.open(url,'_blank');
+          if(opened)opened.opener=null;
+        };
         target.querySelector('[data-verify-form]').onclick=()=>{
           const editor=target.querySelector('[data-verify-editor]');editor.hidden=!editor.hidden;if(!editor.hidden)verifyPlanForm(editor,version);
         };
-        const products=target.querySelector('[data-partner-products]');
-        if(partner.status==='rejected'){products.innerHTML=`<p role="status">${E(partner.reason.message)}</p>`;return;}
-        const clients=partner.value.clients||[];products.innerHTML=`<p class="results-count">${clients.length} resultados · clientes de Partner</p>${clients.length?`<div class="resource-grid">${clients.map(client=>`<details class="partner-client"><summary>${E(client.trade_name||client.legal_name)}</summary><form data-client-products="${E(client.id)}"><p>Estado comercial por producto</p>${['simulator','verify','guard','academy'].map(code=>{const product=(client.products||[]).find(p=>p.product_code===code);return `<label>${code[0].toUpperCase()+code.slice(1)}<select name="${code}"><option value="">${product?'Elegí un estado':'Sin registrar'}</option>${[['proposed','Propuesto'],['trial','Piloto'],['active','Activo'],['paused','Pausado'],['closed','Cerrado']].map(([value,label])=>`<option value="${value}" ${product?.status===value?'selected':''}>${label}</option>`).join('')}</select></label>`;}).join('')}<button class="button secondary" type="submit">Guardar estados comerciales</button><p role="status"></p></form></details>`).join('')}</div>`:'<div class="navigation-empty"><h3>Esta empresa no tiene clientes de Partner.</h3></div>'}`;
-        products.querySelectorAll('form').forEach(form=>form.onsubmit=async event=>{
-          event.preventDefault();const message=form.querySelector('[role="status"]'),button=form.querySelector('button'),owner=state.token;button.disabled=true;
-          try{for(const control of form.querySelectorAll('select')){if(version!==generation||owner!==state.token)return;if(control.value&&control.value!==control.querySelector('[selected]')?.value)await api(`/v1/partner/organizations/${encodeURIComponent(form.dataset.clientProducts)}/products`,{method:'PUT',body:JSON.stringify({product_code:control.name,status:control.value})});if(version===generation){control.querySelectorAll('option').forEach(option=>option.toggleAttribute('selected',option.value===control.value));}}if(version===generation)message.textContent='Estados comerciales guardados.';}catch(error){if(version===generation)message.textContent=error.message;}finally{button.disabled=false;}
-        });
       }catch(error){if(version===generation&&ticket===selection)target.textContent=error.message;}
       finally{if(version===generation)event.target.disabled=false;}
     };

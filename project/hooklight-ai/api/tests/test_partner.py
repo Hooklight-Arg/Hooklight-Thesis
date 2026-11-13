@@ -39,11 +39,11 @@ def overview_fixture(principal):
 def test_partner_overview_requires_partner_role_and_keeps_token_organization(monkeypatch):
     captured = {}
 
-    def fake_overview(principal):
+    def fake_overview(principal, portfolio_id=None):
         captured["organization_id"] = principal.organization_id
         return overview_fixture(principal)
 
-    monkeypatch.setattr("app.main.load_partner_overview", fake_overview)
+    monkeypatch.setattr("app.main.partner_portfolio.overview", fake_overview)
     assert client.get("/v1/partner/overview").status_code == 401
     assert client.get("/v1/partner/overview", headers=auth_headers(role="analyst")).status_code == 403
 
@@ -142,11 +142,11 @@ def test_partner_web_surface_is_operational_and_responsive():
     css = (static / "partner.css").read_text(encoding="utf-8")
     public_page = (ROOT / "project" / "web" / "soluciones" / "partner.html").read_text(encoding="utf-8")
 
-    assert "Organizaciones" in page and "Autorizaciones" in page and "Usuarios y roles" in page
+    assert "Clientes" in page and "Autorizaciones" in page and "Equipo" in javascript
     assert "/v1/partner/overview" in javascript
     assert "/v1/partner/organizations" in javascript
     assert "/v1/partner/team" in javascript
-    assert "@media(max-width:760px)" in css
-    assert "[hidden]{display:none!important}" in css
+    assert "@media (max-width:780px)" in css
+    assert "[hidden] { display:none !important }" in css
     assert "Disponible en LOCAL" in public_page
     assert "Prueba piloto" not in public_page

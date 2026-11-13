@@ -1,7 +1,15 @@
 /* Comparison only. Selection/export never authorizes a campaign operation. */
+const campaignStates={running:'En curso',draft:'Borrador',approved:'Aprobada',scheduled:'Programada',completed:'Terminada',cancelled:'Cancelada'};
+function readOnlyStatus(value, escape){
+  const label=campaignStates[value]||({pending:'Pendiente',request_pending:'Esperando aprobación',archived:'Archivada'})[value]||'Sin estado';
+  const tone=value==='running'?'accent':value==='completed'?'success':'neutral';
+  const stateClass=Object.hasOwn(campaignStates,value)?value:'';
+  return `<span class="campaign-status state-chip ${stateClass} ${tone}">${escape(label)}</span>`;
+}
+if(typeof window!=='undefined')window.HooklightCampaignStatus=readOnlyStatus;
 function createCampaignDirectory({api,context,escapeHtml,onError}) {
   const E=escapeHtml,defaults={search:'',organization_id:'',states:[],sort:'newest'};
-  const states={running:'En curso',draft:'Borrador',approved:'Aprobada',scheduled:'Programada',completed:'Terminada',cancelled:'Cancelada'};
+  const states=campaignStates;
   const stages=[['running','En curso',['running']],['preparation','En preparación',['draft','approved','scheduled']],['closed','Cerradas',['completed','cancelled']]];
   const orders={newest:'Más recientes',oldest:'Más antiguas',clicks_desc:'Mayor % de clics / vulnerabilidad',clicks_asc:'Menor % de clics / vulnerabilidad',opens_desc:'Mayor % de aperturas',opens_asc:'Menor % de aperturas',participants_desc:'Más participantes',participants_asc:'Menos participantes'};
   const funnel='<svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>';
@@ -32,18 +40,19 @@ function createCampaignDirectory({api,context,escapeHtml,onError}) {
   function showError(error){if(error.name==='AbortError'||!host?.isConnected)return;onError(error);host.querySelectorAll('[data-campaign-check],[data-select-campaign-page],[data-export-campaigns]').forEach(n=>n.disabled=true);const note=host.querySelector('[data-directory-error]');if(note){note.hidden=false;note.innerHTML='No se pudieron actualizar las campañas. <button class="text-button" type="button">Reintentar</button>';note.querySelector('button').onclick=()=>load().catch(showError);}}
   function heading(label,key){const active=options.sort.startsWith(key)||key==='date'&&['newest','oldest'].includes(options.sort),asc=options.sort.endsWith('_asc')||options.sort==='oldest';return `<button class="org-column-filter ${active?'is-filtered':''}" type="button" data-campaign-sort="${key}" aria-label="Ordenar por ${label.toLowerCase()}">${label} <span aria-hidden="true">${active?asc?'↑':'↓':'↕'}</span></button>`;}
   function ariaSort(key){return options.sort.startsWith(key)||key==='date'&&['newest','oldest'].includes(options.sort)?options.sort.endsWith('_asc')||options.sort==='oldest'?'ascending':'descending':'none';}
+
   function row(r){const url='#/campaigns/'+encodeURIComponent(r.id),severity=r.click_rate===null?'':r.click_rate<10?'low':r.click_rate<20?'medium':'high';return `<tr class="campaign-row resource-row" data-campaign-row="${E(r.id)}">
     <td class="campaign-select"><input type="checkbox" data-campaign-check="${E(r.id)}" aria-label="Seleccionar ${E(r.name)}" ${selected.has(r.id)?'checked':''}></td>
     <th scope="row"><a class="campaign-name" href="${url}">${E(window.HooklightNavigation?.human({kind:'campaign',...r})||r.name)}</a><small class="campaign-organization">${E(r.organization_name)} · ${E(r.industry||'Sector sin informar')}</small></th>
     <td class="campaign-people"><strong>${nf.format(r.participants)}</strong><small>personas</small></td>
     <td>${r.click_rate===null?'<span class="campaign-no-results">—</span>':`<div class="campaign-results"><span class="campaign-clicks ${severity}"><strong>${percent(r.click_rate)}</strong><small>clics</small></span><span><strong>${percent(r.open_rate)}</strong><small>aperturas</small></span></div>`}</td>
-    <td><span class="campaign-status state-chip ${r.state} ${r.state==='running'?'accent':r.state==='completed'?'success':'neutral'}">${states[r.state]}</span></td>
+    <td>${readOnlyStatus(r.state,E)}</td>
     <td class="campaign-date">${r.date?`<time datetime="${E(r.date)}">${date(r.date)}</time>`:'—'}<small>${E(r.date_label)}</small></td>
     <td class="campaign-arrow"><a href="${url}" aria-label="Abrir campaña ${E(r.name)}">›</a></td></tr>`;}
   function selectionBar(){const bar=host.querySelector('[data-campaign-bulk]');bar.hidden=!selected.size;bar.querySelector('[data-campaign-selected-count]').textContent=nf.format(selected.size)+' seleccionadas';host.querySelectorAll('[data-select-campaign-page]').forEach(page=>{const items=groups[page.dataset.selectCampaignPage]?.items||[],count=items.filter(r=>selected.has(r.id)).length;page.checked=count>0&&count===items.length;page.indeterminate=count>0&&count<items.length;});}
   function exportSelected(){
     const records=[['Campaña','Organización','Sector','Participantes (personas)','Clics (%)','Aperturas (%)','Estado','Fecha','Contexto de fecha'],...[...selected.values()].map(r=>[r.name,r.organization_name,r.industry,r.participants,r.click_rate,r.open_rate,states[r.state],date(r.date),r.date_label])];
-    const csv=records.map(record=>record.map(value=>'"'+String(value??'').replace(/^[=+@\-\t\r]/,"'$&").replaceAll('"','""')+'"').join(';')).join('\r\n');
+    const csv=records.map(record=>record.map(value=>'"'+String(value??'').replace(/^[=+@\-\t]/,"'$&").replaceAll('"','""')+'"').join(';')).join('\n');
     const url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='hooklight-campanas.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   function groupTable(key,label,resultKey){

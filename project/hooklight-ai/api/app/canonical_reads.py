@@ -342,13 +342,13 @@ def pending(principal, *, scope, limit=50, cursor=None, kind=None, reason=None, 
           SELECT 'request',i.id::text,i.payload->>'organization_name',i.organization_id,
             i.payload->>'organization_name',NULL,NULL,NULL,i.state,
             jsonb_build_object('version',i.version,'review_deadline',i.payload->>'allowed_end_date',
-              'review_purpose',CASE WHEN i.payload ? '_renewal' THEN 'authorization_renewal' ELSE 'new_organization' END),NULL,false,'','institutional_request_review',
+              'campaign_title',i.payload->>'campaign_title', 'review_purpose',CASE WHEN i.payload ? '_partner_campaign' THEN 'partner_campaign' WHEN i.payload ? '_renewal' THEN 'authorization_renewal' ELSE 'new_organization' END),NULL,false,'','institutional_request_review',
             CASE WHEN i.state='correction_requested' THEN
               (SELECT max(d.created_at) FROM institutional_request_decisions d
                 WHERE d.request_id=i.id AND d.decision='correction_requested') ELSE i.created_at END,
             CASE WHEN i.state='correction_requested' THEN 'correction_requested' ELSE 'request_received' END
           FROM institutional_requests i
-          WHERE i.state IN ('pending','correction_requested','approved')
+          WHERE (i.state IN ('pending','correction_requested') OR (i.state='approved' AND NOT (i.payload ? '_partner_campaign')))
             AND %(organization_id)s::uuid IS NULL AND %(campaign_id)s::text IS NULL
             AND %(email_id)s::uuid IS NULL AND %(classification)s::text IS NULL
     ''' if params['include_requests'] else ''

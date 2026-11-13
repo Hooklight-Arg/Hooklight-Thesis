@@ -78,7 +78,7 @@ def list_requests(principal,*,limit=30,offset=0,include_resolved=False,state=Non
         if state is not None and state not in allowed:raise OperatorRepositoryError('Estado de solicitud inválido.',status_code=422)
         where=(" WHERE state='"+state+"'") if state else "" if include_resolved else " WHERE state IN ('pending','correction_requested')"
         cur.execute('SELECT count(*) AS n FROM institutional_requests'+where);total=cur.fetchone()['n']
-        cur.execute("SELECT id::text,payload->>'organization_name' AS name,payload->'_renewal'->>'label' AS renewal_label,state,version,organization_id::text,created_at FROM institutional_requests"+where+' ORDER BY created_at DESC,id LIMIT %s OFFSET %s',(limit,offset))
+        cur.execute("SELECT id::text,payload->>'organization_name' AS name,COALESCE(payload->'_renewal'->>'label',payload->>'campaign_title') AS renewal_label,state,version,organization_id::text,created_at FROM institutional_requests"+where+' ORDER BY created_at DESC,id LIMIT %s OFFSET %s',(limit,offset))
         return {'items':cur.fetchall(),'total':total,'has_more':offset+limit<total,'limit':limit,'offset':offset}
 
 
@@ -98,7 +98,7 @@ def request_detail(principal,identity):
                 WHERE n.request_id=%s ORDER BY e.created_at,e.id''',(identity,));notifications=cur.fetchall()
         from .campaign_automation import enabled
         automatic_campaign_id=None
-        if enabled() and row.get('organization_id'):
+        if enabled() and row.get('organization_id') and not row['payload'].get('_partner_campaign'):
             from dataclasses import replace
             from .operator_repository import _organization_cursor
             with _organization_cursor(replace(principal,organization_id=row['organization_id'])) as scoped:
@@ -106,7 +106,7 @@ def request_detail(principal,identity):
                 job=scoped.fetchone()
                 automatic_campaign_id=job['campaign_id'] if job else None
         return {**row,'decisions':decisions,'finalized':row['state']=='linked','email_notifications':notifications,
-            'automatic_campaign_id':automatic_campaign_id,'campaign_automation_enabled':enabled()}
+            'automatic_campaign_id':automatic_campaign_id,'campaign_automation_enabled':enabled() and not row['payload'].get('_partner_campaign')}
 
 
 def review_request(principal,identity,payload):
@@ -129,6 +129,9 @@ def resolve_request(principal,identity,payload):
     expected={'VINCULAR ORGANIZACIÓN'} if payload.organization_id else {'CREAR ORGANIZACIÓN','CREAR ORGANIZACIÓN FICTICIA'}
     if payload.confirmation not in expected:raise OperatorRepositoryError('La confirmación no corresponde al destino elegido.',status_code=422)
     with _command(principal) as c:
+        source = c.execute("SELECT payload ? '_partner_campaign' AS partner FROM institutional_requests WHERE id=%s", (identity,)).fetchone()
+        if source and source['partner']:
+            raise OperatorRepositoryError('La solicitud Partner ya tiene un cliente asignado.', status_code=409)
         result=c.execute('SELECT hooklight_resolve_institutional_request(%s,%s,%s,%s,%s,%s) AS result',
             (principal.user_id,identity,payload.expected_version,payload.idempotency_key,document_hash('request_resolve',payload),payload.organization_id)).fetchone()['result']
         if result['replayed']:return result

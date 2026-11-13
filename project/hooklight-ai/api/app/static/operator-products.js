@@ -77,7 +77,23 @@ function createProductWorkspace({api,state,escapeHtml:E,context,current,allOrgan
     }
     heading(definition.name,definition.description,'ADMINISTRACIÓN');el('navigation-icon').innerHTML=P.icon(definition.icon);
     el('navigation-back').hidden=false;el('navigation-back').href='#/administration';el('navigation-back').textContent='← Administración';
-    if(section==='partners'){await HooklightOrder.partners({host,api,E,current:()=>current(version)});return;}
+    if(section==='partners'){
+      const portfolios=await api('/v1/partner/portfolios');
+      if(!current(version))return;
+      host.innerHTML=`<article class="product-shell-card"><h2>Carteras Partner</h2>${portfolios.length?`<label>Cartera<select data-partner-portfolio>${portfolios.map(p=>`<option value="${E(p.id)}">${E(p.name)}</option>`).join('')}</select></label><button type="button" class="button primary" data-open-partner>Abrir gestión de Partner</button>`:'<p>No hay carteras disponibles.</p>'}</article><div data-partner-governance></div>`;
+      const button=host.querySelector('[data-open-partner]');
+      if(button)button.onclick=()=>{
+        const url=new URL('/partner/',location.origin);
+        url.searchParams.set('portfolio_id',host.querySelector('[data-partner-portfolio]').value);
+        sessionStorage.setItem('hooklight_partner_token',state.token);
+        const opened=window.open(url,'_blank');
+        if(opened)opened.opener=null;
+      };
+      const governance=host.querySelector('[data-partner-governance]');
+      try{await HooklightOrder.partners({host:governance,api,E,current:()=>current(version)});}
+      catch(error){if(current(version))governance.textContent='Los controles de gobierno del programa no están disponibles.';}
+      return;
+    }
     if(section==='plans'){await HooklightEntitlements.mount({host,api,state,E,current,version,route});return;}
     if(section==='configuration'){await mountConfiguration({host,api,E,current:()=>current(version)});return;}
     if(section==='data'){await mountSystemData({host,api,E,current:()=>current(version)});return;}

@@ -208,7 +208,6 @@ from .partner_repository import (
     PartnerRepositoryError,
     create_partner_authorization,
     create_partner_client,
-    load_partner_overview,
     link_partner_organization,
     update_partner_onboarding,
     update_partner_product,
@@ -1002,15 +1001,66 @@ def _partner_result(callback):
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
 
 
+from . import partner_portfolio
+
+
+def require_partner_writer(principal: AuthPrincipal = Depends(require_partner_manage_access)):
+    if principal.role == 'platform_admin' or principal.token_kind != 'user':
+        raise HTTPException(403, 'Esta cartera se abrió en modo de solo lectura.')
+    return principal
+
+
+def require_partner_team_writer(principal: AuthPrincipal = Depends(require_partner_admin_access)):
+    if principal.role == 'platform_admin' or principal.token_kind != 'user':
+        raise HTTPException(403, 'Esta cartera se abrió en modo de solo lectura.')
+    return principal
+
+
+@app.get('/v1/partner/portfolios')
+def partner_portfolios(principal: AuthPrincipal = Depends(require_partner_read_access)):
+    return _partner_result(lambda: partner_portfolio.portfolios(principal))
+
+
+@app.get('/v1/partner/activity')
+def partner_activity(portfolio_id: UUID | None = None, principal: AuthPrincipal = Depends(require_partner_read_access)):
+    return _partner_result(lambda: partner_portfolio.activity(principal, portfolio_id))
+
+
+@app.get('/v1/partner/organizations/{client_id}')
+def partner_client(client_id: UUID, portfolio_id: UUID | None = None, principal: AuthPrincipal = Depends(require_partner_read_access)):
+    return _partner_result(lambda: partner_portfolio.detail(principal, client_id, portfolio_id))
+
+
+@app.get('/v1/partner/organizations/{client_id}/report')
+def partner_campaign_report(client_id: UUID, campaign_id: str = Query(min_length=1, max_length=240),
+                            portfolio_id: UUID | None = None,
+                            principal: AuthPrincipal = Depends(require_partner_read_access)):
+    report = _partner_result(lambda: partner_portfolio.aggregate_report(principal, client_id, campaign_id, portfolio_id))
+    return Response(report, media_type='application/pdf',
+                    headers={'Content-Disposition': 'attachment; filename=hooklight-informe.pdf'})
+
+
+@app.patch('/v1/partner/organizations/{client_id}/data')
+def partner_client_update(client_id: UUID, payload: partner_portfolio.PartnerClientData,
+                          principal: AuthPrincipal = Depends(require_partner_writer)):
+    return _partner_result(lambda: partner_portfolio.update_client_data(principal, client_id, payload))
+
+
+@app.post('/v1/partner/organizations/{client_id}/requests', status_code=201)
+def partner_campaign_request(client_id: UUID, payload: partner_portfolio.PartnerCampaignRequest,
+                             principal: AuthPrincipal = Depends(require_partner_writer)):
+    return _partner_result(lambda: partner_portfolio.submit_request(principal, client_id, payload))
+
+
 @app.get("/v1/partner/overview")
-def partner_overview(principal: AuthPrincipal = Depends(require_partner_read_access)):
-    return _partner_result(lambda: load_partner_overview(principal))
+def partner_overview(portfolio_id: UUID | None = None, principal: AuthPrincipal = Depends(require_partner_read_access)):
+    return _partner_result(lambda: partner_portfolio.overview(principal, portfolio_id))
 
 
 @app.post("/v1/partner/organizations", status_code=201)
 def partner_create_organization(
     payload: PartnerClientCreateRequest,
-    principal: AuthPrincipal = Depends(require_partner_manage_access),
+    principal: AuthPrincipal = Depends(require_partner_writer),
 ):
     return _partner_result(lambda: create_partner_client(principal, payload))
 
@@ -1025,7 +1075,7 @@ def partner_link_organization(client_id: UUID, payload: PartnerOrganizationLinkR
 def partner_update_onboarding(
     client_id: UUID,
     payload: PartnerOnboardingUpdateRequest,
-    principal: AuthPrincipal = Depends(require_partner_manage_access),
+    principal: AuthPrincipal = Depends(require_partner_writer),
 ):
     return _partner_result(lambda: update_partner_onboarding(principal, str(client_id), payload))
 
@@ -1034,7 +1084,7 @@ def partner_update_onboarding(
 def partner_update_product(
     client_id: UUID,
     payload: PartnerProductUpdateRequest,
-    principal: AuthPrincipal = Depends(require_partner_manage_access),
+    principal: AuthPrincipal = Depends(require_partner_writer),
 ):
     return _partner_result(lambda: update_partner_product(principal, str(client_id), payload))
 
@@ -1043,7 +1093,7 @@ def partner_update_product(
 def partner_create_authorization(
     client_id: UUID,
     payload: PartnerAuthorizationCreateRequest,
-    principal: AuthPrincipal = Depends(require_partner_manage_access),
+    principal: AuthPrincipal = Depends(require_partner_writer),
 ):
     return _partner_result(lambda: create_partner_authorization(principal, str(client_id), payload))
 
@@ -1051,7 +1101,7 @@ def partner_create_authorization(
 @app.put("/v1/partner/team")
 def partner_update_team(
     payload: PartnerTeamMemberRequest,
-    principal: AuthPrincipal = Depends(require_partner_admin_access),
+    principal: AuthPrincipal = Depends(require_partner_team_writer),
 ):
     return _partner_result(lambda: upsert_partner_team_member(principal, payload))
 
