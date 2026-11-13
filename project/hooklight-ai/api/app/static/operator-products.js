@@ -52,12 +52,21 @@
   function hub(user={role:"platform_admin"},entitlements=null){return `<div class="product-hub-grid">${Object.entries(products).filter(([key,p])=>!p.hidden&&(key!=='guard'||['platform_admin','campaign_manager'].includes(user.role))).map(([key,p])=>{const blocked=entitlements&&!entitlements.products.includes(key);return `<a class="product-tile${blocked?' product-unavailable':''}" data-product="${key}" href="${blocked?'#/products/'+key+'/'+(key==='verify'?'quota':'configuration'):p.start}"><div class="product-tile-top"><span class="product-tile-icon">${icon(p.icon)}</span><h2>${p.name}</h2><p>${p.description}</p></div><span class="product-enter"><span aria-hidden="true">↗</span>${blocked?'Ver disponibilidad':'Entrar'}</span></a>`;}).join('')}</div>`;}
   function adminLink(admin,r,navIcon){return false?`<div class="transversal-navigation"><a class="nav-item${r.view==='administration'?' active':''}" ${r.view==='administration'?'aria-current="page"':''} href="#/administration">${navIcon('administration')}<span>Administración</span></a></div>`:'';}
   function sidebar(product,r,admin,navIcon,role='platform_admin'){const p=products[product];return `<div class="sidebar-links"><p class="nav-group">${p.name}</p>${p.menu.filter(([key])=>!(product==='academy'&&role==='analyst'&&key==='progress')).map(([key,label])=>`<a class="nav-item${r.view==='product'&&r.section===key?' active':''}" ${r.view==='product'&&r.section===key?'aria-current="page"':''} href="#/products/${product}${key==='overview'?'':'/'+key}">${navIcon(key==='configuration'?'administration':key==='emails'?'campaign':'activity')}<span>${label}</span></a>`).join('')}${adminLink(admin,r,navIcon)}</div>`;}
-  const api={products,administration,route,productForRoute,surface,switcher,hub,sidebar,adminLink,icon};
+  function openPartner(token,portfolio){
+    if(!token)return;
+    const url=new URL('/partner/',location.origin);
+    if(portfolio)url.searchParams.set('portfolio_id',portfolio);
+    sessionStorage.setItem('hooklight_partner_token',token);
+    const opened=window.open(url,'_blank');
+    if(opened)opened.opener=null;
+  }
+  const api={products,administration,route,productForRoute,surface,switcher,hub,sidebar,adminLink,icon,openPartner};
   root.HooklightProducts=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
 
 function createProductWorkspace({api,state,escapeHtml:E,context,current,allOrganizations,legacyAdministration,activityHistory}){
   const P=HooklightProducts,el=id=>document.getElementById(id);
+  const openPartner=portfolio=>P.openPartner(state.token,portfolio);
   const panel=(title,description)=>`<article class="product-shell-card"><h2>${E(title)}</h2><p>${E(description)}</p></article>`;
   function heading(title,description,kind){
     el('navigation-title').textContent=title;el('navigation-description').textContent=description;
@@ -80,21 +89,15 @@ function createProductWorkspace({api,state,escapeHtml:E,context,current,allOrgan
     if(section==='partners'){
       const portfolios=await api('/v1/partner/portfolios');
       if(!current(version))return;
-      host.innerHTML=`<article class="product-shell-card"><h2>Carteras Partner</h2>${portfolios.length?`<label>Cartera<select data-partner-portfolio>${portfolios.map(p=>`<option value="${E(p.id)}">${E(p.name)}</option>`).join('')}</select></label><button type="button" class="button primary" data-open-partner>Abrir gestión de Partner</button>`:'<p>No hay carteras disponibles.</p>'}</article><div data-partner-governance></div>`;
+      host.innerHTML=`<article class="product-shell-card"><h2>Carteras Partner</h2>${portfolios.length?`<label>Cartera<select data-partner-portfolio>${portfolios.map(p=>`<option value="${E(p.id)}">${E(p.name)}</option>`).join('')}</select></label><button type="button" class="button primary" data-open-partner>Abrir Partner</button>`:'<p>No hay carteras disponibles.</p>'}</article><div data-partner-governance></div>`;
       const button=host.querySelector('[data-open-partner]');
-      if(button)button.onclick=()=>{
-        const url=new URL('/partner/',location.origin);
-        url.searchParams.set('portfolio_id',host.querySelector('[data-partner-portfolio]').value);
-        sessionStorage.setItem('hooklight_partner_token',state.token);
-        const opened=window.open(url,'_blank');
-        if(opened)opened.opener=null;
-      };
+      if(button)button.onclick=()=>openPartner(host.querySelector('[data-partner-portfolio]').value);
       const governance=host.querySelector('[data-partner-governance]');
-      try{await HooklightOrder.partners({host:governance,api,E,current:()=>current(version)});}
+      try{await HooklightOrder.partners({host:governance,api,E,current:()=>current(version),openPartner});}
       catch(error){if(current(version))governance.textContent='Los controles de gobierno del programa no están disponibles.';}
       return;
     }
-    if(section==='plans'){await HooklightEntitlements.mount({host,api,state,E,current,version,route});return;}
+    if(section==='plans'){await HooklightEntitlements.mount({host,api,state,E,current,version,route,openPartner});return;}
     if(section==='configuration'){await mountConfiguration({host,api,E,current:()=>current(version)});return;}
     if(section==='data'){await mountSystemData({host,api,E,current:()=>current(version)});return;}
     if(section==='users'){await platformAdministration.users(host,version);return;}

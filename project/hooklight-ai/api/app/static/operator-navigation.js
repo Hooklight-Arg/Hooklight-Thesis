@@ -994,11 +994,8 @@ function createOperatorNavigation({api,state,setToken,invalidate,activateSection
           ['Academy','Formación y seguimiento de esta empresa.',buttonLink(N.href(org,'academy'),'Abrir formación'),'Gestión de formación','neutral']
         ].map(([name,detail,action,status,tone])=>`<article class="resource-row"><div class="row-name"><h3>${name}</h3><p>${E(detail)}</p></div><span class="state-chip ${tone}">${E(status)}</span><div>${action}</div></article>`).join('')}</div><p class="help-copy">La activación comercial de Simulator y Academy se gestiona en Partner. Los permisos operativos se consultan dentro de cada producto.</p><div data-verify-editor hidden></div><section class="admin-partner"><h2>Gestión de Partner</h2><p>Consultá las carteras Partner en modo de solo lectura.</p><button type="button" class="button secondary" data-open-partner>Abrir gestión de Partner</button></section>`;
         target.querySelector('[data-open-partner]').onclick=()=>{
-          const url=new URL('/partner/',location.origin);
-          if(partner.status==='fulfilled'&&partner.value.some(p=>p.id===selected))url.searchParams.set('portfolio_id',selected);
-          sessionStorage.setItem('hooklight_partner_token',state.token);
-          const opened=window.open(url,'_blank');
-          if(opened)opened.opener=null;
+          const portfolio=partner.status==='fulfilled'&&partner.value.some(p=>p.id===selected)?selected:null;
+          HooklightProducts.openPartner(state.token,portfolio);
         };
         target.querySelector('[data-verify-form]').onclick=()=>{
           const editor=target.querySelector('[data-verify-editor]');editor.hidden=!editor.hidden;if(!editor.hidden)verifyPlanForm(editor,version);
