@@ -1,5 +1,6 @@
 import os
 import threading
+from math import ceil
 import time
 from collections import defaultdict, deque
 from collections.abc import Callable
@@ -53,10 +54,15 @@ def rate_limit(*, namespace: str, limit: int, window_seconds: int) -> Callable[[
             while bucket and bucket[0] <= cutoff:
                 bucket.popleft()
             if len(bucket) >= limit:
+                retry = max(1,ceil(bucket[0]+window_seconds-now))
+                minutes,seconds = divmod(retry,60)
+                duration = ' y '.join([f'{minutes} minuto'+('s' if minutes!=1 else '')] if minutes else [])
+                if seconds:
+                    duration += (' y ' if minutes else '')+f'{seconds} segundo'+('s' if seconds!=1 else '')
                 raise HTTPException(
                     status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                    detail="Too many requests. Try again later.",
-                    headers={"Retry-After": str(window_seconds)},
+                    detail=f"Demasiados intentos de ingreso. Volvé a intentar en {duration}." if namespace in {'local-login','oidc-exchange'} else "Too many requests. Try again later.",
+                    headers={"Retry-After": str(retry)},
                 )
             bucket.append(now)
 

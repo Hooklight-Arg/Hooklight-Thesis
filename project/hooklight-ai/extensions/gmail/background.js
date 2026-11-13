@@ -22,7 +22,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
   handler()
     .then((data) => sendResponse({ ok: true, data }))
-    .catch((error) => sendResponse({ ok: false, error: error.message || "Hooklight request failed" }));
+    .catch((error) => sendResponse({ ok: false, network_error: error instanceof TypeError,
+      error: error.message || "No se pudo completar la solicitud." }));
   return true;
 });
 

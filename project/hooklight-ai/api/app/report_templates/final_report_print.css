@@ -41,6 +41,9 @@
  .foot { padding-top:24px; padding-bottom:24px; break-inside:avoid; }
  .foot .contact,.brand-line { break-before:avoid; }
  .glossary-section h3 { break-after:avoid; }
+ .foot .glossary-section { margin-top:14px; }
+ .foot .glossary dt,.foot .glossary dd { padding-top:4px; padding-bottom:4px; }
+ .foot .eth { break-before:avoid; margin-top:12px; }
  .mail .r:last-child { break-after:avoid; }
  .mail .mb p { break-inside:avoid; }
  .packs { break-inside:avoid; }

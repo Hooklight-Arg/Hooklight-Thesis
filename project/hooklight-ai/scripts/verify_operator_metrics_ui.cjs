@@ -1,6 +1,6 @@
 /* Real LOCAL data, existing real administrator, short-lived token kept in memory. */
 const fs=require('node:fs/promises'),path=require('node:path'),assert=require('node:assert/strict'),{spawnSync}=require('node:child_process');
-const {chromium}=require('C:/Users/marti/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'../../..'),out=path.join(root,'outputs/operator-metrics-review');
 const code=`import os,json,psycopg
 from app.auth import issue_access_token
@@ -14,7 +14,7 @@ with psycopg.connect(os.environ['HOOKLIGHT_DATABASE_URL']) as c:
  await fs.mkdir(out,{recursive:true});
  const auth=spawnSync('docker',['compose','exec','-T','hooklight-ai','python','-'],{cwd:root,input:code,encoding:'utf8'});assert.equal(auth.status,0,auth.stderr);
  const {token}=JSON.parse(auth.stdout);
- const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'});
+ const browser=await chromium.launch({headless:true,channel:'chrome'});
  try{
  const context=await browser.newContext({viewport:{width:1440,height:1100},deviceScaleFactor:1});
  await context.addInitScript(value=>{sessionStorage.setItem('hooklight_operator_token',value);localStorage.setItem('hooklight_operator_theme','dark');},token);

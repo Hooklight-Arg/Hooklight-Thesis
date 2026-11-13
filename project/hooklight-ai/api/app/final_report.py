@@ -214,6 +214,8 @@ def client_report_summary(data: CampaignFinalReportData) -> dict:
             f'sobre {data.participant_count} destinatarios de la campaña. Este conteo histórico puede tener una base '
             'distinta de las tasas con envío acreditado; los fallos repetidos no duplican direcciones.')
     if total is not None:
+        summary['delivery_attempts'] = total.get('delivery_count')
+        summary['bounce_events'] = data.bounce_events
         summary['sent'] = total.get('accepted_deliveries')
         for metric, count_key, rate_key in [('opened_unique', 'opened', 'open_percent'), ('clicked_unique', 'clicked', 'click_percent')]:
             rate = next((r for r in total.get('rates', []) if r['population'] == 'accepted'

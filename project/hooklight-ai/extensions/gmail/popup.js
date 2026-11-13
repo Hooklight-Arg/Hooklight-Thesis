@@ -7,11 +7,13 @@ const localForm = document.querySelector("#local-login");
 const contextSelect = document.querySelector("#product-context");
 const contextLabel = document.querySelector("#product-context-label");
 const clientPlan = document.querySelector("#client-plan");
+const retryConnection = document.querySelector("#retry-connection");
 const internalId = "5241b34f-8cf7-5b66-8066-86ea741e0280";
 document.querySelector("#environment").textContent = self.HOOKLIGHT_GUARD_CONFIG.environment;
 
 async function refresh() {
   setBusy(true);
+  retryConnection.hidden = true;
   const response = await chrome.runtime.sendMessage({ type: "HOOKLIGHT_AUTH_STATUS" }).catch(() => null);
   setBusy(false);
   if (!response?.ok || !response.data?.authenticated) {
@@ -23,6 +25,11 @@ async function refresh() {
     statusElement.textContent = "Iniciá sesión para usar Hooklight.";
     detailElement.textContent = response?.error || "El acceso requiere una cuenta personal u organizacional autorizada.";
     const capabilities = await chrome.runtime.sendMessage({type: "HOOKLIGHT_AUTH_CAPABILITIES"}).catch(() => null);
+    if (!capabilities || capabilities.network_error || response?.network_error) {
+      statusElement.textContent = "No se pudo conectar con Hooklight. ¿Está encendido?";
+      detailElement.textContent = "";
+      retryConnection.hidden = false;
+    }
     localForm.hidden = !capabilities?.data?.local_login_enabled;
     loginButton.hidden = !capabilities?.data?.oidc_enabled;
     logoutButton.hidden = true;
@@ -54,6 +61,8 @@ async function refresh() {
   localForm.hidden = true;
   logoutButton.hidden = false;
 }
+
+retryConnection.addEventListener('click', refresh);
 
 async function changeContext(value) {
   if(contextSelect.disabled)return;

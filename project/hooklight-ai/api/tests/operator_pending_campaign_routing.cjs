@@ -1,7 +1,7 @@
 /* Read-only regression against the existing isolated campaign preview.
  * Only problem outcomes and the unavailable-module case are intercepted.
  * No business command is allowed to reach the API. */
-const {chromium}=require('C:/Users/marti/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const {chromium}=require('playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path');
 const base='http://127.0.0.1:8884',output=path.resolve(process.argv[2]||'tmp/pending-campaign-routing');
 (async()=>{

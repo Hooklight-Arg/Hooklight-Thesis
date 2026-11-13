@@ -304,6 +304,12 @@ def report_context(organization_name, start, end, closed_at, summary):
                  'Después se anonimizan cuando se cumplen las condiciones de la autorización. Los informes ya descargados quedan bajo custodia de la empresa.'
                  if retention_days is not None else 'El plazo de conservación de los datos personales es el indicado en la autorización institucional. Los informes descargados quedan bajo custodia de la empresa.')
     volume, donut = None, None
+    accepted_summary = None
+    if has_bounces and summary.get('cohort_accredited'):
+        accepted, clicked, attempts, bounces = (number(summary.get(key)) for key in
+            ('recipients','clicked','delivery_attempts','bounce_events'))
+        if None not in (accepted,clicked,attempts,bounces) and 0 <= clicked <= accepted <= attempts:
+            accepted_summary = dict(accepted=int(accepted),clicked=int(clicked),attempts=int(attempts),bounces=int(bounces))
     sent, recipients, clickers = (number(summary.get(key)) for key in ('sent_deliveries','participant_count','unique_clickers'))
     if sent is not None and recipients is not None and recipients>0 and clickers is not None and clickers<=recipients:
         personal = summary.get('individual_recipient_count')==recipients and summary.get('shared_mailbox_count')==0
@@ -354,7 +360,7 @@ def report_context(organization_name, start, end, closed_at, summary):
                          'Conviene mantener la práctica de verificación y acordar una nueva medición autorizada.' if click_rate == 0 else
                          'En resumen, los datos disponibles no permiten concluir sobre la tasa de click. '
                          'Conviene revisar la evidencia antes de definir la capacitación y otra medición autorizada.'),
-        funnel=funnel, reaction=reaction, reaction_status=reaction_status, segments=segments,
+        funnel=funnel, reaction=reaction, reaction_status=reaction_status, segments=segments, accepted_summary=accepted_summary,
         long_segments=any(len(group['rows']) > 10 for group in segments),
         positive_segments=positive_segments,
         emails=emails, recommendations=recommendations, plans=PLANS,

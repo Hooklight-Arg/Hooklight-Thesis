@@ -1,5 +1,5 @@
 /* Actual assets with an isolated API. No request reaches business services. */
-const {chromium}=require('C:/Users/marti/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const {chromium}=require('playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path');
 const staticRoot=path.resolve(__dirname,'../app/static');
 (async()=>{

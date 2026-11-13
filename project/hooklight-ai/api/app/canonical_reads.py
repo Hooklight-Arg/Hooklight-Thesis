@@ -146,16 +146,22 @@ def decode_cursor(value, fingerprint):
         raise OperatorRepositoryError('Cursor inválido para estos filtros y alcance.',status_code=422) from exc
 
 
-def _page(cur, source, params, principal, scope, fingerprint, *, limit, cursor, descending=False):
+def _page(cur, source, params, principal, scope, fingerprint, *, limit, cursor, descending=False, pending_counts=False):
     key = decode_cursor(cursor, fingerprint)
     params = {**params,'limit':limit+1,'key':key[0] if key else None,
               'kind_key':key[1] if key else '', 'id_key':key[2] if key else ''}
     op, direction = ('<','DESC') if descending else ('>','ASC')
+    groups = """(SELECT count(DISTINCT CASE
+      WHEN kind='request' AND metadata->>'review_purpose'='partner_campaign' THEN 'partner-request:'||id
+      WHEN kind IN ('organization','intake','request') THEN 'organization:'||COALESCE(organization_id::text,kind||':'||id)
+      WHEN kind='revision' OR reason='campaign_schedule_review' OR
+           (reason='live_test_attention' AND state IN ('accepted_unconfirmed','failed_or_uncertain'))
+        THEN 'campaign:'||organization_id::text||':'||campaign_id END) FROM filtered)""" if pending_counts else 'NULL'
     cur.execute(source + f''', page AS (
       SELECT * FROM filtered WHERE (%(key)s::text IS NULL OR
         (order_key,kind,id) {op} (%(key)s,%(kind_key)s,%(id_key)s))
       ORDER BY order_key {direction},kind {direction},id {direction} LIMIT %(limit)s
-    ) SELECT jsonb_build_object('total',(SELECT count(*) FROM filtered),
+    ) SELECT jsonb_build_object('total',(SELECT count(*) FROM filtered),'group_total',{groups},
       'items',COALESCE((SELECT jsonb_agg(to_jsonb(p) ORDER BY order_key {direction},kind {direction},id {direction}) FROM page p),'[]')) AS result''',params)
     result = cur.fetchone()['result']
     rows = result['items']
@@ -165,6 +171,7 @@ def _page(cur, source, params, principal, scope, fingerprint, *, limit, cursor, 
         next_cursor = base64.urlsafe_b64encode(json.dumps({'scope':fingerprint,
             'key':[last['order_key'],last['kind'],last['id']]}).encode()).decode().rstrip('=')
     return {'scope':scope,'items':rows[:limit],'total':result['total'],
+            **({'group_total':result['group_total'],'count_unit':'source_records'} if pending_counts else {}),
             'limit':limit,'next_cursor':next_cursor}
 
 
@@ -392,6 +399,7 @@ def pending(principal, *, scope, limit=50, cursor=None, kind=None, reason=None, 
             o.review_waiting_since,'organization_created'
           FROM resources r JOIN orgs o ON o.id=r.organization_id
           WHERE r.kind='organization' AND r.state<>'approved' AND %(include_organization_reviews)s
+            AND (%(include_archived)s OR NOT COALESCE(o.archived,false))
             AND (%(organization_id)s::uuid IS NULL OR r.organization_id=%(organization_id)s::uuid)
             AND %(campaign_id)s::text IS NULL AND %(email_id)s::uuid IS NULL
             AND (%(classification)s::text IS NULL OR o.classification=%(classification)s)
@@ -420,7 +428,7 @@ def pending(principal, *, scope, limit=50, cursor=None, kind=None, reason=None, 
           FROM candidates WHERE
             (%(pending_kind)s::text IS NULL OR kind=%(pending_kind)s)
             AND (%(pending_reason)s::text IS NULL OR reason=%(pending_reason)s))''',params,principal,scope,
-            _fingerprint(principal,scope,{'pending_groupable_v3':params}),limit=limit,cursor=cursor)
+            _fingerprint(principal,scope,{'pending_groupable_v3':params}),limit=limit,cursor=cursor,pending_counts=True)
     for r in result['items']:
         # Missing historical evidence cannot silently become a fabricated date/order.
         if r['waiting_since'] is None:
