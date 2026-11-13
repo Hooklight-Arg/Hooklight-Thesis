@@ -1,11 +1,12 @@
 """Allowlisted Partner projections over the existing tenant and metrics contracts."""
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from base64 import b64decode
 from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from io import BytesIO
-from statistics import mean
+from functools import cache
+import re
 from typing import Literal
 from uuid import UUID
 
@@ -34,6 +35,8 @@ from .verify_repository import content_hash
 MINIMUM_SAMPLE = 5
 PREPARATION = {'pending', 'draft', 'approved', 'scheduled'}
 MANAGERS = {'partner_manager', 'partner_admin'}
+RISK_SQL = Path(__file__).with_name('report_queries').joinpath('campaign_risk.sql').read_text(encoding='utf-8')
+REPORT_EMAIL = re.compile(r'[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+')
 
 
 class PartnerCampaignRequest(Contract):
@@ -112,8 +115,7 @@ def _report_results(cur, owner):
       FROM flags GROUP BY campaign_id
     """, parameters(EPOCH, datetime.now(timezone.utc), organization=owner))
     facts = {row['campaign_id']: row for row in cur.fetchall()}
-    risk_sql = Path(__file__).with_name('report_queries').joinpath('campaign_risk.sql').read_text(encoding='utf-8')
-    cur.execute('SELECT campaign_id,hooklight_risk_score FROM (' + risk_sql + ') risk WHERE organization_id=%s', (owner,))
+    cur.execute('SELECT campaign_id,hooklight_risk_score FROM (' + RISK_SQL + ') risk WHERE organization_id=%s', (owner,))
     scores = {row['campaign_id']: row['hooklight_risk_score'] for row in cur.fetchall()}
     for campaign in campaigns:
         metadata = campaign.pop('metadata')
@@ -150,7 +152,7 @@ def _product_counts(cur, owner):
     return usage
 
 
-def _client_results(cur, principal, client_id):
+def _client_results(cur, principal, client_id, verify_database_for_request=verify_database):
     cur.execute('SELECT * FROM hooklight_partner_client_scope(%s)', (client_id,))
     scope = cur.fetchone()
     if not scope:
@@ -161,7 +163,7 @@ def _client_results(cur, principal, client_id):
         account = content_hash('subscriber', str(scope['subscription_id']))
         # Verify stores an HMAC per subscription. Resolve the subscription
         # inside Partner RLS before using Verify's existing database boundary.
-        with verify_database() as verify_connection:
+        with verify_database_for_request() as verify_connection:
             verify = verify_connection.execute("""
                 SELECT count(*) AS total FROM verify_consultations
                 WHERE visitor_hash=%s AND created_at>=now()-interval '30 days'
@@ -192,8 +194,14 @@ def _client_results(cur, principal, client_id):
 
 def overview(principal, portfolio_id=None):
     principal = resolve_portfolio(principal, portfolio_id)
-    data = load_partner_overview(principal)
-    with _partner_cursor(principal) as cur:
+    with _partner_cursor(principal) as cur, ExitStack() as stack:
+        data = load_partner_overview(principal, scoped_cursor=cur)
+        verify_connection = cache(lambda: stack.enter_context(verify_database()))
+
+        @contextmanager
+        def shared_verify_connection():
+            yield verify_connection()
+
         cur.execute("""
           SELECT client_id::text, min(valid_until) AS valid_until
           FROM partner_client_authorizations
@@ -204,7 +212,7 @@ def overview(principal, portfolio_id=None):
         cur.execute('SELECT client_id::text,difficulty,reminders FROM partner_client_settings')
         settings = {row['client_id']:row for row in cur.fetchall()}
         for client in data['clients']:
-            client.update(_client_results(cur, principal, client['id']))
+            client.update(_client_results(cur, principal, client['id'], shared_verify_connection))
             if principal.role != 'partner_analyst':
                 client['simulator_valid_until'] = authorizations.get(client['id'])
                 client['show_reminders'] = settings.get(client['id'],{}).get('reminders',True)
@@ -214,15 +222,15 @@ def overview(principal, portfolio_id=None):
         cur.execute("SELECT details->>'logo' AS logo FROM partner_portfolio_profiles WHERE organization_id=%s",
                     (principal.organization_id,))
         data['partner']['logo'] = (cur.fetchone() or {}).get('logo')
-    rates = [[c['click_rate'] for c in client['campaigns'] if c['click_rate'] is not None] for client in data['clients']]
-    current = [values[0] for values in rates if values]
-    comparable = [values for values in rates if len(values) > 1]
     campaigns = [campaign for client in data['clients'] for campaign in client['campaigns']]
-    since = datetime.now(timezone.utc)-timedelta(days=30)
     now = datetime.now(timezone.utc)
+    since = now-timedelta(days=90)
     recent = [c for c in campaigns if c['date'] and since <= c['date'] <= now]
-    scores = [c['exposure_score'] for c in recent if c['exposure_score'] is not None]
-    exposure = round(mean(scores)) if scores else None
+    summary = dashboard(principal, principal.organization_id, start=since, end=now)
+    risk = {c['id']: c['exposure_score'] for c in recent if c['exposure_score'] is not None}
+    scored = [c for c in summary['campaigns'] if c['id'] in risk]
+    weight = sum(c['sent'] for c in scored)
+    exposure = round(sum(c['sent'] * risk[c['id']] for c in scored) / weight) if weight else None
     reached = [c.get('people_reached') for c in data['clients'] if c.get('people_reached') is not None]
     data['metrics'].update(
         current_authorizations=sum(
@@ -235,8 +243,8 @@ def overview(principal, portfolio_id=None):
         exposure_band=next((band['name'] for band in BANDS if exposure is not None and exposure<=band['maximum']), None),
         running=sum(c['state']=='running' for c in campaigns),
         preparation=sum(c['state'] in PREPARATION for c in campaigns),
-        click_rate=round(mean(current), 2) if current else None,
-        click_delta=round(mean(values[0]-values[1] for values in comparable), 2) if comparable else None,
+        click_rate=summary['totals']['click_percent'],
+        period=summary['period'],
         analyses=sum((client['usage'][product] or 0) for client in data['clients'] for product in ('guard', 'verify')),
     )
     can_manage = principal.role in MANAGERS and principal.token_kind == 'user'
@@ -277,24 +285,22 @@ def dashboard(principal, portfolio_id=None, **filters):
 def detail(principal, client_id, portfolio_id=None):
     principal = resolve_portfolio(principal, portfolio_id)
     with _partner_cursor(principal) as cur:
-        _client(cur, client_id)
-    data = overview(principal, principal.organization_id)
-    client = next((item for item in data['clients'] if item['id'] == str(client_id)), None)
-    if not client:
-        raise PartnerRepositoryError('Cliente no disponible en esta cartera.', 404)
-    from .partner_settings import client_settings
-    if principal.role in MANAGERS:
-        with _partner_cursor(principal) as cur:
-            cur.execute('SELECT campaign_id,note FROM partner_campaign_notes WHERE client_id=%s',(client_id,))
+        data = load_partner_overview(principal, scoped_cursor=cur, client_id=client_id)
+        if not data['clients']:
+            raise PartnerRepositoryError('Cliente no disponible en esta cartera.', 404)
+        client = data['clients'][0]
+        client.update(_client_results(cur, principal, client_id))
+        cur.execute("SELECT difficulty,reminders FROM partner_client_settings WHERE client_id=%s", (client_id,))
+        settings = cur.fetchone() or dict(difficulty='media', reminders=True)
+        cur.execute("""SELECT id::text,client_id::text,state,title,created_at,request_type
+                       FROM hooklight_partner_requests() WHERE client_id=%s""", (client_id,))
+        requests = list(cur.fetchall())
+        if principal.role in MANAGERS:
+            cur.execute('SELECT campaign_id,note FROM partner_campaign_notes WHERE client_id=%s', (client_id,))
             notes = {row['campaign_id']:row['note'] for row in cur.fetchall()}
-        for campaign in client['campaigns']:
-            campaign['partner_note'] = notes.get(campaign['id'],'')
-    return {
-        'settings': client_settings(principal,client_id),
-        'client': client,
-        'requests': [item for item in data['requests'] if item['client_id'] == str(client_id)],
-        'authorizations': [item for item in data['authorizations'] if item['client_id'] == str(client_id)],
-    }
+            for campaign in client['campaigns']:
+                campaign['partner_note'] = notes.get(campaign['id'], '')
+        return {'settings': settings, 'client': client, 'requests': requests, 'authorizations': data['authorizations']}
 
 
 def campaign_detail(principal, client_id, campaign_id, portfolio_id=None):
@@ -349,13 +355,20 @@ def aggregate_report(principal, client_id, campaign_id, portfolio_id=None, *, br
     if not campaign:
         raise PartnerRepositoryError('Informe no disponible.', 404)
     brand_name = 'Hooklight'
-    _, logo = report_logo()
+    _, hooklight_logo = report_logo()
+    logos = [hooklight_logo]
     if brand == 'partner':
         from .partner_settings import profile
 
         details = profile(principal, portfolio_id)['details']
         brand_name = details.get('legal_name') or brand_name
-        logo = b64decode(details['logo'].split(',', 1)[1]) if details.get('logo') else None
+        if details.get('logo'):
+            logos.append(b64decode(details['logo'].split(',', 1)[1]))
+
+    def public_text(value):
+        return escape(REPORT_EMAIL.sub('[correo omitido]', value))
+
+    brand_name = public_text(brand_name)
 
     output = BytesIO()
     document = SimpleDocTemplate(output, pagesize=A4, title=f'{brand_name} · Resultados agregados',
@@ -370,23 +383,23 @@ def aggregate_report(principal, client_id, campaign_id, portfolio_id=None, *, br
     caption = ParagraphStyle('caption', fontName='Helvetica-Bold', fontSize=9, leading=12, textColor=teal)
     small = ParagraphStyle('small', fontSize=10, leading=14, textColor=muted)
     story = []
-    if logo:
+    for logo in filter(None, logos):
         image_width, image_height = ImageReader(BytesIO(logo)).getSize()
         scale = min(126 / image_width, 38 / image_height)
         image = Image(BytesIO(logo), image_width * scale, image_height * scale, hAlign='LEFT')
         story += [image, Spacer(1, 12)]
     story += [
-        Paragraph(escape(brand_name), caption), Spacer(1, 8),
+        Paragraph(brand_name, caption), Spacer(1, 8),
         Paragraph('Resultados agregados de campaña', heading), Spacer(1, 22),
         Paragraph('ORGANIZACIÓN', caption), Spacer(1, 5),
-        Paragraph(escape(info['legal_name']), section),
+        Paragraph(public_text(info['legal_name']), section),
     ]
     if info.get('trade_name') and info['trade_name'] != info['legal_name']:
-        story.append(Paragraph(escape(info['trade_name']), small))
+        story.append(Paragraph(public_text(info['trade_name']), small))
     if info.get('cuit'):
         story.append(Paragraph('CUIT ' + escape(info['cuit']), small))
     story += [Spacer(1, 22), Paragraph('CAMPAÑA', caption), Spacer(1, 5),
-              Paragraph(escape(campaign['name']), section)]
+              Paragraph(public_text(campaign['name']), section)]
     if campaign['start_date'] and campaign['end_date']:
         story.append(Paragraph(f"{campaign['start_date']:%d/%m/%Y} - {campaign['end_date']:%d/%m/%Y}", small))
     values = (
@@ -394,7 +407,7 @@ def aggregate_report(principal, client_id, campaign_id, portfolio_id=None, *, br
         ('Destinatarios únicos con clic', campaign['click_rate'], '{:g} %'),
         ('Mediana de apertura a clic', float(campaign['median']) / 60 if campaign['median'] is not None else None, '{:.1f} min'),
     )
-    rows = [[Paragraph(label, body), Paragraph(pattern.format(value), section)]
+    rows = [[Paragraph(label, body), Paragraph(pattern.format(value).replace('.', ','), section)]
             for label, value, pattern in values if value is not None]
     if rows:
         metrics = Table(rows, colWidths=(document.width * .73, document.width * .27), hAlign='LEFT')

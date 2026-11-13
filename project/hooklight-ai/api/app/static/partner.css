@@ -331,6 +331,15 @@ tr:nth-child(3n) .client-initials {background:var(--warn-bg);color:var(--warn)}
 .home-tools {grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .home-tools a {padding:16px;background:var(--surface);border:1px solid var(--line);border-radius:12px;font-weight:700;text-decoration:none}
 .home-section {margin-bottom:14px}
+.home-period {grid-column:1/-1;margin:0}
+.portfolio-product-tabs .usage-simulator {--product:#f5932a}
+.portfolio-product-tabs .usage-guard {--product:#2fbf98}
+.portfolio-product-tabs .usage-verify {--product:#4f9bff}
+.portfolio-product-tabs .usage-academy {--product:#b088f9}
+.portfolio-product-tabs a::before {content:'';display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:var(--product)}
+.portfolio-product-tabs a[aria-current=page] {border-color:var(--product)}
+.usage-check {display:flex;align-items:center}
+.usage-check input {width:16px;min-height:16px;accent-color:var(--primary)}
 .client-contact {display:flex;flex-wrap:wrap;gap:16px 32px;margin:0 0 18px}
 .client-contact dt {font-size:.8rem;color:var(--muted)}
 .client-contact dd {margin:3px 0 0;overflow-wrap:anywhere}

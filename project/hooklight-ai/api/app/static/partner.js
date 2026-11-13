@@ -309,7 +309,9 @@ function overview() {
     ['campaigns', metric(N(metrics.running),'Campañas activas')],
     analyst() ? null : ['requests',metric(N(total),'Pendientes')]
   ].filter(Boolean).map(([path,markup])=>'<a class="home-card" href="#/'+path+'">'+markup+'</a>').join('')+
-    '<div class="home-tools">'+link('metrics','Métricas')+link('products','Uso de productos')+'</div>';
+    '<div class="home-tools">'+link('metrics','Métricas')+link('products','Uso de productos')+'</div>'+
+    (metrics.period ? '<p class="home-period meta">Campañas cerradas del '+D(metrics.period.start)+' al '+D(metrics.period.end)+
+      ' · Clics '+pct(metrics.click_rate)+(metrics.exposure_score == null ? '' : ' · Índice de exposición '+N(metrics.exposure_score)+'/100')+'</p>' : '');
   const owner = state.portfolio;
   const revision = state.version;
   $('#home-activity').hidden = analyst();
@@ -398,9 +400,49 @@ function clientProducts(client) {
     return '<section class="product-usage-card"><div class="product-usage-head"><h3>' + label(code) +
       '</h3>' + (status ? chip(label(status),status === 'active' ? 'success' : 'neutral') : '') +
       '</div><p class="meta">' + E(usage.summary) + '</p>' + progress + '<dl class="product-usage-values">' +
-      usage.values.map(([title, value]) => '<div><dt>' + E(title) + '</dt><dd>' + E(value) + '</dd></div>').join('') +
+      usage.values.filter(([title,value])=>!title.includes('total estimado') || value !== '—')
+        .map(([title, value]) => '<div><dt>' + E(title) + '</dt><dd>' + E(value) + '</dd></div>').join('') +
       '</dl></section>';
   }).join('') + '</div>';
+}
+
+function renderPortfolioUsage(root, clients, product) {
+  const codes = ['simulator','guard','verify','academy'];
+  const selected = codes.includes(product) ? product : 'simulator';
+  const tabs = codes.map(code=>'<a class="usage-'+code+'" href="#/products/'+code+'"' +
+    (code === selected ? ' aria-current="page"' : '')+'>'+label(code)+'</a>').join('');
+  root.innerHTML = heading('Uso de productos')+'<nav class="tabs portfolio-product-tabs" aria-label="Productos">'+tabs+'</nav>'+
+    '<article class="panel"><form id="portfolio-usage-filter" class="form-grid">'+
+    '<label>Empresa<select name="client"><option value="">Todas las empresas</option></select></label>'+
+    '<p class="meta">Período: últimos 30 días</p>'+
+    '<label class="usage-check"><input type="checkbox" name="unused">Solo empresas sin uso</label>'+
+    '<label class="usage-check"><input type="checkbox" name="contracted">Ocultar empresas sin el producto contratado</label>'+
+    '</form><div id="portfolio-usage-summary"></div></article>';
+  const form = $('#portfolio-usage-filter',root);
+  form.elements.client.append(...clients.map(client=>new Option(nameOf(client),client.id)));
+  const since = Date.now() - 30*86400000;
+  function usage(client) {
+    if (selected === 'simulator') {
+      return client.campaigns.filter(c=>c.state === 'running' || (c.state === 'completed' && Date.parse(c.date) >= since)).length;
+    }
+    return client.usage[selected];
+  }
+  function draw() {
+    const rows = clients.filter(client=>
+      (!form.elements.client.value || client.id === form.elements.client.value)
+      && (!form.elements.unused.checked || usage(client) === 0)
+      && (!form.elements.contracted.checked || client.products.some(product=>product.product_code === selected &&
+        ['trial','active','paused'].includes(product.status)))
+    );
+    const units = {simulator:'Campañas',guard:'Análisis',verify:'Consultas',academy:'Personas que completaron'};
+    $('#portfolio-usage-summary',root).innerHTML = '<p class="meta">'+N(rows.filter(client=>usage(client)>0).length)+
+      ' empresas con uso</p>'+table(['EMPRESA',units[selected]],rows.map(client=>[
+      clientName(client,clientPath(client)+'/products'),
+      usage(client) === 0 ? 'Sin uso en los últimos 30 días' : usage(client) == null ? 'Sin datos disponibles' : N(usage(client))
+    ]),'Uso de '+label(selected));
+  }
+  form.onchange = draw;
+  draw();
 }
 
 const tabs = {results:'Resumen',campaigns:'Campañas',products:'Productos',authorizations:'Autorizaciones',receipts:'Formularios y constancias',data:'Datos'};
@@ -508,10 +550,7 @@ async function route() {
   else directory.reset();
   if (panel === 'campaigns') root.innerHTML = heading('Campañas',requestButton()) + card('Campañas de la cartera',campaignTable(clients,false,requests));
   if (panel === 'results') root.innerHTML = heading('Resultados') + card('Resultados por campaña',campaignTable(clients,true));
-  if (panel === 'products') root.innerHTML = heading('Uso de productos') +
-    (clients.length ? clients.map(client => '<article class="panel"><h2 class="product-client-heading">' +
-      link(clientPath(client)+'/products',nameOf(client)) + '</h2>' + clientProducts(client) + '</article>').join('') :
-      card('Uso por cliente','<p class="empty">Todavía no hay datos para mostrar.</p>'));
+  if (panel === 'products') renderPortfolioUsage(root, clients, id);
   if (panel === 'requests') {
     const pending = requests.filter(item=>item.state === 'pending' || item.state === 'correction_requested');
     const requestTable = items=>table(['SOLICITUD','EMPRESA','FECHA','ESTADO'],items.map(item=>[

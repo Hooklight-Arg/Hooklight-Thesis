@@ -22,8 +22,10 @@ class PartnerRepositoryError(RuntimeError):
         self.status_code = status_code
 
 
-def load_partner_overview(principal: AuthPrincipal) -> dict[str, object]:
-    with _partner_cursor(principal) as cursor:
+def load_partner_overview(principal: AuthPrincipal, *, scoped_cursor=None, client_id=None) -> dict[str, object]:
+    from contextlib import nullcontext
+
+    with (nullcontext(scoped_cursor) if scoped_cursor is not None else _partner_cursor(principal)) as cursor:
         cursor.execute("""
             SELECT COUNT(*) AS clients,
                    COUNT(*) FILTER (WHERE onboarding_status = 'active') AS active_clients,
@@ -58,9 +60,10 @@ def load_partner_overview(principal: AuthPrincipal) -> dict[str, object]:
               AND product.partner_organization_id = client.partner_organization_id
             LEFT JOIN partner_client_authorizations auth_record ON auth_record.client_id = client.id
               AND auth_record.partner_organization_id = client.partner_organization_id
+            WHERE (%s::uuid IS NULL OR client.id=%s::uuid)
             GROUP BY client.id
             ORDER BY client.updated_at DESC, client.legal_name
-        """)
+        """, (client_id, client_id))
         clients = list(cursor.fetchall())
         cursor.execute("""
             SELECT id::text, email, display_name, role, status, created_at, updated_at
@@ -77,8 +80,9 @@ def load_partner_overview(principal: AuthPrincipal) -> dict[str, object]:
             FROM partner_client_authorizations auth_record
             JOIN partner_clients client ON client.id = auth_record.client_id
               AND client.partner_organization_id = auth_record.partner_organization_id
+            WHERE (%s::uuid IS NULL OR auth_record.client_id=%s::uuid)
             ORDER BY auth_record.created_at DESC
-        """)
+        """, (client_id, client_id))
         if principal.role == 'partner_analyst':
             for client in clients:
                 for field in ('contact_name', 'contact_email', 'contact_phone', 'notes', 'approved_authorizations', 'pending_authorizations'):
