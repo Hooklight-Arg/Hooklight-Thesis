@@ -13,6 +13,8 @@
     document.head.append(css);
   }
   $('#product').textContent = partner ? 'Partner' : 'Panel operativo';
+  $('#recovery-emblem').hidden = !partner;
+  if (partner) $('#title').textContent = 'Recuperá tu acceso';
   $('#return-link').href = login;
   $('#retry-link').href = login + 'recupero';
   const setTheme = theme => {
@@ -52,6 +54,7 @@
       const button = form.querySelector('button[type=submit]');
       button.disabled = true;
       $('#message').textContent = '';
+      $('#message').classList.remove('success');
       try {
         const result = await post(action,data(new FormData(form)));
         form.reset();
@@ -66,7 +69,9 @@
 
   bind($('#request-form'),'request',fields => ({email:fields.get('email')}),result => {
     $('#title').textContent = 'Revisá tu correo';
+    $('#recovery-intro').hidden = true;
     $('#request-form').hidden = true;
+    $('#message').classList.add('success');
     $('#message').textContent = result.message;
   });
   bind($('#change-form'),'change',fields => ({
@@ -77,7 +82,8 @@
   });
 
   if (token) {
-    $('#title').textContent = 'Creá una nueva contraseña';
+    $('#title').textContent = 'Creá tu nueva contraseña';
+    $('#recovery-intro').textContent = 'Elegí una contraseña nueva para tu cuenta.';
     post('check',{token}).then(() => { $('#change-form').hidden = false; }).catch(error => {
       $('#retry-link').hidden = false;
       errorMessage(error);

@@ -227,10 +227,11 @@ def load_dashboard(principal, *, scope='organization', organization_id=None, sit
                     JOIN cs c ON c.id=d.campaign_id WHERE e.event_type IN ('open','click')
                     AND e.event_time AT TIME ZONE 'UTC' BETWEEN c.from_ts AND c.to_ts GROUP BY 1,2''', params)
                 diagnostics.extend(dict(r, kind='diagnostic') for r in cur.fetchall())
-    options = facets(dimensions, organizations, filters, fixed_organization=scope != 'global')
+    options = facets(dimensions, organizations, filters, fixed_organization=scope == 'organization')
     if portfolio is not None:
-        options = {key: dict(value, visible=False, items=[]) if key != 'campaign_id' else value
+        options = {key: dict(value, visible=False, items=[]) if key not in ('organization_id', 'campaign_id') else value
                    for key,value in options.items()}
+        options['organization_id']['label'] = 'Cliente'
     # Invalid selected IDs cannot silently become an unfiltered query.
     for key in ('site_id', 'campaign_id'):
         if filters[key] and filters[key] not in available_ids[key]:
@@ -259,6 +260,7 @@ def load_dashboard(principal, *, scope='organization', organization_id=None, sit
         benchmark={'percent': 33.1, 'year': 2025, 'source': 'KnowBe4',
                    'url': 'https://www.knowbe4.com/press/knowbe4-report-reveals-security-training-reduces-global-phishing-click-rates-by-86'})
     if portfolio is not None:
+        document.pop('benchmark')
         document['totals']['people'] = None
         document['totals']['shared_mailbox_exposures'] = None
         document['totals']['individual_exposures'] = None

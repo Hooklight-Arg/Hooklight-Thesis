@@ -30,7 +30,7 @@ const visualPaths = {
 const icon = name => '<svg class="visual-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' + visualPaths[name] + '"/></svg>';
 const metricIcons = {
   'Clientes activos':'clients','Campañas en curso':'campaigns','Clic promedio de la cartera':'results',
-  'Análisis de Guard y Verify':'pulse','Autorizaciones por vencer':'authorizations','Participantes únicos':'team',
+  'Análisis de Guard y Verify':'pulse','Autorizaciones por vencer':'authorizations','Autorizaciones vigentes':'authorizations','Participantes únicos':'team',
   'Hicieron clic':'results','Mediana apertura → clic':'activity','Completaron Academy':'authorizations'
 };
 const clientName = (client,path) => '<span class="client-identity"><span class="client-initials" aria-hidden="true">' +
@@ -99,6 +99,8 @@ function setToken(token) {
 }
 
 function logout() {
+  setAccountMenu(false);
+  campaignDetail.reset();
   setToken('');
   state.version++;
   state.user = state.data = null;
@@ -123,7 +125,15 @@ async function loadSession() {
   state.portfolio = select.value;
   const identity = state.user.display_name || state.user.email;
   $('#identity').innerHTML = '<strong>' + E(identity) + '</strong>' + E(label(state.user.role));
+  $('#account-identity').textContent = identity + ' · ' + label(state.user.role);
   $('#avatar').textContent = identity.split(/[.\s@]+/).slice(0,2).map(part => part[0]?.toUpperCase() || '').join('');
+  const account = state.user.role === 'platform_admin' ? null : await api('/v1/partner/account').catch(error => {
+    if (error.status !== 403) throw error;
+    return null;
+  });
+  state.hasPersonalAccount = Boolean(account);
+  $('#account-link').hidden = !account;
+  $('#password-link').hidden = !account?.password_editable;
   await refresh();
   $('#auth-view').hidden = true;
   $('#app-view').hidden = false;
@@ -150,7 +160,7 @@ const sections = {
   account:'Mi cuenta', profile:'Datos del Partner', metrics:'Métricas'
 };
 const allowedSections = () => Object.keys(sections).filter(section =>
-  (section !== 'account' || state.user?.role !== 'platform_admin') && (section !== 'team' || team()) && (!['authorizations','requests','activity'].includes(section) || !analyst()));
+  (section !== 'account' || state.hasPersonalAccount) && (section !== 'team' || team()) && (!['authorizations','requests','activity'].includes(section) || !analyst()));
 
 function nav(current) {
   const { clients, requests, authorizations } = state.data;
@@ -197,14 +207,13 @@ function clientTable(clients) {
 function overview() {
   const {clients,metrics,requests} = state.data;
   const expires = analyst() ? [] : clients.filter(expiring).sort((a,b) => expiringDays(a)-expiringDays(b));
-  const active = clients.filter(client => client.onboarding_status === 'active');
   $('#metrics').innerHTML = [
     metric(N(metrics.active_clients),'Clientes activos'),
     metric(N(metrics.recent_campaigns),'Campañas del último mes',N(metrics.recent_completed) + ' terminadas'),
     metric(N(metrics.people_reached),'Personas alcanzadas','Últimos 30 días'),
     metric(metrics.exposure_score == null ? '—' : N(metrics.exposure_score) + '/100','Índice de exposición promedio',metrics.exposure_band),
   ].join('') + [
-    metric(N(metrics.active_clients),'Clientes activos', !analyst() && active.length && active.every(c => c.simulator_valid_until) ? 'Todos con autorización vigente' : ''),
+    analyst() ? '' : metric(N(metrics.current_authorizations),'Autorizaciones vigentes'),
     metric(N(metrics.running),'Campañas en curso', N(metrics.preparation) + ' en preparación'),
     metric(pct(metrics.click_rate),'Clic promedio de la cartera',metrics.click_delta == null ? '' : (metrics.click_delta > 0 ? '+' : '') + N(metrics.click_delta) + ' pts vs. ciclo anterior'),
     metric(N(metrics.analyses),'Análisis de Guard y Verify','Últimos 30 días'),
@@ -237,12 +246,6 @@ function campaignTable(clients, onlyCompleted = false, requests = []) {
   return table(['CAMPAÑA',...(clients.length === 1 ? [] : ['CLIENTE']),'PERÍODO','CLIC','ESTADO','INFORME'],items,'Campañas de la cartera');
 }
 
-function productTable(clients) {
-  return table(['CLIENTE','SIMULATOR','GUARD','VERIFY','ACADEMY'],clients.map(client => [
-    link(clientPath(client)+'/products',nameOf(client)),...Object.values(productUsage(client)).map(E)
-  ]),'Uso de productos');
-}
-
 function authorizationsTable(items) {
   return table(['CLIENTE','PRODUCTO','RESPONSABLE','ESTADO','VIGENCIA','AUTORIZACIÓN'],items.map(a => [
     E(a.client_name), E(label(a.product_code)), E(a.authority_name),chip(label(a.status),a.status==='approved'?'success':'neutral'),
@@ -257,28 +260,45 @@ function renderTeam() {
 }
 
 function productUsage(client) {
-    const usage = client.usage;
-    const quota = usage.verify_quota;
-    const employees = client.employee_count_estimate;
-    return {
-      simulator: N(client.campaigns.length) + ' campañas',
-      guard: usage.guard == null ? '—' : N(usage.guard) + ' análisis' +
-        (usage.guard_people == null ? '' : ' · ' + N(usage.guard_people) + ' personas con actividad' +
-        (employees ? ' (' + pct(100 * usage.guard_people / employees) + ' del total estimado)' : '')),
-      verify: quota ? N(quota.used) + ' / ' + N(quota.limit) + ' (' + pct(100 * quota.used / quota.limit) +
-        ' de cuota en ' + N(quota.window_hours) + ' h)' : '—',
-      academy: usage.academy_active ? N(usage.academy) + ' / ' + N(usage.academy_active) +
-        ' (' + pct(100 * usage.academy / usage.academy_active) + ' de personas activas)' : '—'
-    };
+  const usage = client.usage;
+  const quota = usage.verify_quota;
+  const share = (part, whole) => part != null && whole > 0 ? 100 * part / whole : null;
+  const estimate = client.employee_count_estimate;
+  const adoption = share(usage.academy, usage.academy_active);
+  const quotaUsed = share(quota?.used, quota?.limit);
+  return {
+    simulator: {summary: N(client.campaigns.length) + ' campañas', values: [
+      ['Campañas del cliente', N(client.campaigns.length)]
+    ]},
+    guard: {summary: N(usage.guard) + ' análisis', values: [
+      ['Análisis en 30 días', N(usage.guard)],
+      ['Personas con análisis en 30 días', N(usage.guard_people)],
+      ['Del total estimado', pct(share(usage.guard_people, estimate))]
+    ]},
+    verify: {summary: quota ? N(quota.used) + ' / ' + N(quota.limit) + ' consultas' : 'Cuota sin datos',
+      progress: quotaUsed, progressLabel: 'Cuota utilizada', values: [
+        ['De la cuota' + (quota ? ' en ' + N(quota.window_hours) + ' h' : ''), pct(quotaUsed)],
+        ['Consultas en 30 días', N(usage.verify)]
+      ]},
+    academy: {summary: usage.academy_active == null ? 'Sin datos de adopción' : N(usage.academy) + ' / ' + N(usage.academy_active) + ' personas',
+      progress: adoption, progressLabel: 'Adopción de Academy', values: [
+        ['Adopción en 30 días', pct(adoption)],
+        ['Del total estimado', pct(share(usage.academy, estimate))]
+      ]}
+  };
 }
 
 function clientProducts(client) {
-  const rows = Object.entries(productUsage(client)).map(([code,usage]) => {
-    const p = client.products.find(item => item.product_code === code);
-    return [E(label(code)),E(usage),chip(label(p?.status),p?.status==='active'?'success':'neutral')];
-  });
-  return table(['PRODUCTO','USO','ESTADO'],rows,'Uso de productos del cliente') +
-    '<p class="meta">Guard y Academy corresponden a los últimos 30 días.</p>';
+  return '<div class="product-usage-grid">' + Object.entries(productUsage(client)).map(([code, usage]) => {
+    const status = client.products.find(item => item.product_code === code)?.status;
+    const progress = usage.progress == null ? '' : '<progress max="100" value="' + Math.min(100, usage.progress) +
+      '" aria-label="' + E(usage.progressLabel) + '"></progress>';
+    return '<section class="product-usage-card"><div class="product-usage-head"><h3>' + label(code) +
+      '</h3>' + (status ? chip(label(status),status === 'active' ? 'success' : 'neutral') : '') +
+      '</div><p class="meta">' + E(usage.summary) + '</p>' + progress + '<dl class="product-usage-values">' +
+      usage.values.map(([title, value]) => '<div><dt>' + E(title) + '</dt><dd>' + E(value) + '</dd></div>').join('') +
+      '</dl></section>';
+  }).join('') + '</div>';
 }
 
 const tabs = {results:'Resumen',campaigns:'Campañas',products:'Productos',authorizations:'Autorizaciones',data:'Datos'};
@@ -302,7 +322,7 @@ function renderClient({client,requests,authorizations,settings}, tab) {
       '<button class="button primary" type="submit">Guardar datos</button></form>' :
       (analyst() ? '' : fields.map(([field,text]) => '<p><strong>' + text + '</strong> ' + E(client[field] || '—') + '</p>').join('')));
   const body = {results:report,campaigns:card('Campañas del cliente',campaignTable([client],false,requests)),
-    products:card('Uso de productos (30 días)',clientProducts(client) + (manager() ? productForm(client,settings) : '')),
+    products:card('Uso de productos',clientProducts(client)) + (manager() ? card('Configuración por producto',productForm(client,settings)) : ''),
     authorizations:card('Autorizaciones del cliente',authorizationsTable(authorizations) + (manager() && client.operational_organization_id ?
       action('Generar y copiar enlace del formulario','data-consent="'+E(client.id)+'"','secondary') +
       '<p class="meta" data-consent-output hidden></p>' : '')),
@@ -329,11 +349,22 @@ function productForm(client, settings) {
     '<option ' + (settings.difficulty === value ? 'selected' : '') + '>' + value + '</option>').join('');
   const products = ['simulator','guard','verify','academy'].map(value =>
     '<option value="' + value + '">' + label(value) + '</option>').join('');
-  return '<h3>Preferencias de Simulator</h3><form class="form-grid" data-client="' + id + '" data-settings>' +
+  const rows = ['simulator','guard','verify','academy'].map(code => {
+    const status = client.products.find(product => product.product_code === code)?.status;
+    const isSimulator = code === 'simulator';
+    const available = Boolean(client.operational_organization_id);
+    return [label(code), chip(label(status || 'Inactivo'),status === 'active' ? 'success' : 'neutral'),
+      isSimulator ? E(settings.difficulty) : '—',
+      isSimulator ? (settings.reminders ? 'Activados' : 'Desactivados') : '—',
+      (isSimulator ? action('Configurar','data-toggle="product-preferences"','quiet') : '') +
+      (available ? action('Solicitar','data-product-plan="' + code + '"','quiet') : '')];
+  });
+  return table(['PRODUCTO','ESTADO','DIFICULTAD POR DEFECTO','RECORDATORIOS','ACCIONES'], rows, 'Configuración por producto') +
+    '<form class="form-grid product-config-form" id="product-preferences" hidden data-client="' + id + '" data-settings>' +
     '<label>Dificultad por defecto<select name="difficulty">' + difficulties + '</select></label>' +
     '<label><input type="checkbox" name="reminders"' + (settings.reminders ? ' checked' : '') + '> Recordatorios</label>' +
     '<button type="submit" class="button secondary">Guardar preferencias</button></form>' +
-    '<h3>Solicitar cambio de plan</h3><form class="form-grid" data-client="' + id + '" data-plan>' +
+    '<form class="form-grid product-config-form" id="product-plan" hidden data-client="' + id + '" data-plan>' +
     '<label>Producto<select name="product">' + products + '</select></label>' +
     '<label>Cambio solicitado<textarea name="request" required minlength="10" maxlength="1200"></textarea></label>' +
     '<button type="submit" class="button secondary">Enviar solicitud</button></form>';
@@ -357,6 +388,7 @@ async function route() {
   if (!state.data) return;
   const revision = ++state.version;
   const [view, id, tab = 'results', campaign] = location.hash.slice(2).split('?')[0].split('/');
+  campaignDetail.reset();
   if (view !== 'metrics') partnerMetrics?.reset();
   const current = view === 'clients' && id ? 'client' : view || 'overview';
   const allowed = allowedSections().includes(view || 'overview');
@@ -371,7 +403,10 @@ async function route() {
   if (panel === 'clients') $('#client-list').innerHTML = clientTable(clients);
   if (panel === 'campaigns') root.innerHTML = heading('Campañas',requestButton()) + card('Campañas de la cartera',campaignTable(clients,false,requests));
   if (panel === 'results') root.innerHTML = heading('Resultados') + card('Resultados por campaña',campaignTable(clients,true));
-  if (panel === 'products') root.innerHTML = heading('Uso de productos') + card('Uso por cliente',productTable(clients));
+  if (panel === 'products') root.innerHTML = heading('Uso de productos') +
+    (clients.length ? clients.map(client => '<article class="panel"><h2 class="product-client-heading">' +
+      link(clientPath(client)+'/products',nameOf(client)) + '</h2>' + clientProducts(client) + '</article>').join('') :
+      card('Uso por cliente','<p class="empty">Todavía no hay datos para mostrar.</p>'));
   if (panel === 'requests') root.innerHTML = heading('Solicitudes',requestButton()) + card('Solicitudes de campaña',table(
     ['SOLICITUD','CLIENTE','FECHA','ESTADO'],requests.map(item => [E(item.title),E(nameOf(clients.find(c => c.id === item.client_id) || {})),D(item.created_at),chip(requestState(item.state))]),'Solicitudes de campaña'));
   if (panel === 'team') renderTeam();
@@ -386,10 +421,13 @@ async function route() {
     try {
       if (panel === 'client') {
         if (!allowedTabs().includes(tab)) { blocked(panel,'Tu rol no tiene acceso a esta pestaña.'); return; }
-        const data = await api('/v1/partner/organizations/' + encodeURIComponent(id) + query());
-        if (revision === state.version) {
-          if (tab === 'campaigns' && campaign) renderCampaign(root,data.client,decodeURIComponent(campaign));
-          else renderClient(data,tab);
+        if (tab === 'campaigns' && campaign) {
+          const client = clients.find(item => item.id === decodeURIComponent(id));
+          if (!client) { blocked(panel,'Cliente no disponible en esta cartera.'); return; }
+          await renderCampaign(root,client,decodeURIComponent(campaign));
+        } else {
+          const data = await api('/v1/partner/organizations/' + encodeURIComponent(id) + query());
+          if (revision === state.version) renderClient(data,tab);
         }
       } else {
         const {items} = await api('/v1/partner/activity'+query());
@@ -489,9 +527,9 @@ form.onsubmit = async event => {
   finally { button.disabled = false; }
 };
 
-async function downloadReport(button) {
-  const params = new URLSearchParams({campaign_id:button.dataset.report,portfolio_id:state.portfolio});
-  return downloadFile('/v1/partner/organizations/'+encodeURIComponent(button.dataset.client)+'/report?'+params,'hooklight-informe.pdf');
+async function downloadReport(client, campaign, brand = 'hooklight') {
+  const params = new URLSearchParams({campaign_id:campaign,portfolio_id:state.portfolio,brand});
+  return downloadFile('/v1/partner/organizations/'+encodeURIComponent(client)+'/report?'+params,brand+'-informe.pdf');
 }
 
 async function downloadFile(path,filename) {
@@ -518,8 +556,14 @@ $('#app-view').addEventListener('click', event => {
     document.getElementById(button.dataset.cancel).hidden = true;
     $('[data-toggle="'+button.dataset.cancel+'"]')?.focus();
   }
+  if (button.dataset.productPlan && manager()) {
+    const form = $('#product-plan');
+    form.hidden = false;
+    form.elements.product.value = button.dataset.productPlan;
+    form.elements.request.focus();
+  }
   if (Object.hasOwn(button.dataset,'request') && manager()) openRequest(button.dataset.request);
-  if (button.dataset.report) downloadReport(button).catch(error => showMessage(error.message));
+  if (button.dataset.report) downloadReport(button.dataset.client,button.dataset.report).catch(error => showMessage(error.message));
   if (button.dataset.authorization) downloadFile('/v1/partner/authorizations/'+encodeURIComponent(button.dataset.authorization)+'/receipt.pdf'+query(),'hooklight-autorizacion.pdf').catch(error => showMessage(error.message));
   if (button.dataset.consent) copyConsent(button).catch(error => showMessage(error.message));
 });
@@ -543,6 +587,21 @@ $('#token-form').onsubmit = async event => {
   try { await loadSession(); } catch (error) { logout(); $('#auth-message').textContent = error.message; }
 };
 $('#logout').onclick = logout;
+function setAccountMenu(open, restoreFocus = false) {
+  $('#account-panel').hidden = !open;
+  $('#account-button').setAttribute('aria-expanded', String(open));
+  if (restoreFocus) $('#account-button').focus();
+}
+$('#account-button').onclick = () => setAccountMenu($('#account-panel').hidden);
+$('#account-panel').addEventListener('click', event => {
+  if (event.target.closest('a')) setAccountMenu(false);
+});
+document.addEventListener('click', event => {
+  if (!event.target.closest('.header-disclosure')) setAccountMenu(false);
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !$('#account-panel').hidden) setAccountMenu(false, true);
+});
 $('#partner-org').onchange = async event => {
   state.portfolio = event.target.value;
   state.data = null;
@@ -555,13 +614,14 @@ $('#mobile-section').onchange = event => { location.hash = '#/' + event.target.v
 window.addEventListener('hashchange',() => {
   if (!location.hash.startsWith('#/')) return;
   showMessage('');
-  route().then(() => { if (state.data) $('#main-content').focus(); });
+  route().then(() => { if (state.data && location.hash !== '#/account/password') $('#main-content').focus({preventScroll:true}); });
 });
 api('/v1/auth/capabilities').then(result => {
   $('#technical-access').hidden = !result.technical_token_enabled;
   $('[href="/partner/recupero"]').parentElement.hidden = !result.local_login_enabled;
   $('#login-form').hidden = !result.local_login_enabled;
-  $('#initial-password-label').hidden = !result.local_login_enabled;
+  const initialPassword = $('#initial-password-label');
+  if (initialPassword) initialPassword.hidden = !result.local_login_enabled;
 
 }).catch(() => {});
 if (state.token) loadSession().catch(error => { logout(); $('#auth-message').textContent = error.message; });
@@ -572,22 +632,27 @@ const partnerMetrics = window.createOperatorMetrics?.({
   api:(path,options) => api(path.replace('/v1/operator/metrics','/v1/partner/metrics')+'&portfolio_id='+encodeURIComponent(state.portfolio),options)
 });
 function mountMetrics(root) {
-  root.innerHTML = heading('Métricas') + '<p class="meta">Cartera: ' +
-    E(state.data.partner.organization_name) + ' · Filtro fijo</p><div data-metrics-host></div>';
+  root.innerHTML = heading('Métricas de la cartera', '<p class="state-chip metrics-fixed">' + icon('lock') +
+    'Filtro fijo · ' + E(state.data.partner.organization_name) + '</p>') + '<div data-metrics-host></div>';
   partnerMetrics?.mount($('[data-metrics-host]',root));
 }
 
+const campaignDetail = createCampaignDetail({partner: {
+  href: ({client,id}) => '#/' + clientPath(client) + '/campaigns/' + encodeURIComponent(id),
+  load: ({client,id}) => api('/v1/partner/organizations/' + encodeURIComponent(client.id) + '/campaign-detail?' +
+    new URLSearchParams({campaign_id:id,portfolio_id:state.portfolio})),
+  download: ({client,id},brand) => downloadReport(client.id,id,brand),
+  noteForm: (data,{client,id}) => data.can_note ? '<div class="card"><h2>Seguimiento de Partner</h2>' +
+    '<form class="form-grid" data-client="' + E(client.id) + '" data-campaign-note="' + E(id) + '">' +
+    '<label>Nota de seguimiento<textarea name="note" maxlength="1200">' + E(data.note) + '</textarea></label>' +
+    '<button type="submit" class="button secondary">Guardar nota</button></form></div>' : ''
+}});
+
 function renderCampaign(root,client,id) {
-  const campaign = client.campaigns.find(item => item.id === id);
-  if (!campaign) { blocked('client','Campaña no disponible en esta cartera.'); return; }
   renderBreadcrumb('clients',nameOf(client));
-  root.innerHTML = link(clientPath(client)+'/campaigns','← Campañas del cliente') + heading(campaign.name) +
-    card('Detalle de campaña',window.HooklightCampaignStatus(campaign.state,E) + '<p>' +
-      D(campaign.start_date) + ' – ' + D(campaign.end_date) + '</p><p>Dificultad: ' + E(campaign.difficulty || '—') + '</p>' +
-      (campaign.report_ready ? action('Ver informe','data-report="'+E(id)+'" data-client="'+E(client.id)+'"','secondary') : '') +
-      (manager() ? '<form class="form-grid" data-client="'+E(client.id)+'" data-campaign-note="'+E(id)+'">' +
-        '<label>Nota de seguimiento de Partner<textarea name="note" maxlength="1200">'+E(campaign.partner_note)+'</textarea></label>' +
-        '<button type="submit" class="button secondary">Guardar nota</button></form>' : ''));
+  root.innerHTML = '<p class="detail-back">' + link(clientPath(client)+'/campaigns','← Campañas del cliente') + '</p><div data-campaign-detail></div>';
+  const tab = new URLSearchParams(location.hash.split('?')[1]).get('tab') || '';
+  return campaignDetail.mount($('[data-campaign-detail]',root),{client,id},tab);
 }
 
 const profileFields = [
@@ -608,7 +673,10 @@ async function renderSettings(root, panel, revision) {
         '<label>Nueva contraseña<input name="new_password" required type="password" autocomplete="new-password"></label>' +
         '<label>Repetí la nueva contraseña<input name="confirmation" required type="password" autocomplete="new-password"></label>' +
         '<button type="submit" class="button primary">Cambiar contraseña</button></form>' :
-        '<p>La contraseña se administra en tu proveedor de identidad.</p>'));
+        '<p>La contraseña se administra en tu proveedor de identidad.</p>') +
+      '<div class="form-actions"><button type="button" class="button quiet" data-account-logout>Cerrar sesión</button></div>');
+    if (location.hash === '#/account/password') $('#partner-password-form input',root)?.focus();
+    $('[data-account-logout]',root).onclick = logout;
     return;
   }
   const {details} = await api('/v1/partner/profile'+query());

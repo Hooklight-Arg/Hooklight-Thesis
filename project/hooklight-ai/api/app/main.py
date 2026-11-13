@@ -3,6 +3,7 @@ import json
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Literal
 from uuid import UUID
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
@@ -1116,11 +1117,18 @@ def partner_client(client_id: UUID, portfolio_id: UUID | None = None, principal:
 
 @app.get('/v1/partner/organizations/{client_id}/report')
 def partner_campaign_report(client_id: UUID, campaign_id: str = Query(min_length=1, max_length=240),
-                            portfolio_id: UUID | None = None,
+                            portfolio_id: UUID | None = None, brand: Literal['hooklight', 'partner'] = 'hooklight',
                             principal: AuthPrincipal = Depends(require_partner_read_access)):
-    report = _partner_result(lambda: partner_portfolio.aggregate_report(principal, client_id, campaign_id, portfolio_id))
+    report = _partner_result(lambda: partner_portfolio.aggregate_report(principal, client_id, campaign_id, portfolio_id, brand=brand))
     return Response(report, media_type='application/pdf',
                     headers={'Content-Disposition': 'attachment; filename=hooklight-informe.pdf'})
+
+
+@app.get('/v1/partner/organizations/{client_id}/campaign-detail')
+def partner_campaign_detail(client_id: UUID, campaign_id: str = Query(min_length=1, max_length=240),
+                            portfolio_id: UUID | None = None,
+                            principal: AuthPrincipal = Depends(require_partner_read_access)):
+    return _partner_result(lambda: partner_portfolio.campaign_detail(principal, client_id, campaign_id, portfolio_id))
 
 
 @app.patch('/v1/partner/organizations/{client_id}/data')

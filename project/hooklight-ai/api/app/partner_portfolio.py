@@ -1,26 +1,31 @@
 """Allowlisted Partner projections over the existing tenant and metrics contracts."""
 from contextlib import contextmanager
+from base64 import b64decode
 from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from io import BytesIO
 from statistics import mean
-from textwrap import wrap
 from typing import Literal
 from uuid import UUID
 
 from pydantic import Field, model_validator
 
 from .campaign_metrics import metric_percent
+from . import campaign_detail_reads
 from .canonical_reads import CAMPAIGN_METADATA
-from .client_report import BANDS
+from .client_report import BANDS, report_logo
 from .entitlements import quota, snapshot
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
-from reportlab.pdfgen import canvas
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.lib.utils import ImageReader
+from reportlab.platypus import Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from xml.sax.saxutils import escape
 from .domain_contracts import Contract
 from .metric_cohort import cohort_sql, parameters
 from .operator_metrics import EPOCH, load_dashboard
+from .operator_repository import OperatorRepositoryError
 from .partner_repository import PartnerRepositoryError, _audit, _partner_cursor, load_partner_overview
 from .entitlements import database as verify_database
 from .verify_repository import content_hash
@@ -216,6 +221,11 @@ def overview(principal, portfolio_id=None):
     exposure = round(mean(scores)) if scores else None
     reached = [c.get('people_reached') for c in data['clients'] if c.get('people_reached') is not None]
     data['metrics'].update(
+        current_authorizations=sum(
+            item['status'] == 'approved' and item['valid_from'] is not None and item['valid_until'] is not None
+            and item['valid_from'] <= now.date() <= item['valid_until']
+            for item in data['authorizations']
+        ),
         recent_campaigns=len(recent), recent_completed=sum(c['state']=='completed' for c in recent),
         people_reached=sum(reached) if reached else None, exposure_score=exposure,
         exposure_band=next((band['name'] for band in BANDS if exposure is not None and exposure<=band['maximum']), None),
@@ -230,7 +240,7 @@ def overview(principal, portfolio_id=None):
 
 def dashboard(principal, portfolio_id=None, **filters):
     principal = resolve_portfolio(principal, portfolio_id)
-    requested = [filters.pop(key, None) for key in ('organization_id', 'site_id', 'area')]
+    requested = [filters.pop(key, None) for key in ('site_id', 'area')]
     if any(requested):
         raise PartnerRepositoryError('El filtro no está disponible en esta cartera.', 404)
     if filters.pop('recipient_type', 'all') != 'all':
@@ -244,7 +254,15 @@ def dashboard(principal, portfolio_id=None, **filters):
                        ORDER BY name,c.id""")
         return list(cur.fetchall())
 
-    return load_dashboard(principal, scope='portfolio', cursor_context=lambda: _partner_cursor(principal),
+    @contextmanager
+    def dashboard_cursor():
+        with _partner_cursor(principal) as cur:
+            try:
+                yield cur
+            except OperatorRepositoryError as exc:
+                raise PartnerRepositoryError(str(exc), exc.status_code) from exc
+
+    return load_dashboard(principal, scope='portfolio', cursor_context=dashboard_cursor,
                           portfolio=clients, **filters)
 
 
@@ -271,35 +289,116 @@ def detail(principal, client_id, portfolio_id=None):
     }
 
 
-def aggregate_report(principal, client_id, campaign_id, portfolio_id=None):
+def campaign_detail(principal, client_id, campaign_id, portfolio_id=None):
+    principal = resolve_portfolio(principal, portfolio_id)
+    with _partner_cursor(principal) as cur:
+        _client(cur, client_id)
+        cur.execute('SELECT organization_id FROM hooklight_partner_client_scope(%s)', (client_id,))
+        scope = cur.fetchone()
+        if not scope:
+            raise PartnerRepositoryError('Campaña no disponible en esta cartera.', 404)
+        owner = str(scope['organization_id'])
+        with _client_metrics_scope(cur, principal.organization_id, owner):
+            cur.execute('SELECT 1 FROM campaigns WHERE organization_id=%s AND id=%s AND status<>\'archived\'',
+                        (owner, campaign_id))
+            if not cur.fetchone():
+                raise PartnerRepositoryError('Campaña no disponible en esta cartera.', 404)
+            operational = campaign_detail_reads.detail(
+                replace(principal, organization_id=owner), campaign_id, scoped_cursor=cur, aggregates_only=True,
+            )
+            aggregate = next(item for item in _report_results(cur, owner) if item['id'] == campaign_id)
+        can_note = principal.role in MANAGERS and principal.token_kind == 'user'
+        note = ''
+        if can_note:
+            cur.execute('SELECT note FROM partner_campaign_notes WHERE client_id=%s AND campaign_id=%s',
+                        (client_id, campaign_id))
+            note = (cur.fetchone() or {}).get('note', '')
+
+    organization = operational['organization']
+    campaign = operational['campaign']
+    counts = operational['recipient_counts']
+    return {
+        'campaign': {key: campaign[key] for key in ('name', 'difficulty', 'results_grace_hours')},
+        'organization': {key: organization[key] for key in ('name', 'industry')},
+        'sites': [{'name': site['name']} for site in operational['sites']],
+        'dates': operational['dates'], 'today': operational['today'], 'status': operational['status'],
+        'recipient_counts': {'enabled': counts['enabled'] if counts['enabled'] >= MINIMUM_SAMPLE else None},
+        'content_counts': {
+            'total': len(operational['emails']) + len(operational['drafts']),
+            'approved': sum(item['approved'] for item in operational['emails']) +
+                        sum(item['approval_status'] == 'approved' for item in operational['drafts']),
+        },
+        'schedule': {'approved': operational['schedule']['approved'], 'deliveries': []},
+        'company_preferences': {}, 'holidays': operational['holidays'],
+        'aggregate': {key: aggregate[key] for key in ('participants', 'click_rate', 'median', 'exposure_score')},
+        'report_available': aggregate['report_ready'], 'can_note': can_note, 'note': note,
+    }
+
+
+def aggregate_report(principal, client_id, campaign_id, portfolio_id=None, *, brand='hooklight'):
     info = detail(principal, client_id, portfolio_id)['client']
     campaign = next((c for c in info['campaigns'] if c['id'] == campaign_id and c['report_ready']), None)
     if not campaign:
         raise PartnerRepositoryError('Informe no disponible.', 404)
+    brand_name = 'Hooklight'
+    _, logo = report_logo()
+    if brand == 'partner':
+        from .partner_settings import profile
+
+        details = profile(principal, portfolio_id)['details']
+        brand_name = details.get('legal_name') or brand_name
+        logo = b64decode(details['logo'].split(',', 1)[1]) if details.get('logo') else None
+
     output = BytesIO()
-    document = canvas.Canvas(output, pagesize=A4)
-    document.setTitle('Hooklight · Resultados agregados')
-    document.setFillColor(colors.HexColor('#086e61'))
-    document.setFont('Helvetica-Bold', 18)
-    document.drawString(45, 788, 'Hooklight Partner · Resultados agregados')
-    text = document.beginText(45, 750)
-    text.setFillColor(colors.HexColor('#1d2433'))
-    text.setFont('Helvetica', 12)
-    text.setLeading(22)
-    lines = (
-        info['trade_name'] or info['legal_name'],
-        'CUIT: ' + info['cuit'] if info.get('cuit') else '',
-        campaign['name'],
-        f"Período: {campaign['start_date']:%d/%m/%Y} – {campaign['end_date']:%d/%m/%Y}" if campaign['start_date'] and campaign['end_date'] else '',
-        f"Participantes únicos: {campaign['participants']}" if campaign['participants'] is not None else '',
-        f"Destinatarios únicos con clic: {campaign['click_rate']:g} %" if campaign['click_rate'] is not None else '',
-        f"Mediana apertura → clic: {float(campaign['median']) / 60:.1f} min" if campaign['median'] is not None else '',
+    document = SimpleDocTemplate(output, pagesize=A4, title=f'{brand_name} · Resultados agregados',
+                                 leftMargin=44, rightMargin=44, topMargin=46)
+    ink = colors.HexColor('#1d2433')
+    teal = colors.HexColor('#086e61')
+    muted = colors.HexColor('#506078')
+    line = colors.HexColor('#dce3ed')
+    heading = ParagraphStyle('heading', fontName='Helvetica-Bold', fontSize=23, leading=27, textColor=ink)
+    section = ParagraphStyle('section', fontName='Helvetica-Bold', fontSize=13, leading=17, textColor=ink)
+    body = ParagraphStyle('body', fontSize=11, leading=16, textColor=ink)
+    caption = ParagraphStyle('caption', fontName='Helvetica-Bold', fontSize=9, leading=12, textColor=teal)
+    small = ParagraphStyle('small', fontSize=10, leading=14, textColor=muted)
+    story = []
+    if logo:
+        image_width, image_height = ImageReader(BytesIO(logo)).getSize()
+        scale = min(126 / image_width, 38 / image_height)
+        image = Image(BytesIO(logo), image_width * scale, image_height * scale, hAlign='LEFT')
+        story += [image, Spacer(1, 12)]
+    story += [
+        Paragraph(escape(brand_name), caption), Spacer(1, 8),
+        Paragraph('Resultados agregados de campaña', heading), Spacer(1, 22),
+        Paragraph('ORGANIZACIÓN', caption), Spacer(1, 5),
+        Paragraph(escape(info['legal_name']), section),
+    ]
+    if info.get('trade_name') and info['trade_name'] != info['legal_name']:
+        story.append(Paragraph(escape(info['trade_name']), small))
+    if info.get('cuit'):
+        story.append(Paragraph('CUIT ' + escape(info['cuit']), small))
+    story += [Spacer(1, 22), Paragraph('CAMPAÑA', caption), Spacer(1, 5),
+              Paragraph(escape(campaign['name']), section)]
+    if campaign['start_date'] and campaign['end_date']:
+        story.append(Paragraph(f"{campaign['start_date']:%d/%m/%Y} - {campaign['end_date']:%d/%m/%Y}", small))
+    values = (
+        ('Participantes únicos', campaign['participants'], '{}'),
+        ('Destinatarios únicos con clic', campaign['click_rate'], '{:g} %'),
+        ('Mediana de apertura a clic', float(campaign['median']) / 60 if campaign['median'] is not None else None, '{:.1f} min'),
     )
-    for line in lines:
-        for part in wrap(line.replace('→', 'a'), 74):
-            text.textLine(part)
-    document.drawText(text)
-    document.save()
+    rows = [[Paragraph(label, body), Paragraph(pattern.format(value), section)]
+            for label, value, pattern in values if value is not None]
+    if rows:
+        metrics = Table(rows, colWidths=(document.width * .73, document.width * .27), hAlign='LEFT')
+        metrics.setStyle(TableStyle([
+            ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#f4f8f8')),
+            ('LINEBELOW', (0, 0), (-1, -1), .5, line),
+            ('LEFTPADDING', (0, 0), (-1, -1), 14),
+            ('TOPPADDING', (0, 0), (-1, -1), 11),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 11),
+        ]))
+        story += [Spacer(1, 24), metrics]
+    document.build(story)
     return output.getvalue()
 
 

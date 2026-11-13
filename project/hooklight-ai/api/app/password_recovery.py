@@ -248,3 +248,8 @@ def recovery_page(panel: PANEL, token: str | None = None):
 @router.get('/assets/password-recovery.js',include_in_schema=False)
 def recovery_script():
     return FileResponse(STATIC/'password-recovery.js',media_type='text/javascript')
+
+
+@router.get('/assets/password-recovery.css', include_in_schema=False)
+def recovery_styles():
+    return FileResponse(STATIC/'password-recovery.css', media_type='text/css')

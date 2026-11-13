@@ -4,6 +4,7 @@ Reads never initialize controls, approve content or construct an in-memory agend
 Legacy deliveries remain visible alongside the immutable manifest generation.
 """
 import json
+from contextlib import nullcontext
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -45,11 +46,11 @@ def _campaign(cur,cid):
     return campaign
 
 
-def detail(principal,cid):
+def detail(principal,cid, *, scoped_cursor=None, aggregates_only=False):
     from .campaign_controls import settings
     from .campaign_policy import TZ
     from .campaign_metrics import load_metrics
-    with _organization_cursor(principal,read_only=True) as cur:
+    with (nullcontext(scoped_cursor) if scoped_cursor is not None else _organization_cursor(principal,read_only=True)) as cur:
         campaign=_campaign(cur,cid)
         control=settings(cur,cid)
         cur.execute('SELECT id,name,industry,preferred_send_start,preferred_send_end FROM organizations WHERE id=%s',(principal.organization_id,))
@@ -75,7 +76,9 @@ def detail(principal,cid):
         cur.execute('SELECT content_hash,document,version FROM campaign_manifest_schedules WHERE campaign_id=%s ORDER BY version DESC LIMIT 1',(cid,))
         schedule=cur.fetchone()
         # Intentions are not sent evidence. Only an actual sent_at earns the check.
-        cur.execute('''SELECT i.intention_id::text AS id,i.scheduled_for,p.email AS recipient,
+        deliveries=[]
+        if not aggregates_only:
+            cur.execute('''SELECT i.intention_id::text AS id,i.scheduled_for,p.email AS recipient,
           concat_ws(' ',p.first_name,p.last_name) AS name,e.name AS subject,e.id::text AS email_id,
           d.sent_at,d.status FROM campaign_schedule_intentions i JOIN participants p ON p.id=i.participant_id
           JOIN campaign_emails e ON e.id=i.email_id LEFT JOIN campaign_deliveries d
@@ -87,16 +90,15 @@ def detail(principal,cid):
           WHERE d.campaign_id=%s AND NOT EXISTS(SELECT 1 FROM campaign_schedule_intentions i
           WHERE i.campaign_id=d.campaign_id AND i.draft_id=d.draft_id AND i.sequence_number=d.sequence_number)
           ORDER BY scheduled_for,id''',(cid,cid,cid))
-        deliveries=[]
-        for row in cur.fetchall():
-            local=row['scheduled_for'].astimezone(TZ)
-            deliveries.append({**row,'date':local.date().isoformat(),'time':local.strftime('%H:%M'),'sent':bool(row['sent_at'])})
+            for row in cur.fetchall():
+                local=row['scheduled_for'].astimezone(TZ)
+                deliveries.append({**row,'date':local.date().isoformat(),'time':local.strftime('%H:%M'),'sent':bool(row['sent_at'])})
         status='Terminada' if campaign['results_closed_at'] or campaign['status'] in {'completed','cancelled','archived'} else 'En curso' if campaign['status']=='running' else 'En preparación'
         dates={key:campaign[key].astimezone(TZ).date().isoformat() if campaign[key] else None for key in ('start_date','end_date','results_close_at')}
         if not dates['results_close_at'] and campaign['end_date']:
             dates['results_close_at']=(campaign['end_date']+timedelta(hours=campaign.get('results_grace_hours',72))).astimezone(TZ).date().isoformat()
         holidays=json.loads(Path(__file__).with_name('campaign_holidays_ar.json').read_text(encoding='utf-8'))
-        metrics=load_metrics(cur,principal,cid) if status!='En preparación' else None
+        metrics=load_metrics(cur,principal,cid) if not aggregates_only and status!='En preparación' else None
         from .platform_settings import settings as platform_settings
         global_policy=platform_settings()[0]
         if control is None:organization.update(preferred_send_start=global_policy['work_start'],preferred_send_end=global_policy['work_end'])
