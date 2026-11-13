@@ -308,6 +308,40 @@ tr:nth-child(3n) .client-initials {background:var(--warn-bg);color:var(--warn)}
 .table-wrap a, .attention-list a { color: var(--text); text-decoration: none; font-weight: 650; }
 .table-wrap a:hover, .attention-list a:hover { color: var(--accent); }
 .sidebar { backdrop-filter: blur(14px); }
+
+.topbar .product-lockup {border:0;padding:0}
+#portfolio-mark {display:grid;place-items:center;width:100%;height:100%;overflow:hidden;border-radius:inherit}
+#portfolio-mark img {width:100%;height:100%;object-fit:contain;background:white}
+#partner-search {position:relative;width:clamp(180px,23vw,320px)}
+.sr-only {position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.instant-results {position:absolute;top:calc(100% + 8px);right:0;width:100%;min-width:220px;max-height:70vh;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:12px}
+.instant-results section + section {margin-top:12px}
+.instant-results a {display:block;padding:6px 2px}
+.instant-results small {display:block;color:var(--muted)}
+#partner-bell {position:relative}
+#notification-count {position:absolute;top:-6px;right:-4px;border-radius:9px;background:var(--primary);color:white;padding:1px 5px;font-size:.65rem}
+#partner-notifications {padding:12px;min-width:230px}
+.sidebar .isolation a {display:block;margin:4px 0;text-decoration:none}
+.home-metrics {grid-template-columns:repeat(3,minmax(0,1fr))}
+.home-card {color:var(--text);text-decoration:none}
+.home-card .metric {height:100%}
+.home-tools {grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.home-tools a {padding:16px;background:var(--surface);border:1px solid var(--line);border-radius:12px;font-weight:700;text-decoration:none}
+.home-section {margin-bottom:14px}
+.password-form .password-field {position:relative}
+.password-form .password-field input {padding-right:50px}
+.password-form .password-toggle {position:absolute;right:3px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--muted)}
+.password-form .password-toggle:hover {color:var(--accent)}
+@media (max-width:780px) {
+  .topbar .account {display:contents}
+  #partner-search {order:1;flex-basis:100%;width:100%}
+  .topbar .product-lockup {flex:1;min-width:0}
+  .topbar #identity {display:none}
+}
+@media (max-width:480px) {
+  .home-metrics {grid-template-columns:1fr}
+  .topbar .product-wordmark strong {font-size:1rem}
+}
 .header-disclosure { position: relative; }
 #account-button { display: grid; border: 0; }
 #account-button:hover { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--accent); }

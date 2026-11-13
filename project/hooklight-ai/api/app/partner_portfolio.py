@@ -27,6 +27,7 @@ from .metric_cohort import cohort_sql, parameters
 from .operator_metrics import EPOCH, load_dashboard
 from .operator_repository import OperatorRepositoryError
 from .partner_repository import PartnerRepositoryError, _audit, _partner_cursor, load_partner_overview
+from .runtime_config import is_local_environment
 from .entitlements import database as verify_database
 from .verify_repository import content_hash
 
@@ -210,6 +211,9 @@ def overview(principal, portfolio_id=None):
                 client['default_difficulty'] = settings.get(client['id'],{}).get('difficulty','media')
         cur.execute('SELECT id::text,client_id::text,state,title,created_at FROM hooklight_partner_requests()')
         requests = list(cur.fetchall())
+        cur.execute("SELECT details->>'logo' AS logo FROM partner_portfolio_profiles WHERE organization_id=%s",
+                    (principal.organization_id,))
+        data['partner']['logo'] = (cur.fetchone() or {}).get('logo')
     rates = [[c['click_rate'] for c in client['campaigns'] if c['click_rate'] is not None] for client in data['clients']]
     current = [values[0] for values in rates if values]
     comparable = [values for values in rates if len(values) > 1]
@@ -235,7 +239,11 @@ def overview(principal, portfolio_id=None):
         click_delta=round(mean(values[0]-values[1] for values in comparable), 2) if comparable else None,
         analyses=sum((client['usage'][product] or 0) for client in data['clients'] for product in ('guard', 'verify')),
     )
-    return {**data, 'requests': requests, 'read_only': principal.role == 'platform_admin'}
+    can_manage = principal.role in MANAGERS and principal.token_kind == 'user'
+    return {**data, 'requests': requests, 'read_only': principal.role == 'platform_admin',
+            'capabilities': {'manage': can_manage, 'team': principal.role == 'partner_admin',
+                             'edit_profile': can_manage and principal.role == 'partner_admin',
+                             'create_client': can_manage and is_local_environment()}}
 
 
 def dashboard(principal, portfolio_id=None, **filters):

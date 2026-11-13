@@ -177,17 +177,6 @@ async function loadRuntimeMode() {
   }
 }
 
-function setLocalPasswordVisibility(visible) {
-  const input = document.querySelector('#local-password');
-  const button = document.querySelector('#toggle-local-password');
-  input.type = visible ? 'text' : 'password';
-  const label = visible ? 'Ocultar contraseña' : 'Mostrar contraseña';
-  button.setAttribute('aria-label', label);
-  button.setAttribute('title', label);
-  button.setAttribute('aria-pressed', String(visible));
-  button.querySelector('[data-password-slash]').toggleAttribute('hidden', !visible);
-}
-
 function offerToSaveLocalLogin(form) {
   // The browser owns storage and consent. Never persist passwords in app storage.
   if (typeof PasswordCredential === 'undefined' || !navigator.credentials?.store) return;
@@ -197,20 +186,14 @@ function offerToSaveLocalLogin(form) {
   } catch (_) { /* Native autocomplete remains available if unsupported. */ }
 }
 
-document.querySelector('#toggle-local-password').addEventListener('click', () => {
-  const input = document.querySelector('#local-password');
-  const start = input.selectionStart, end = input.selectionEnd;
-  setLocalPasswordVisibility(input.type === 'password');
-  input.focus();
-  if (start !== null && end !== null) input.setSelectionRange(start, end);
-});
+const hideLocalPassword = bindPasswordVisibility(document.querySelector('#local-password'), document.querySelector('#toggle-local-password'));
 
 async function localLogin(event) {
   event.preventDefault();
   authMessage.textContent = "";
   const email = document.querySelector("#local-email").value.trim();
   const passwordInput = document.querySelector("#local-password");
-  setLocalPasswordVisibility(false);
+  hideLocalPassword();
   try {
     const response = await fetch("/v1/auth/local-login", {
       method: "POST",

@@ -1,12 +1,16 @@
 /* B13.2 shared search, progressive hierarchy and explicit metadata commands. */
-function createHooklightSearch({api,context,filters,escapeHtml}) {
+function createHooklightSearch({api,context,filters,escapeHtml,lookup,groups,href,human,placeholder='Buscar en Hooklight…'}) {
   const E=escapeHtml, mounted=new Map();let epoch=0;
   const identity=()=>`${context().user?.email}:${context().user?.role}:${context().user?.organization_id}`;
   const parameters=query=>({scope:context().user?.role==='platform_admin'?'global':'organization',...filters(),search:query,limit:12});
+  const search=lookup || (query=>api('/v1/operator/resources/search?'+new URLSearchParams(parameters(query))));
+  const categories=groups || [['organization','Organizaciones'],['campaign','Campañas'],['email','Correos'],['revision','Versiones']];
+  const resultHref=href || (row=>HooklightNavigation.href(row));
+  const resultTitle=human || (row=>HooklightNavigation.human(row));
   function mount(host,{query='',onAll=null}={}) {
     if(!host)return;
     const id='search-'+host.id;
-    host.innerHTML=`<form class="instant-search"><label class="sr-only" for="${E(id)}">Buscar en Hooklight</label><input id="${E(id)}" type="search" placeholder="Buscar en Hooklight…" maxlength="160" autocomplete="off" aria-controls="${E(id)}-results" aria-expanded="false"><div id="${E(id)}-results" class="instant-results" aria-live="polite" hidden></div></form>`;
+    host.innerHTML=`<form class="instant-search"><label class="sr-only" for="${E(id)}">Buscar</label><input id="${E(id)}" type="search" placeholder="${E(placeholder)}" maxlength="160" autocomplete="off" aria-controls="${E(id)}-results" aria-expanded="false"><div id="${E(id)}-results" class="instant-results" aria-live="polite" hidden></div></form>`;
     const form=host.querySelector('form'),input=host.querySelector('input'),results=host.querySelector('.instant-results');input.value=query;
     let timer=null,ticket=0;
     const run=async()=>{
@@ -14,21 +18,38 @@ function createHooklightSearch({api,context,filters,escapeHtml}) {
       if(!q){results.replaceChildren();results.hidden=true;input.setAttribute('aria-expanded','false');return;}
       results.hidden=false;input.setAttribute('aria-expanded','true');results.textContent='Buscando…';
       try{
-        const value=await api('/v1/operator/resources/search?'+new URLSearchParams(parameters(q)));
+        const value=await search(q);
         if(current!==ticket||version!==epoch||who!==identity()||!host.isConnected)return;
-        const groups=[['organization','Organizaciones'],['campaign','Campañas'],['email','Correos'],['revision','Versiones']];
-        results.innerHTML=groups.map(([kind,title])=>{const rows=value.items.filter(r=>r.kind===kind);return rows.length?`<section><h2>${title}</h2>${rows.map(r=>`<a href="${E(HooklightNavigation.href(r))}"><strong>${E(HooklightNavigation.human(r))}</strong>${kind==='organization'?'':`<small>${E(r.organization_name)}${r.metadata?.campaign_name?' › '+E(r.metadata.campaign_name):''}</small>`}</a>`).join('')}</section>`:'';}).join('')||'<p>No encontramos resultados.</p>';
-        const all=document.createElement('a');all.className='search-all';all.href='#/search?q='+encodeURIComponent(q);all.textContent=`Ver todos los resultados para “${q}”`;results.append(all);
+        results.innerHTML=categories.map(([kind,title])=>{const rows=value.items.filter(r=>r.kind===kind);return rows.length?`<section><h2>${title}</h2>${rows.map(r=>`<a href="${E(resultHref(r))}"><strong>${E(resultTitle(r))}</strong>${kind==='organization'?'':`<small>${E(r.organization_name)}${r.metadata?.campaign_name?' › '+E(r.metadata.campaign_name):''}</small>`}</a>`).join('')}</section>`:'';}).join('')||'<p>No encontramos resultados.</p>';
+        if(!lookup){const all=document.createElement('a');all.className='search-all';all.href='#/search?q='+encodeURIComponent(q);all.textContent=`Ver todos los resultados para “${q}”`;results.append(all);}
       }catch(error){if(current===ticket&&version===epoch&&who===identity()&&error.name!=='AbortError')results.textContent='No se pudo buscar. Volvé a escribir para reintentar.';}
     };
     input.addEventListener('input',()=>{clearTimeout(timer);ticket++;results.replaceChildren();results.hidden=!input.value.trim();if(!results.hidden)results.textContent='Buscando…';timer=setTimeout(run,240);});
     input.addEventListener('keydown',e=>{const links=[...results.querySelectorAll('a')];if(e.key==='ArrowDown'&&links.length){e.preventDefault();links[0].focus();}if(e.key==='Escape'){ticket++;clearTimeout(timer);results.hidden=true;input.setAttribute('aria-expanded','false');}});
     results.addEventListener('keydown',e=>{const links=[...results.querySelectorAll('a')],at=links.indexOf(document.activeElement);if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(at===0&&e.key==='ArrowUp')input.focus();else links[Math.max(0,Math.min(links.length-1,at+(e.key==='ArrowDown'?1:-1)))]?.focus();}if(e.key==='Escape'){results.hidden=true;input.setAttribute('aria-expanded','false');input.focus();}});
-    form.addEventListener('submit',e=>{e.preventDefault();const q=input.value.trim();if(q){if(onAll)onAll(q);else location.hash='#/search?q='+encodeURIComponent(q);}});
+    form.addEventListener('submit',e=>{e.preventDefault();const q=input.value.trim();if(q){if(onAll)onAll(q);else if(lookup)run();else location.hash='#/search?q='+encodeURIComponent(q);}});
     mounted.set(host,{input,close:()=>{clearTimeout(timer);ticket++;results.hidden=true;input.setAttribute('aria-expanded','false');}});
     if(query)run();return input;
   }
   return {mount,reset:()=>{epoch++;mounted.forEach(m=>m.close());mounted.clear();},close:()=>mounted.forEach(m=>m.close()),focus:host=>mounted.get(host)?.input.focus()};
+}
+
+function bindPasswordVisibility(input, button) {
+  function setVisible(visible) {
+    input.type=visible?'text':'password';
+    const label=visible?'Ocultar contraseña':'Mostrar contraseña';
+    button.setAttribute('aria-label',label);
+    button.title=label;
+    button.setAttribute('aria-pressed',String(visible));
+    button.querySelector('[data-password-slash]').toggleAttribute('hidden',!visible);
+  }
+  button.addEventListener('click',()=>{
+    const {selectionStart,selectionEnd}=input;
+    setVisible(input.type==='password');
+    input.focus();
+    if(selectionStart!==null && selectionEnd!==null)input.setSelectionRange(selectionStart,selectionEnd);
+  });
+  return ()=>setVisible(false);
 }
 
 function createHooklightHierarchy({api,context,filters,escapeHtml}) {
