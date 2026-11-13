@@ -83,6 +83,8 @@ ACTIONS = {
     "operator_created": "Incorporó una persona al Equipo Hooklight",
     "organization_permanently_deleted": "Eliminó definitivamente la organización",
     "analysis_academy_migration_applied": "Aplicó la migración de análisis y Academy",
+    "password_recovery_requested": "Solicitó recuperar la contraseña",
+    "password_recovery_changed": "Cambió la contraseña mediante recupero",
     "defense-seed-20261106-v1": "Preparó los datos sintéticos de defensa",
     "defense_seed_applied": "Completó la preparación de los datos de defensa",
     "defense_seed_archive_completed": "Aplicó el archivado de organizaciones para la defensa",

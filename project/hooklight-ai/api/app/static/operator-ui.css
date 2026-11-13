@@ -243,3 +243,19 @@ button,input,select,textarea{font-family:var(--font-ui)}
 .analysis-status{font-size:13px;color:var(--product-ink);padding:14px 0}.analysis-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.analysis-stats article{padding:22px;border:1px solid var(--line);border-radius:17px;background:color-mix(in srgb,var(--panel) 85%,transparent);backdrop-filter:blur(18px)}.analysis-stats span{display:block;color:var(--mut);font-size:12px}.analysis-stats strong{display:block;font-size:32px;letter-spacing:-.04em;margin-top:13px;color:var(--product-ink)}.analysis-stats small{font-size:11px;color:var(--mut)}
 .analysis-section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:25px 0 14px}.analysis-section-title h3{margin:0}.analysis-section-title span,.analysis-footnote{font-size:12px;color:var(--mut);line-height:1.6}.analysis-entries{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:color-mix(in srgb,var(--panel) 85%,transparent)}.analysis-entry+details{border-top:1px solid var(--line)}.analysis-entry summary{display:grid;grid-template-columns:90px 80px 1fr auto;gap:16px;align-items:center;padding:18px;cursor:pointer;font-size:13px}.analysis-risk{color:var(--product-ink);background:var(--product-soft);padding:5px 10px;border-radius:8px;text-align:center}.analysis-entry ul{margin:0 22px 20px;padding-left:18px}.analysis-entry li{font-size:13px;line-height:1.7;margin:8px 0}.analysis-entry li>strong{color:var(--product-ink)}.analysis-entry small{display:block;color:var(--mut)}.analysis-empty{padding:30px;color:var(--mut)}
 @media(max-width:850px){.analysis-hero{align-items:stretch;flex-direction:column}.analysis-hero label{max-width:none}.analysis-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.analysis-stats article{padding:16px}.analysis-entry summary{grid-template-columns:70px 65px;gap:12px}.analysis-entry summary span:nth-child(3){grid-column:1/-1}.analysis-section-title{align-items:start;flex-direction:column}}
+
+/* Panel operativo wordmark, shared by the header and sign-in. */
+.product-lockup {display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:var(--text);white-space:nowrap}
+.product-lockup:focus-visible {outline:2px solid var(--accent);outline-offset:4px;border-radius:8px}
+.product-emblem {display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:linear-gradient(145deg,#f0672b,#a83715);color:#fff;box-shadow:0 5px 13px #d8532730;flex:none}
+.product-emblem svg {width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.product-wordmark {display:grid;gap:5px;text-align:left;line-height:1}
+.product-wordmark strong {font:700 1.13rem/1 var(--font-heading);letter-spacing:-.025em}
+.product-signature {display:flex;align-items:center;gap:5px;color:var(--mut);font-size:.68rem;font-weight:650}
+
+.auth-brand .product-lockup {margin-bottom:19px}
+.auth-brand .product-emblem {width:48px;height:48px;border-radius:13px}
+.auth-brand .product-emblem svg {width:27px;height:27px}
+.auth-brand .product-wordmark strong {font-size:1.55rem}
+.auth-foot a {color:inherit;font-weight:750;text-underline-offset:3px}
+@media(max-width:490px) { .topbar .product-emblem {width:32px;height:32px} .topbar .product-wordmark strong {font-size:1rem} }

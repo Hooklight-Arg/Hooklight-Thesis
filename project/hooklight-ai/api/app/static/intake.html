@@ -78,6 +78,7 @@
           <p class="help">Consigne los datos identificatorios de la entidad en cuyo nombre se otorga la autorización.</p>
           <div class="grid two">
             <label>Nombre de la empresa u organización <span class="required">*</span><input name="organization_name" required maxlength="200" autocomplete="organization"></label>
+            <label>CUIT de la organización (opcional)<input name="organization_cuit" maxlength="13" inputmode="numeric" placeholder="30-12345678-9"></label>
             <label>Rubro principal <span class="required">*</span><select name="organization_sector" id="sector" required><option value="" selected disabled>Pulse para seleccionar</option></select></label>
             <label id="other-sector-wrap" class="full hidden">Indique el rubro <span class="required">*</span><input id="other-sector" maxlength="120" placeholder="Escriba el rubro de la organización"></label>
             <fieldset id="multiple-sites" class="progressive-fieldset full"><legend>¿La empresa tiene más de una sede?</legend><div class="mode-switch"><label><input type="radio" name="multiple_sites" value="no" checked> No</label><label><input type="radio" name="multiple_sites" value="yes"> Sí</label></div></fieldset>

@@ -1,4 +1,5 @@
 const form = document.querySelector("#intake-form");
+const partnerConsentToken = new URLSearchParams(location.hash.slice(1)).get('partner');
 const renewalToken = new URLSearchParams(location.hash.slice(1)).get('renewal');
 const draftResumeCode = new URLSearchParams(location.hash.slice(1)).get('draft');
 const DRAFT_REFERENCE_KEY = 'hooklight_intake_draft_reference_v1';
@@ -670,6 +671,7 @@ function buildValidatedPayload() {
   const allowedStartDate = String(data.get("allowed_start_date") || "");
   const allowedEndDate = String(data.get("allowed_end_date") || "");
   return {
+    organization_cuit: String(data.get('organization_cuit') || '').trim() || null,
     organization_name: String(data.get("organization_name") || "").trim(), organization_sector: selectedSector,
     ...(organizationLogo ? { organization_logo: organizationLogo } : {}),
     organization_domain: domains[0] || null, organization_domains: domains, email_setup_type: emailSetupType, recipient_mode: recipientMode,
@@ -778,7 +780,7 @@ document.querySelector("#final-submit").addEventListener("click", async () => {
   const finalStatus = document.querySelector("#final-status");
   button.disabled = true; button.textContent = "Registrando autorización…"; finalStatus.textContent = "";
   try {
-    const response = await fetch(renewalToken ? '/intake/renewal' : "/intake/submissions", { method: "POST", headers: { "Content-Type": "application/json", ...(renewalToken ? {Authorization:'Renewal '+renewalToken} : {}) }, body: JSON.stringify(renewalToken ? {...pendingPayload,instrument_reviewed:true,final_signature_confirmation:true} : pendingPayload) });
+    const response = await fetch(renewalToken ? '/intake/renewal' : "/intake/submissions", { method: "POST", headers: { "Content-Type": "application/json", ...(renewalToken ? {Authorization:'Renewal '+renewalToken} : {}), ...(partnerConsentToken ? {'X-Hooklight-Partner-Consent':partnerConsentToken} : {}) }, body: JSON.stringify(renewalToken ? {...pendingPayload,instrument_reviewed:true,final_signature_confirmation:true} : pendingPayload) });
     const result = await response.json();
     if (!response.ok) throw new Error(Array.isArray(result.detail) ? result.detail.map(item=>item.msg).join(' · ') : (result.detail || "No se pudo enviar la autorización."));
     sessionStorage.removeItem('hooklight_pending_intake');

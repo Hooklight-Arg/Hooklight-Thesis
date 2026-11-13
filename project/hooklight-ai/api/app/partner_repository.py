@@ -66,24 +66,33 @@ def load_partner_overview(principal: AuthPrincipal) -> dict[str, object]:
             SELECT id::text, email, display_name, role, status, created_at, updated_at
             FROM partner_team_members ORDER BY status, display_name
         """)
-        team = list(cursor.fetchall())
+        team = list(cursor.fetchall()) if principal.role in {'partner_admin', 'platform_admin'} else []
         cursor.execute("""
             SELECT auth_record.id::text, auth_record.client_id::text, client.legal_name AS client_name,
                    auth_record.product_code, auth_record.authority_name, auth_record.authority_role,
                    auth_record.authority_email, auth_record.authorized_scope, auth_record.status,
-                   auth_record.valid_from, auth_record.valid_until, auth_record.evidence_reference,
+                   auth_record.valid_from, auth_record.valid_until,
+                   auth_record.institutional_request_id IS NOT NULL AS receipt_available,
                    auth_record.created_at
             FROM partner_client_authorizations auth_record
             JOIN partner_clients client ON client.id = auth_record.client_id
               AND client.partner_organization_id = auth_record.partner_organization_id
             ORDER BY auth_record.created_at DESC
         """)
+        if principal.role == 'partner_analyst':
+            for client in clients:
+                for field in ('contact_name', 'contact_email', 'contact_phone', 'notes', 'approved_authorizations', 'pending_authorizations'):
+                    client.pop(field, None)
+        if principal.role not in {'platform_admin', 'partner_admin'}:
+            counts.pop('active_team_members', None)
+        if principal.role == 'partner_analyst':
+            counts.pop('pending_authorizations', None)
         return {
             "partner": {"organization_id": principal.organization_id, "organization_name": principal.organization_name},
             "metrics": counts,
             "clients": clients,
             "team": team,
-            "authorizations": list(cursor.fetchall()),
+            "authorizations": list(cursor.fetchall()) if principal.role != 'partner_analyst' else [],
             "isolation": "Cada consulta se ejecuta con RLS y el contexto de la organizacion partner autenticada.",
         }
 
@@ -269,12 +278,19 @@ def _partner_cursor(principal: AuthPrincipal):
         with audited_connect(database_url, row_factory=dict_row) as connection:
             with connection.cursor() as cursor:
                 cursor.execute("SET LOCAL ROLE hooklight_rls_runtime")
-                cursor.execute("SELECT set_config('hooklight.organization_id', %s, TRUE)", (principal.organization_id,))
+                cursor.execute("""SELECT set_config('hooklight.organization_id', %s, true),
+                    set_config('hooklight.actor_user_id', %s, true), set_config('hooklight.token_kind', %s, true)""",
+                    (principal.organization_id or '', principal.user_id or '', principal.token_kind))
                 yield cursor
     except PartnerRepositoryError:
         raise
     except Exception as exc:
-        if getattr(exc, "sqlstate", None) == "42501":
+        code = getattr(exc, 'sqlstate', None)
+        if code == 'P0002':
+            raise PartnerRepositoryError('Cliente no disponible en esta cartera.', 404) from exc
+        if code in {'23514', '40001', '23505'}:
+            raise PartnerRepositoryError('Revisá las fechas, la autorización vigente y el estado de la solicitud.', 409) from exc
+        if code == "42501":
             raise PartnerRepositoryError(
                 "La gestion de equipo Partner no tiene autoridad sobre esta membresia.", 403
             ) from exc

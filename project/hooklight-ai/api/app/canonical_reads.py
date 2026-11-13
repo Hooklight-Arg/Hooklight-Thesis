@@ -47,6 +47,13 @@ def read_cursor(principal, scope):
 
 # One resource identity/projection shared by lists, search, detail and activity.
 # No documents/recipients or technical provenance masquerading as human names.
+CAMPAIGN_METADATA = """jsonb_build_object('is_active',c.is_active,'results_closed_at',c.results_closed_at,
+     'tracking_status',c.tracking_status,'execution_mode',c.execution_mode,
+     'campaign_goal',c.campaign_goal,'difficulty',c.difficulty,'review_deadline',c.end_date,
+     'report_available',c.start_date IS NOT NULL AND c.end_date IS NOT NULL
+       AND c.results_closed_at IS NOT NULL AND c.tracking_status='closed')"""
+
+
 CATALOG = '''WITH orgs AS (
  SELECT o.id,o.name,COALESCE(m.classification,'unclassified') AS classification,
    COALESCE(m.archived,false) AS archived,o.created_at,
@@ -63,11 +70,7 @@ CATALOG = '''WITH orgs AS (
    jsonb_build_object('review_version',o.review_version,'created_at',o.created_at) AS metadata FROM orgs o
  UNION ALL
  SELECT 'campaign',c.id,c.name,c.organization_id,o.name,c.id,NULL,NULL,c.status,
-   jsonb_build_object('is_active',c.is_active,'results_closed_at',c.results_closed_at,
-     'tracking_status',c.tracking_status,'execution_mode',c.execution_mode,
-     'campaign_goal',c.campaign_goal,'difficulty',c.difficulty,'review_deadline',c.end_date,
-     'report_available',c.start_date IS NOT NULL AND c.end_date IS NOT NULL
-       AND c.results_closed_at IS NOT NULL AND c.tracking_status='closed')
+   ''' + CAMPAIGN_METADATA + '''
  FROM campaigns c JOIN orgs o ON o.id=c.organization_id
  UNION ALL
  SELECT 'email',e.id::text,e.name,e.organization_id,o.name,e.campaign_id,e.id,NULL,NULL,
@@ -349,13 +352,13 @@ def pending(principal, *, scope, limit=50, cursor=None, kind=None, reason=None, 
           SELECT 'request',i.id::text,i.payload->>'organization_name',i.organization_id,
             i.payload->>'organization_name',NULL,NULL,NULL,i.state,
             jsonb_build_object('version',i.version,'review_deadline',i.payload->>'allowed_end_date',
-              'review_purpose',CASE WHEN i.payload ? '_renewal' THEN 'authorization_renewal' ELSE 'new_organization' END),NULL,false,'','institutional_request_review',
+              'campaign_title',i.payload->>'campaign_title', 'review_purpose',CASE WHEN i.payload ? '_partner_campaign' THEN 'partner_campaign' WHEN i.payload ? '_renewal' THEN 'authorization_renewal' ELSE 'new_organization' END),NULL,false,'','institutional_request_review',
             CASE WHEN i.state='correction_requested' THEN
               (SELECT max(d.created_at) FROM institutional_request_decisions d
                 WHERE d.request_id=i.id AND d.decision='correction_requested') ELSE i.created_at END,
             CASE WHEN i.state='correction_requested' THEN 'correction_requested' ELSE 'request_received' END
           FROM institutional_requests i
-          WHERE i.state IN ('pending','correction_requested','approved')
+          WHERE (i.state IN ('pending','correction_requested') OR (i.state='approved' AND NOT (i.payload ? '_partner_campaign')))
             AND %(organization_id)s::uuid IS NULL AND %(campaign_id)s::text IS NULL
             AND %(email_id)s::uuid IS NULL AND %(classification)s::text IS NULL
     ''' if params['include_requests'] else ''

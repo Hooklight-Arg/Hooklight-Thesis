@@ -94,7 +94,7 @@ def document_from_source(source):
         p['organization_locality'] = p['sites'][0].get('locality')
     p.update(organization_name=o['name'], organization_sector=o['industry'], organization_country=o.get('country') or p.get('organization_country'),
              organization_province=o.get('province') or p.get('organization_province'), organization_department=o.get('department') or p.get('organization_department'),
-             organization_logo=o.get('logo_data_url'), contact_name=' '.join(filter(None, [a['authority_first_name'], a['authority_last_name']])),
+             organization_cuit=o.get('cuit') or p.get('organization_cuit'), organization_logo=o.get('logo_data_url'), contact_name=' '.join(filter(None, [a['authority_first_name'], a['authority_last_name']])),
              contact_role=a['authority_role'], contact_email=a['authority_email'], campaign_goal=a.get('notes'))
     if o.get('organization_domains') is not None:
         p['organization_domains'] = o['organization_domains']
@@ -204,11 +204,12 @@ def submit_renewal(header, payload):
         encoded = json.dumps(body, sort_keys=True, ensure_ascii=False, separators=(',', ':'))
         result = c.execute('SELECT hooklight_receive_renewal(%s,%s,%s,%s::jsonb) AS result',
                            (digest, payload.submission_key, hashlib.sha256(encoded.encode()).hexdigest(), encoded)).fetchone()['result']
-    # Receiving a renewal creates only a pending authorization and inbox request.
+        from .institutional_receipts import finish_receipt
+        from .pdf_documents import build_authorization_receipt
+        archived = finish_receipt(c,result['id'],build_authorization_receipt(payload,result['id']))
     import base64
-    from .pdf_documents import build_authorization_receipt
     return dict(accepted=True, submission_id=result['id'], message='Renovación recibida para revisión del operador.', renewal=body['_renewal'],
-                receipt_pdf_base64=base64.b64encode(build_authorization_receipt(payload, result['id'])).decode('ascii'))
+                receipt_pdf_base64=base64.b64encode(archived).decode('ascii'))
 
 
 router = APIRouter()

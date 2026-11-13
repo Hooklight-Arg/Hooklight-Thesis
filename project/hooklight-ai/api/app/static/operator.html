@@ -5,15 +5,16 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="dark light">
   <script src="/operator/operator-extras.js?v=20261105"></script>
-  <script src="/operator/operator-order.js?v=20261105"></script>
+  <script src="/operator/operator-order.js?v=20261112-partner-access"></script>
   <script src="/operator/operator-system-data.js?v=20261102-data"></script>
   <script src="/operator/operator-administration.js?v=20261110-audit"></script>
   <script src="/operator/operator-brand-catalog.js?v=20261102"></script>
   <script src="/operator/operator-configuration.js?v=20261105"></script>
-  <script src="/operator/entitlements.js?v=20261105"></script>
-  <script src="/operator/operator-products.js?v=20261111-guard-pausa"></script>
-  <script src="/operator/operator-navigation.js?v=20261105-config"></script>
-  <title>Hooklight · Panel Operativo</title>
+  <script src="/operator/entitlements.js?v=20261112-partner-access"></script>
+  <script src="/operator/operator-products.js?v=20261112-partner-access"></script>
+  <script src="/operator/operator-navigation.js?v=20261112-partner-access"></script>
+  <title>Panel operativo · Hooklight</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Crect%20width%3D%2240%22%20height%3D%2240%22%20rx%3D%2211%22%20fill%3D%22%23bf4a20%22%2F%3E%3Cg%20transform%3D%22translate(8%208)%22%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223%22%20y%3D%223%22%20width%3D%227.5%22%20height%3D%227.5%22%20rx%3D%222%22%2F%3E%3Crect%20x%3D%2213.5%22%20y%3D%223%22%20width%3D%227.5%22%20height%3D%224.5%22%20rx%3D%221.6%22%2F%3E%3Crect%20x%3D%2213.5%22%20y%3D%2210.5%22%20width%3D%227.5%22%20height%3D%2210.5%22%20rx%3D%222%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%2213.5%22%20width%3D%227.5%22%20height%3D%227.5%22%20rx%3D%222%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -26,7 +27,7 @@
   <link rel="stylesheet" href="/operator/operator-system-data.css?v=20261102-data">
 <link rel="stylesheet" href="/operator/operator-administration.css?v=20261110-audit">
 <link rel="stylesheet" href="/operator/operator-brand-catalog.css?v=20261102">
-  <link rel="stylesheet" href="/operator/operator-ui.css?v=20261111-guard-pausa">
+  <link rel="stylesheet" href="/operator/operator-ui.css?v=identidad-visual-2">
   <link rel="stylesheet" href="/operator/operator-configuration.css?v=20261105">
 <link rel="stylesheet" href="/operator/entitlements.css?v=20261105">
 <link rel="stylesheet" href="/operator/operator-order.css?v=20261105">
@@ -36,7 +37,7 @@
   <div id="environment-banner" class="environment-banner" data-mode="unknown" role="status" aria-live="polite">Consultando modo de envío…</div>
   <div id="auth-view" class="auth-shell">
     <section class="auth-card">
-      <div class="auth-brand"><span class="hooklight-monogram" aria-hidden="true">H</span><h1>Iniciar sesión</h1><p>Panel operativo de Hooklight</p></div>
+      <div class="auth-brand"><div class="product-lockup"><span class="product-emblem"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="4.5" rx="1.6"/><rect x="13.5" y="10.5" width="7.5" height="10.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/></svg></span><span class="product-wordmark"><strong>Panel operativo</strong><span class="product-signature">Hooklight</span></span></div><h1>Ingresá al panel</h1><p>Acceso para el equipo de Hooklight.</p></div>
       <form id="local-login-form" class="auth-form" method="post" autocomplete="on" hidden>
         <label for="local-email">Correo</label>
         <input id="local-email" name="email" type="email" autocomplete="username" placeholder="tu@organizacion.com" required>
@@ -49,8 +50,7 @@
         </div>
         <button class="button primary" type="submit">Ingresar</button>
       </form>
-      <button id="password-help-button" class="text-button" type="button" aria-expanded="false" aria-controls="password-help">¿Olvidaste tu contraseña?</button>
-      <p id="password-help" class="help-copy" hidden>La recuperación de contraseña todavía no está disponible en este panel. Contactá a la administración de Hooklight para recuperar tu acceso.</p>
+      <a id="password-help-button" class="text-button" href="/operator/recupero" hidden>¿Olvidaste tu contraseña?</a>
       <button id="login-button" class="button secondary" type="button" hidden>Ingresar con identidad externa</button>
       <details id="technical-login-panel" hidden>
         <summary>Sesión técnica LOCAL</summary>
@@ -59,14 +59,14 @@
         <button id="technical-login" class="button secondary" type="button">Usar token en esta pestaña</button>
         <small>Sólo LOCAL: dura como máximo 15 minutos y se conserva únicamente en esta pestaña.</small>
       </details>
-      <p id="auth-message" class="message" aria-live="polite"></p><div class="auth-foot">Acceso solo para operadores autorizados de Hooklight.</div>
+      <p id="auth-message" class="message" aria-live="polite"></p><div class="auth-foot">¿Sos partner? <a href="/partner/">Ingresá en Partner →</a></div>
     </section>
   </div>
 
   <div id="app-view" class="app-shell" hidden>
     <a class="skip-link" href="#main-content">Saltar al contenido</a>
     <header class="topbar">
-      <div class="header-brand"><a class="brand-mark compact" href="#/" aria-label="Hooklight · Inicio"><span class="hooklight-monogram" aria-hidden="true">H</span><b>Hooklight</b></a><span class="panel-label">Panel Operativo</span></div>
+      <div class="header-brand"><a class="product-lockup" href="#/" aria-label="Panel operativo · Inicio"><span class="product-emblem"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="4.5" rx="1.6"/><rect x="13.5" y="10.5" width="7.5" height="10.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/></svg></span><span class="product-wordmark"><strong>Panel operativo</strong><span class="product-signature">Hooklight</span></span></a></div>
       <button id="command-palette-button" type="button" class="button quiet command-trigger" aria-haspopup="dialog" aria-controls="command-palette">Ir a… <kbd>Ctrl/⌘ K</kbd></button>
       <nav id="product-switcher" class="product-switcher" aria-label="Productos de Hooklight"></nav>
       <div class="header-search-field"><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg><div id="header-search-host"></div></div>
@@ -218,18 +218,18 @@
   <dialog id="campaign-selection-dialog" aria-labelledby="campaign-selection-title"><form></form></dialog>
   <script src="/operator/vendor/chart.umd.min.js?v=4.5.1" defer></script>
   <script src="/operator/vendor/leaflet.js?v=1.9.4" defer></script>
-  <script src="/operator/operator-metrics.js?v=20261023-prompt-a" defer></script>
+  <script src="/operator/operator-metrics.js?v=cartera-20261113" defer></script>
   <script src="/operator/organization-selector.js?v=20261021-approved-ux" defer></script>
   <script src="/operator/campaign-create.js?v=20261018-renewal-entry" defer></script>
   <script src="/operator/revision-review.js?v=20261027-curated-v2" defer></script>
   <script src="/operator/manifest-schedule.js?v=20261009-brand-versions" defer></script>
   <script src="/operator/operator-workspace.js?v=20261016-org-profile" defer></script>
   <script src="/operator/renewal-diff.js?v=20261018" defer></script>
-  <script src="/operator/operator-flow.js?v=20261030-send-problem-style" defer></script>
+  <script src="/operator/operator-flow.js?v=20261112-partner" defer></script>
   <script src="/operator/operator-notifications.js?v=20261009-brand-versions" defer></script>
   <script src="/operator/organization-directory.js?v=20261104-polish" defer></script>
   <script src="/operator/organization-detail.js?v=20261029-real" defer></script>
-  <script src="/operator/campaign-directory.js?v=20261020-consistency" defer></script>
+  <script src="/operator/campaign-directory.js?v=20261112-partner" defer></script>
 
   <script src="/operator/local-authorized-tests.js?v=20261020-consistency" defer></script>
   <script src="/operator/campaign-detail.js?v=20261030-installed" defer></script>

@@ -150,6 +150,7 @@ async function loadAuthCapabilities() {
   if (!response.ok) throw new Error("No se pudo consultar la configuración de acceso.");
   state.auth = await response.json();
   document.querySelector("#local-login-form").hidden = !state.auth.local_login_enabled;
+  document.querySelector('#password-help-button').hidden = !state.auth.local_login_enabled;
   document.querySelector("#login-button").hidden = !state.auth.oidc_enabled;
   document.querySelector("#technical-login-panel").hidden = !state.auth.technical_token_enabled;
   if (!state.auth.local_login_enabled && !state.auth.oidc_enabled) {
@@ -754,10 +755,6 @@ document.querySelector("#technical-login").addEventListener("click", async () =>
 });
 document.querySelector("#logout-button").addEventListener("click", endSession);
 document.querySelector("#organization-select").addEventListener("change", (event) => switchOrganization(event.target.value).catch(handleError));
-document.querySelector('#password-help-button').addEventListener('click', event => {
-  const help=document.querySelector('#password-help');help.hidden=!help.hidden;
-  event.currentTarget.setAttribute('aria-expanded',String(!help.hidden));
-});
 
 document.addEventListener("click", (event) => {
   const action = event.target.closest("[data-action]")?.dataset.action;

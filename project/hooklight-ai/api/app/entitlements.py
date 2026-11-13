@@ -437,6 +437,13 @@ def gate_request(request:Request):
     product=route_product(request.url.path,request.method)
     if not product:return
     principal=require_authenticated_user(request.headers.get('authorization'))
+    if product=='partners':
+        # Administrative viewing is platform authority. Partner access remains
+        # billed to the session's portfolio, including routes with a client ID.
+        if principal.role=='platform_admin' and principal.token_kind=='user' and request.method in {'GET','HEAD'}:
+            return
+        require_product(principal,'partners')
+        return
     # Preserve the platform administrator's existing global operational read view.
     # Tenant-scoped metrics still require that tenant's plan and original role.
     if product=='metrics' and request.method=='GET' and principal.role=='platform_admin' and principal.organization_id is None:

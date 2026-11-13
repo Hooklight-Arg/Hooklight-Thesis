@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, PrivateAttr, SecretStr, model_validator, field_validator, model_serializer
 from .demographics import AgeBand
+from .cuit import OrganizationCUIT
 from .organization_sites import IntakeSiteInput
 
 
@@ -668,6 +669,7 @@ class IntakeSharedMailboxInput(BaseModel):
 
 
 class IntakeSubmissionRequest(BaseModel):
+    organization_cuit: OrganizationCUIT = None
     sites: list[IntakeSiteInput] = Field(default_factory=list, max_length=100)
     organization_locality: str | None = Field(default=None, max_length=120)
     submission_key: UUID | None = None
@@ -706,6 +708,7 @@ class IntakeSubmissionRequest(BaseModel):
         data=handler(self)
         if not self.sites:data.pop('sites',None)
         if self.organization_locality is None:data.pop('organization_locality',None)
+        if self.organization_cuit is None:data.pop('organization_cuit',None)
         return data
 
     @model_validator(mode='before')

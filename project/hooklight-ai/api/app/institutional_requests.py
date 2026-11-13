@@ -7,6 +7,7 @@ from contextlib import contextmanager
 from typing import Literal
 from uuid import UUID, uuid4, uuid5
 
+from fastapi import HTTPException
 from pydantic import Field
 from .canonical_reads import read_cursor
 from .domain_contracts import Contract, document_hash
@@ -48,26 +49,37 @@ def _command(principal=None, *, serializable=False):
             if principal:
                 c.execute("SELECT set_config('hooklight.actor_user_id',%s,true),set_config('hooklight.token_kind',%s,true)",(principal.user_id,principal.token_kind))
             yield c
-    except OperatorRepositoryError:raise
+    except (OperatorRepositoryError, HTTPException):raise
     except Exception as exc:
         status={'42501':403,'40001':409,'23505':409,'23514':409,'P0002':404}.get(getattr(exc,'sqlstate',None),503)
         raise OperatorRepositoryError('No se confirmó la operación. Verificá permiso, versión y organización; reintentá la misma operación.',status_code=status) from exc
 
 
-def receive_request(payload,key):
+def receive_request(payload,key,consent_token=None):
+    from .institutional_receipts import finish_receipt, lock_link
+    from .pdf_documents import build_authorization_receipt
     # Each real address requires prior LOCAL permission; domain metadata grants none.
     if not all((payload.accepts_no_real_credentials,payload.accepts_educational_use,payload.accepts_aggregate_reporting,payload.accepts_data_minimization)):
         raise OperatorRepositoryError('Las condiciones éticas de la autorización son obligatorias.',status_code=422)
     body=payload.model_dump(mode='json')
     # Keep hashes of pre-logo submissions stable when the optional field is absent.
     if body.get('organization_logo') is None:body.pop('organization_logo', None)
+    if body.get('organization_cuit') is None:body.pop('organization_cuit', None)
     digest=hashlib.sha256(json.dumps(body,sort_keys=True,ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
     with _command() as c:
         from .local_test_authorizations import authorize_request_addresses
         authorize_request_addresses(c.cursor(),payload)
+        linked = lock_link(c,consent_token,key,payload) if consent_token else None
+        if linked:
+            body['_partner_consent_org'] = str(linked['organization_id'])
+            body['_partner_consent_client'] = str(linked['client_id'])
+            digest=hashlib.sha256(json.dumps(body,sort_keys=True,ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
         result=c.execute('SELECT hooklight_receive_institutional_request(%s,%s,%s::jsonb) AS result',(key,digest,json.dumps(body))).fetchone()['result']
+        if linked and result.get('replayed') and linked['request_id'] != key:
+            raise HTTPException(409,'La solicitud ya está registrada con otro enlace.')
         if not result.get('replayed'):
             c.execute('SELECT hooklight_delete_submitted_draft(%s)',(result['id'],))
+        result['receipt'] = finish_receipt(c,result['id'],build_authorization_receipt(payload,result['id'],include_roster=linked is None),linked)
         return result
 
 
@@ -78,15 +90,17 @@ def list_requests(principal,*,limit=30,offset=0,include_resolved=False,state=Non
         if state is not None and state not in allowed:raise OperatorRepositoryError('Estado de solicitud inválido.',status_code=422)
         where=(" WHERE state='"+state+"'") if state else "" if include_resolved else " WHERE state IN ('pending','correction_requested')"
         cur.execute('SELECT count(*) AS n FROM institutional_requests'+where);total=cur.fetchone()['n']
-        cur.execute("SELECT id::text,payload->>'organization_name' AS name,payload->'_renewal'->>'label' AS renewal_label,state,version,organization_id::text,created_at FROM institutional_requests"+where+' ORDER BY created_at DESC,id LIMIT %s OFFSET %s',(limit,offset))
+        cur.execute("SELECT id::text,payload->>'organization_name' AS name,COALESCE(payload->'_renewal'->>'label',payload->>'campaign_title') AS renewal_label,state,version,organization_id::text,created_at FROM institutional_requests"+where+' ORDER BY created_at DESC,id LIMIT %s OFFSET %s',(limit,offset))
         return {'items':cur.fetchall(),'total':total,'has_more':offset+limit<total,'limit':limit,'offset':offset}
 
 
 def request_detail(principal,identity):
     _admin(principal)
+    from .institutional_receipts import has_receipt
     with read_cursor(principal,'global') as cur:
         cur.execute("SELECT i.id::text,i.payload,i.payload_hash,i.state,i.version,i.organization_id::text,i.created_at,o.name AS organization_name FROM institutional_requests i LEFT JOIN organizations o ON o.id=i.organization_id WHERE i.id=%s",(identity,));row=cur.fetchone()
         if row is None:raise OperatorRepositoryError('Solicitud no disponible.',status_code=404)
+        row['receipt_available'] = has_receipt(identity)
         cur.execute('SELECT decision,notes,created_at,actor_user_id::text FROM institutional_request_decisions WHERE request_id=%s ORDER BY created_at,id',(identity,))
         decisions=cur.fetchall()
         cur.execute("SELECT to_regclass('public.administrative_email_notifications') AS available")
@@ -98,7 +112,7 @@ def request_detail(principal,identity):
                 WHERE n.request_id=%s ORDER BY e.created_at,e.id''',(identity,));notifications=cur.fetchall()
         from .campaign_automation import enabled
         automatic_campaign_id=None
-        if enabled() and row.get('organization_id'):
+        if enabled() and row.get('organization_id') and not (row['payload'].get('_partner_campaign') or row['payload'].get('_partner_plan')):
             from dataclasses import replace
             from .operator_repository import _organization_cursor
             with _organization_cursor(replace(principal,organization_id=row['organization_id'])) as scoped:
@@ -106,7 +120,7 @@ def request_detail(principal,identity):
                 job=scoped.fetchone()
                 automatic_campaign_id=job['campaign_id'] if job else None
         return {**row,'decisions':decisions,'finalized':row['state']=='linked','email_notifications':notifications,
-            'automatic_campaign_id':automatic_campaign_id,'campaign_automation_enabled':enabled()}
+            'automatic_campaign_id':automatic_campaign_id,'campaign_automation_enabled':enabled() and not (row['payload'].get('_partner_campaign') or row['payload'].get('_partner_plan'))}
 
 
 def review_request(principal,identity,payload):
@@ -129,6 +143,11 @@ def resolve_request(principal,identity,payload):
     expected={'VINCULAR ORGANIZACIÓN'} if payload.organization_id else {'CREAR ORGANIZACIÓN','CREAR ORGANIZACIÓN FICTICIA'}
     if payload.confirmation not in expected:raise OperatorRepositoryError('La confirmación no corresponde al destino elegido.',status_code=422)
     with _command(principal) as c:
+        source = c.execute("SELECT (payload ? '_partner_campaign' OR payload ? '_partner_plan') AS partner,payload->>'_partner_consent_org' AS partner_org FROM institutional_requests WHERE id=%s", (identity,)).fetchone()
+        if source and source['partner']:
+            raise OperatorRepositoryError('La solicitud Partner ya tiene un cliente asignado.', status_code=409)
+        if source and source['partner_org'] and source['partner_org'] != str(payload.organization_id):
+            raise OperatorRepositoryError('Vinculá esta autorización a la organización indicada por Partner.',status_code=409)
         result=c.execute('SELECT hooklight_resolve_institutional_request(%s,%s,%s,%s,%s,%s) AS result',
             (principal.user_id,identity,payload.expected_version,payload.idempotency_key,document_hash('request_resolve',payload),payload.organization_id)).fetchone()['result']
         if result['replayed']:return result
@@ -140,6 +159,11 @@ def resolve_request(principal,identity,payload):
         c.execute("SELECT set_config('hooklight.read_scope','organization',true),set_config('hooklight.organization_id',%s,true)",(oid,))
         # Preserve the initializer's unclassified status; LOCAL is no evidence
         # that an institution should be hidden from the organization directory.
+        if p.get('organization_cuit'):
+            changed = c.execute('UPDATE organizations SET cuit=%s WHERE id=%s AND (cuit IS NULL OR cuit=%s)',
+                                (p['organization_cuit'],oid,p['organization_cuit']))
+            if not changed.rowcount:
+                raise OperatorRepositoryError('El CUIT de la solicitud difiere del CUIT de la organización.',status_code=409)
         parts=p['contact_name'].split(maxsplit=1)
         c.execute('''INSERT INTO organization_authorizations(id,organization_id,authority_first_name,authority_last_name,
           authority_role,authority_email,authorization_confirmed,authorized_scope,allowed_start_date,allowed_end_date,
@@ -150,6 +174,9 @@ def resolve_request(principal,identity,payload):
           (identity,oid,parts[0],parts[1] if len(parts)>1 else '',p['contact_role'],p['contact_email'],p['allowed_start_date'],p['allowed_end_date'],
            ', '.join(s['name'] for s in p['systems']),p['campaign_goal'],p['accepts_no_real_credentials'],p['accepts_educational_use'],p['accepts_aggregate_reporting'],p['accepts_data_minimization']))
         c.execute("INSERT INTO intake_submissions(id,organization_id,contact_name,contact_role,contact_email,payload,processing_status,processed_at,operator_review_status,operator_reviewed_by,operator_reviewed_at) VALUES(%s,%s,%s,%s,%s,%s::jsonb,'completed',NOW(),'approved',%s,NOW())",(identity,oid,p['contact_name'],p['contact_role'],p['contact_email'],json.dumps(p),principal.user_id))
+        if p.get('_partner_consent_client'):
+            from .institutional_receipts import link_authorization
+            link_authorization(c,identity,oid,p)
         from .local_intake_repository import match_catalog_id
         from .brand_matching import normalize_brand_name
         system_ids=[]
