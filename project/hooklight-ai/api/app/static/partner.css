@@ -430,6 +430,7 @@ html[data-theme] #section-client .partner-organization-detail {
 }
 .header-disclosure { position: relative; }
 #account-button { display: grid; place-items:center; border: 0; padding:0; line-height:1; }
+#account-button::after {content:none}
 #account-button > #avatar {grid-area:1 / 1;align-self:center;justify-self:center;line-height:1;margin:0;padding:0}
 #account-button:hover { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--accent); }
 .account-menu { position: absolute; z-index: 20; inset: calc(100% + 12px) 0 auto auto; width: min(17rem, calc(100vw - 24px)); padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
