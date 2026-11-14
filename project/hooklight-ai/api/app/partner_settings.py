@@ -41,7 +41,7 @@ class CampaignNote(Contract):
 
 class PlanRequest(Contract):
     idempotency_key: UUID
-    product: Literal['simulator','guard','verify','academy']
+    product: Literal['simulator']
     request: str = Field(min_length=10,max_length=1200)
 
 

@@ -1,4 +1,4 @@
-@import url("/operator/operator.css?v=partner-c9") layer(operator);
+@import url("/operator/operator.css?v=partner-c3-notificaciones") layer(operator);
 @import url("/operator/operator-ui.css") layer(operator);
 
 :root {
@@ -398,11 +398,13 @@ html[data-theme] #section-client .partner-organization-detail {
   --accent:var(--focus);
   --accent-ink:var(--surface);
   padding:0;
+  margin:0;
+  max-width:none;
 }
 .partner-organization-detail .dhead .ic {background:var(--tint);color:var(--accent);font-size:1rem;font-weight:700}
 .partner-organization-detail .sumcell {padding:16px 18px}
 .partner-organization-detail .sumcell .v {font-size:1.55rem}
-.partner-organization-detail .details-grid {column-gap:16px}
+.partner-organization-detail .details-grid {gap:16px}
 .partner-organization-detail .details-grid :is(dt,dd) {margin-inline-start:0;text-align:left}
 .partner-organization-detail .details-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
 .partner-organization-detail .details-grid dd {overflow-wrap:anywhere}
@@ -428,6 +430,7 @@ html[data-theme] #section-client .partner-organization-detail {
 }
 .header-disclosure { position: relative; }
 #account-button { display: grid; place-items:center; border: 0; padding:0; line-height:1; }
+#account-button > #avatar {grid-area:1 / 1;align-self:center;justify-self:center;line-height:1;margin:0;padding:0}
 #account-button:hover { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--accent); }
 .account-menu { position: absolute; z-index: 20; inset: calc(100% + 12px) 0 auto auto; width: min(17rem, calc(100vw - 24px)); padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
 .account-identity { display:grid; gap:.2rem; padding:8px 10px 12px; margin-bottom:4px; font-size:.83rem; color:var(--muted); overflow-wrap:anywhere; border-bottom:1px solid var(--line); }

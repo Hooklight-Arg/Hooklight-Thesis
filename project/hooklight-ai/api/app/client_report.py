@@ -378,7 +378,10 @@ def _environment():
 
 
 def build_client_report_html(organization_name, start, end, closed_at, summary):
-    return _environment().get_template('final_report.html').render(**report_context(organization_name, start, end, closed_at, summary))
+    from .product_offer import product_offer
+
+    return _environment().get_template('final_report.html').render(
+        **report_context(organization_name, start, end, closed_at, summary), offer=product_offer())
 
 
 def _blocked_url_fetcher(url, *args, **kwargs):

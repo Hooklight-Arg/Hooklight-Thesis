@@ -210,7 +210,7 @@ async function refresh() {
 }
 
 const sections = {
-  overview:'Inicio', clients:'Empresas', campaigns:'Campañas', results:'Resultados', products:'Uso de productos',
+  overview:'Inicio', clients:'Empresas', campaigns:'Campañas', results:'Resultados',
   authorizations:'Autorizaciones', requests:'Pendientes', team:'Equipo', activity:'Actividad',
   account:'Mi cuenta', profile:'Datos de la empresa', metrics:'Métricas'
 };
@@ -233,7 +233,7 @@ function nav(current) {
   };
   $('#partner-navigation').innerHTML = group('', ['overview']) +
     group('GESTIÓN', ['clients','campaigns','requests','authorizations','activity']) +
-    group('HERRAMIENTAS', ['metrics','products']) + group('ADMINISTRACIÓN', ['team']);
+    group('HERRAMIENTAS', ['metrics']) + group('ADMINISTRACIÓN', ['team']);
   $('#mobile-section').replaceChildren(...keys.map(key => new Option(sections[key],key)));
   $('#mobile-section').value = current;
 }
@@ -303,7 +303,7 @@ function pendingGroups() {
   ].filter(group=>group.count);
 }
 
-const partnerNotificationList=createNotificationList($('#partner-notification-list'),E);
+const partnerNotificationList=createNotificationList($('#partner-notification-list'),E,{productFilters:false});
 
 function renderPartnerNotices() {
   const groups = pendingGroups();
@@ -326,7 +326,7 @@ function renderPartnerNotices() {
     ...requests.filter(item=>['pending','correction_requested'].includes(item.state)).map(item=>({
       id:item.id,title:item.title,resource_name:nameOf(clients.find(client=>client.id===item.client_id)||{}),
       created_at:item.created_at,href:'#/requests',product:item.request_type==='partner_campaign'?'simulator':
-        item.request_type==='partner_plan' ? item.product : 'system',
+        'partner',
     })),
     ...clients.filter(client=>!analyst()&&expiring(client)&&client.show_reminders!==false).map(client=>({
       id:client.id,title:'Autorización de Simulator · vence el '+D(client.simulator_valid_until),
@@ -344,7 +344,7 @@ function overview() {
     analyst() ? null : ['requests',metric(N(total),'Pendientes','Asuntos por revisar')]
   ].filter(Boolean).map(([path,markup])=>'<a class="home-card" href="#/'+path+'">'+markup+'</a>').join('')+
     '<div class="home-tools"><a href="#/metrics"><strong>Métricas</strong><span>Resultados e informes de tus empresas</span></a>'+
-    '<a href="#/products"><strong>Uso de productos</strong><span>Simulator, Guard, Verify y Academy</span></a></div>';
+    '</div>';
   const owner = state.portfolio;
   const revision = state.version;
   $('#home-activity').hidden = analyst();
@@ -587,9 +587,9 @@ function renderPortfolioUsage(root, clients, product) {
   draw();
 }
 
-const tabs = {results:'Resumen',campaigns:'Campañas',products:'Productos',authorizations:'Autorizaciones',receipts:'Formularios y constancias',data:'Datos'};
+const tabs = {results:'Resumen',campaigns:'Campañas',authorizations:'Autorizaciones',receipts:'Formularios y constancias',data:'Datos'};
 const allowedTabs = () => Object.keys(tabs).filter(tab => !analyst() || !['authorizations','receipts','data'].includes(tab));
-function renderClient({client,requests,authorizations,settings}, tab) {
+function renderClient({client,requests,authorizations,offer}, tab) {
   const latest = lastClosed(client);
   const completed=client.campaigns.filter(c=>c.state==='completed').length;
   const preparing=client.campaigns.filter(c=>preparationStates.includes(c.state)).length;
@@ -623,12 +623,18 @@ function renderClient({client,requests,authorizations,settings}, tab) {
       fields.map(([field,text]) => '<label>' + text + '<input name="' + field + '" value="' + E(client[field]) + '" ' + (field==='contact_name'||field==='contact_email'?'required':'') + '></label>').join('') +
       '<button class="button primary" type="submit">Guardar datos</button></form>' :
       (analyst() ? '' : fields.map(([field,text]) => '<p><strong>' + text + '</strong> ' + E(client[field] || '—') + '</p>').join('')));
-  const body = {results:report,campaigns:card('Campañas del cliente',campaignTable([client],false,requests)),
-    products:card('Uso de productos',clientProducts(client)) + (manager() ? card('Configuración por producto',productForm(client,settings)) : ''),
+  const offerMarkup = offer ? card('Más productos de Hooklight',
+    '<dl class="details-grid">'+offer.products.map(([name,description])=>'<div><dt><strong>'+E(name)+
+      '</strong></dt><dd>'+E(description)+'</dd></div>').join('')+'</dl><p>Pedilo a <strong>'+E(offer.partner_name)+
+    '</strong> o directamente a Hooklight.</p><p>'+
+    [offer.partner_email,offer.support_email].filter(Boolean).map(email=>'<a href="mailto:'+E(email)+'">'+E(email)+'</a>').join(' · ')+
+    (offer.web?' · <a href="'+E(offer.web)+'">'+E(offer.web)+'</a>':'')+'</p>') : '';
+  const body = {results:report+offerMarkup,campaigns:card('Campañas del cliente',campaignTable([client],false,requests)),
     authorizations:card('Autorizaciones del cliente',authorizationsTable(authorizations)),
     receipts:card('Formularios y constancias', (authorizations.some(item=>item.receipt_available)
       ? authorizationsTable(authorizations.filter(item=>item.receipt_available)) : '<p class="empty">Sin constancia archivada</p>')),
-    data:card('Datos del cliente',clientData + (manager() ? onboardingForm(client) : ''))};
+    data:card('Datos del cliente',clientData + (manager() ? onboardingForm(client) : '')) +
+      (manager()&&client.operational_organization_id?card('Plan de Simulator',simulatorPlanForm(client)):'')};
   renderBreadcrumb('clients',nameOf(client));
   const root = $('#section-client');
   const view = document.createElement('section');
@@ -672,31 +678,11 @@ function onboardingForm(client) {
     '</select></label><div class="form-actions"><button class="button secondary" type="submit">Actualizar estado</button></div></form>';
 }
 
-function productForm(client, settings) {
-  const id = E(client.id);
-  const difficulties = ['baja','media','alta'].map(value =>
-    '<option ' + (settings.difficulty === value ? 'selected' : '') + '>' + value + '</option>').join('');
-  const products = ['simulator','guard','verify','academy'].map(value =>
-    '<option value="' + value + '">' + label(value) + '</option>').join('');
-  const rows = ['simulator','guard','verify','academy'].map(code => {
-    const status = client.products.find(product => product.product_code === code)?.status;
-    const isSimulator = code === 'simulator';
-    const available = Boolean(client.operational_organization_id);
-    return [label(code), chip(label(status || 'Inactivo'),status === 'active' ? 'success' : 'neutral'),
-      isSimulator ? E(settings.difficulty) : '—',
-      isSimulator ? (settings.reminders ? 'Activados' : 'Desactivados') : '—',
-      (isSimulator ? action('Configurar','data-toggle="product-preferences"','quiet') : '') +
-      (available ? action('Solicitar','data-product-plan="' + code + '"','quiet') : '')];
-  });
-  return table(['PRODUCTO','ESTADO','DIFICULTAD POR DEFECTO','RECORDATORIOS','ACCIONES'], rows, 'Configuración por producto') +
-    '<form class="form-grid product-config-form" id="product-preferences" hidden data-client="' + id + '" data-settings>' +
-    '<label>Dificultad por defecto<select name="difficulty">' + difficulties + '</select></label>' +
-    '<label><input type="checkbox" name="reminders"' + (settings.reminders ? ' checked' : '') + '> Recordatorios</label>' +
-    '<button type="submit" class="button secondary">Guardar preferencias</button></form>' +
-    '<form class="form-grid product-config-form" id="product-plan" hidden data-client="' + id + '" data-plan>' +
-    '<label>Producto<select name="product">' + products + '</select></label>' +
-    '<label>Cambio solicitado<textarea name="request" required minlength="10" maxlength="1200"></textarea></label>' +
-    '<button type="submit" class="button secondary">Enviar solicitud</button></form>';
+function simulatorPlanForm(client) {
+  return '<form class="form-grid" data-client="'+E(client.id)+'" data-plan>'+
+    '<input type="hidden" name="product" value="simulator">'+
+    '<label>Cambio solicitado<textarea name="request" required minlength="10" maxlength="1200"></textarea></label>'+
+    '<button type="submit" class="button secondary">Solicitar cambio de plan de Simulator</button></form>';
 }
 
 function blocked(section, text) {
@@ -755,7 +741,6 @@ async function route() {
       await directory.mount($('[data-portfolio-campaigns]',root),panel==='results'?'completed':'');
     } catch(error) { if(revision===state.version)blocked(panel,error.message); }
   }
-  if (panel === 'products') renderPortfolioUsage(root, clients, id);
   if (panel === 'requests') {
     const pending = requests.filter(item=>item.state === 'pending' || item.state === 'correction_requested');
     const requestTable = items=>table(['SOLICITUD','EMPRESA','FECHA','ESTADO'],items.map(item=>[
@@ -857,7 +842,6 @@ $('#app-view').addEventListener('submit',event => {
   const id = encodeURIComponent(form.dataset.client || form.dataset.onboarding);
   if (form.id==='client-data-form') return mutate(form,'/v1/partner/organizations/'+id+'/data','PATCH',body);
   if (form.dataset.onboarding) return mutate(form,'/v1/partner/organizations/'+id+'/onboarding','PATCH',body);
-  if ('settings' in form.dataset) return mutate(form,'/v1/partner/organizations/'+id+'/settings','PUT',{difficulty:body.difficulty,reminders:form.elements.reminders.checked});
   if ('plan' in form.dataset) {
     const fingerprint = JSON.stringify(body);
     if (form.dataset.planBody !== fingerprint) {
@@ -941,12 +925,6 @@ $('#app-view').addEventListener('click', event => {
   if (button.dataset.cancel) {
     document.getElementById(button.dataset.cancel).hidden = true;
     $('[data-toggle="'+button.dataset.cancel+'"]')?.focus();
-  }
-  if (button.dataset.productPlan && manager()) {
-    const form = $('#product-plan');
-    form.hidden = false;
-    form.elements.product.value = button.dataset.productPlan;
-    form.elements.request.focus();
   }
   if (Object.hasOwn(button.dataset,'request') && manager()) openRequest(button.dataset.request);
   if (button.dataset.report) downloadReport(button.dataset.client,button.dataset.report).catch(error => showMessage(error.message));

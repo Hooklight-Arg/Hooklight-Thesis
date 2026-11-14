@@ -1,5 +1,5 @@
 /* Persisted news, independent of page navigation and pending work. */
-function createNotificationList(host, escapeHtml) {
+function createNotificationList(host, escapeHtml, {productFilters=true}={}) {
   const E = escapeHtml;
   const products = {simulator:'Simulator',guard:'Guard',verify:'Verify',academy:'Academy',partner:'Partner',system:'Sistema'};
   const selected = new Set();
@@ -9,7 +9,7 @@ function createNotificationList(host, escapeHtml) {
 
   host.innerHTML = `<div class="notification-tools"><label>Buscar notificaciones
     <input type="search" placeholder="Título u organización"></label>
-    <div class="notification-filters" role="group" aria-label="Filtrar por producto">
+    <div class="notification-filters" role="group" aria-label="Filtrar por producto" ${productFilters?'':'hidden'}>
     <button type="button" data-category="all" aria-pressed="true">Todos</button>
     ${Object.entries(products).map(([code,label])=>
       `<button type="button" data-category="${code}" aria-pressed="false">${label}</button>`).join('')}

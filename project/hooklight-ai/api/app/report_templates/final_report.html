@@ -149,6 +149,12 @@
       <div class="glossary-entry"><dt>Anonimizado</dt><dd>Sin datos que identifiquen a individuos.</dd></div>
     </dl></section>
     <div class="eth"><b>Uso ético.</b> Finalidad educativa y preventiva. Estos resultados no deben utilizarse con fines disciplinarios ni para exponer a personas individuales.</div>
+    <section class="glossary-section"><h3>Más productos de Hooklight</h3>
+      <dl class="glossary">{% for name, description in offer.products %}
+      <div class="glossary-entry"><dt>{{ name }}</dt><dd>{{ description }}</dd></div>{% endfor %}</dl>
+      <p><a href="mailto:{{ offer.support_email }}">{{ offer.support_email }}</a>
+      {% if offer.web %} · <a href="{{ offer.web }}">{{ offer.web }}</a>{% endif %}</p>
+    </section>
     <div class="brand-line">Documento confidencial · Uso interno de la organización{% if authorization_id %} · Autorización {{ authorization_id }}{% endif %}</div>
   </div>
 </div></div></div>

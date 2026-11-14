@@ -32,6 +32,7 @@ from .partner_repository import PartnerRepositoryError, _audit, _partner_cursor,
 from .runtime_config import is_local_environment
 from .entitlements import database as verify_database
 from .verify_repository import content_hash
+from .product_offer import product_offer
 
 MINIMUM_SAMPLE = 5
 PREPARATION = {'pending', 'draft', 'approved', 'scheduled'}
@@ -335,7 +336,12 @@ def detail(principal, client_id, portfolio_id=None):
                 request['request_type'] == 'partner_campaign' and request['state'] in {'pending', 'correction_requested'}
                 for request in requests)
         )
-        return {'settings': settings, 'client': client, 'requests': requests, 'authorizations': data['authorizations']}
+        cur.execute("SELECT details FROM partner_portfolio_profiles WHERE organization_id=%s",
+                    (principal.organization_id,))
+        profile = (cur.fetchone() or {}).get('details') or {}
+        offer = product_offer({**profile, 'legal_name': profile.get('legal_name') or principal.organization_name})
+        return {'settings': settings, 'client': client, 'requests': requests,
+                'authorizations': data['authorizations'], 'offer': offer}
 
 
 def campaign_detail(principal, client_id, campaign_id, portfolio_id=None):
@@ -392,13 +398,13 @@ def aggregate_report(principal, client_id, campaign_id, portfolio_id=None, *, br
     brand_name = 'Hooklight'
     _, hooklight_logo = report_logo()
     logos = [hooklight_logo]
-    if brand == 'partner':
-        from .partner_settings import profile
+    from .partner_settings import profile
 
-        details = profile(principal, portfolio_id)['details']
-        brand_name = details.get('legal_name') or brand_name
-        if details.get('logo'):
-            logos.append(b64decode(details['logo'].split(',', 1)[1]))
+    details = profile(principal, portfolio_id)['details']
+    brand_name = details.get('legal_name') or principal.organization_name or brand_name
+    if details.get('logo'):
+        logos.append(b64decode(details['logo'].split(',', 1)[1]))
+    offer = product_offer({**details, 'legal_name': brand_name})
 
     def public_text(value):
         return escape(REPORT_EMAIL.sub('[correo omitido]', value))
@@ -424,7 +430,7 @@ def aggregate_report(principal, client_id, campaign_id, portfolio_id=None, *, br
         image = Image(BytesIO(logo), image_width * scale, image_height * scale, hAlign='LEFT')
         story += [image, Spacer(1, 12)]
     story += [
-        Paragraph(brand_name, caption), Spacer(1, 8),
+        Paragraph(brand_name, caption), Paragraph('Plataforma Hooklight', small), Spacer(1, 8),
         Paragraph('Resultados agregados de campaña', heading), Spacer(1, 22),
         Paragraph('ORGANIZACIÓN', caption), Spacer(1, 5),
         Paragraph(public_text(info['legal_name']), section),
@@ -454,6 +460,15 @@ def aggregate_report(principal, client_id, campaign_id, portfolio_id=None, *, br
             ('BOTTOMPADDING', (0, 0), (-1, -1), 11),
         ]))
         story += [Spacer(1, 24), metrics]
+    story += [Spacer(1, 18), Paragraph('Más productos de Hooklight', section)]
+    story += [Paragraph(f'<b>{escape(name)}</b> · {escape(description)}', body)
+              for name, description in offer['products']]
+    story.append(Paragraph(f"Pedilo a <b>{public_text(offer['partner_name'])}</b> o directamente a Hooklight.", body))
+    if offer['partner_email']:
+        story.append(Paragraph(escape(offer['partner_email']), small))
+    story.append(Paragraph(escape(offer['support_email']), small))
+    if offer['web']:
+        story.append(Paragraph(escape(offer['web']), small))
     document.build(story)
     return output.getvalue()
 
