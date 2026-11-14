@@ -494,28 +494,6 @@ class PartnerProductUpdateRequest(BaseModel):
         return self
 
 
-class PartnerAuthorizationCreateRequest(BaseModel):
-    product_code: str = Field(..., pattern="^(simulator|verify|academy|guard)$")
-    authority_name: str = Field(..., min_length=2, max_length=160)
-    authority_role: str = Field(..., min_length=2, max_length=120)
-    authority_email: EmailStr
-    authorized_scope: str = Field(..., min_length=5, max_length=2000)
-    status: str = Field(default="pending", pattern="^(pending|approved|rejected|revoked|expired)$")
-    valid_from: date | None = None
-    valid_until: date | None = None
-    evidence_reference: str | None = Field(default=None, max_length=500)
-
-    @model_validator(mode="after")
-    def validate_authorization_dates(self):
-        if self.status == "approved" and (not self.valid_from or not self.valid_until):
-            raise ValueError("Una autorización aprobada requiere fecha de inicio y fin.")
-        if self.status == "approved" and not (self.evidence_reference or "").strip():
-            raise ValueError("Ingresá una referencia de evidencia para aprobar la autorización.")
-        if self.valid_from and self.valid_until and self.valid_until < self.valid_from:
-            raise ValueError("La fecha de fin no puede ser anterior al inicio.")
-        return self
-
-
 class PartnerTeamMemberRequest(BaseModel):
     email: EmailStr
     display_name: str = Field(..., min_length=2, max_length=160)

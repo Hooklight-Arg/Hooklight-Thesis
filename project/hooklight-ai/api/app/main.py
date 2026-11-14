@@ -166,7 +166,6 @@ from .models import (
     VerifyQuotaResponse,
     VerifyPlanChangeRequest,
     VerifyPlanChangeResponse,
-    PartnerAuthorizationCreateRequest,
     PartnerClientCreateRequest,
     PartnerOnboardingUpdateRequest,
     PartnerProductUpdateRequest,
@@ -207,7 +206,6 @@ from .mailgun_webhooks import MailgunWebhookError, process_mailgun_webhook
 from .orchestration_security import require_orchestration, consume_nonce, issue_orchestration
 from .partner_repository import (
     PartnerRepositoryError,
-    create_partner_authorization,
     create_partner_client,
     link_partner_organization,
     update_partner_onboarding,
@@ -1233,15 +1231,6 @@ def partner_update_product(
     principal: AuthPrincipal = Depends(require_partner_writer),
 ):
     raise HTTPException(403,'Los cambios de plan se solicitan a Hooklight desde Productos.')
-
-
-@app.post("/v1/partner/organizations/{client_id}/authorizations", status_code=201)
-def partner_create_authorization(
-    client_id: UUID,
-    payload: PartnerAuthorizationCreateRequest,
-    principal: AuthPrincipal = Depends(require_partner_writer),
-):
-    return _partner_result(lambda: create_partner_authorization(principal, str(client_id), payload))
 
 
 @app.put("/v1/partner/team")

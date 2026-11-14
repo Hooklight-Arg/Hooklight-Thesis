@@ -110,15 +110,7 @@
         <section id="section-metrics" class="section"></section>
         <section id="section-activity" class="section"></section>
         <section id="section-authorizations" class="section">
-          <div class="heading"><div><p class="eyebrow">PERMISOS EXPRESOS</p><h1>Autorizaciones por producto</h1></div><button class="button primary" data-toggle="authorization-form" data-manage>Registrar autorización</button></div>
-          <form id="authorization-form" class="panel form-grid" hidden>
-            <label>Organización<select name="client_id" required></select></label><label>Producto<select name="product_code"><option value="simulator">Simulator</option><option value="verify">Verify</option><option value="academy">Academy</option><option value="guard">Guard</option></select></label>
-            <label>Responsable<input name="authority_name" required minlength="2"></label><label>Cargo<input name="authority_role" required minlength="2"></label>
-            <label>Correo<input name="authority_email" type="email" required></label><label>Estado<select name="status"><option value="pending">Pendiente</option><option value="approved">Aprobada</option><option value="rejected">Rechazada</option><option value="revoked">Revocada</option></select></label>
-            <label>Vigencia desde<input name="valid_from" type="date"></label><label>Vigencia hasta<input name="valid_until" type="date"></label>
-            <label class="wide">Alcance autorizado<textarea name="authorized_scope" required minlength="5" rows="3"></textarea></label><label class="wide">Referencia de evidencia<input name="evidence_reference" placeholder="Acta, contrato o ubicación controlada"></label>
-            <div class="form-actions wide"><button class="button quiet" data-cancel="authorization-form" type="button">Cancelar</button><button class="button primary">Guardar autorización</button></div>
-          </form>
+          <div class="heading"><div><p class="eyebrow">PERMISOS EXPRESOS</p><h1>Autorizaciones por producto</h1></div></div>
           <div id="authorization-list" class="table-panel"></div>
         </section>
 

@@ -577,9 +577,7 @@ function renderClient({client,requests,authorizations,settings}, tab) {
     products:card('Uso de productos',clientProducts(client)) + (manager() ? card('Configuración por producto',productForm(client,settings)) : ''),
     authorizations:card('Autorizaciones del cliente',authorizationsTable(authorizations)),
     receipts:card('Formularios y constancias', (authorizations.some(item=>item.receipt_available)
-      ? authorizationsTable(authorizations.filter(item=>item.receipt_available)) : '<p class="empty">Sin constancia archivada</p>') + (state.data.capabilities.create_client && client.operational_organization_id ?
-      action('Generar y copiar enlace del formulario','data-consent="'+E(client.id)+'"','secondary') +
-      '<p class="meta" data-consent-output hidden></p>' : '')),
+      ? authorizationsTable(authorizations.filter(item=>item.receipt_available)) : '<p class="empty">Sin constancia archivada</p>')),
     data:card('Datos del cliente',clientData + (manager() ? onboardingForm(client) : ''))};
   renderBreadcrumb('clients',nameOf(client));
   const root = $('#section-client');
@@ -730,7 +728,6 @@ async function route() {
   if (panel === 'metrics') mountMetrics(root);
   if (panel === 'authorizations') {
     $('#authorization-list').innerHTML = card('Autorizaciones de la cartera',authorizationsTable(authorizations));
-    $('#authorization-form [name=client_id]').replaceChildren(...clients.map(c => new Option(nameOf(c),c.id)));
   }
   if (panel === 'client' || panel === 'activity') {
     root.textContent = 'Cargando…';
@@ -788,7 +785,7 @@ async function mutate(form, path, method, body) {
   button.disabled = true;
   try {
     const result = await api(path,{method,body:JSON.stringify(body)});
-    if (form.id && ['client-form','authorization-form','team-form'].includes(form.id)) {
+    if (form.id && ['client-form','team-form'].includes(form.id)) {
       form.reset();
       form.hidden = true;
     }
@@ -807,10 +804,6 @@ $('#app-view').addEventListener('submit',event => {
   const body = formData(form);
   if (form.id==='client-form') return mutate(form,'/v1/partner/organizations','POST',body);
   if (form.id==='team-form') return mutate(form,'/v1/partner/team','PUT',body);
-  if (form.id==='authorization-form') {
-    const {client_id,...authorization} = body;
-    return mutate(form,'/v1/partner/organizations/'+encodeURIComponent(client_id)+'/authorizations','POST',authorization);
-  }
   const id = encodeURIComponent(form.dataset.client || form.dataset.onboarding);
   if (form.id==='client-data-form') return mutate(form,'/v1/partner/organizations/'+id+'/data','PATCH',body);
   if (form.dataset.onboarding) return mutate(form,'/v1/partner/organizations/'+id+'/onboarding','PATCH',body);
@@ -908,7 +901,6 @@ $('#app-view').addEventListener('click', event => {
   if (Object.hasOwn(button.dataset,'request') && manager()) openRequest(button.dataset.request);
   if (button.dataset.report) downloadReport(button.dataset.client,button.dataset.report).catch(error => showMessage(error.message));
   if (button.dataset.authorization) downloadFile('/v1/partner/authorizations/'+encodeURIComponent(button.dataset.authorization)+'/receipt.pdf'+query(),'hooklight-autorizacion.pdf').catch(error => showMessage(error.message));
-  if (button.dataset.consent) copyConsent(button).catch(error => showMessage(error.message));
   if (button.dataset.partnerRenewal) copyRenewal(button).catch(error => showMessage(error.message));
 });
 $('#login-form').onsubmit = async event => {
@@ -1142,18 +1134,4 @@ async function copyRenewal(button) {
   const result = await api('/v1/partner/organizations/'+encodeURIComponent(button.dataset.partnerRenewal)+'/renewal-link'+query(),{method:'POST'});
   HooklightLinkModal.open({title:'Formulario de nueva simulación',intro:'Compartí este enlace privado con el responsable autorizado.',
     url:result.url,expiresAt:result.expires_at,sentTo:result.sent_to,emailed:result.emailed});
-}
-
-async function copyConsent(button) {
-  const {path} = await api('/v1/partner/organizations/'+encodeURIComponent(button.dataset.consent)+'/consent-link',{method:'POST'});
-  const url = new URL(path,location.origin).href;
-  const output = $('[data-consent-output]');
-  output.hidden = false;
-  output.textContent = url;
-  try {
-    await navigator.clipboard.writeText(url);
-    showMessage('Enlace copiado. Vence en 7 días.',true);
-  } catch {
-    showMessage('Seleccioná y copiá el enlace. Vence en 7 días.');
-  }
 }

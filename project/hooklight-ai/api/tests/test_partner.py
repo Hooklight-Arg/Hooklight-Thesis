@@ -79,50 +79,16 @@ def test_partner_analyst_cannot_mutate_but_manager_can_create_client(monkeypatch
     assert response.json()["organization_id"] == "22222222-2222-4222-8222-222222222222"
 
 
-def test_partner_manager_handles_onboarding_and_authorizations_but_cannot_change_plan_directly(monkeypatch):
+def test_partner_manager_handles_onboarding_but_cannot_change_plan_directly(monkeypatch):
     captured = []
     monkeypatch.setattr("app.main.update_partner_onboarding", lambda _p, cid, body: captured.append((cid, body.status)) or {"status": body.status})
-    monkeypatch.setattr("app.main.create_partner_authorization", lambda _p, cid, body: captured.append((cid, body.status)) or {"status": body.status})
     headers = auth_headers(role="partner_manager")
     client_id = "33333333-3333-4333-8333-333333333333"
 
     assert client.patch(f"/v1/partner/organizations/{client_id}/onboarding", headers=headers, json={"status": "ready"}).status_code == 200
     assert client.put(f"/v1/partner/organizations/{client_id}/products", headers=headers, json={"product_code": "simulator", "status": "trial"}).status_code == 403
-    response = client.post(f"/v1/partner/organizations/{client_id}/authorizations", headers=headers, json={
-        "product_code": "simulator", "authority_name": "Ana Cliente", "authority_role": "Titular",
-        "authority_email": "ana@example.com", "authorized_scope": "Piloto controlado",
-        "status": "approved", "valid_from": "2026-09-10", "valid_until": "2026-10-10",
-        "evidence_reference": "Acta de prueba",
-    })
-    assert response.status_code == 201
-    assert len(captured) == 2
-
-
-def test_approved_partner_authorization_requires_bounded_validity():
-    response = client.post(
-        "/v1/partner/organizations/33333333-3333-4333-8333-333333333333/authorizations",
-        headers=auth_headers(role="partner_manager"),
-        json={
-            "product_code": "guard", "authority_name": "Ana Cliente", "authority_role": "Titular",
-            "authority_email": "ana@example.com", "authorized_scope": "Correo elegido por la persona",
-            "status": "approved",
-        },
-    )
-    assert response.status_code == 422
-
-
-def test_approved_partner_authorization_requires_evidence():
-    response = client.post(
-        "/v1/partner/organizations/33333333-3333-4333-8333-333333333333/authorizations",
-        headers=auth_headers(role="partner_manager"),
-        json={
-            "product_code": "guard", "authority_name": "Ana Cliente", "authority_role": "Titular",
-            "authority_email": "ana@example.com", "authorized_scope": "Uso interno de Guard",
-            "status": "approved", "valid_from": "2026-09-10", "valid_until": "2026-10-10",
-            "evidence_reference": "   ",
-        },
-    )
-    assert response.status_code == 422
+    assert len(captured) == 1
+    assert client.post(f"/v1/partner/organizations/{client_id}/authorizations", headers=headers).status_code == 404
 
 
 def test_partner_create_client_rejected_before_opening_database_in_production(monkeypatch):

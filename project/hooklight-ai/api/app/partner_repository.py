@@ -8,7 +8,6 @@ from .auth import AuthPrincipal
 from .runtime_config import is_local_environment
 from .passwords import hash_password
 from .models import (
-    PartnerAuthorizationCreateRequest,
     PartnerClientCreateRequest,
     PartnerOnboardingUpdateRequest,
     PartnerProductUpdateRequest,
@@ -169,28 +168,6 @@ def update_partner_product(principal: AuthPrincipal, client_id: str, payload: Pa
         result = dict(cursor.fetchone())
         _audit(cursor, principal, "partner.product.updated", "partner_client", client_id,
                {"product_code": payload.product_code, "status": payload.status})
-        return result
-
-
-def create_partner_authorization(principal: AuthPrincipal, client_id: str, payload: PartnerAuthorizationCreateRequest) -> dict[str, object]:
-    authorization_id = str(uuid4())
-    with _partner_cursor(principal) as cursor:
-        cursor.execute("SELECT 1 FROM partner_clients WHERE id = %s::uuid", (client_id,))
-        if not cursor.fetchone():
-            raise PartnerRepositoryError("La organizacion cliente no existe en este Partner.", 404)
-        cursor.execute("""
-            INSERT INTO partner_client_authorizations (
-              id, partner_organization_id, client_id, product_code, authority_name, authority_role,
-              authority_email, authorized_scope, status, valid_from, valid_until, evidence_reference, recorded_by
-            ) VALUES (%s::uuid, %s::uuid, %s::uuid, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s::uuid)
-            RETURNING id::text, client_id::text, product_code, status, valid_from, valid_until, created_at
-        """, (authorization_id, principal.organization_id, client_id, payload.product_code,
-              payload.authority_name.strip(), payload.authority_role.strip(), str(payload.authority_email).lower(),
-              payload.authorized_scope.strip(), payload.status, payload.valid_from, payload.valid_until,
-              payload.evidence_reference, principal.user_id))
-        result = dict(cursor.fetchone())
-        _audit(cursor, principal, "partner.authorization.recorded", "partner_authorization", authorization_id,
-               {"client_id": client_id, "product_code": payload.product_code, "status": payload.status})
         return result
 
 
