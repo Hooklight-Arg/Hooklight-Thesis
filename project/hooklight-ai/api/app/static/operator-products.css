@@ -38,3 +38,30 @@
 .ent-editor label,.ent-filters label{display:grid;gap:4px}
 .ent-checks label{display:flex;align-items:center}
 .ent-footnote,.ent-muted,.ent-note{color:var(--muted)}
+.ent-usage-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;margin:12px 0 20px}
+.ent-usage-stats article,.ent-subscriber-detail,.ent-usage-panel{padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--text)}
+.ent-usage-stats article{border-top:3px solid var(--usage-color,var(--line));display:grid;gap:5px}
+.ent-usage-stats strong{font-size:1.65rem;font-variant-numeric:tabular-nums}
+.ent-usage-stats small,.ent-table-wrap small{display:block;color:var(--muted)}
+.ent-subscriber-sections{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.ent-subscriber-sections button[aria-pressed=true]{border-color:currentColor;font-weight:700}
+.ent-table-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px}
+.ent-table-wrap table{border-collapse:collapse;width:100%;min-width:47rem}
+.ent-table-wrap :is(td,th){padding:10px 12px;border-bottom:1px solid var(--line);text-align:left}
+.ent-table-wrap tbody tr:hover{background:var(--canvas)}
+.ent-product-label{white-space:nowrap;font-weight:650}
+.ent-product-label::before{content:'';display:inline-block;width:.55em;height:.55em;margin-right:.4em;border-radius:50%;background:var(--usage-color,var(--line))}
+.entitlements [data-product=simulation],.ent-usage-panel[data-product=simulation]{--usage-color:#f5932a}
+.entitlements [data-product=guard],.ent-usage-panel[data-product=guard]{--usage-color:#2fbf98}
+.entitlements [data-product=verify],.ent-usage-panel[data-product=verify]{--usage-color:#4f9bff}
+.entitlements [data-product=academy],.ent-usage-panel[data-product=academy]{--usage-color:#b088f9}
+.ent-quota-meter{display:grid;gap:2px}
+.ent-quota-meter progress{width:5rem;accent-color:#4f9bff}
+.ent-quota-meter.near progress{accent-color:#f5932a}
+.ent-subscriber-detail{margin-top:12px}
+.ent-subscriber-detail .ent-chip{margin:0 6px 4px 0}
+.ent-usage-panel{margin-bottom:16px;border-top:3px solid var(--usage-color)}
+.ent-usage-days{max-height:23rem;overflow:auto}
+.ent-usage-day{display:grid;grid-template-columns:6rem minmax(60px,1fr);gap:3px 9px;align-items:center;margin-bottom:6px}
+.ent-usage-day meter{width:100%;accent-color:var(--usage-color)}
+.ent-usage-day span{grid-column:2;color:var(--muted);font-size:.8rem}

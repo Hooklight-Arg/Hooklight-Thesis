@@ -74,20 +74,119 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
    content.innerHTML=`<div class="ent-section-heading"><h2>Planes</h2><p>Los planes de la landing, conectados a productos y suscriptores.</p></div><div class="ent-plan-grid">${data.plans.map(p=>`<article class="ent-plan ${p.code==='pro'?'featured':''}"><div class="ent-row"><h3>${E(p.name)}</h3>${chip(kind[p.audience],false)}</div><strong class="ent-price">${price(p)}</strong><p class="ent-muted">${E(p.billing_note)}</p><div class="ent-quota"><b>${p.verify_limit}</b> consultas / ${p.verify_window_hours===168?'semana':p.verify_window_hours===24?'24 horas':p.verify_window_hours+' horas'}</div><ul>${data.products.map(product=>`<li class="${p.products.includes(product.code)?'included':'excluded'}"><span aria-hidden="true">${p.products.includes(product.code)?'✓':'—'}</span>${E(product.name)}</li>`).join('')}</ul><button type="button" class="button ${p.code==='pro'?'primary':'secondary'}" data-plan="${p.code}">Editar plan</button></article>`).join('')}</div><aside class="ent-note">Cambiar los productos de un plan actualiza el acceso de sus suscriptores. El precio es una referencia comercial; esta pantalla no realiza cobros.</aside>`;
    content.querySelectorAll('[data-plan]').forEach(button=>button.onclick=()=>planEditor(data.plans.find(p=>p.code===button.dataset.plan)));
  }else{
-   content.innerHTML=`<div class="ent-row ent-section-heading"><div><h2>Suscriptores</h2><p>Personas, empresas y partners en un mismo lugar.</p></div><button class="button primary" data-enroll>Vincular suscriptor</button></div><div class="ent-filters"><label>Buscar<input type="search" data-search placeholder="Nombre del suscriptor"></label><label>Tipo<select data-kind><option value="">Todos</option>${Object.entries(kind).map(([key,label])=>`<option value="${key}">${label}</option>`).join('')}</select></label><label>Plan<select data-plan-filter><option value="">Todos</option>${data.plans.map(p=>`<option value="${p.code}">${E(p.name)}</option>`).join('')}<option value="none">Sin plan</option></select></label></div><p class="ent-muted" data-count></p><div class="ent-subscriber-list"></div><p class="ent-footnote">Sin plan o suspendido: productos deshabilitados. Vincular no crea una cuenta ni cambia sus roles.</p>`;
-   if(data.migration){const counts=data.migration.automatic_assignments;content.querySelector('.ent-section-heading').insertAdjacentHTML('afterend',`<aside class="ent-note" data-plan-migration>Asignación automática de migración: ${counts.company} empresas con Pro, ${counts.person} personas con Plus y ${counts.partner} partners con Clientes. Podés cambiar estos planes cuando quieras.</aside>`);}
-   function renderRows(){
-     const search=content.querySelector('[data-search]').value.toLocaleLowerCase('es'),type=content.querySelector('[data-kind]').value,plan=content.querySelector('[data-plan-filter]').value;
-     const list=data.subscribers.filter(s=>(!search||s.name.toLocaleLowerCase('es').includes(search))&&(!type||s.kind===type)&&(!plan||(plan==='none'?!s.plan_code:s.plan_code===plan)));
-     content.querySelector('[data-count]').textContent=`${list.length} de ${data.subscribers.length} suscriptores`;
-     content.querySelector('.ent-subscriber-list').innerHTML=list.length?list.map(s=>`<article class="ent-subscriber"><div class="ent-subscriber-name"><span class="ent-avatar">${E(s.name.slice(0,1).toLocaleUpperCase('es'))}</span><div><h3>${E(s.name)}</h3><span class="ent-muted">${kind[s.kind]}</span></div></div><div>${chip(planName(s.plan_code),s.active&&!!s.plan_code)}${!s.active?chip('Suspendido',false):''}</div><div class="ent-subscriber-products">${data.products.map(p=>`<span title="${E(p.name)}" class="${s.products.includes(p.code)?'included':'excluded'}">${s.products.includes(p.code)?'✓':'—'} ${E(p.name)}</span>`).join('')}</div><button type="button" class="button secondary" data-subscriber="${s.id}">Cambiar plan</button></article>`).join(''):'<div class="ent-empty">No hay suscriptores para estos filtros.</div>';
-     content.querySelectorAll('[data-subscriber]').forEach(button=>button.onclick=()=>{
-       const s=data.subscribers.find(x=>x.id===button.dataset.subscriber);
-       editor(s.name,'Al guardar, el plan habilita o deshabilita sus productos. El historial y los roles se conservan.',`<div class="ent-fields"><label>Plan<select name="plan_code"><option value="">Sin plan</option>${data.plans.filter(p=>p.audience===s.kind).map(p=>`<option value="${p.code}" ${s.plan_code===p.code?'selected':''}>${E(p.name)}</option>`).join('')}</select></label><label class="ent-switch"><input type="checkbox" name="active" ${s.active?'checked':''}>Suscripción activa</label></div>`,f=>save('/subscribers/'+s.id,{revision:s.revision,plan_code:f.get('plan_code')||null,active:f.has('active'),reason:f.get('reason')}));
-     });
+   const projection=await api(base+'/subscriber-usage');
+   if(!active())return;
+   const rows=projection.subscribers;
+   const names={simulation:'Simulator',guard:'Guard',verify:'Verify',academy:'Academy'};
+   const sectionNames={company:'Empresas',person:'Personas',partner:'Partners'};
+   const productKeys=Object.keys(names);
+   const filterProduct=new URLSearchParams(location.hash.split('?')[1]).get('product');
+   const normalize=value=>String(value??'').normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('es');
+   const number=new Intl.NumberFormat('es-AR',{maximumFractionDigits:1});
+   const fmt=value=>value==null?'Sin datos':number.format(value);
+   const date=value=>value?new Intl.DateTimeFormat('es-AR',{dateStyle:'short',timeZone:'America/Argentina/Buenos_Aires'}).format(new Date(value)):'Sin datos';
+   const activeRows=rows.filter(row=>row.active&&row.plan_code);
+   const origins=[...new Set(rows.flatMap(row=>row.partner_names))].sort((a,b)=>a.localeCompare(b,'es'));
+   const select=(key,label,options)=>`<label>${label}<select name="${key}">${options.map(([value,text])=>`<option value="${E(value)}">${E(text)}</option>`).join('')}</select></label>`;
+   const flags=row=>!row.active?'Suspendido':row.near_limit?'Cerca del límite':row.unused?'Sin uso 30 días':row.plan_code?'Activo':'Sin plan';
+   const origin=row=>row.partner_names.join(' · ')||'Nuestro cliente';
+   const productTitle=key=>`<span class="ent-product-label" data-product="${key}">${names[key]}</span>`;
+   const status=row=>chip(flags(row),row.active&&Boolean(row.plan_code));
+   const value=(row,key)=>{
+     if(!row.products.includes(key))return 'No incluido';
+     if(key==='verify'&&row.quota){
+       const percent=100*row.quota.used/row.quota.limit;
+       return `<span class="ent-quota-meter ${row.near_limit?'near':''}"><span>${fmt(row.quota.used)} / ${fmt(row.quota.limit)}</span><progress aria-label="Cuota actual de Verify" max="100" value="${Math.min(100,percent)}"></progress></span><small>${fmt(row.usage.verify)} en 30 días</small>`;
+     }
+     if(key==='academy'&&row.kind==='company')return row.academy_percent==null?'Sin datos':fmt(row.academy_percent)+' %';
+     return fmt(row.usage[key]);
+   };
+   const indicators=[
+     ['Suscriptores activos',activeRows.length,Object.entries(sectionNames).map(([type,label])=>activeRows.filter(row=>row.kind===type).length+' '+label.toLowerCase()).join(' · ')],
+     ['Empresas vía partners',rows.filter(row=>row.kind==='company'&&row.partner_names.length).length,''],
+     ['Cerca del límite de cuota',rows.filter(row=>row.near_limit).length,'Desde el 80 % de la cuota de Verify'],
+     ['Sin uso en 30 días',rows.filter(row=>row.unused).length,'Con plan activo']
+   ];
+   content.innerHTML=`<div class="ent-row ent-section-heading"><div><h2>Suscriptores</h2><p>Planes, origen y uso de los últimos 30 días.</p></div><button class="button primary" type="button" data-enroll>Vincular suscriptor</button></div>
+     <div class="ent-usage-stats">${indicators.map(([label,count,hint])=>`<article><span>${label}</span><strong>${count}</strong>${hint?`<small>${hint}</small>`:''}</article>`).join('')}</div>
+     <div class="ent-subscriber-sections" role="group" aria-label="Tipo de suscriptor">${Object.entries(sectionNames).map(([type,label])=>`<button class="button secondary" type="button" data-type="${type}" aria-pressed="${type==='company'}">${label} ${rows.filter(row=>row.kind===type).length}</button>`).join('')}</div>
+     <form class="ent-filters" aria-label="Filtrar suscriptores"><label>Buscar<input type="search" name="search" placeholder="Nombre, correo o CUIT"></label>
+     ${select('origin','Origen',[['','Todos'],['direct','Nuestros clientes'],['partner','Vía partners'],...origins.map(name=>['name:'+name,name])])}
+     ${select('plan','Plan',[['','Todos'],...data.plans.map(plan=>[plan.code,plan.name]),['none','Sin plan']])}
+     ${select('status','Estado',[['','Todos'],['Activo','Activo'],['Cerca del límite','Cerca del límite'],['Sin uso 30 días','Sin uso 30 días'],['Suspendido','Suspendido']])}
+     ${select('product','Producto',[['','Todos'],...Object.entries(names)])}</form>
+     <p data-count role="status"></p><div class="ent-subscriber-list"></div><div data-subscriber-detail hidden></div>`;
+   const form=content.querySelector('form.ent-filters');
+   if(productKeys.includes(filterProduct))form.elements.product.value=filterProduct;
+   const list=content.querySelector('.ent-subscriber-list');
+   const detail=content.querySelector('[data-subscriber-detail]');
+   let type='company',selection=0;
+   const organizationHref=row=>row.organization_id?`<a class="button secondary" href="#/organizations/${E(row.organization_id)}">Ver organización</a>`:'';
+   function editSubscriber(row,suspend=false){
+     const choices=data.plans.filter(plan=>plan.audience===row.kind);
+     editor(suspend?'Suspender suscripción':'Cambiar plan',row.name,suspend?'<p>Los productos quedan deshabilitados hasta reactivar la suscripción.</p>':
+       `<div class="ent-fields">${select('plan_code','Plan',[['','Sin plan'],...choices.map(p=>[p.code,p.name])])}<label><input type="checkbox" name="active" ${row.active?'checked':''}>Suscripción activa</label></div>`,
+       fields=>save('/subscribers/'+row.id,{revision:row.revision,plan_code:suspend?row.plan_code:fields.get('plan_code')||null,active:!suspend&&fields.has('active'),reason:fields.get('reason')}));
+     if(!suspend)content.querySelector('.ent-editor [name=plan_code]').value=row.plan_code||'';
    }
-   for(const selector of ['[data-search]','[data-kind]','[data-plan-filter]'])content.querySelector(selector).oninput=renderRows;
-   renderRows();
+   async function showDetail(row){
+     const seq=++selection;
+     detail.hidden=false;
+     detail.innerHTML=`<article class="ent-subscriber-detail"><div class="ent-row"><div><h2>${E(row.name)}</h2><p>${chip(row.plan_name||'Sin plan')}${chip(origin(row))}${status(row)}</p></div>
+       <div class="ent-row"><button class="button primary" type="button" data-change>Cambiar plan</button>${organizationHref(row)}
+       ${row.active?'<button class="button secondary" type="button" data-suspend>Suspender</button>':''}<button class="button quiet" type="button" data-close-detail>Cerrar</button></div></div>
+       <section><h3>Origen</h3><p>${E(origin(row))} · Cliente desde ${date(row.enrolled_at)}${row.linked_since?' · En cartera desde '+date(row.linked_since):''}</p>
+       ${row.partner_names.length?'<p>Simulator lo opera el partner.</p>':''}</section>
+       <h3>Uso por producto · últimos 30 días</h3><div class="ent-usage-stats">${productKeys.map(key=>`<article data-product="${key}">${productTitle(key)}<div>${value(row,key)}</div>
+       ${key==='verify'&&row.quota?.renews_at?`<small>Próxima liberación de cuota · ${E(new Date(row.quota.renews_at).toLocaleString('es-AR',{timeZone:'America/Argentina/Buenos_Aires'}))}</small>`:''}</article>`).join('')}</div>
+       <h3>Plan y productos</h3><p>${E(row.plan_name||'Sin plan')} · ${row.products.filter(key=>names[key]).map(key=>productTitle(key)).join(' ')||'Sin productos incluidos'}</p>
+       <h3>Historial</h3><div role="status" data-history>Cargando historial…</div></article>`;
+     detail.querySelector('[data-change]').onclick=()=>editSubscriber(row);
+     const suspend=detail.querySelector('[data-suspend]');
+     if(suspend)suspend.onclick=()=>editSubscriber(row,true);
+     detail.querySelector('[data-close-detail]').onclick=()=>{
+       selection++;detail.hidden=true;list.querySelector('[data-detail="'+row.id+'"]')?.focus();
+     };
+     detail.scrollIntoView({block:'nearest'});
+     detail.querySelector('[data-close-detail]').focus({preventScroll:true});
+     const history=detail.querySelector('[data-history]');
+     try{
+       const events=await api(base+'/subscribers/'+row.id+'/history');
+       if(seq!==selection||!active())return;
+       history.innerHTML=events.length?`<ul>${events.map(event=>`<li>${date(event.occurred_at)} · ${E(planName(event.plan))} · ${E(event.reason)}</li>`).join('')}</ul>`:'Sin cambios registrados.';
+     }catch(error){if(seq===selection&&active())history.textContent=error.message;}
+   }
+   const headers={
+     company:['Empresa','Origen','Plan',...productKeys.map(productTitle),'Estado'],
+     person:['Persona','Plan',...['verify','guard','academy'].map(productTitle),'Último uso','Estado'],
+     partner:['Partner','Plan','Empresas en cartera',productTitle('simulation')+' · 30 días','Clientes con otros productos','Estado']
+   };
+   function draw(){
+     const query=normalize(form.elements.search.value.trim()), plan=form.elements.plan.value,
+       stateFilter=form.elements.status.value, product=form.elements.product.value, source=form.elements.origin.value;
+     const matches=rows.filter(row=>row.kind===type&&(!query||normalize([row.name,row.masked_email,row.cuit].join(' ')).includes(query))&&
+       (!plan||(row.plan_code||'none')===plan)&&(!stateFilter||flags(row)===stateFilter)&&(!product||row.products.includes(product))&&
+       (!source||(source==='direct'?!row.partner_names.length:source==='partner'?row.partner_names.length:row.partner_names.includes(source.slice(5)))));
+     content.querySelector('[data-count]').textContent=matches.length+' suscriptores';
+     list.innerHTML=matches.length?`<div class="ent-table-wrap" tabindex="0" role="region" aria-label="${sectionNames[type]}"><table><thead><tr>${headers[type].map(label=>`<th scope="col">${label}</th>`).join('')}<th scope="col">Acciones</th></tr></thead><tbody>${matches.map(row=>{
+       const nameCell=`<strong>${E(row.name)}</strong><small>${E(row.kind==='person'?row.masked_email:row.industry)}</small>`;
+       const planCell=E(row.plan_name||'Sin plan');
+       const cells=type==='company'?[chip(origin(row)),planCell,...productKeys.map(key=>value(row,key))]:
+         type==='person'?[planCell,...['verify','guard','academy'].map(key=>value(row,key)),date(row.last_use)]:
+         [planCell,fmt(row.company_count),fmt(row.simulations),fmt(row.other_products)];
+       return `<tr><th scope="row">${nameCell}</th>${[...cells,status(row)].map(cell=>`<td>${cell}</td>`).join('')}<td><button class="button quiet" type="button" data-detail="${E(row.id)}">Ver detalle</button></td></tr>`;
+     }).join('')}</tbody></table></div>`:'<p>No hay suscriptores para estos filtros.</p>';
+     list.querySelectorAll('[data-detail]').forEach(button=>button.onclick=()=>showDetail(matches.find(row=>row.id===button.dataset.detail)));
+   }
+   form.onsubmit=event=>event.preventDefault();
+   form.oninput=draw;
+   content.querySelectorAll('[data-type]').forEach(button=>button.onclick=()=>{
+     type=button.dataset.type;
+     selection++;detail.hidden=true;
+     content.querySelectorAll('[data-type]').forEach(option=>option.setAttribute('aria-pressed',String(option===button)));
+     draw();
+   });
+   draw();
    content.querySelector('[data-enroll]').onclick=()=>{
      editor('Vincular suscriptor','Elegí una identidad existente y su plan inicial.',`<div class="ent-fields"><label>Tipo<select name="kind">${Object.entries(kind).map(([key,label])=>`<option value="${key}">${label}</option>`).join('')}</select></label><label>Identidad<select name="identity" required></select></label><label>Plan<select name="plan_code"></select></label></div>`,async f=>save('/subscribers',{kind:f.get('kind'),[f.get('kind')==='person'?'user_id':'organization_id']:f.get('identity'),plan_code:f.get('plan_code')||null,reason:f.get('reason')},'POST'));
      const form=content.querySelector('.ent-editor form');

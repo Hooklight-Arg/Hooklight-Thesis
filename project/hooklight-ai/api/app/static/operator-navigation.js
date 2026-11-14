@@ -411,14 +411,17 @@ function createOperatorNavigation({api,state,setToken,invalidate,activateSection
       search.mount(el('header-search-host'));return;
     }
     if(selectedProduct!=='simulation'){
-      el('sidebar').innerHTML=HooklightProducts.sidebar(selectedProduct,route,isAdmin(),navIcon);
+      el('sidebar').innerHTML=HooklightProducts.sidebar(selectedProduct,route,isAdmin(),navIcon,state.user.role);
       search.mount(el('header-search-host'));return;
     }
     const items=[];
     const add=(label,url,group,kind='')=>items.push({label,url,group,kind});
     add('Organizaciones','#/organizations','Gestión','organization');add('Campañas','#/campaigns','Gestión','campaign');
     if(internal()){add('Pendientes','#/review','Gestión','pending');add('Actividad','#/activity','Gestión','activity');}
-    if(isAdmin()){add('Métricas','#/metrics','Herramientas','activity');}
+    if(isAdmin()){
+      add('Métricas','#/metrics','Herramientas','activity');
+      add('Ver suscriptores de Simulator →',HooklightProducts.subscriberHref('simulation'),'Herramientas','organization');
+    }
     const activeUrl=parents[0]?N.href(parents[0]):location.hash.split('?')[0];
     const collection=activeReturn?.origin?.split('?')[0]||(currentRoute?.tab==='review'||currentRoute?.kind==='request'?'#/review':parents[0]?.kind==='organization'?'#/organizations':null);
     const start=isAdmin()?`<a class="nav-item sidebar-home${activeUrl==='#/global'?' active':''}" ${activeUrl==='#/global'?'aria-current="page"':''} href="#/global">${navIcon('home')}<span>Inicio</span></a>`:'';
@@ -624,6 +627,8 @@ function createOperatorNavigation({api,state,setToken,invalidate,activateSection
     return `<a class="resource-row pending-card kind-${E(item.kind)}" href="${E(N.pendingHref(item))}" data-pending-key="${E(item.review_key)}"><span class="card-icon" aria-hidden="true">${navIcon(type==='organizations'?'organization':'campaign')}</span><div class="row-name"><h3>${E(title)}</h3><div class="pending-card-context"><span>${E(N.reviewLabels[item.review_subtype])}${type==='campaigns'?' · '+E(item.organization_name||''):''}</span><span class="pending-card-state">Pendiente de revisión</span>${item.correction_requested?'<span class="pending-correction">Corrección pedida</span>':''}</div></div><div class="review-row-priority"><span class="state-chip ${priority.tone}">${E(priority.label)}</span><small>${priority.age===null?'Antigüedad sin informar':priority.age===0?'Recibido hoy':`En espera: ${priority.age} ${priority.age===1?'día':'días'}`}</small></div><span class="row-chevron" aria-hidden="true">›</span></a>`;
   }
   async function home(version) {
+    if(isAdmin())el('navigation-actions').insertAdjacentHTML('beforeend',
+      `<a class="button secondary" href="${HooklightProducts.subscriberHref('simulation')}">Ver suscriptores de Simulator →</a>`);
     const [summary,items]=await Promise.all([request('/v1/operator/resources/summary',{include_tests:false,include_archived:false}),loadReviewQueue(version)]);
     if(version!==generation)return;
     const active=summary.campaign_states.active,organizations=summary.counts.organization;

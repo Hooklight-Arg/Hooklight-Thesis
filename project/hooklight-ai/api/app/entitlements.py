@@ -287,6 +287,31 @@ def catalog(p=Depends(admin)):
         migration=c.execute("SELECT summary FROM entitlement_migrations WHERE migration_key='p2_default_plans_20261105'").fetchone()
         return dict(products=products,plans=plans,subscribers=subscribers,identities=identities,public_web_base_url=public_web_base_url,migration=migration['summary'] if migration else None)
 
+@router.get('/v1/administration/entitlements/subscriber-usage')
+def subscriber_usage(days: int = 30, principal=Depends(admin)):
+    if days not in {7, 30, 90}:
+        raise HTTPException(422, 'Elegí un período de 7, 30 o 90 días.')
+    from .subscriber_usage import load_subscriber_usage
+
+    with database() as c:
+        authority(c, principal)
+        return load_subscriber_usage(c, days)
+
+
+@router.get('/v1/administration/entitlements/subscribers/{sid}/history')
+def subscriber_history(sid: UUID, principal=Depends(admin)):
+    with database() as c:
+        authority(c, principal)
+        row = c.execute("""SELECT 1 FROM entitlement_subscribers
+            WHERE id=%s AND (organization_id IS NULL OR hooklight_client_visible(organization_id))""", (sid,)).fetchone()
+        if not row:
+            raise HTTPException(404, 'Suscriptor inexistente.')
+        return c.execute("""SELECT occurred_at, reason, before_value->>'plan_code' AS old_plan,
+            after_value->>'plan_code' AS plan, after_value->>'active' AS active
+            FROM entitlement_audit WHERE resource=%s AND action IN ('subscriber_created','subscriber_updated')
+            ORDER BY occurred_at DESC,id DESC LIMIT 30""", (str(sid),)).fetchall()
+
+
 @router.put('/v1/administration/entitlements/plans/{code}')
 def edit_plan(code:str,payload:PlanInput,p=Depends(admin)):
     with database() as c:

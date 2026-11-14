@@ -51,7 +51,8 @@
   function switcher(){return '';}
   function hub(user={role:"platform_admin"},entitlements=null){return `<div class="product-hub-grid">${Object.entries(products).filter(([key,p])=>!p.hidden&&(key!=='guard'||['platform_admin','campaign_manager'].includes(user.role))).map(([key,p])=>{const blocked=entitlements&&!entitlements.products.includes(key);return `<a class="product-tile${blocked?' product-unavailable':''}" data-product="${key}" href="${blocked?'#/products/'+key+'/'+(key==='verify'?'quota':'configuration'):p.start}"><div class="product-tile-top"><span class="product-tile-icon">${icon(p.icon)}</span><h2>${p.name}</h2><p>${p.description}</p></div><span class="product-enter"><span aria-hidden="true">↗</span>${blocked?'Ver disponibilidad':'Entrar'}</span></a>`;}).join('')}</div>`;}
   function adminLink(admin,r,navIcon){return false?`<div class="transversal-navigation"><a class="nav-item${r.view==='administration'?' active':''}" ${r.view==='administration'?'aria-current="page"':''} href="#/administration">${navIcon('administration')}<span>Administración</span></a></div>`:'';}
-  function sidebar(product,r,admin,navIcon,role='platform_admin'){const p=products[product];return `<div class="sidebar-links"><p class="nav-group">${p.name}</p>${p.menu.filter(([key])=>!(product==='academy'&&role==='analyst'&&key==='progress')).map(([key,label])=>`<a class="nav-item${r.view==='product'&&r.section===key?' active':''}" ${r.view==='product'&&r.section===key?'aria-current="page"':''} href="#/products/${product}${key==='overview'?'':'/'+key}">${navIcon(key==='configuration'?'administration':key==='emails'?'campaign':'activity')}<span>${label}</span></a>`).join('')}${adminLink(admin,r,navIcon)}</div>`;}
+  const subscriberHref=product=>'#/administration/plans/subscribers?product='+encodeURIComponent(product);
+  function sidebar(product,r,admin,navIcon,role='platform_admin'){const p=products[product];return `<div class="sidebar-links"><p class="nav-group">${p.name}</p>${p.menu.filter(([key])=>!(product==='academy'&&role==='analyst'&&key==='progress')).map(([key,label])=>`<a class="nav-item${r.view==='product'&&r.section===key?' active':''}" ${r.view==='product'&&r.section===key?'aria-current="page"':''} href="#/products/${product}${key==='overview'?'':'/'+key}">${navIcon(key==='configuration'?'administration':key==='emails'?'campaign':'activity')}<span>${label}</span></a>`).join('')}${admin?`<a class="nav-item" href="${subscriberHref(product)}">${navIcon('organization')}<span>Ver suscriptores de ${p.name} →</span></a>`:''}${adminLink(admin,r,navIcon)}</div>`;}
   function openPartner(token,portfolio){
     if(!token)return;
     const url=new URL('/partner/',location.origin);
@@ -60,7 +61,7 @@
     const opened=window.open(url,'_blank');
     if(opened)opened.opener=null;
   }
-  const api={products,administration,route,productForRoute,surface,switcher,hub,sidebar,adminLink,icon,openPartner};
+  const api={products,administration,route,productForRoute,surface,switcher,hub,sidebar,adminLink,icon,openPartner,subscriberHref};
   root.HooklightProducts=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
 
@@ -125,6 +126,20 @@ function createProductWorkspace({api,state,escapeHtml:E,context,current,allOrgan
     const configuration=route.product==='verify'?'quota':'configuration';
     const hasConfiguration=p.menu.some(([key])=>key===configuration);
     el('navigation-actions').innerHTML=`<a class="button primary" href="${P.surface(route.product)}" target="_blank" rel="noopener">Abrir ${p.name}</a>${hasConfiguration?`<a class="button secondary" href="#/products/${route.product}/${configuration}">Configuración del producto</a>`:'<button class="button secondary" type="button" disabled title="Este producto todavía no tiene configuración en el panel">Configuración del producto</button>'}`;
+    if(state.user.role==='platform_admin'&&route.section==='overview'){
+      addSubscriberLink(route.product);
+      const container=document.createElement('div');
+      host.replaceChildren(container);
+      await usageSummary(container,route.product,version);
+      if(!current(version))return;
+      if(route.product==='academy')return;
+      if(route.product==='verify'){
+        const detail=document.createElement('div');
+        host.append(detail);
+        await verifyActivity(detail,route.section,version);
+        return;
+      }
+    }
     if (route.product==='verify'){
       await verifyActivity(host,route.section,version);
       return;
@@ -152,6 +167,57 @@ function createProductWorkspace({api,state,escapeHtml:E,context,current,allOrgan
       }catch(error){if(current(version))content.textContent=error.message;}
       finally{if(current(version))select.disabled=false;}
     };
+  }
+  function addSubscriberLink(product){
+    el('navigation-actions').insertAdjacentHTML('beforeend',`<a class="button secondary" href="${P.subscriberHref(product)}">Ver suscriptores de ${P.products[product].name} →</a>`);
+  }
+  async function usageSummary(host,product,version){
+    const title={guard:'Análisis de correos',verify:'Consultas',academy:'Ejercicios completados'}[product];
+    host.innerHTML=`<section class="ent-usage-panel" data-product="${product}"><h2>Resumen de uso</h2>
+      <form class="ent-filters"><label>Período<select name="days"><option value="7">Últimos 7 días</option><option value="30" selected>Últimos 30 días</option><option value="90">Últimos 90 días</option></select></label>
+      <label>Origen<select name="origin"><option value="">Todos</option><option value="direct">Nuestros clientes</option><option value="partner">Vía partners</option></select></label></form>
+      <div data-usage-results aria-live="polite"></div></section>`;
+    const form=host.querySelector('form'),target=host.querySelector('[data-usage-results]');
+    let ticket=0;
+    const number=new Intl.NumberFormat('es-AR');
+    const draw=async()=>{
+      const turn=++ticket;
+      target.textContent='Cargando uso…';
+      try{
+        const data=await api('/v1/administration/entitlements/subscriber-usage?days='+form.elements.days.value);
+        if(!current(version)||ticket!==turn)return;
+        const origin=form.elements.origin.value;
+        const rows=data.subscribers.filter(r=>r.active&&r.kind!=='partner'&&r.products.includes(product)&&
+          (!origin||(origin==='partner')===Boolean(r.partner_names.length)));
+        const known=rows.filter(r=>r.usage[product]!=null);
+        const total=known.reduce((sum,r)=>sum+r.usage[product],0);
+        const users=known.filter(r=>r.usage[product]>0||product==='academy'&&r.academy_active>0);
+        const attention=rows.filter(r=>product==='verify'&&r.near_limit||r.usage[product]===0&&
+          (product!=='academy'||!r.academy_active));
+        const participants=rows.reduce((sum,r)=>sum+(r.academy_active||0),0);
+        const indicators=[[title,known.length?number.format(total):'Sin datos'],['Suscriptores con actividad',users.length],['Para atender',attention.length]];
+        if(product==='academy')indicators.push(['Personas con progreso',participants?number.format(participants):'Sin datos']);
+        const daily=Object.entries(data.daily[product]||{}).sort(([a],[b])=>a.localeCompare(b));
+        const maximum=Math.max(1,...daily.map(([,v])=>origin?v[origin]:v.direct+v.partner));
+        const charts=daily.map(([day,groups])=>{
+          const values=origin?[groups[origin]]:[groups.direct,groups.partner];
+          return `<div class="ent-usage-day"><time>${E(day.split('-').reverse().join('/'))}</time>
+            <meter min="0" max="${maximum}" value="${values.reduce((a,b)=>a+b,0)}" aria-label="Actividad total"></meter>
+            <span>${E(origin?number.format(values[0]):number.format(groups.direct)+' propios · '+number.format(groups.partner)+' vía partners')}</span></div>`;
+        }).join('');
+        const list=(items,content)=>items.length?`<ul>${items.slice(0,5).map(r=>`<li><strong>${E(r.name)}</strong> · ${E(content(r))}</li>`).join('')}</ul>`:'<p>Sin datos</p>';
+        const ranked=[...users].sort((a,b)=>b.usage[product]-a.usage[product]);
+        target.innerHTML=`<div class="ent-usage-stats">${indicators.map(([label,value])=>`<article><span>${label}</span><strong>${E(value)}</strong></article>`).join('')}</div>
+          <div class="ent-detail-grid"><article><h3>${title} por día</h3><div class="ent-usage-days">${charts||'<p>Sin datos diarios.</p>'}</div></article>
+          <article><h3>Quién más usa ${P.products[product].name}</h3>${list(ranked,r=>number.format(r.usage[product]))}
+          <a href="${P.subscriberHref(product)}">Ver todos →</a></article>
+          <article><h3>Para atender</h3>${list(attention,r=>product==='verify'&&r.near_limit?'Cerca del límite de Verify':
+            product==='academy'?'Sin actividad registrada en el período':'Sin uso en el período')}</article></div>`;
+      }catch(error){if(current(version)&&ticket===turn)target.textContent=error.message;}
+    };
+    form.onsubmit=e=>e.preventDefault();
+    form.onchange=draw;
+    await draw();
   }
   async function verifyActivity(host,section,version){
     const organizations=state.user.role==='platform_admin'?await allOrganizations(version):[];
@@ -191,6 +257,13 @@ function createProductWorkspace({api,state,escapeHtml:E,context,current,allOrgan
     const orgs=state.user.role==='platform_admin'?await allOrganizations(version):[{id:state.user.organization_id,name:state.user.organization_name||'Mi organización'}];
     if(!current(version))return;
     host.innerHTML='<section class="analysis-guard"><div class="analysis-pause-slot" role="status"></div><header class="analysis-hero"><div><span class="analysis-eyebrow">GUARD · ACTIVIDAD</span><h2>Una señal. Una explicación.</h2><p>Análisis de los últimos 180 días, con el motivo de cada puntaje.</p></div><label class="product-organization">Organización<select data-product-organization><option value="">Elegí una organización</option>'+orgs.map(o=>'<option value="'+E(o.id)+'">'+E(o.name)+'</option>').join('')+'</select></label></header><div data-guard-dashboard><p>Sin datos · Elegí una organización para consultar su actividad.</p></div></section>';
+    if(state.user.role==='platform_admin'){
+      addSubscriberLink('guard');
+      const summary=document.createElement('div');
+      host.prepend(summary);
+      await usageSummary(summary,'guard',version);
+      if(!current(version))return;
+    }
     const select=host.querySelector('select'),content=host.querySelector('[data-guard-dashboard]'),notice=host.querySelector('.analysis-pause-slot');let request=0;
     select.onchange=async()=>{const turn=++request;notice.replaceChildren();if(!select.value){content.textContent='Sin datos';return;}select.disabled=true;content.textContent='Consultando…';try{
       await context(select.value,version);const data=await api('/v1/guard/status');if(!current(version)||turn!==request)return;
