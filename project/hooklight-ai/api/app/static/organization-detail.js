@@ -7,9 +7,10 @@ function organizationDetailLayout({title,subtitle='',icon='▦',actions='',notic
   return `<header class="dhead"><div class="ic" aria-hidden="true">${icon}</div><div class="tt"><h1>${title}</h1><p class="sub">${subtitle}</p></div>${actions}</header>${notices}${navigation}<div id="od-pane" ${navigation?'role="tabpanel" aria-labelledby="od-tab-'+selected+'"':''}>${content}</div>${dialog}`;
 }
 
-function organizationSimulationControl({availability, canStart, canIssue, canManage=canIssue||canStart, startAction, renewalAction}) {
+function organizationSimulationControl({availability, canStart, canIssue, canManage=canIssue||canStart, startAction, renewalAction, missingSignedForm=false}) {
   if (!availability || !canManage) return '';
   const note = availability==='running' ? 'Hay una simulación en curso' :
+    missingSignedForm ? 'Falta el formulario firmado' :
     !canStart && availability==='awaiting_first_completion' ? 'Disponible cuando termine la primera simulación' :
     !canStart && !canIssue ? 'La renovación requiere un administrador' : '';
   const action = note ? 'disabled aria-describedby="od-renewal-note"' :

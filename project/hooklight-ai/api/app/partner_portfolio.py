@@ -325,17 +325,34 @@ def detail(principal, client_id, portfolio_id=None):
         client['renewal_availability'] = renewal_availability(
             [{'status': campaign['state'], 'is_active': campaign['is_active']} for campaign in client['campaigns']],
         ) if client['operational_organization_id'] else None
-        # Partner can request a campaign for an approved period. Creating the draft stays in Operativo.
         local_day = datetime.now(ZoneInfo('America/Argentina/Buenos_Aires')).date()
-        client['can_start_simulation'] = (
-            principal.role in MANAGERS and principal.token_kind == 'user'
-            and any(item['product_code'] == 'simulator' and item['status'] == 'approved'
-                    and item['valid_from'] <= local_day <= item['valid_until']
-                    for item in data['authorizations'] if item['valid_from'] and item['valid_until'])
-            and not client['campaigns'] and not any(
-                request['request_type'] == 'partner_campaign' and request['state'] in {'pending', 'correction_requested'}
-                for request in requests)
-        )
+        client['can_start_simulation'] = False
+        client['missing_signed_form'] = False
+        owner = client['operational_organization_id']
+        if owner and principal.role in MANAGERS and principal.token_kind == 'user':
+            cur.execute("""SELECT institutional_request_id::text AS authorization_id
+                FROM partner_client_authorizations
+                WHERE client_id=%s AND product_code='simulator' AND status='approved'
+                  AND %s BETWEEN valid_from AND valid_until""", (client_id, local_day))
+            approved = cur.fetchall()
+            linked = [item['authorization_id'] for item in approved if item['authorization_id']]
+            from .institutional_receipts import archived_receipt_ids
+
+            signed = archived_receipt_ids(linked)
+            client['missing_signed_form'] = bool(approved and not signed)
+            if signed:
+                with _client_metrics_scope(cur, principal.organization_id, owner):
+                    cur.execute("""SELECT EXISTS (
+                        SELECT 1 FROM organization_authorizations a
+                        WHERE a.organization_id=%s AND a.id=ANY(%s::uuid[])
+                          AND a.authorization_confirmed AND a.allowed_end_date>=CURRENT_TIMESTAMP
+                          AND NOT EXISTS (SELECT 1 FROM campaigns c
+                            WHERE c.organization_id=a.organization_id AND c.authorization_id=a.id)
+                    ) AS available""", (owner, list(signed)))
+                    unused = cur.fetchone()['available']
+                client['can_start_simulation'] = unused and not any(
+                    request['request_type'] == 'partner_campaign' and request['state'] in {'pending', 'correction_requested'}
+                    for request in requests)
         cur.execute("SELECT details FROM partner_portfolio_profiles WHERE organization_id=%s",
                     (principal.organization_id,))
         profile = (cur.fetchone() or {}).get('details') or {}

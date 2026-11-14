@@ -647,6 +647,7 @@ function renderClient({client,requests,authorizations,offer}, tab) {
     actions:'<div class="heading-actions">'+organizationSimulationControl({
       availability:client.renewal_availability,canIssue:manager(),
       canStart:manager()&&client.can_start_simulation,
+      missingSignedForm:client.missing_signed_form,
       startAction:'data-request="'+E(client.id)+'"',
       renewalAction:'data-partner-renewal="'+E(client.id)+'"'
     })+edit+'</div>',
