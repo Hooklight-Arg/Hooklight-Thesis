@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="/operator/organization-detail.css?v=20261029-real">
   <link rel="stylesheet" href="/operator/link-modal.css?v=partner-c1">
-  <link rel="stylesheet" href="/partner/partner.css?v=partner-c4">
+  <link rel="stylesheet" href="/partner/partner.css?v=partner-c-referencia">
   <link rel="stylesheet" href="/operator/campaign-detail.css">
   <link rel="stylesheet" href="/operator/operator-metrics.css">
   <link rel="stylesheet" href="/operator/vendor/leaflet.css">
@@ -20,7 +20,7 @@
     <section class="auth-card">
       <a class="product-lockup" href="/local/"><span class="product-emblem"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6M2 20c0-7 12-7 12 0M16 6a3 3 0 1 1 0 6M16 15c4 0 6 2 6 5"/></svg></span><span class="product-wordmark"><strong>Partner</strong><span class="product-signature">Hooklight</span></span></a>
       <h1>Ingresá a tu panel Partner</h1>
-      <p class="lede">Ingresá con tu cuenta Partner autorizada.</p>
+      <p class="lede">Usá la cuenta que te dio el administrador de tu empresa.</p>
       <form id="login-form" class="stack-form password-form">
         <label>Correo<input id="login-email" type="email" autocomplete="username" required></label>
         <label for="login-password">Contraseña</label><div class="password-field"><input id="login-password" type="password" minlength="12" maxlength="128" autocomplete="current-password" required><button id="toggle-login-password" class="password-toggle" type="button" aria-label="Mostrar contraseña" title="Mostrar contraseña" aria-controls="login-password" aria-pressed="false">
@@ -43,13 +43,15 @@
       <p id="read-only" class="header-read-only" hidden><svg class="visual-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></svg><span>Solo lectura · Administración de Hooklight</span></p>
       <div class="account">
         <div id="partner-search" class="header-search-field"></div>
+        <a class="button secondary partner-home-link" href="#/overview" aria-label="Inicio de Partner">
+          <svg viewBox="0 0 24 24" class="visual-icon" aria-hidden="true"><path d="m3 11 9-7 9 7M6 10v10h12V10"/></svg>
+        </a>
         <div class="header-disclosure">
           <button id="partner-bell" class="button secondary" type="button" aria-label="Notificaciones" aria-controls="partner-notifications" aria-expanded="false">
             <span aria-hidden="true"></span><span id="notification-count" hidden></span>
           </button>
           <section id="partner-notifications" class="header-popover" aria-label="Notificaciones" hidden></section>
         </div>
-        <span id="identity"></span>
         <div class="header-disclosure">
           <button id="account-button" class="avatar" type="button" aria-label="Menú de cuenta" aria-expanded="false" aria-controls="account-panel"><span id="avatar" aria-hidden="true"></span></button>
           <section id="account-panel" class="header-popover account-menu" aria-label="Cuenta y preferencias" hidden>
@@ -76,10 +78,13 @@
         <nav id="section-breadcrumb" class="breadcrumb" aria-label="Ubicación en Partner"></nav>
         <p id="global-message" class="message" aria-live="polite"></p>
         <section id="section-overview" class="section active">
-          <div class="heading"><h1 id="partner-name"></h1></div>
+          <div class="heading partner-home-heading">
+            <div><h1 id="partner-name"></h1><p class="lede">Seguí a tus empresas, sus campañas y lo que espera tu revisión.</p></div>
+            <a href="#/clients" class="button primary" data-manage>Gestionar empresas</a>
+          </div>
           <div id="metrics" class="metric-grid home-metrics"></div>
-          <article class="panel home-section"><h2>Por revisar</h2><div id="attention"></div></article>
-          <article class="panel home-section" id="home-activity" hidden><h2>Actividad reciente</h2><div id="recent-activity"></div></article>
+          <section class="home-section"><h2>Por revisar</h2><div id="attention" class="panel home-feed"></div></section>
+          <section class="home-section" id="home-activity" hidden><h2>Actividad reciente</h2><div id="recent-activity" class="panel home-feed" aria-live="polite"></div></section>
         </section>
 
         <section id="section-clients" class="section">
@@ -149,10 +154,10 @@
   <script src="/operator/vendor/leaflet.js" defer></script>
   <script src="/operator/operator-metrics.js?v=ajustes-20261113" defer></script>
   <script src="/operator/campaign-detail.js?v=ajustes-20261113" defer></script>
-  <script src="/operator/operator-workspace.js?v=partner-v3" defer></script>
+  <script src="/operator/operator-workspace.js?v=partner-c-referencia" defer></script>
   <script src="/operator/organization-directory.js?v=invitation-drafts" defer></script>
   <script src="/operator/link-modal.js?v=partner-c1" defer></script>
   <script src="/operator/organization-detail.js?v=partner-c2" defer></script>
-  <script src="/partner/partner.js?v=partner-c4" defer></script>
+  <script src="/partner/partner.js?v=partner-c-referencia" defer></script>
 </body>
 </html>

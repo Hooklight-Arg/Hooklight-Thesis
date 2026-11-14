@@ -163,16 +163,15 @@ async function loadSession() {
   select.disabled = choices.length === 1;
   $('#partner-org-label').hidden = state.user.role !== 'platform_admin';
   state.portfolio = select.value;
-  const identity = state.user.display_name || state.user.email;
-  $('#identity').innerHTML = '<strong>' + E(identity) + '</strong>' + E(label(state.user.role));
-  $('#account-identity').innerHTML = '<strong>'+E(identity)+'</strong>'+
-    (state.user.display_name ? '<span>'+E(state.user.email)+'</span>' : '')+
-    '<span>'+E(label(state.user.role))+'</span>';
-  $('#avatar').textContent = identity.split(/[.\s@]+/).slice(0,2).map(part => part[0]?.toUpperCase() || '').join('');
   const account = state.user.role === 'platform_admin' ? null : await api('/v1/partner/account').catch(error => {
     if (error.status !== 403) throw error;
     return null;
   });
+  const name = account?.name || state.user.display_name || '';
+  state.displayName = name === state.user.email ? '' : name;
+  $('#account-identity').innerHTML = (state.displayName ? '<strong>'+E(state.displayName)+'</strong>' : '')+
+    '<span>'+E(state.user.email)+'</span><span class="account-role">'+E(label(state.user.role))+'</span>';
+  $('#avatar').textContent = initials(state.displayName || state.user.email);
   state.hasPersonalAccount = Boolean(account);
   $('#account-link').hidden = !account;
   $('#password-link').hidden = !account?.password_editable;
@@ -198,7 +197,7 @@ async function refresh() {
   } else {
     $('#portfolio-mark').textContent = initials(result.partner.organization_name);
   }
-  const firstName = state.user.display_name?.trim().split(/\s+/)[0];
+  const firstName = state.displayName?.trim().split(/\s+/)[0];
   $('#partner-name').textContent = firstName ? 'Buen día, ' + firstName : 'Buen día';
   $('#portfolio-initials').textContent = initials(result.partner.organization_name);
   $('#read-only').hidden = !result.read_only;
@@ -296,7 +295,8 @@ function pendingGroups() {
   return [
     {count:requests.length-plans.length, single:'Solicitud pendiente', plural:'Solicitudes pendientes', path:'requests', icon:'requests'},
     {count:plans.length, single:'Cambio de plan esperando aprobación', plural:'Cambios de plan esperando aprobación', path:'requests', icon:'requests'},
-    {count:expires.length, single:'Autorización por vencer', plural:'Autorizaciones por vencer', path:'authorizations', icon:'authorizations'}
+    {count:expires.length, single:'Autorización por vencer', plural:'Autorizaciones por vencer', path:'authorizations', icon:'authorizations',
+      detail:expires.map(client=>nameOf(client)+' · vence el '+D(client.simulator_valid_until)).join(' · ')}
   ].filter(group=>group.count);
 }
 
@@ -305,8 +305,9 @@ function renderPartnerNotices() {
   const total = groups.reduce((sum,group)=>sum+group.count,0);
   $('#notification-count').textContent = N(total);
   $('#notification-count').hidden = !total;
-  const rows = groups.map(group=>'<li>'+icon(group.icon)+link(group.path,N(group.count)+' · '+
-    (group.count === 1 ? group.single : group.plural))+'</li>').join('');
+  const rows = groups.map(group=>'<li><span class="attention-icon">'+icon(group.icon)+'</span><div>'+
+    link(group.path,N(group.count)+' · '+(group.count === 1 ? group.single : group.plural))+
+    (group.detail ? '<small class="meta">'+E(group.detail)+'</small>' : '')+'</div></li>').join('');
   const markup = rows ? '<ul class="attention-list">'+rows+'</ul>' : '<p class="empty">No hay asuntos para revisar.</p>';
   $('#attention').innerHTML = markup;
   $('#partner-notifications').innerHTML = '<h2>Notificaciones</h2>'+markup;
@@ -316,13 +317,12 @@ function overview() {
   const {clients,metrics} = state.data;
   const total = pendingGroups().reduce((sum,group)=>sum+group.count,0);
   $('#metrics').innerHTML = [
-    ['clients', metric(N(clients.length),'Empresas')],
-    ['campaigns', metric(N(metrics.running),'Campañas activas')],
-    analyst() ? null : ['requests',metric(N(total),'Pendientes')]
+    ['clients', metric(N(clients.length),'Empresas','En tu cartera')],
+    ['campaigns', metric(N(metrics.running),'Campañas activas','En curso ahora')],
+    analyst() ? null : ['requests',metric(N(total),'Pendientes','Asuntos por revisar')]
   ].filter(Boolean).map(([path,markup])=>'<a class="home-card" href="#/'+path+'">'+markup+'</a>').join('')+
-    '<div class="home-tools">'+link('metrics','Métricas')+link('products','Uso de productos')+'</div>'+
-    (metrics.period ? '<p class="home-period meta">Campañas cerradas del '+D(metrics.period.start)+' al '+D(metrics.period.end)+
-      ' · Clics '+pct(metrics.click_rate)+(metrics.exposure_score == null ? '' : ' · Índice de exposición '+N(metrics.exposure_score)+'/100')+'</p>' : '');
+    '<div class="home-tools"><a href="#/metrics"><strong>Métricas</strong><span>Resultados e informes de tus empresas</span></a>'+
+    '<a href="#/products"><strong>Uso de productos</strong><span>Simulator, Guard, Verify y Academy</span></a></div>';
   const owner = state.portfolio;
   const revision = state.version;
   $('#home-activity').hidden = analyst();
@@ -331,12 +331,27 @@ function overview() {
   api('/v1/partner/activity'+query()).then(({items})=>{
     if (owner !== state.portfolio || revision !== state.version) return;
     $('#recent-activity').innerHTML = items.length ? '<ul class="attention-list">'+items.slice(0,5).map(item=>
-      '<li><span>'+E(item.client_name || 'Cartera Partner')+' · '+E(D(item.occurred_at))+'</span></li>').join('')+
-      '</ul>'+link('activity','Ver actividad') : '<p class="empty">Todavía no hay actividad.</p>';
+      '<li><span class="attention-icon">'+icon('activity')+'</span><div><strong>'+E(partnerActivityTitle(item))+
+      '</strong><small class="meta">'+E(item.client_name || 'Cartera Partner')+'</small></div><time datetime="'+E(item.occurred_at)+
+      '">'+E(activityTime.format(new Date(item.occurred_at)))+'</time></li>').join('')+
+      '</ul><p class="home-feed-more">'+link('activity','Ver actividad')+'</p>' : '<p class="empty">Todavía no hay actividad.</p>';
   }).catch(()=>{
     if (revision === state.version) $('#recent-activity').textContent = 'No se pudo cargar la actividad.';
   });
 }
+
+const activityTime = new Intl.DateTimeFormat('es-AR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Argentina/Buenos_Aires'});
+const partnerActivityTitle = ({action}) => ({
+  'partner.client.created':'Cliente registrado','partner.client.updated':'Datos actualizados',
+  'partner.onboarding.updated':'Estado de cliente actualizado','partner.product.updated':'Producto actualizado',
+  'partner.authorization.recorded':'Autorización registrada','partner.team.updated':'Equipo actualizado',
+  'partner.authorization.linked':'Constancia institucional archivada','partner.campaign.note_updated':'Seguimiento de campaña actualizado',
+  'partner.client.settings_updated':'Preferencias de producto actualizadas','partner.plan_change.requested':'Cambio de plan solicitado',
+  'password_recovery_requested':'Recupero de contraseña solicitado','password_recovery_changed':'Contraseña recuperada',
+  'partner.organization.linked':'Organización vinculada','partner.campaign.requested':'Campaña solicitada',
+  campaign_created:'Campaña creada',campaign_activated:'Campaña activada',campaign_deactivated:'Campaña detenida',
+  campaign_results_closed_successfully:'Resultados cerrados'
+}[action] || 'Cambio registrado');
 
 function campaignTable(clients, onlyCompleted = false, requests = []) {
   requests = requests.filter(item=>item.request_type !== 'partner_plan');
@@ -477,7 +492,7 @@ function renderPortfolioUsage(root, clients, product) {
   });
   const plans = [...new Set(rows.map(({client})=>client.plan).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
   root.innerHTML = heading('Uso de productos')+'<nav class="tabs portfolio-product-tabs" aria-label="Productos">'+tabs+'</nav>'+
-    '<div class="metric-grid portfolio-usage-metrics" data-usage-metrics aria-live="polite"></div>'+
+    '<div class="metric-grid portfolio-usage-metrics usage-'+selected+'" data-usage-metrics aria-live="polite"></div>'+
     '<article class="panel"><form id="portfolio-usage-filter" class="portfolio-usage-filters">'+
     '<label>Buscar empresa<input type="search" name="search" placeholder="Nombre de la empresa"></label>'+
     '<label>Estado<select name="status"><option value="">Todos</option><option value="active">Activo</option>'+
@@ -520,7 +535,8 @@ function renderPortfolioUsage(root, clients, product) {
     $('#portfolio-usage-summary',root).innerHTML=table(
       ['EMPRESA','PLAN',peopleHeading,units[selected],'CUOTA','ESTADO'],
       data.map(({client,status,people,count,quota})=>[
-        clientName(client,clientPath(client)+'/products'),E(client.plan||'—'),N(people),N(count),
+        clientName(client,clientPath(client)+'/products'),E(client.plan||'—'),N(people),
+        count===0?'<span class="state-chip">Sin uso en el período</span>':N(count),
         quota?N(quota.used)+' / '+N(quota.limit)+' · '+N(quota.window_hours)+' h':'—',
         chip(label(status),status==='active'?'success':status==='expired'?'warning':'neutral')
       ]),'Uso de '+label(selected));
@@ -535,16 +551,22 @@ const tabs = {results:'Resumen',campaigns:'Campañas',products:'Productos',autho
 const allowedTabs = () => Object.keys(tabs).filter(tab => !analyst() || !['authorizations','receipts','data'].includes(tab));
 function renderClient({client,requests,authorizations,settings}, tab) {
   const latest = lastClosed(client);
-  const first = client.campaigns.filter(c => c.click_rate != null).at(-1);
-  const delta = latest?.click_rate != null && first && first !== latest ? latest.click_rate-first.click_rate : null;
-  const report = '<div class="metric-grid client-metrics">' +
-    metric(N(latest?.participants),'Participantes únicos') +
-    metric(pct(latest?.click_rate),'Hicieron clic',delta == null ? '' : N(delta) + ' pts vs. primera campaña') +
-    metric(latest?.median == null ? '—' : N(latest.median/60)+' min','Mediana apertura → clic') +
-    metric(client.usage.academy_active ? pct(client.usage.academy*100/client.usage.academy_active) : '—','Completaron Academy',
-      client.usage.academy_active ? N(client.usage.academy)+' de '+N(client.usage.academy_active)+' personas activas en Academy' : '') +
-    '</div><div class="two-column">' + card('Campañas del cliente',campaignTable([client],false,requests)) +
-    card('Uso de productos (30 días)',clientProducts(client)) + '</div>';
+  const summary = [
+    ['Campañas', N(client.campaigns.length)],
+    ['Participantes únicos', N(latest?.participants)],
+    ['Índice de exposición',latest?.exposure_score==null?'—':N(latest.exposure_score)+'/100'],
+    ['Última simulación',D(latest?.date)],
+  ];
+  const facts = entries => '<dl class="details-grid">'+entries.map(([title,value])=>
+    '<div class="fact"><dt class="k">'+E(title)+'</dt><dd class="v">'+E(value ?? '—')+'</dd></div>').join('')+'</dl>';
+  const identity = facts([['Razón social',client.legal_name],['Sector',client.industry],
+    ['Personas (estimado)',N(client.employee_count_estimate)],['Ubicación',client.locality],['CUIT',client.cuit]]);
+  const contactData = analyst()?'':card('Responsable / contacto',facts([['Responsable',client.contact_name],
+    ['Correo',client.contact_email],['Teléfono',client.contact_phone]]));
+  const report = '<div class="sumcard">'+summary.map(([title,value])=>'<div class="sumcell"><div class="k">'+E(title)+
+    '</div><div class="v">'+E(value)+'</div></div>').join('')+'</div><div class="section-grid">'+
+    card('Identidad',identity)+contactData+'</div>'+
+    card('Campañas del cliente',campaignTable([client],false,requests));
   const fields = [['contact_name','Nombre del contacto'],['contact_email','Correo de contacto'],['contact_phone','Teléfono'],['notes','Notas']];
   const clientData = '<p><strong>' + E(client.legal_name) + '</strong> · ' + E(client.industry) + '</p>' +
     (manager() ? '<form id="client-data-form" class="form-grid" data-client="' + E(client.id) + '">' +
@@ -560,9 +582,6 @@ function renderClient({client,requests,authorizations,settings}, tab) {
       '<p class="meta" data-consent-output hidden></p>' : '')),
     data:card('Datos del cliente',clientData + (manager() ? onboardingForm(client) : ''))};
   renderBreadcrumb('clients',nameOf(client));
-  const contact = '<dl class="client-contact">' + (analyst() ? '' : '<div><dt>Contacto</dt><dd>'+E(client.contact_name || '—')+
-      '</dd></div><div><dt>Correo de contacto</dt><dd>'+E(client.contact_email || '—')+'</dd></div>') +
-    '<div><dt>Personas (estimado)</dt><dd>'+N(client.employee_count_estimate)+'</dd></div></dl>';
   const root = $('#section-client');
   const view = document.createElement('section');
   view.className = 'organization-detail partner-organization-detail';
@@ -570,14 +589,13 @@ function renderClient({client,requests,authorizations,settings}, tab) {
   view.innerHTML = organizationDetailLayout({
     title:E(nameOf(client)),
     subtitle:clientStatus(client)+' '+E([client.industry,client.locality,client.cuit && 'CUIT '+client.cuit].filter(Boolean).join(' · ')),
-    icon:icon('clients'),
-    actions:'<div class="heading-actions">'+edit+organizationSimulationControl({
+    icon:E(initials(nameOf(client))),
+    actions:'<div class="heading-actions">'+organizationSimulationControl({
       availability:client.renewal_availability,canIssue:manager(),
       canStart:manager()&&client.can_start_simulation,
       startAction:'data-request="'+E(client.id)+'"',
       renewalAction:'data-partner-renewal="'+E(client.id)+'"'
-    })+'</div>',
-    notices:contact,
+    })+edit+'</div>',
     tabs:allowedTabs().map(key=>[key,tabs[key]]),
     selected:tab,
     content:body[tab]
@@ -667,6 +685,10 @@ async function route() {
   if (!allowed) { blocked(panel,'Tu rol no tiene acceso a esta sección.'); return; }
   const {clients,requests,authorizations} = state.data;
   const root = $('#section-'+panel);
+  for (const link of all('#account-panel a')) {
+    if (link.getAttribute('href')===location.hash) link.setAttribute('aria-current','page');
+    else link.removeAttribute('aria-current');
+  }
   if (panel === 'overview') overview();
   if (panel === 'clients') {
     const list = $('#client-list');
@@ -725,15 +747,6 @@ async function route() {
         }
       } else {
         const {items} = await api('/v1/partner/activity'+query());
-        const verbs = {'partner.client.created':'Cliente registrado','partner.client.updated':'Datos actualizados',
-          'partner.onboarding.updated':'Estado de cliente actualizado','partner.product.updated':'Producto actualizado',
-          'partner.authorization.recorded':'Autorización registrada','partner.team.updated':'Equipo actualizado',
-          'partner.authorization.linked':'Constancia institucional archivada','partner.campaign.note_updated':'Seguimiento de campaña actualizado',
-          'partner.client.settings_updated':'Preferencias de producto actualizadas','partner.plan_change.requested':'Cambio de plan solicitado',
-          'password_recovery_requested':'Recupero de contraseña solicitado','password_recovery_changed':'Contraseña recuperada',
-          'partner.organization.linked':'Organización vinculada','partner.campaign.requested':'Campaña solicitada',
-          campaign_created:'Campaña creada',campaign_activated:'Campaña activada',campaign_deactivated:'Campaña detenida',
-          campaign_results_closed_successfully:'Resultados cerrados'};
         if (revision !== state.version) return;
         root.innerHTML=heading('Actividad')+'<form class="activity-filters"><label>Buscar en la actividad<input name="query" type="search"></label><label>Desde<input name="from" type="date"></label><label>Hasta<input name="to" type="date"></label></form><div data-activity-list></div>';
         const form=$('form',root),pageSize=15;
@@ -741,12 +754,12 @@ async function route() {
         const draw=()=>{
           const {query,from,to}=Object.fromEntries(new FormData(form));
           const filtered=HooklightNavigation.filterActivity(items.map(item=>({...item,
-            organization_name:[item.client_name,verbs[item.action],label(item.actor_role)].filter(Boolean).join(' ')
+            organization_name:[item.client_name,partnerActivityTitle(item),label(item.actor_role)].filter(Boolean).join(' ')
           })),{query,from,to});
           const pages=Math.max(1,Math.ceil(filtered.length/pageSize));
           page=Math.min(page,pages-1);
           const rows=filtered.slice(page*pageSize,(page+1)*pageSize).map(item=>[
-            E(verbs[item.action]||'Cambio registrado'),E(item.client_name||'—'),E(label(item.actor_role)),D(item.occurred_at),
+            E(partnerActivityTitle(item)),E(item.client_name||'—'),E(label(item.actor_role)),E(activityTime.format(new Date(item.occurred_at))),
             item.action==='partner.authorization.linked'?
               authorizationReceipt(state.data.authorizations.find(row=>row.id===item.resource_id)):'—'
           ]);
@@ -1009,8 +1022,8 @@ function renderCampaign(root,client,id) {
 }
 
 const profileFields = [
-  ['legal_name','Nombre o razón social','text'],['support_email','Correo de soporte','email'],
-  ['phone','Teléfono','tel'],['cuit','CUIT','text'],['website','Sitio web','url'],
+  ['legal_name','Nombre o razón social','text'],['cuit','CUIT','text'],
+  ['support_email','Correo de soporte','email'],['phone','Teléfono','tel'],['website','Sitio web','url'],
   ['address','Dirección','text'],['responsible','Responsable','text'],['industry','Rubro','text'],
   ['description','Descripción','text']
 ];
@@ -1035,30 +1048,61 @@ async function renderSettings(root, panel, revision) {
   const {details} = await api('/v1/partner/profile'+query());
   if (revision !== state.version) return;
   const editable = state.data.capabilities.edit_profile;
-  const logo = '<img class="profile-logo" alt="Vista previa del logo" '+(details.logo ? 'src="'+E(details.logo)+'"' : 'hidden')+'>';
+  const logo = '<div class="profile-logo-tile"><span data-logo-placeholder '+(details.logo?'hidden':'')+'>'+
+    E(initials(details.legal_name))+'</span><img class="profile-logo" alt="Vista previa del logo" '+
+    (details.logo ? 'src="'+E(details.logo)+'"' : 'hidden')+'></div>';
   const fields = profileFields.map(([key,title,type]) => editable ?
-    '<label>'+title+'<input name="'+key+'" type="'+type+'" value="'+E(details[key])+'" '+
-    (['legal_name','support_email'].includes(key) ? 'required' : '')+'></label>' :
-    '<p><strong>'+title+'</strong> '+E(details[key] || '—')+'</p>').join('');
-  root.innerHTML = heading('Datos de la empresa') + card(details.legal_name,logo +
-    (editable ? '<form class="form-grid" id="partner-profile-form"><label>Logo del Partner<input name="logo" type="file" accept="image/png,image/jpeg,image/webp"><small>PNG, JPG o WebP · Hasta 1,5 MB</small></label>'+
-    fields+'<button class="button primary" type="submit">Guardar datos de la empresa</button></form>' : fields));
+    key==='description' ? '<label class="wide">'+title+'<textarea name="description" rows="3">'+E(details[key])+'</textarea></label>' :
+      '<label>'+title+'<input name="'+key+'" type="'+type+'" value="'+E(details[key])+'" '+
+      (['legal_name','support_email'].includes(key) ? 'required' : '')+'></label>' :
+    '<div><dt>'+title+'</dt><dd>'+E(details[key] || '—')+'</dd></div>').join('');
+  const logoBlock = '<div class="profile-logo-block">'+logo+'<div><strong>Logo de la empresa</strong>'+
+    '<p class="meta">Aparece en el encabezado y en los informes.</p>'+
+    (editable ? '<small class="meta">PNG, JPG o WebP · Hasta 1,5 MB</small><div class="profile-logo-actions">'+
+      '<input hidden id="partner-logo-file" name="logo" type="file" accept="image/png,image/jpeg,image/webp">'+
+      '<button class="button secondary" type="button" data-choose-profile-logo>Cambiar logo</button>'+
+      '<button class="button quiet" type="button" data-remove-profile-logo '+(details.logo?'':'hidden')+'>Quitar</button></div>' : '')+
+    '</div></div>';
+  root.innerHTML = '<div class="heading profile-heading"><div><h1>Datos de la empresa</h1><p class="lede">'+
+    (editable?'Editá los datos y el logo de tu empresa.':'Solo el administrador puede editar los datos de la empresa.')+
+    '</p></div></div><article class="panel profile-card">'+
+    (editable ? '<form id="partner-profile-form">'+logoBlock+'<div class="form-grid">'+fields+'</div>'+
+    '<div class="form-actions"><button class="button primary" type="submit">Guardar datos de la empresa</button></div></form>' :
+    logoBlock+'<dl class="form-grid profile-readonly">'+fields+'</dl>')+'</article>';
   const form = $('#partner-profile-form',root);
   if (form) {
     form.dataset.logo = details.logo || '';
     const input = form.elements.logo;
+    const preview = $('.profile-logo',root);
+    const placeholder = $('[data-logo-placeholder]',root);
+    const remove = $('[data-remove-profile-logo]',root);
+    const drawLogo = source => {
+      preview.hidden = !source;
+      placeholder.hidden = Boolean(source);
+      remove.hidden = !source;
+      if (source) preview.src = source;
+      else preview.removeAttribute('src');
+    };
+    $('[data-choose-profile-logo]',root).onclick = () => input.click();
+    remove.onclick = () => {
+      input.value = '';
+      form.dataset.logo = '';
+      drawLogo('');
+      $('[data-choose-profile-logo]',root).focus();
+    };
     input.addEventListener('change', async () => {
       const file = input.files[0];
-      const preview = $('.profile-logo',root);
       try {
         const source = file ? await readProfileLogo(file) : form.dataset.logo;
         if (!form.isConnected || input.files[0] !== file) return;
-        preview.hidden = !source;
-        if (source) preview.src = source;
-        else preview.removeAttribute('src');
+        drawLogo(source);
         showMessage('');
       } catch (error) {
-        if (form.isConnected && input.files[0] === file) showMessage(error.message);
+        if (form.isConnected && input.files[0] === file) {
+          input.value = '';
+          drawLogo(form.dataset.logo);
+          showMessage(error.message);
+        }
       }
     });
   }
@@ -1067,12 +1111,7 @@ async function renderSettings(root, panel, revision) {
 function readProfileLogo(image) {
   if (!['image/png','image/jpeg','image/webp'].includes(image.type)) throw new Error('Elegí una imagen PNG, JPG o WebP.');
   if (image.size > 1500000) throw new Error('Elegí una imagen de hasta 1,5 MB.');
-  return new Promise((resolve,reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = () => reject(new Error('No se pudo leer el archivo de imagen.'));
-    reader.readAsDataURL(image);
-  });
+  return readHooklightImage(image);
 }
 
 async function saveProfile(form) {

@@ -1,4 +1,13 @@
 /* B13.2 shared search, progressive hierarchy and explicit metadata commands. */
+function readHooklightImage(file) {
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(reader.result);
+    reader.onerror=()=>reject(new Error('No se pudo leer el logo.'));
+    reader.readAsDataURL(file);
+  });
+}
+
 function createHooklightSearch({api,context,filters,escapeHtml,lookup,groups,href,human,placeholder='Buscar en Hooklight…'}) {
   const E=escapeHtml, mounted=new Map();let epoch=0;
   const identity=()=>`${context().user?.email}:${context().user?.role}:${context().user?.organization_id}`;
@@ -168,7 +177,7 @@ function createHooklightEditor({api,context,escapeHtml,onSaved}) {
         const file=fields.logo.files[0],ticket=++logoVersion;logo=null;logoReading=Boolean(file);logoError='';fields.logo.setCustomValidity('');showLogo();validateProfile();if(!file)return;
         try{
           if(!['image/png','image/jpeg','image/webp'].includes(file.type)||!file.size||file.size>2*1024*1024)throw new Error('Elegí un PNG, JPG o WebP de hasta 2 MB, o quitá el archivo.');
-          const source=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('No se pudo leer el logo.'));reader.readAsDataURL(file);});
+          const source=await readHooklightImage(file);
           const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error('El archivo no contiene una imagen válida.'));img.src=source;});
           if(img.naturalWidth>4096||img.naturalHeight>4096||img.naturalWidth*img.naturalHeight>4000000)throw new Error('El logo debe tener hasta 4 millones de píxeles y 4096 píxeles por lado.');
           if(!current()||ticket!==logoVersion)return;
