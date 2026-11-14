@@ -982,13 +982,8 @@ async function changePassword(form) {
 
 async function copyRenewal(button) {
   const result = await api('/v1/partner/organizations/'+encodeURIComponent(button.dataset.partnerRenewal)+'/renewal-link'+query(),{method:'POST'});
-  const url = new URL(result.url, location.origin).href;
-  try {
-    await navigator.clipboard.writeText(url);
-    showMessage((result.emailed ? 'Correo enviado y enlace copiado.' : 'Enlace copiado.')+' Vence en 7 días.',true);
-  } catch {
-    showMessage('Enlace de nueva simulación (vence en 7 días): '+url);
-  }
+  HooklightLinkModal.open({title:'Formulario de nueva simulación',intro:'Compartí este enlace privado con el responsable autorizado.',
+    url:result.url,expiresAt:result.expires_at,sentTo:result.sent_to,emailed:result.emailed});
 }
 
 async function copyConsent(button) {

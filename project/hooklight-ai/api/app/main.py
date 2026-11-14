@@ -693,6 +693,16 @@ def operator_ui_styles() -> FileResponse:
     return FileResponse(STATIC_DIR / 'operator-ui.css', media_type='text/css')
 
 
+@app.get('/operator/link-modal.js', include_in_schema=False)
+def link_modal_script() -> FileResponse:
+    return FileResponse(STATIC_DIR / 'link-modal.js', media_type='text/javascript')
+
+
+@app.get('/operator/link-modal.css', include_in_schema=False)
+def link_modal_styles() -> FileResponse:
+    return FileResponse(STATIC_DIR / 'link-modal.css', media_type='text/css')
+
+
 @app.get('/operator/organization-detail.js', include_in_schema=False)
 def organization_detail_script() -> FileResponse:
     return FileResponse(STATIC_DIR / 'organization-detail.js', media_type='text/javascript')

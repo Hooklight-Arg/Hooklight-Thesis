@@ -1,0 +1,32 @@
+.hooklight-link-modal {
+  width: min(32rem, calc(100% - 2rem));
+  max-width: none;
+  background: var(--surface, var(--panel, Canvas));
+  color: var(--text, CanvasText);
+  border: 1px solid var(--line, GrayText);
+  border-radius: 14px;
+  padding: clamp(1rem, 5vw, 1.6rem);
+  box-shadow: 0 1rem 3rem #0004;
+}
+.hooklight-link-modal::backdrop { background: #081020a6; }
+.hooklight-link-modal h2 { margin: 0; font-size: 1.25rem; }
+.hooklight-link-modal p { color: var(--muted, inherit); margin: .65rem 0; }
+.hooklight-link-modal label { display: block; margin-top: 1rem; font-weight: 600; }
+.hooklight-link-field { position: relative; margin-top: .35rem; }
+.hooklight-link-field input { width: 100%; min-height: 2.85rem; padding-inline-end: 3rem; }
+.hooklight-link-field button {
+  position: absolute;
+  inset: 3px 3px 3px auto;
+  width: 2.55rem;
+  display: grid;
+  place-items: center;
+  color: var(--accent, Highlight);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.hooklight-link-field button:hover { background: var(--tint, color-mix(in srgb, currentColor 12%, transparent)); }
+.hooklight-link-field svg { width: 1.2rem; height: 1.2rem; }
+.hooklight-link-modal .hooklight-link-status { font-size: .86rem; min-height: 1.25rem; margin: .25rem 0; color: var(--accent, Highlight); }
+.hooklight-link-modal footer { display: flex; justify-content: flex-end; margin-top: 1.15rem; }

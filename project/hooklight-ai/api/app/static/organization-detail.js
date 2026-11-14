@@ -129,9 +129,8 @@ function createOrganizationDetail({api,context,onError,onDeleted,onLifecycleChan
     if(name==='audit'){location.hash='#/activity?organization='+encodeURIComponent(o.id);return;}
     if(name==='renewal-link'&&data.permissions.review_company){
       const result=await api('/v1/operator/organizations/'+encodeURIComponent(o.id)+'/renewal-link',{method:'POST'});
-      const url=new URL(result.url,location.origin).href;
-      try{await navigator.clipboard.writeText(url);}catch(_){/* el enlace igual se muestra para copiar a mano */}
-      modal('Formulario de nueva simulación',`<p class="note">${result.emailed?'Enviamos el correo al contacto de la empresa y copiamos el enlace.':'Enlace copiado al portapapeles.'} Es privado y vence en 7 días.</p><label>Enlace<input readonly value="${E(url)}"></label>${btn('Cerrar','cancel')}`,name);
+      HooklightLinkModal.open({title:'Formulario de nueva simulación',intro:'Compartí este enlace privado con el responsable autorizado.',
+        url:result.url,expiresAt:result.expires_at,sentTo:result.sent_to,emailed:result.emailed});
       return;
     }
     if(name==='permanent-delete'&&data.permissions.permanent_delete){await permanentDeletion(o);return;}
