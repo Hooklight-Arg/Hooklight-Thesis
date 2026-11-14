@@ -468,36 +468,65 @@ function renderPortfolioUsage(root, clients, product) {
   const selected = codes.includes(product) ? product : 'simulator';
   const tabs = codes.map(code=>'<a class="usage-'+code+'" href="#/products/'+code+'"' +
     (code === selected ? ' aria-current="page"' : '')+'>'+label(code)+'</a>').join('');
+  const units = {simulator:'Campañas terminadas',guard:'Análisis',verify:'Consultas',academy:'Personas que completaron'};
+  const rows = clients.flatMap(client=>{
+    const service=client.products.find(item=>item.product_code===selected);
+    if(!service)return [];
+    const expired=service.ends_at&&Date.parse(service.ends_at)<Date.parse(today());
+    return [{client,service,status:expired?'expired':service.status}];
+  });
+  const plans = [...new Set(rows.map(({client})=>client.plan).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
   root.innerHTML = heading('Uso de productos')+'<nav class="tabs portfolio-product-tabs" aria-label="Productos">'+tabs+'</nav>'+
-    '<article class="panel"><form id="portfolio-usage-filter" class="form-grid">'+
-    '<label>Empresa<select name="client"><option value="">Todas las empresas</option></select></label>'+
-    '<p class="meta">Período: últimos 30 días</p>'+
-    '<label class="usage-check"><input type="checkbox" name="unused">Solo empresas sin uso</label>'+
-    '<label class="usage-check"><input type="checkbox" name="contracted">Ocultar empresas sin el producto contratado</label>'+
-    '</form><div id="portfolio-usage-summary"></div></article>';
+    '<div class="metric-grid portfolio-usage-metrics" data-usage-metrics aria-live="polite"></div>'+
+    '<article class="panel"><form id="portfolio-usage-filter" class="portfolio-usage-filters">'+
+    '<label>Buscar empresa<input type="search" name="search" placeholder="Nombre de la empresa"></label>'+
+    '<label>Estado<select name="status"><option value="">Todos</option><option value="active">Activo</option>'+
+    '<option value="paused">Pausado</option><option value="expired">Vencido</option>'+
+    '<option value="trial">Piloto</option><option value="proposed">Propuesto</option></select></label>'+
+    '<label>Plan<select name="plan"><option value="">Todos</option>'+
+    plans.map(plan=>'<option>'+E(plan)+'</option>').join('')+'</select></label>'+
+    '<label>Período<select name="period"><option value="30">Últimos 30 días</option>'+
+    (selected==='simulator'?'<option value="90">Últimos 90 días</option><option value="year">Este año</option>':'')+
+    '</select></label></form><div id="portfolio-usage-summary"></div></article>';
   const form = $('#portfolio-usage-filter',root);
-  form.elements.client.append(...clients.map(client=>new Option(nameOf(client),client.id)));
-  const since = Date.now() - 30*86400000;
-  function usage(client) {
-    if (selected === 'simulator') {
-      return client.campaigns.filter(c=>c.state === 'running' || (c.state === 'completed' && Date.parse(c.date) >= since)).length;
-    }
-    return client.usage[selected];
-  }
   function draw() {
-    const rows = clients.filter(client=>
-      (!form.elements.client.value || client.id === form.elements.client.value)
-      && (!form.elements.unused.checked || usage(client) === 0)
-      && (!form.elements.contracted.checked || client.products.some(product=>product.product_code === selected &&
-        ['trial','active','paused'].includes(product.status)))
-    );
-    const units = {simulator:'Campañas',guard:'Análisis',verify:'Consultas',academy:'Personas que completaron'};
-    $('#portfolio-usage-summary',root).innerHTML = '<p class="meta">'+N(rows.filter(client=>usage(client)>0).length)+
-      ' empresas con uso</p>'+table(['EMPRESA',units[selected]],rows.map(client=>[
-      clientName(client,clientPath(client)+'/products'),
-      usage(client) === 0 ? 'Sin uso en los últimos 30 días' : usage(client) == null ? 'Sin datos disponibles' : N(usage(client))
-    ]),'Uso de '+label(selected));
+    const {search,status,plan,period} = Object.fromEntries(new FormData(form));
+    const day=Date.parse(today());
+    const since=period==='year'?Date.parse(today().slice(0,4)+'-01-01'):day-Number(period)*86400000;
+    const visible=rows.filter(row=>(!status||row.status===status)&&(!plan||row.client.plan===plan)&&
+      searchText(nameOf(row.client)+' '+row.client.legal_name).includes(searchText(search)));
+    const data=visible.map(row=>{
+      const {client}=row;
+      const completed=client.campaigns.filter(c=>c.state==='completed'&&Date.parse(c.date)>=since&&Date.parse(c.date)<day+86400000);
+      return {
+        ...row,
+        count:selected==='simulator'?completed.length:client.usage[selected],
+        people:({simulator:completed.find(c=>c.participants!=null)?.participants,guard:client.usage.guard_people,
+          academy:client.usage.academy_active})[selected],
+        quota:selected==='verify'?client.usage.verify_quota:null,
+      };
+    });
+    const measured=data.filter(row=>row.count!=null);
+    const total=measured.reduce((sum,row)=>sum+row.count,0);
+    const quota=data.filter(row=>row.quota?.limit);
+    const quotaUsed=quota.reduce((sum,row)=>sum+row.quota.used,0);
+    const quotaLimit=quota.reduce((sum,row)=>sum+row.quota.limit,0);
+    const expiring=data.filter(({service,status})=>status==='active'&&service.ends_at&&
+      Date.parse(service.ends_at)>=day&&Date.parse(service.ends_at)<=day+30*86400000).length;
+    $('[data-usage-metrics]',root).innerHTML=metric(N(data.filter(row=>row.status==='active').length),'Clientes activos')+
+      metric(measured.length?N(total):'—',units[selected])+metric(N(expiring),'Vencen en 30 días')+
+      (selected==='verify'?metric(quotaLimit?pct(100*quotaUsed/quotaLimit):'—','Cuota actual utilizada'):'');
+    const peopleHeading=selected==='simulator'?'Participantes de la última campaña con datos':'Usuarios del período';
+    $('#portfolio-usage-summary',root).innerHTML=table(
+      ['EMPRESA','PLAN',peopleHeading,units[selected],'CUOTA','ESTADO'],
+      data.map(({client,status,people,count,quota})=>[
+        clientName(client,clientPath(client)+'/products'),E(client.plan||'—'),N(people),N(count),
+        quota?N(quota.used)+' / '+N(quota.limit)+' · '+N(quota.window_hours)+' h':'—',
+        chip(label(status),status==='active'?'success':status==='expired'?'warning':'neutral')
+      ]),'Uso de '+label(selected));
   }
+  form.onsubmit=event=>event.preventDefault();
+  form.elements.search.oninput=draw;
   form.onchange = draw;
   draw();
 }
