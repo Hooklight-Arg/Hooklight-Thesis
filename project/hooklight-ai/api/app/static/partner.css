@@ -352,6 +352,15 @@ tr:nth-child(3n) .client-initials {background:var(--warn-bg);color:var(--warn)}
 .client-contact {display:flex;flex-wrap:wrap;gap:16px 32px;margin:0 0 18px}
 .client-contact dt {font-size:.8rem;color:var(--muted)}
 .client-contact dd {margin:3px 0 0;overflow-wrap:anywhere}
+html[data-theme] .partner-organization-detail {
+  --bg:transparent;
+  --panel:var(--surface);
+  --ink:var(--text);
+  --mut:var(--muted);
+  --accent:var(--focus);
+  --accent-ink:var(--surface);
+  padding:0;
+}
 .password-form .password-field {position:relative}
 .password-form .password-field input {padding-right:50px}
 .password-form .password-toggle {position:absolute;right:3px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--muted)}

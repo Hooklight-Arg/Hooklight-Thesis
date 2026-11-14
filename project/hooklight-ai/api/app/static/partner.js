@@ -479,12 +479,38 @@ function renderClient({client,requests,authorizations,settings}, tab) {
       '<p class="meta" data-consent-output hidden></p>' : '')),
     data:card('Datos del cliente',clientData + (manager() ? onboardingForm(client) : ''))};
   renderBreadcrumb('clients',nameOf(client));
-  $('#section-client').innerHTML = '<div class="heading"><div><h1>' + E(nameOf(client)) + '</h1>' + clientStatus(client) +
-    '<p class="meta">' + E([client.industry,client.locality,client.cuit && 'CUIT ' + client.cuit].filter(Boolean).join(' · ')) + '</p></div>' + requestButton(client.id) + '</div>' +
-    '<dl class="client-contact">' + (analyst() ? '' : '<div><dt>Contacto</dt><dd>'+E(client.contact_name || '—')+
+  const contact = '<dl class="client-contact">' + (analyst() ? '' : '<div><dt>Contacto</dt><dd>'+E(client.contact_name || '—')+
       '</dd></div><div><dt>Correo de contacto</dt><dd>'+E(client.contact_email || '—')+'</dd></div>') +
-    '<div><dt>Personas (estimado)</dt><dd>'+N(client.employee_count_estimate)+'</dd></div></dl><nav class="tabs" aria-label="Detalle del cliente">' + allowedTabs().map(key => '<a href="#/' + clientPath(client) + '/' + key +
-      '"' + (tab===key?' aria-current="page"':'') + '>' + tabs[key] + '</a>').join('') + '</nav>' + body[tab];
+    '<div><dt>Personas (estimado)</dt><dd>'+N(client.employee_count_estimate)+'</dd></div></dl>';
+  const root = $('#section-client');
+  const view = document.createElement('section');
+  view.className = 'organization-detail partner-organization-detail';
+  const edit = manager() ? '<a class="button secondary" href="#/'+clientPath(client)+'/data">Editar</a>' : '';
+  view.innerHTML = organizationDetailLayout({
+    title:E(nameOf(client)),
+    subtitle:clientStatus(client)+' '+E([client.industry,client.locality,client.cuit && 'CUIT '+client.cuit].filter(Boolean).join(' · ')),
+    icon:icon('clients'),
+    actions:'<div class="heading-actions">'+edit+requestButton(client.id)+'</div>',
+    notices:contact,
+    tabs:allowedTabs().map(key=>[key,tabs[key]]),
+    selected:tab,
+    content:body[tab]
+  });
+  const tabList = $('[role=tablist]',view);
+  const selectTab = button => { location.hash = '#/' + clientPath(client) + '/' + button.dataset.odTab; };
+  tabList.onclick = event => {
+    const button = event.target.closest('[data-od-tab]');
+    if (button) selectTab(button);
+  };
+  tabList.onkeydown = event => {
+    const buttons = all('[data-od-tab]',tabList);
+    const current = buttons.indexOf(event.target);
+    const next = {ArrowLeft:current-1,ArrowRight:current+1,Home:0,End:buttons.length-1}[event.key];
+    if (current < 0 || next === undefined) return;
+    event.preventDefault();
+    buttons[(next+buttons.length)%buttons.length].focus();
+  };
+  root.replaceChildren(view);
 }
 
 function onboardingForm(client) {
