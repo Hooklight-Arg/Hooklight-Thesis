@@ -366,6 +366,7 @@ function createOperatorNavigation({api,state,setToken,invalidate,activateSection
   const news=createOperatorNotifications({api,context:()=>state,escapeHtml});
   const authorizedTests=createLocalAuthorizedTests({api,escapeHtml,ask});
   const organizationDirectory=createOrganizationDirectory({api,context:()=>state,escapeHtml,onError,onSuccess:message=>{showMessage(message,true);updateSidebarCounts(generation);}});
+  const companyInvitations=createCompanyInvitations({api,endpoint:'/v1/operator/company-invitations',escapeHtml});
   const campaignDirectory=createCampaignDirectory({api,context:()=>state,escapeHtml,onError});
   const metricsDashboard=createOperatorMetrics({api,context:()=>state,escapeHtml});
   const campaignDialog=createCampaignDialog({api,context:()=>state,escapeHtml,filters,onCreated:campaign=>{location.hash=N.href({kind:'campaign',id:campaign.id});}});
@@ -381,7 +382,7 @@ function createOperatorNavigation({api,state,setToken,invalidate,activateSection
     onEmail:(email,campaign)=>{location.hash=N.href({kind:'email',id:email.id,organization_id:campaign.organization_id,campaign_id:campaign.id},email.approved?'content':'review');}});
   const organizationDetail=createOrganizationDetail({api,context:()=>state,onError,onLifecycleChange:()=>updateSidebarCounts(generation),
     onDeleted:result=>{setToken(result.global_context.access_token);state.user=result.global_context.user;location.hash='#/global';}});
-  function clearWorkspaces(){organizationDetail.reset();campaignDetail.reset();homeReviewers.forEach(r=>r.reset());homeReviewers=[];search.reset();singleReviewer.reset();editor.reset();flow.reset();authorizedTests.reset();organizationDirectory.reset();campaignDirectory.reset();metricsDashboard.reset();campaignDialog.reset();activityFilters={organization:'',campaign:'',query:'',from:'',to:''};activityPageSize=15;}
+  function clearWorkspaces(){organizationDetail.reset();campaignDetail.reset();homeReviewers.forEach(r=>r.reset());homeReviewers=[];search.reset();singleReviewer.reset();editor.reset();flow.reset();authorizedTests.reset();organizationDirectory.reset();companyInvitations.reset();campaignDirectory.reset();metricsDashboard.reset();campaignDialog.reset();activityFilters={organization:'',campaign:'',query:'',from:'',to:''};activityPageSize=15;}
   function closeNewMenu(focus=false){const menu=el('home-new');if(menu?.open){menu.open=false;if(focus)menu.querySelector('summary').focus();}}
   function closePopovers() {closeNewMenu();search.close();for(const name of ['notifications','account']) {el(name+'-panel').hidden=true;el(name+'-button').setAttribute('aria-expanded','false');}}
   function showShell() {
@@ -601,6 +602,11 @@ function createOperatorNavigation({api,state,setToken,invalidate,activateSection
       return;
     }
     el('navigation-actions').innerHTML=state.auth?.environment==='local'?`${canCreate()&&['home','campaigns'].includes(view)?'<button class="button primary" data-create-campaign type="button">+ Crear campaña</button>':''}${isAdmin()&&['home','organizations'].includes(view)?'<button class="button primary" data-create-organization type="button">+ Crear organización</button>':''}`:'';
+    if (view==='organizations' && isAdmin() && state.user.token_kind!=='technical') {
+      el('navigation-actions').insertAdjacentHTML('afterbegin','<button class="button secondary" type="button" data-company-invite>Invitar empresa</button>');
+      const invite=el('navigation-actions').querySelector('[data-company-invite]');
+      invite.onclick=()=>companyInvitations.open(invite);
+    }
   }
   function workspaceTabs(value) {
     const tabs=[];
@@ -1058,7 +1064,13 @@ function createOperatorNavigation({api,state,setToken,invalidate,activateSection
           el('navigation-title').textContent='¿Con qué querés trabajar?';el('navigation-description').textContent='Elegí un producto para empezar.';el('navigation-icon').textContent='';el('navigation-kind').textContent='';el('breadcrumbs').hidden=true;el('navigation-back').hidden=true;el('navigation-results').innerHTML=HooklightProducts.hub();
         }
         else if(r.view==='home'){await home(version);}
-        else if(r.view==='organizations'){el('breadcrumbs').hidden=true;el('navigation-back').hidden=true;el('navigation-icon').innerHTML=navIcon('organization');el('navigation-description').textContent='';await organizationDirectory.mount(el('navigation-results'));}
+        else if(r.view==='organizations'){
+          el('breadcrumbs').hidden=true;el('navigation-back').hidden=true;el('navigation-icon').innerHTML=navIcon('organization');el('navigation-description').textContent='';
+          const host=el('navigation-results'), list=document.createElement('div');
+          host.replaceChildren(list);
+          await organizationDirectory.mount(list);
+          if (version===generation && el('navigation-actions').querySelector('[data-company-invite]')) await companyInvitations.mount(list);
+        }
         else if(r.view==='campaigns'){el('breadcrumbs').hidden=true;el('navigation-back').hidden=true;el('navigation-icon').innerHTML=navIcon('campaign');await campaignDirectory.mount(el('navigation-results'),r.state||'');}
         else if(r.view==='metrics'){await metrics();}
         else if(r.view==='recipients'){if(!internal())throw new Error('Sección no disponible.');el('visual-filters').hidden=false;await listing('organizations',version,{},'recipients');}

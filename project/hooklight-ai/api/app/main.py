@@ -1053,7 +1053,31 @@ def partner_metrics(portfolio_id: UUID | None = None, filters=Depends(partner_me
     return response
 
 
-from . import institutional_receipts, partner_settings
+from . import company_invitation_drafts, institutional_receipts, partner_settings
+
+
+@app.get('/v1/operator/company-invitations')
+def operator_company_invitations(offset: int = Query(0, ge=0, le=100000),
+                                 principal=Depends(require_platform_admin_access)):
+    return _partner_result(lambda: company_invitation_drafts.list_drafts(principal, offset))
+
+
+@app.post('/v1/operator/company-invitations', status_code=201)
+def operator_create_company_invitation(payload: company_invitation_drafts.InvitationDraftInput,
+                                        principal=Depends(require_platform_admin_access)):
+    return _partner_result(lambda: company_invitation_drafts.create_draft(principal, payload))
+
+
+@app.get('/v1/partner/company-invitations')
+def partner_company_invitations(offset: int = Query(0, ge=0, le=100000),
+                                principal=Depends(require_partner_writer)):
+    return _partner_result(lambda: company_invitation_drafts.list_drafts(principal, offset))
+
+
+@app.post('/v1/partner/company-invitations', status_code=201)
+def partner_create_company_invitation(payload: company_invitation_drafts.InvitationDraftInput,
+                                       principal=Depends(require_partner_writer)):
+    return _partner_result(lambda: company_invitation_drafts.create_draft(principal, payload))
 
 
 @app.post('/v1/partner/organizations/{client_id}/consent-link')

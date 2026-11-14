@@ -116,6 +116,7 @@ function logout() {
   setNotifications(false);
   partnerSearch.reset();
   directory.reset();
+  companyInvitations.reset();
   $('#partner-search').replaceChildren();
   campaignDetail.reset();
   setToken('');
@@ -567,9 +568,12 @@ function renderBreadcrumb(section, clientName) {
     '<span aria-current="page">' + E(clientName || title) + '</span>';
 }
 
+const companyInvitations = createCompanyInvitations({api,endpoint:'/v1/partner/company-invitations',escapeHtml:E});
+
 async function route() {
   if (!state.data) return;
   const revision = ++state.version;
+  companyInvitations.reset();
   const [view, id, tab = 'results', campaign] = location.hash.slice(2).split('?')[0].split('/');
   campaignDetail.reset();
   if (view !== 'metrics') partnerMetrics?.reset();
@@ -583,7 +587,12 @@ async function route() {
   const {clients,requests,authorizations} = state.data;
   const root = $('#section-'+panel);
   if (panel === 'overview') overview();
-  if (panel === 'clients') await directory.mount($('#client-list'));
+  if (panel === 'clients') {
+    const list = $('#client-list');
+    await directory.mount(list);
+    if (revision !== state.version) return;
+    if (manager()) await companyInvitations.mount(list);
+  }
   else directory.reset();
   if (panel === 'campaigns') root.innerHTML = heading('Campañas',requestButton()) + card('Campañas de la cartera',campaignTable(clients,false,requests));
   if (panel === 'results') root.innerHTML = heading('Resultados') + card('Resultados por campaña',campaignTable(clients,true));
@@ -748,6 +757,7 @@ async function downloadFile(path,filename) {
 $('#app-view').addEventListener('click', event => {
   const button = event.target.closest('button');
   if (!button) return;
+  if (button.hasAttribute('data-company-invite') && manager()) companyInvitations.open(button);
   if (button.dataset.toggle && manager()) {
     const target = document.getElementById(button.dataset.toggle);
     target.hidden = !target.hidden;

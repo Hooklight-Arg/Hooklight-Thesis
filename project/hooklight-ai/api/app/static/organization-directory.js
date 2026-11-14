@@ -1,3 +1,89 @@
+function createCompanyInvitations({api, endpoint, escapeHtml:E}) {
+  let host, dialog, opener, version = 0;
+  const pageSize = 25;
+  const date = new Intl.DateTimeFormat('es-AR', {dateStyle:'short',timeZone:'America/Argentina/Buenos_Aires'});
+  function reset() {
+    version++;
+    if (dialog?.open) dialog.close();
+    dialog?.remove();
+    host?.remove();
+    host = dialog = opener = null;
+  }
+  async function draw(offset = 0) {
+    const ticket = ++version, target = host;
+    target.innerHTML = '<h2>Borradores de invitación</h2><p role="status">Cargando…</p>';
+    try {
+      const data = await api(endpoint+'?offset='+offset);
+      if (ticket !== version || !target.isConnected) return;
+      const rows = data.items.map(row => '<tr><th scope="row">'+E(row.company_name || 'Sin nombre')+
+        '</th><td>'+E(row.contact_email)+'</td><td>'+E(row.created_by_name)+'</td><td>'+
+        E(date.format(new Date(row.created_at)))+'</td><td>Borrador</td></tr>').join('');
+      target.innerHTML = '<h2>Borradores de invitación</h2>'+
+        (rows ? '<div class="table-wrap org-table-wrap" tabindex="0" role="region" aria-label="Borradores de invitación">'+
+          '<table class="org-table"><thead><tr><th scope="col">Empresa</th><th scope="col">Correo</th><th scope="col">Creado por</th><th scope="col">Creado</th><th scope="col">Estado</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+          : '<p>Todavía no hay borradores.</p>')+
+        '<div class="org-pagination">'+(offset ? '<button type="button" class="button quiet" data-invite-prev>Anterior</button>' : '')+
+        (data.next_offset != null ? '<button type="button" class="button quiet" data-invite-next>Siguiente</button>' : '')+'</div>';
+      target.querySelector('[data-invite-prev]')?.addEventListener('click',()=>draw(Math.max(0,offset-pageSize)));
+      target.querySelector('[data-invite-next]')?.addEventListener('click',()=>draw(data.next_offset));
+    } catch (error) {
+      if (ticket !== version || !target.isConnected) return;
+      target.querySelector('[role=status]').textContent = error.message;
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'button secondary';
+      retry.textContent = 'Reintentar';
+      retry.onclick = () => draw(offset);
+      target.append(retry);
+    }
+  }
+  function mount(directory) {
+    reset();
+    host = document.createElement('section');
+    host.className = 'panel detail-panel';
+    directory.after(host);
+    return draw();
+  }
+  function open(button) {
+    if (!host?.isConnected || dialog?.open) return;
+    opener = button;
+    dialog = document.createElement('dialog');
+    dialog.className = 'company-invitation-dialog';
+    dialog.setAttribute('aria-label','Invitar empresa');
+    dialog.innerHTML = '<form class="stack-form"><h2>Invitar empresa</h2><p>Guardá los datos de contacto como borrador.</p>'+
+      '<label>Correo del responsable<input type="email" name="contact_email" maxlength="254" required></label>'+
+      '<label>Nombre de la empresa<input name="company_name" maxlength="200"></label>'+
+      '<label>Mensaje<textarea name="message" maxlength="2000" rows="3"></textarea></label>'+
+      '<p role="status"></p><div class="form-actions">'+
+      '<button type="button" class="button quiet" data-cancel-invitation>Cancelar</button>'+
+      '<button type="submit" class="button primary">Guardar borrador</button></div></form>';
+    const current = dialog, form = dialog.querySelector('form'), submit = form.querySelector('[type=submit]');
+    current.addEventListener('cancel',event=>{if(submit.disabled)event.preventDefault();});
+    current.addEventListener('close',()=>{
+      current.remove();
+      if (dialog === current) { dialog = null; opener?.focus(); }
+    });
+    form.querySelector('[data-cancel-invitation]').onclick = () => {if (!submit.disabled) current.close();};
+    form.onsubmit = async event => {
+      event.preventDefault();
+      submit.disabled = true;
+      const status = form.querySelector('[role=status]');
+      status.textContent = '';
+      try {
+        await api(endpoint,{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(form)))});
+        if (dialog !== current) return;
+        current.close();
+        await draw();
+      } catch (error) {
+        if (dialog === current) status.textContent = error.message;
+      } finally { submit.disabled = false; }
+    };
+    document.body.append(dialog);
+    current.showModal();
+  }
+  return {mount,open,reset};
+}
+
 /* Explicit filters and selection; no lifecycle command runs without a preview. */
 function createOrganizationDirectory({api,context,escapeHtml,onError,onSuccess=()=>{},portfolio=null}) {
   const E=escapeHtml,defaults={search:'',country:'',province:'',department:'',locality:'',statuses:['current'],industries:[],provinces:[],campaign_states:[],needs_attention:false,sort:'name'};

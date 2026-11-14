@@ -79,7 +79,7 @@
         </section>
 
         <section id="section-clients" class="section">
-          <div class="heading"><h1>Empresas</h1><button class="button primary" type="button" data-toggle="client-form" data-requires-local data-manage>Nueva organización · Solo LOCAL</button></div>
+          <div class="heading"><h1>Empresas</h1><div class="form-actions"><button class="button secondary" type="button" data-company-invite data-manage>Invitar empresa</button><button class="button primary" type="button" data-toggle="client-form" data-requires-local data-manage>Nueva organización · Solo LOCAL</button></div></div>
           <form id="client-form" class="panel form-grid" hidden>
             <p class="meta wide">En el servidor las empresas llegan por el formulario.</p>
             <label>Razón social<input name="legal_name" required minlength="2"></label><label>Nombre comercial<input name="trade_name"></label>
@@ -145,8 +145,8 @@
   <script src="/operator/operator-metrics.js?v=ajustes-20261113" defer></script>
   <script src="/operator/campaign-detail.js?v=ajustes-20261113" defer></script>
   <script src="/operator/operator-workspace.js?v=partner-v3" defer></script>
-  <script src="/operator/organization-directory.js?v=partner-v3" defer></script>
+  <script src="/operator/organization-directory.js?v=invitation-drafts" defer></script>
   <script src="/operator/organization-detail.js?v=partner-b3" defer></script>
-  <script src="/partner/partner.js?v=partner-b3" defer></script>
+  <script src="/partner/partner.js?v=invitation-drafts" defer></script>
 </body>
 </html>
