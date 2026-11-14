@@ -453,9 +453,31 @@ function authorizationPeriod(authorization) {
 }
 
 function renderTeam() {
-  $('#team-list').innerHTML = card('Equipo',table(['NOMBRE','CORREO','ROL','ESTADO'],state.data.team.map(m => [
-    E(m.display_name),E(m.email),E(label(m.role)),chip(label(m.status),m.status==='active'?'success':'neutral')
-  ]),'Equipo de la cartera'));
+  const writable=state.user.role==='partner_admin'&&manager();
+  const form=$('#team-form');
+  const roles={
+    partner_admin:{label:'Administrador',description:'Gestiona Simulator, empresas y equipo.'},
+    partner_manager:{label:'Gestor',description:'Gestiona empresas y campañas de la cartera.'},
+    partner_analyst:{label:'Analista',description:'Consulta empresas, resultados y métricas.'},
+  };
+  const members=state.data.team.map(member=>({...member,self:member.email===state.user.email}));
+  renderTeamDirectory({host:$('#team-list'),members,roles,E,onEdit:writable?(member)=>{
+    form.reset();
+    for(const key of ['email','display_name','role','status']){
+      if(member)form.elements[key].value=member[key];
+    }
+    form.elements.email.readOnly=Boolean(member);
+    form.hidden=false;
+    form.elements[member?'display_name':'email'].focus();
+  }:null,onToggle:writable?async member=>{
+    const status=member.status==='active'?'suspended':'active';
+    const accepted=await HooklightOrder.confirm({title:status==='suspended'?'Desactivar integrante':'Activar integrante',body:member.display_name});
+    if(!accepted||!form.isConnected)return;
+    try{
+      await api('/v1/partner/team',{method:'PUT',body:JSON.stringify({email:member.email,display_name:member.display_name,role:member.role,status})});
+      await refresh();
+    }catch(error){showMessage(error.message);}
+  }:null});
 }
 
 function productUsage(client) {
@@ -834,7 +856,6 @@ async function mutate(form, path, method, body) {
 $('#app-view').addEventListener('submit',event => {
   const form = event.target;
   event.preventDefault();
-  if (form.id === 'partner-password-form') return changePassword(form);
   if (form.id === 'partner-profile-form') return saveProfile(form);
   if (!manager()) return;
   const body = formData(form);
@@ -1052,18 +1073,10 @@ const profileFields = [
 async function renderSettings(root, panel, revision) {
   root.textContent = 'Cargando…';
   if (panel === 'account') {
-    const account = await api('/v1/partner/account');
-    if (revision !== state.version) return;
-    root.innerHTML = heading('Mi cuenta') + card(account.name,'<p>'+E(account.email)+'</p>' +
-      (account.password_editable ? '<form id="partner-password-form" class="form-grid">' +
-        '<label>Contraseña actual<input name="current_password" required type="password" autocomplete="current-password"></label>' +
-        '<label>Nueva contraseña<input name="new_password" required type="password" autocomplete="new-password"></label>' +
-        '<label>Repetí la nueva contraseña<input name="confirmation" required type="password" autocomplete="new-password"></label>' +
-        '<button type="submit" class="button primary">Cambiar contraseña</button></form>' :
-        '<p>La contraseña se administra en tu proveedor de identidad.</p>') +
-      '<div class="form-actions"><button type="button" class="button quiet" data-account-logout>Cerrar sesión</button></div>');
-    if (location.hash === '#/account/password') $('#partner-password-form input',root)?.focus();
-    $('[data-account-logout]',root).onclick = logout;
+    root.innerHTML=heading('Mi cuenta')+'<div data-account-content></div>';
+    await HooklightOrder.account({host:$('[data-account-content]',root),api,E,
+      current:()=>revision===state.version,endpoint:'/v1/partner/account',
+      roleLabel:label(state.user.role),signOut:logout,openPassword:location.hash==='#/account/password'});
     return;
   }
   const {details} = await api('/v1/partner/profile'+query());
@@ -1146,17 +1159,6 @@ async function saveProfile(form) {
     if (image?.size) body.logo = await readProfileLogo(image);
     await mutate(form,'/v1/partner/profile','PUT',body);
   } catch (error) { showMessage(error.message); }
-}
-
-async function changePassword(form) {
-  const button = $('button[type=submit]',form);
-  button.disabled = true;
-  try {
-    await api('/v1/partner/account/password',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(form)))});
-    logout();
-    $('#auth-message').textContent = 'Contraseña actualizada. Ingresá con la nueva contraseña.';
-  } catch (error) { showMessage(error.message); }
-  finally { button.disabled = false; }
 }
 
 async function copyRenewal(button) {

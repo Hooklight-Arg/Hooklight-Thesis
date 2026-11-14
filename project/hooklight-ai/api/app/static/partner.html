@@ -12,6 +12,9 @@
   <link rel="stylesheet" href="/partner/partner.css?v=partner-c3-simulator">
   <link rel="stylesheet" href="/operator/campaign-detail.css">
   <link rel="stylesheet" href="/operator/operator-metrics.css">
+  <link rel="stylesheet" href="/operator/operator-administration.css?v=partner-c3-equipo">
+  <link rel="stylesheet" href="/operator/operator-products.css?v=suscriptores-c3">
+  <link rel="stylesheet" href="/operator/operator-order.css?v=verify-activity">
   <link rel="stylesheet" href="/operator/vendor/leaflet.css">
 </head>
 <body>
@@ -114,12 +117,11 @@
         </section>
 
         <section id="section-team" class="section">
-          <div class="heading"><div><p class="eyebrow">ACCESO MÍNIMO</p><h1>Usuarios y roles</h1></div><button class="button primary" data-toggle="team-form" data-manage>Agregar usuario</button></div>
-          <article class="isolation"><strong>Roles separados</strong><p>Administrador gestiona usuarios; gestor opera clientes y permisos; analista sólo consulta métricas.</p></article>
+          <div class="heading"><h1>Usuarios y roles</h1></div>
           <form id="team-form" class="panel form-grid" hidden>
             <label>Nombre<input name="display_name" required minlength="2"></label><label>Correo<input name="email" type="email" required></label>
             <label>Rol<select name="role"><option value="partner_analyst">Analista</option><option value="partner_manager">Gestor</option><option value="partner_admin">Administrador</option></select></label><label>Estado<select name="status"><option value="invited">Invitado</option><option value="active">Activo</option><option value="suspended">Suspendido</option></select></label>
-            <label id="initial-password-label" hidden>Contraseña inicial LOCAL<input name="initial_password" type="password" minlength="8" maxlength="128" autocomplete="new-password"><small>Solo para cuentas nuevas sin contraseña. No reemplaza credenciales existentes.</small></label><div class="form-actions wide"><button class="button quiet" data-cancel="team-form" type="button">Cancelar</button><button class="button primary">Guardar usuario</button></div>
+            <label id="initial-password-label" hidden>Contraseña inicial LOCAL<input name="initial_password" type="password" minlength="12" maxlength="128" autocomplete="new-password"><small>Solo para cuentas nuevas sin contraseña. No reemplaza credenciales existentes.</small></label><div class="form-actions wide"><button class="button quiet" data-cancel="team-form" type="button">Cancelar</button><button class="button primary">Guardar usuario</button></div>
           </form>
           <div id="team-list" class="table-panel"></div>
         </section>
@@ -150,6 +152,8 @@
   <script src="/operator/link-modal.js?v=partner-c1" defer></script>
   <script src="/operator/operator-notifications.js?v=partner-c3-simulator" defer></script>
   <script src="/operator/organization-detail.js?v=partner-c3-consent" defer></script>
-  <script src="/partner/partner.js?v=partner-c3-consent" defer></script>
+  <script src="/operator/operator-order.js?v=partner-c3-cuenta" defer></script>
+  <script src="/operator/operator-administration.js?v=partner-c3-equipo" defer></script>
+  <script src="/partner/partner.js?v=partner-c3-equipo" defer></script>
 </body>
 </html>

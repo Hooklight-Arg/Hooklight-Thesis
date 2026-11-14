@@ -1,4 +1,37 @@
 /* Administration uses the existing shell, session and cancellation boundary. */
+function renderTeamDirectory({host,members,roles,E,onEdit,onToggle}){
+ const writable=Boolean(onEdit);
+ host.innerHTML=`<section class="pa-workspace"><div class="pa-card"><div class="pa-section-heading">
+   <div><h2>Equipo</h2><p>Accesos a esta cartera.</p></div>
+   <label class="pa-search">Buscar <input type="search" placeholder="Nombre o correo" data-team-search></label>
+   ${writable?'<button type="button" class="button primary" data-team-add>Agregar usuario</button>':''}</div>
+   <div data-team-table></div></div><div class="pa-role-guide"><h3>Qué habilita cada rol</h3>
+   ${Object.values(roles).map(role=>`<p><strong>${E(role.label)}</strong> · ${E(role.description)}</p>`).join('')}</div></section>`;
+ const input=host.querySelector('[data-team-search]');
+ const target=host.querySelector('[data-team-table]');
+ function draw(){
+  const query=input.value.trim().toLocaleLowerCase('es-AR');
+  const filtered=members.filter(member=>[member.display_name,member.email].join(' ').toLocaleLowerCase('es-AR').includes(query));
+  target.innerHTML=filtered.length?`<div class="pa-table"><table class="pa-team-table"><thead><tr><th>Persona</th><th>Rol</th><th>Estado</th>${writable?'<th>Acciones</th>':''}</tr></thead>
+   <tbody>${filtered.map(member=>{
+    const role=roles[member.role];
+    const states={active:'Activo',invited:'Invitado',suspended:'Suspendido'};
+    return `<tr><td><div class="pa-person"><span class="pa-avatar" aria-hidden="true">${E((member.display_name||member.email)[0].toUpperCase())}</span><div><strong class="pa-person-name">${E(member.display_name||member.email)}</strong><span class="pa-person-email">${E(member.email)}</span></div></div></td>
+      <td><span class="pa-role" title="${E(role?.description)}">${E(role?.label)}</span></td><td><span class="pa-badge${member.status==='active'?'':' pa-inactive'}">${E(states[member.status])}</span></td>
+      ${writable?`<td class="pa-row-actions"><button class="button quiet" type="button" data-team-edit="${E(member.id)}">Editar acceso</button>
+      <button class="button quiet" type="button" data-team-toggle="${E(member.id)}" ${member.self?'disabled':''}>${member.status==='active'?'Desactivar':'Activar'}</button></td>`:''}</tr>`;
+   }).join('')}</tbody></table></div>`:'<p class="pa-empty">Sin integrantes para esta búsqueda.</p>';
+ }
+ input.oninput=draw;
+ host.querySelector('[data-team-add]')?.addEventListener('click',()=>onEdit());
+ target.onclick=event=>{
+  const edit=event.target.closest('[data-team-edit]'),toggle=event.target.closest('[data-team-toggle]');
+  if(edit)onEdit?.(members.find(member=>member.id===edit.dataset.teamEdit));
+  if(toggle&&!toggle.disabled)onToggle?.(members.find(member=>member.id===toggle.dataset.teamToggle));
+ };
+ draw();
+}
+
 function createPlatformAdministration({api,state,escapeHtml:E,current}){
  const personName=value=>String(value).split(/(\s+)/).map(part=>/\S/.test(part)?'<span>'+E(part)+'</span>':E(part)).join('');
  const personEmail=value=>{
