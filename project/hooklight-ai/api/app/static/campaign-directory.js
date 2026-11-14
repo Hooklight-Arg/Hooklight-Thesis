@@ -7,11 +7,14 @@ function readOnlyStatus(value, escape){
   return `<span class="campaign-status state-chip ${stateClass} ${tone}">${escape(label)}</span>`;
 }
 if(typeof window!=='undefined')window.HooklightCampaignStatus=readOnlyStatus;
-function createCampaignDirectory({api,context,escapeHtml,onError}) {
+function createCampaignDirectory({api,context,escapeHtml,onError,
+  read=query=>api('/v1/operator/campaign-directory?'+query),
+  href=row=>'#/campaigns/'+encodeURIComponent(row.id), fixedStates=[], showOpens=true}) {
   const E=escapeHtml,defaults={search:'',organization_id:'',states:[],sort:'newest'};
   const states=campaignStates;
   const stages=[['running','En curso',['running']],['preparation','En preparación',['draft','approved','scheduled']],['closed','Cerradas',['completed','cancelled']]];
   const orders={newest:'Más recientes',oldest:'Más antiguas',clicks_desc:'Mayor % de clics / vulnerabilidad',clicks_asc:'Menor % de clics / vulnerabilidad',opens_desc:'Mayor % de aperturas',opens_asc:'Menor % de aperturas',participants_desc:'Más participantes',participants_asc:'Menos participantes'};
+  if(!showOpens){delete orders.opens_desc;delete orders.opens_asc;}
   const funnel='<svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>';
   let host=null,options={...defaults},limit=15,data=null,epoch=0,ticket=0,timer=null,identity='',selected=new Map(),popover=null,opener=null,toggleOpen=false;
   let expanded={running:true,preparation:false,closed:false},groups={},groupOffsets={running:0,preparation:0,closed:0},revealGroups=true;
@@ -41,11 +44,11 @@ function createCampaignDirectory({api,context,escapeHtml,onError}) {
   function heading(label,key){const active=options.sort.startsWith(key)||key==='date'&&['newest','oldest'].includes(options.sort),asc=options.sort.endsWith('_asc')||options.sort==='oldest';return `<button class="org-column-filter ${active?'is-filtered':''}" type="button" data-campaign-sort="${key}" aria-label="Ordenar por ${label.toLowerCase()}">${label} <span aria-hidden="true">${active?asc?'↑':'↓':'↕'}</span></button>`;}
   function ariaSort(key){return options.sort.startsWith(key)||key==='date'&&['newest','oldest'].includes(options.sort)?options.sort.endsWith('_asc')||options.sort==='oldest'?'ascending':'descending':'none';}
 
-  function row(r){const url='#/campaigns/'+encodeURIComponent(r.id),severity=r.click_rate===null?'':r.click_rate<10?'low':r.click_rate<20?'medium':'high';return `<tr class="campaign-row resource-row" data-campaign-row="${E(r.id)}">
+  function row(r){const url=E(href(r)),severity=r.click_rate===null?'':r.click_rate<10?'low':r.click_rate<20?'medium':'high';return `<tr class="campaign-row resource-row" data-campaign-row="${E(r.id)}">
     <td class="campaign-select"><input type="checkbox" data-campaign-check="${E(r.id)}" aria-label="Seleccionar ${E(r.name)}" ${selected.has(r.id)?'checked':''}></td>
     <th scope="row"><a class="campaign-name" href="${url}">${E(window.HooklightNavigation?.human({kind:'campaign',...r})||r.name)}</a><small class="campaign-organization">${E(r.organization_name)} · ${E(r.industry||'Sector sin informar')}</small></th>
-    <td class="campaign-people"><strong>${nf.format(r.participants)}</strong><small>personas</small></td>
-    <td>${r.click_rate===null?'<span class="campaign-no-results">—</span>':`<div class="campaign-results"><span class="campaign-clicks ${severity}"><strong>${percent(r.click_rate)}</strong><small>clics</small></span><span><strong>${percent(r.open_rate)}</strong><small>aperturas</small></span></div>`}</td>
+    <td class="campaign-people"><strong>${r.participants==null?'—':nf.format(r.participants)}</strong><small>personas</small></td>
+    <td>${r.click_rate===null?'<span class="campaign-no-results">—</span>':`<div class="campaign-results"><span class="campaign-clicks ${severity}"><strong>${percent(r.click_rate)}</strong><small>clics</small></span>${showOpens?`<span><strong>${percent(r.open_rate)}</strong><small>aperturas</small></span>`:''}</div>`}</td>
     <td>${readOnlyStatus(r.state,E)}</td>
     <td class="campaign-date">${r.date?`<time datetime="${E(r.date)}">${date(r.date)}</time>`:'—'}<small>${E(r.date_label)}</small></td>
     <td class="campaign-arrow"><a href="${url}" aria-label="Abrir campaña ${E(r.name)}">›</a></td></tr>`;}
@@ -99,21 +102,21 @@ function createCampaignDirectory({api,context,escapeHtml,onError}) {
     save();closeFilter();const version=epoch,current=++ticket,owner=context().token,target=host;
     target.setAttribute('aria-busy','true');target.querySelectorAll('button,select,[type=checkbox]').forEach(n=>n.disabled=true);
     const active=()=>version===epoch&&current===ticket&&owner===context().token&&target===host;
-    const queryFor=(states,extra={})=>{const query=new URLSearchParams({scope:context().user?.role==='platform_admin'?'global':'organization',search:options.search,sort:options.sort,limit,offset:0,...extra});if(options.organization_id)query.set('organization_id',options.organization_id);states.forEach(s=>query.append('states',s));return query;};
+    const queryFor=(states,extra={})=>{const query=new URLSearchParams({scope:context().user?.role==='platform_admin'?'global':'organization',search:options.search,sort:options.sort,limit,offset:0,...extra});if(options.organization_id)query.set('organization_id',options.organization_id);states.forEach(s=>query.append('states',s));fixedStates.forEach(s=>query.append('fixed_states',s));return query;};
     try{
-      const metadata=await api('/v1/operator/campaign-directory?'+queryFor(options.states,{limit:1}));if(!active())return;
+      const metadata=await read(queryFor(options.states,{limit:1}));if(!active())return;
       if(revealGroups){const filtered=!!(options.search||options.organization_id||options.states.length);expanded=Object.fromEntries(stages.map(([key])=>[key,filtered?metadata.stage_counts[key]>0:key==='running']));revealGroups=false;}
       const fetched=await Promise.all(stages.filter(([key])=>expanded[key]&&!groups[key]?.loaded).map(async([key,,values])=>{
         const chosen=values.filter(s=>!options.states.length||options.states.includes(s));
         if(!chosen.length||!metadata.stage_counts[key])return [key,{items:[],loaded:true}];
         const count=metadata.stage_counts[key];let offset=groupOffsets[key];if(offset>=count)offset=Math.max(0,Math.ceil(count/limit)-1)*limit;
-        const value=await api('/v1/operator/campaign-directory?'+queryFor(chosen,{offset}));return [key,{items:value.items,loaded:true,offset}];
+        const value=await read(queryFor(chosen,{offset}));return [key,{items:value.items,loaded:true,offset}];
       }));if(!active())return;
       for(const [key,value] of fetched){groups[key]=value;groupOffsets[key]=value.offset||0;}
       data={...metadata,items:stages.flatMap(([key])=>groups[key]?.items||[])};draw(focusSearch,caret,focusStage);
     }finally{if(active())target.setAttribute('aria-busy','false');}
   }
   function reset(){epoch++;ticket++;clearTimeout(timer);closeFilter();host=null;data=null;selected.clear();expanded={running:true,preparation:false,closed:false};groups={};groupOffsets={running:0,preparation:0,closed:0};revealGroups=true;}
-  async function mount(target,initialState=''){reset();host=target;identity='hooklight_campaign_directory:'+JSON.stringify([context().user?.id||context().user?.email,context().user?.role,context().user?.organization_id]);restore();if(initialState)options.states=({active:['running'],preparation:['draft','approved','scheduled'],closed:['completed','cancelled']})[initialState]||(Object.hasOwn(states,initialState)?[initialState]:[]);await load();}
+  async function mount(target,initialState=''){reset();host=target;identity='hooklight_campaign_directory:'+JSON.stringify([context().user?.id||context().user?.email,context().user?.role,context().user?.organization_id,...fixedStates]);restore();if(initialState)options.states=({active:['running'],preparation:['draft','approved','scheduled'],closed:['completed','cancelled']})[initialState]||(Object.hasOwn(states,initialState)?[initialState]:[]);await load();}
   return {mount,reset};
 }

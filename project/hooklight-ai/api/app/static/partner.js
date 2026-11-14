@@ -354,6 +354,46 @@ function campaignTable(clients, onlyCompleted = false, requests = []) {
   return table(['CAMPAÑA',...(clients.length === 1 ? [] : ['CLIENTE']),'PERÍODO','CLIC','ESTADO','INFORME'],items,'Campañas de la cartera');
 }
 
+const createPortfolioCampaignDirectory = fixedStates => createCampaignDirectory({
+  api, context: () => ({token:state.token, user:{...state.user, organization_id:state.portfolio}}),
+  escapeHtml:E, onError:error=>showMessage(error.message), fixedStates, showOpens:false,
+  href:row=>'#/'+clientPath(row.client)+'/campaigns/'+encodeURIComponent(row.id),
+  read:query=>{
+    const rows=state.data.clients.flatMap(client=>client.campaigns.map(campaign=>({
+      ...campaign, client, organization_id:client.id, organization_name:nameOf(client),
+      industry:client.industry, open_rate:null, date_label:''
+    })));
+    const needle=(query.get('search')||'').toLocaleLowerCase('es');
+    const company=query.get('organization_id');
+    const statuses=query.getAll('states');
+    const fixed=query.getAll('fixed_states');
+    const stages={running:['running'],preparation:['draft','approved','scheduled'],closed:['completed','cancelled']};
+    const filtered=rows.filter(row=>
+      (!company||row.organization_id===company)&&Object.values(stages).flat().includes(row.state)&&
+      (!fixed.length||fixed.includes(row.state))&&
+      (!statuses.length||statuses.includes(row.state))&&
+      [row.name,row.organization_name,row.industry].some(value=>value?.toLocaleLowerCase('es').includes(needle)));
+    const sort=query.get('sort');
+    const metric=sort.startsWith('clicks')?'click_rate':sort.startsWith('participants')?'participants':sort.startsWith('opens')?'open_rate':null;
+    const direction=sort==='oldest'||sort.endsWith('_asc')?1:-1;
+    filtered.sort((a,b)=>{
+      if(metric&&(a[metric]==null)!==(b[metric]==null))return a[metric]==null?1:-1;
+      const comparison=metric ? (a[metric]??0)-(b[metric]??0) : Date.parse(a.date)-Date.parse(b.date);
+      return direction*comparison||a.id.localeCompare(b.id);
+    });
+    const offset=Number(query.get('offset')),limit=Number(query.get('limit'));
+    return {
+      items:filtered.slice(offset,offset+limit), matched_total:filtered.length,
+      organizations:state.data.clients.map(client=>({id:client.id,name:nameOf(client)})),
+      stage_counts:Object.fromEntries(Object.entries(stages).map(([key,values])=>[
+        key,filtered.filter(row=>values.includes(row.state)).length
+      ]))
+    };
+  }
+});
+const portfolioCampaignDirectory=createPortfolioCampaignDirectory([]);
+const portfolioResultsDirectory=createPortfolioCampaignDirectory(['completed']);
+
 function authorizationReceipt(item) {
   return item?.receipt_available
     ? action('Ver / descargar PDF','data-authorization="'+E(item.id)+'"','quiet')
@@ -586,6 +626,8 @@ async function route() {
   companyInvitations.reset();
   const [view, id, tab = 'results', campaign] = location.hash.slice(2).split('?')[0].split('/');
   campaignDetail.reset();
+  portfolioCampaignDirectory.reset();
+  portfolioResultsDirectory.reset();
   if (view !== 'metrics') partnerMetrics?.reset();
   const current = view === 'clients' && id ? 'client' : view || 'overview';
   const allowed = allowedSections().includes(view || 'overview');
@@ -604,8 +646,16 @@ async function route() {
     if (manager()) await companyInvitations.mount(list);
   }
   else directory.reset();
-  if (panel === 'campaigns') root.innerHTML = heading('Campañas',requestButton()) + card('Campañas de la cartera',campaignTable(clients,false,requests));
-  if (panel === 'results') root.innerHTML = heading('Resultados') + card('Resultados por campaña',campaignTable(clients,true));
+  if (panel === 'campaigns' || panel === 'results') {
+    root.innerHTML = heading(panel==='campaigns'?'Campañas':'Resultados',panel==='campaigns'?requestButton():'')+
+      '<div data-portfolio-campaigns><p role="status">Cargando campañas…</p></div>'+
+      (panel==='campaigns'&&requests.some(row=>row.request_type==='partner_campaign')?
+        '<p><a href="#/requests">Ver solicitudes de campaña</a></p>':'');
+    try {
+      const directory=panel==='results'?portfolioResultsDirectory:portfolioCampaignDirectory;
+      await directory.mount($('[data-portfolio-campaigns]',root),panel==='results'?'completed':'');
+    } catch(error) { if(revision===state.version)blocked(panel,error.message); }
+  }
   if (panel === 'products') renderPortfolioUsage(root, clients, id);
   if (panel === 'requests') {
     const pending = requests.filter(item=>item.state === 'pending' || item.state === 'correction_requested');
@@ -613,8 +663,16 @@ async function route() {
       E(item.title),E(nameOf(clients.find(client=>client.id===item.client_id) || {})),D(item.created_at),chip(requestState(item.state))
     ]),'Solicitudes pendientes');
     const plans = pending.filter(item=>item.request_type === 'partner_plan');
-    root.innerHTML = heading('Pendientes') + card('Solicitudes de campaña',requestTable(pending.filter(item=>item.request_type !== 'partner_plan'))) +
-      card(N(plans.length)+(plans.length===1?' cambio de plan esperando aprobación':' cambios de plan esperando aprobación'),requestTable(plans));
+    root.innerHTML = heading('Pendientes') + '<label>Buscar solicitud<input type="search" data-request-search></label><div data-request-lists></div>';
+    const search=$('[data-request-search]',root);
+    const renderRequests=()=>{
+      const filter=items=>HooklightNavigation.filterReview(items.map(item=>({...item,name:item.title,
+        organization_name:nameOf(clients.find(client=>client.id===item.client_id)||{})})),{query:search.value.trim()});
+      $('[data-request-lists]',root).innerHTML=card('Solicitudes de campaña',requestTable(filter(pending.filter(item=>item.request_type !== 'partner_plan')))) +
+        card('Cambios de plan esperando aprobación',requestTable(filter(plans)));
+    };
+    search.oninput=renderRequests;
+    renderRequests();
   }
   if (panel === 'team') renderTeam();
   if (panel === 'account' || panel === 'profile') renderSettings(root,panel,revision).catch(error => { if (revision === state.version) blocked(panel,error.message); });
@@ -647,11 +705,33 @@ async function route() {
           'partner.organization.linked':'Organización vinculada','partner.campaign.requested':'Campaña solicitada',
           campaign_created:'Campaña creada',campaign_activated:'Campaña activada',campaign_deactivated:'Campaña detenida',
           campaign_results_closed_successfully:'Resultados cerrados'};
-        if (revision === state.version) root.innerHTML = heading('Actividad') + card('Actividad de la cartera',table(
-          ['ACCIÓN','CLIENTE','ROL','FECHA','DOCUMENTO'],items.map(item => [E(verbs[item.action] || 'Cambio registrado'),E(item.client_name||'—'),
-            E(label(item.actor_role)),D(item.occurred_at),item.action==='partner.authorization.linked'
-              ? authorizationReceipt(state.data.authorizations.find(row=>row.id===item.resource_id))
-              : '—']),'Actividad de la cartera'));
+        if (revision !== state.version) return;
+        root.innerHTML=heading('Actividad')+'<form class="activity-filters"><label>Buscar en la actividad<input name="query" type="search"></label><label>Desde<input name="from" type="date"></label><label>Hasta<input name="to" type="date"></label></form><div data-activity-list></div>';
+        const form=$('form',root),pageSize=15;
+        let page=0;
+        const draw=()=>{
+          const {query,from,to}=Object.fromEntries(new FormData(form));
+          const filtered=HooklightNavigation.filterActivity(items.map(item=>({...item,
+            organization_name:[item.client_name,verbs[item.action],label(item.actor_role)].filter(Boolean).join(' ')
+          })),{query,from,to});
+          const pages=Math.max(1,Math.ceil(filtered.length/pageSize));
+          page=Math.min(page,pages-1);
+          const rows=filtered.slice(page*pageSize,(page+1)*pageSize).map(item=>[
+            E(verbs[item.action]||'Cambio registrado'),E(item.client_name||'—'),E(label(item.actor_role)),D(item.occurred_at),
+            item.action==='partner.authorization.linked'?
+              authorizationReceipt(state.data.authorizations.find(row=>row.id===item.resource_id)):'—'
+          ]);
+          const list=$('[data-activity-list]',root);
+          list.innerHTML=card('Actividad de la cartera',table(['ACCIÓN','CLIENTE','ROL','FECHA','DOCUMENTO'],rows,'Actividad de la cartera'))+
+            '<div class="org-pagination"><p role="status">'+N(filtered.length)+' resultados</p>'+
+            '<button class="button quiet" type="button" data-previous '+(page?'':'disabled')+'>Anterior</button>'+
+            '<span>Página '+(page+1)+' de '+pages+'</span><button class="button quiet" type="button" data-next '+
+            (page+1>=pages?'disabled':'')+'>Siguiente</button></div>';
+          for(const [attribute,change] of [['previous',-1],['next',1]])$('[data-'+attribute+']',list).onclick=()=>{page+=change;draw();};
+        };
+        form.onsubmit=event=>event.preventDefault();
+        form.oninput=()=>{page=0;draw();};
+        draw();
       }
     } catch (error) { if (revision === state.version) blocked(panel,error.message); }
   }

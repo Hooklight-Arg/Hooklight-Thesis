@@ -387,6 +387,17 @@ html[data-theme] .partner-organization-detail {
 .account-menu-theme { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:44px; padding:4px 10px; }
 .account-menu-theme #theme { flex:none; display:grid; place-items:center; border-radius:8px; cursor:pointer; }
 .account-menu-footer { border-top:1px solid var(--line); padding-top:6px; margin-top:6px; }
+#section-campaigns, #section-results { min-width:0; }
+[data-portfolio-campaigns] {
+  --paper:var(--surface);
+  --canvas:var(--page);
+  --orange:var(--accent);
+  --campaign-surface:var(--surface);
+  --campaign-header:var(--soft);
+}
+[data-portfolio-campaigns] .campaign-table-wrap { overflow:auto; }
+[data-portfolio-campaigns] .campaign-name { color:var(--accent); }
+[data-portfolio-campaigns] .campaign-row:hover { background:var(--soft); }
 .detail-back a, .product-client-heading a, #section-metrics .metrics-full-name a { text-decoration: none; font-weight: 650; }
 .recovery-card { width: min(100%, 360px); padding: 36px 34px; border-radius: 18px; }
 .recovery-card h1 { font-size: 1.5rem; }
