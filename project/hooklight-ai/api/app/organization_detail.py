@@ -182,6 +182,7 @@ def metrics(cur, oid):
 
 def detail(principal, oid):
     require_enabled()
+    manage_simulations = principal.token_kind == 'user' and principal.role in {'platform_admin', 'campaign_manager'}
     with read(principal,oid) as cur:
         profile=load_profile(cur,oid)
         requests=request_rows(cur,oid,include_institutional=principal.role=='platform_admin' and principal.token_kind=='user') if principal.role in {'platform_admin','campaign_manager','approver'} else []
@@ -194,6 +195,16 @@ def detail(principal, oid):
             item.pop('edits',None)
             item['receipt_available'] = str(item['id']) in archived
         campaigns,summary=metrics(cur,oid)
+        can_start = False
+        if manage_simulations and profile['state'] == 'active':
+            from .campaign_creation import AUTHORIZATIONS
+
+            cur.execute(AUTHORIZATIONS + '''
+                AND NOT EXISTS (SELECT 1 FROM campaigns c
+                    WHERE c.organization_id=a.organization_id AND c.authorization_id=a.id)
+                LIMIT 1
+            ''', (oid,))
+            can_start = cur.fetchone() is not None
         cur.execute('''SELECT count(DISTINCT lower(p.email)) AS count FROM participants p
             WHERE p.organization_id=%s AND p.consent AND p.is_active AND EXISTS (
              SELECT 1 FROM intake_submissions i WHERE i.organization_id=p.organization_id
@@ -204,7 +215,8 @@ def detail(principal, oid):
 
     return dict(organization=profile,profile_hash=profile_hash(profile),requests=requests,campaigns=campaigns,summary=summary,
         renewal_availability=renewal_availability(campaigns) if profile['state'] != 'archived' else None,
-        permissions=dict(permanent_delete=principal.token_kind=='user' and principal.role=='platform_admin',review_company=principal.token_kind=='user' and principal.role=='platform_admin' and profile['state']!='archived',
+        can_start_simulation=can_start,
+        permissions=dict(manage_simulations=manage_simulations,permanent_delete=principal.token_kind=='user' and principal.role=='platform_admin',review_company=principal.token_kind=='user' and principal.role=='platform_admin' and profile['state']!='archived',
             edit=can_manage and profile['state']!='archived',create_campaign=can_manage and profile['state']=='active',
             lifecycle=principal.token_kind=='user' and principal.role=='platform_admin'),
         pending_count=sum(s['state'] in {'pending','correction_requested'} for s in requests))

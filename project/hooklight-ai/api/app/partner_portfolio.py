@@ -9,6 +9,7 @@ from functools import cache
 import re
 from typing import Literal
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from pydantic import Field, model_validator
 
@@ -312,6 +313,17 @@ def detail(principal, client_id, portfolio_id=None):
         client['renewal_availability'] = renewal_availability(
             [{'status': campaign['state'], 'is_active': campaign['is_active']} for campaign in client['campaigns']],
         ) if client['operational_organization_id'] else None
+        # Partner can request a campaign for an approved period. Creating the draft stays in Operativo.
+        local_day = datetime.now(ZoneInfo('America/Argentina/Buenos_Aires')).date()
+        client['can_start_simulation'] = (
+            principal.role in MANAGERS and principal.token_kind == 'user'
+            and any(item['product_code'] == 'simulator' and item['status'] == 'approved'
+                    and item['valid_from'] <= local_day <= item['valid_until']
+                    for item in data['authorizations'] if item['valid_from'] and item['valid_until'])
+            and not client['campaigns'] and not any(
+                request['request_type'] == 'partner_campaign' and request['state'] in {'pending', 'correction_requested'}
+                for request in requests)
+        )
         return {'settings': settings, 'client': client, 'requests': requests, 'authorizations': data['authorizations']}
 
 

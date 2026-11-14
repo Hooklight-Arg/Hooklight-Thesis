@@ -381,6 +381,7 @@ function createOperatorNavigation({api,state,setToken,invalidate,activateSection
     onNewEmail:value=>editor.open('email',value),
     onEmail:(email,campaign)=>{location.hash=N.href({kind:'email',id:email.id,organization_id:campaign.organization_id,campaign_id:campaign.id},email.approved?'content':'review');}});
   const organizationDetail=createOrganizationDetail({api,context:()=>state,onError,onLifecycleChange:()=>updateSidebarCounts(generation),
+    onNewCampaign:organization=>campaignDialog.open(organization),
     onDeleted:result=>{setToken(result.global_context.access_token);state.user=result.global_context.user;location.hash='#/global';}});
   function clearWorkspaces(){organizationDetail.reset();campaignDetail.reset();homeReviewers.forEach(r=>r.reset());homeReviewers=[];search.reset();singleReviewer.reset();editor.reset();flow.reset();authorizedTests.reset();organizationDirectory.reset();companyInvitations.reset();campaignDirectory.reset();metricsDashboard.reset();campaignDialog.reset();activityFilters={organization:'',campaign:'',query:'',from:'',to:''};activityPageSize=15;}
   function closeNewMenu(focus=false){const menu=el('home-new');if(menu?.open){menu.open=false;if(focus)menu.querySelector('summary').focus();}}

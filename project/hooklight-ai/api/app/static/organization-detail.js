@@ -7,19 +7,18 @@ function organizationDetailLayout({title,subtitle='',icon='▦',actions='',notic
   return `<header class="dhead"><div class="ic" aria-hidden="true">${icon}</div><div class="tt"><h1>${title}</h1><p class="sub">${subtitle}</p></div>${actions}</header>${notices}${navigation}<div id="od-pane" ${navigation?'role="tabpanel" aria-labelledby="od-tab-'+selected+'"':''}>${content}</div>${dialog}`;
 }
 
-function organizationRenewalControl(availability, canIssue, buttonClass='button secondary', action='') {
-  if (availability==='running') return '<span class="state-chip warning">Simulación en curso</span>';
-  if (!canIssue || !availability) return '';
-  if (availability==='awaiting_first_completion') {
-    return '<span><button class="'+buttonClass+'" type="button" disabled aria-describedby="od-renewal-note">Enviar formulario de nueva simulación</button> <small id="od-renewal-note">Disponible cuando termine la primera simulación</small></span>';
-  }
-  if (action) {
-    return '<button class="'+buttonClass+'" type="button" '+action+'>Enviar formulario de nueva simulación</button>';
-  }
-  return '<span class="state-chip success">Primera simulación finalizada</span>';
+function organizationSimulationControl({availability, canStart, canIssue, canManage=canIssue||canStart, startAction, renewalAction}) {
+  if (!availability || !canManage) return '';
+  const note = availability==='running' ? 'Hay una simulación en curso' :
+    !canStart && availability==='awaiting_first_completion' ? 'Disponible cuando termine la primera simulación' :
+    !canStart && !canIssue ? 'La renovación requiere un administrador' : '';
+  const action = note ? 'disabled aria-describedby="od-renewal-note"' :
+    canStart ? startAction : renewalAction;
+  return '<span><button class="button primary" type="button" '+action+'>Nueva simulación</button>'+
+    (note ? ' <small id="od-renewal-note">'+note+'</small>' : '')+'</span>';
 }
 
-function createOrganizationDetail({api,context,onError,onDeleted,onLifecycleChange=()=>{}}) {
+function createOrganizationDetail({api,context,onError,onDeleted,onNewCampaign,onLifecycleChange=()=>{}}) {
   const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const groups={corporate:'Individuales · dominio corporativo',personal:'Correos personales',shared:'Casillas de área'};
   const tabs=[['overview','Resumen'],['content','Campañas'],['intakes','Solicitudes de simulación'],['receipts','Formularios y constancias']];
@@ -65,7 +64,7 @@ function createOrganizationDetail({api,context,onError,onDeleted,onLifecycleChan
     const o=data.organization,per=data.permissions;
     root.innerHTML=organizationDetailLayout({
       title:request?'Solicitud de simulación':E(o.name), subtitle:request?E(o.name):stateChip(o.state), icon:request?'◷':'▦',
-      actions:request?'':`<div class="heading-actions">${organizationRenewalControl(data.renewal_availability,per.review_company,'button secondary','data-od-action="renewal-link"')}${btn('+ Nueva campaña','new-campaign','primary sm',!per.create_campaign)}<div class="menu"><button type="button" id="od-more" class="kebab" aria-label="Más acciones" aria-expanded="false" aria-controls="od-menu">⋯</button><div class="menu-pop" id="od-menu" hidden>${per.review_company?'<button type="button" data-od-action="edit-org">Editar</button>':''}${per.lifecycle?(o.state==='archived'?'<button type="button" data-od-action="restore">Restaurar<small>Volver a Organizaciones disponibles</small></button>':'<button type="button" data-od-action="archive">Archivar<small>Solo lectura · se puede restaurar</small></button>'):''}${per.permanent_delete?'<button type="button" data-od-action="permanent-delete" class="danger">Eliminar definitivamente<small>Permanente · conserva la auditoría</small></button>':''}<button type="button" data-od-action="audit">Ver auditoría</button></div></div></div>`,
+      actions:request?'':`<div class="heading-actions">${organizationSimulationControl({availability:data.renewal_availability,canStart:data.can_start_simulation,canIssue:per.review_company,canManage:per.review_company||data.can_start_simulation||per.manage_simulations,startAction:'data-od-action="start-simulation"',renewalAction:'data-od-action="renewal-link"'})}<div class="menu"><button type="button" id="od-more" class="kebab" aria-label="Más acciones" aria-expanded="false" aria-controls="od-menu">⋯</button><div class="menu-pop" id="od-menu" hidden>${per.review_company?'<button type="button" data-od-action="edit-org">Editar</button>':''}${per.lifecycle?(o.state==='archived'?'<button type="button" data-od-action="restore">Restaurar<small>Volver a Organizaciones disponibles</small></button>':'<button type="button" data-od-action="archive">Archivar<small>Solo lectura · se puede restaurar</small></button>'):''}${per.permanent_delete?'<button type="button" data-od-action="permanent-delete" class="danger">Eliminar definitivamente<small>Permanente · conserva la auditoría</small></button>':''}<button type="button" data-od-action="audit">Ver auditoría</button></div></div></div>`,
       notices:`${o.state==='archived'?'<div class="readonly">Organización archivada · solo lectura. Sus datos e historial se conservan. Podés restaurarla desde Más acciones.</div>':''}${!request&&o.state==='new'?onboarding():''}`,
       tabs:request?[]:tabs.map(([id,label])=>[id,label,id==='intakes'&&data.pending_count?' <span class="badge-dot">'+data.pending_count+'</span>':'']),
       selected:activeTab, content:request?requestView():({content:campaignList,intakes:requestList,receipts:receiptsList}[activeTab]||summary)(),
@@ -127,6 +126,7 @@ function createOrganizationDetail({api,context,onError,onDeleted,onLifecycleChan
     }
     if(name==='cancel'){if(!$('#od-dialog').dataset.busy)$('#od-dialog').close();return;}
     if(name==='audit'){location.hash='#/activity?organization='+encodeURIComponent(o.id);return;}
+    if(name==='start-simulation'&&data.can_start_simulation){await onNewCampaign({id:o.id,name:o.name});return;}
     if(name==='renewal-link'&&data.permissions.review_company){
       const result=await api('/v1/operator/organizations/'+encodeURIComponent(o.id)+'/renewal-link',{method:'POST'});
       HooklightLinkModal.open({title:'Formulario de nueva simulación',intro:'Compartí este enlace privado con el responsable autorizado.',
@@ -140,7 +140,6 @@ function createOrganizationDetail({api,context,onError,onDeleted,onLifecycleChan
     if(['reject-org','reject-request'].includes(name)){modal(name==='reject-org'?'Rechazar datos de la empresa':'Rechazar solicitud',`<label>Motivo<textarea name="reason" required minlength="10" maxlength="1000" rows="3"></textarea></label>${actions('Rechazar')}`,name);return;}
     if(name==='approve-request'&&request.editable&&data.permissions.create_campaign){modal('Aprobar y crear campaña',`<p><b>${E(s.title)}</b></p><p class="note">${s.recipients.filter(p=>p.selected).length} destinatarios · ${date(s.start)} → ${date(s.end)}<br>${E(s.brands.join(' · '))}</p><p>Se crea una única campaña en preparación para esta solicitud.</p><label class="check"><input name="checked" type="checkbox" required>Revisé destinatarios, período y marcas de esta solicitud.</label>${actions('Aprobar y crear campaña')}`,name);return;}
     if(name==='edit-request'&&request.editable){const iso=s=>s?(String(s).length===10?s:new Date(s).toLocaleDateString('sv-SE',{timeZone:'America/Argentina/Buenos_Aires'})):'';modal('Editar solicitud de simulación',`<div class="two-fields">${input('start','Inicio',iso(s.start),'date')}${input('end','Fin',iso(s.end),'date')}</div><fieldset><legend>Marcas autorizadas</legend>${s.authorized_brands.map(b=>`<label class="check"><input name="brands" type="checkbox" value="${E(b)}" ${s.brands.includes(b)?'checked':''}>${E(b)}</label>`).join('')}</fieldset><fieldset><legend>Destinatarios autorizados de esta solicitud</legend>${s.recipients.map(p=>`<label class="check"><input name="participant_ids" type="checkbox" value="${p.id}" ${p.selected?'checked':''}>${E(p.name)} · ${value(p.area)}</label>`).join('')}</fieldset><p class="note">Seleccioná dentro de la autorización firmada. Las altas, cambios de identidad o ampliaciones del período requieren una nueva solicitud del responsable.</p>${actions('Guardar solicitud')}`,name);return;}
-    if(name==='new-campaign'){modal('Nueva campaña',data.requests.length?`<label>Solicitud de simulación<select name="source" required>${data.requests.filter(s=>s.state!=='rejected').map(s=>`<option value="${s.id}" ${s.state==='pending'?'selected':''}>#${s.number} · ${E(s.title)} · ${s.state==='approved'?'campaña creada':'por aprobar'}</option>`).join('')}</select></label><p class="note">Revisá y aprobá una solicitud para crear su campaña. Si ya está aprobada, se abre la campaña existente.</p>${actions('Continuar')}`:`<p>No hay solicitudes disponibles. El responsable debe completar el formulario de simulación para este período.</p>${btn('Cerrar','cancel')}`,name);return;}
     if(['archive','restore'].includes(name)&&data.permissions.lifecycle){const preview=await api(base()+'/lifecycle/preview',{method:'POST',body:JSON.stringify({action:name,selection:{mode:'ids',ids:[o.id]}})});modal(name==='archive'?'Archivar organización':'Restaurar organización',`<p>${name==='archive'?'Se conservan sus datos e historial y la organización queda en solo lectura. Podés restaurarla cuando lo necesites.':'La organización vuelve al directorio de Disponibles.'}</p>${preview.can_execute?`<label>Motivo<textarea name="reason" minlength="10" maxlength="1000" required rows="3"></textarea></label><label class="check"><input type="checkbox" name="checked" required>Confirmo la acción sobre ${E(o.name)}.</label>${actions(name==='archive'?'Archivar organización':'Restaurar organización')}`:`<ul>${preview.items.flatMap(i=>i.blockers).map(m=>'<li>'+E(m)+'</li>').join('')}</ul>${btn('Cerrar','cancel')}`}`,{name,preview_token:preview.preview_token,idempotency_key:crypto.randomUUID()});}
   }
   async function permanentDeletion(o){
@@ -180,7 +179,6 @@ function createOrganizationDetail({api,context,onError,onDeleted,onLifecycleChan
       else if(action==='confirm-org'||action==='reject-org')await post('/review',{expected_version:o.review_version,expected_profile_hash:data.profile_hash,decision:action==='confirm-org'?'approved':'rejected',checked:!!f.checked,reason:f.reason||'Datos del formulario completos y correctos, confirmados por el operador.'});
       else if(action==='edit-request')await post('/requests/'+s.id,{expected_version:s.version,start:f.start,end:f.end,brands:formData.getAll('brands'),participant_ids:formData.getAll('participant_ids')},'PUT');
       else if(action==='approve-request'||action==='reject-request'){const answer=await post('/requests/'+s.id+'/decision',{expected_version:s.version,decision:action==='approve-request'?'approved':'rejected',checked:!!f.checked,reason:f.reason||'Solicitud revisada: destinatarios, período y marcas confirmados por el operador.'});if(!current(v))return;if(answer.campaign_id){dialog.close();location.hash=campaignHref(answer.campaign_id);return;}}
-      else if(action==='new-campaign'){const chosen=data.requests.find(r=>r.id===f.source);if(!chosen)throw Error('Elegí una solicitud disponible.');dialog.close();location.hash=chosen.state==='approved'&&chosen.campaign_id?campaignHref(chosen.campaign_id):requestHref(chosen.id,chosen.kind);return;}
       else if(typeof action==='object'){await api(base()+'/lifecycle/execute',{method:'POST',body:JSON.stringify({preview_token:action.preview_token,idempotency_key:action.idempotency_key,reason:f.reason,confirmation:'CONFIRMAR'})});}
       if(!current(v))return;dialog.close();await refresh(v);
       if(current(v)&&typeof action==='object')onLifecycleChange();
