@@ -390,7 +390,7 @@ tr:nth-child(3n) .client-initials {background:var(--warn-bg);color:var(--warn)}
   .table-wrap th:first-child {min-width:12rem}
   #client-list .org-table-name {overflow-wrap:normal}
 }
-html[data-theme] .partner-organization-detail {
+html[data-theme] #section-client .partner-organization-detail {
   --bg:transparent;
   --panel:var(--surface);
   --ink:var(--text);
@@ -411,6 +411,7 @@ html[data-theme] .partner-organization-detail {
 .partner-organization-detail .sumcell .meta {margin-top:5px}
 .client-campaign-heading {display:flex;align-items:center;justify-content:space-between;gap:12px}
 .client-campaign-heading a {font-size:.84rem}
+#section-client .partner-organization-detail .section-grid .panel h2 {font-size:.75rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
 .password-form .password-field {position:relative}
 .password-form .password-field input {padding-right:50px}
 .password-form .password-toggle {position:absolute;right:3px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--muted)}
