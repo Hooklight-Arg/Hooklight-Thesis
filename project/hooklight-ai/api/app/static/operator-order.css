@@ -1,0 +1,30 @@
+.order-config-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 1rem;
+}
+.order-config-grid .product-shell-card { margin: 0; }
+.order-info {
+  display: inline-grid;
+  place-items: center;
+  position: relative;
+  border: 1px solid currentColor;
+  width: 1.2em;
+  height: 1.2em;
+  border-radius: 50%;
+  cursor: help;
+  font-size: .85em;
+}
+.order-tooltip {
+  display: none;
+  position: absolute;
+  z-index: 1;
+  inset: calc(100% + .35rem) auto auto -3rem;
+  width: min(14rem, 60vw);
+  background: var(--panel, Canvas);
+  color: var(--text, CanvasText);
+  border: 1px solid var(--line, GrayText);
+  border-radius: .45rem;
+  padding: .55rem;
+}
+.order-info:is(:hover, :focus) .order-tooltip { display: block; }

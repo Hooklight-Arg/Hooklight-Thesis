@@ -114,7 +114,10 @@ function createProductWorkspace({api,state,escapeHtml:E,context,current,allOrgan
   async function product(route,version){
     if(route.product==='partner'){location.replace('#/administration/partners');return;}
     if(route.product==='guard'&&route.section==='overview'){await guardDashboard(version);return;}
-    if(route.product==='verify'||route.product==='academy'&&state.user.role==='analyst'||route.product==='guard'&&route.section==='overview'||route.section==='configuration'||route.section==='quota'){await HooklightOrder.productConfiguration({host:el('navigation-results'),api,state,E,context,allOrganizations,current:()=>current(version),version,product:route.product,heading});return;}
+    if (route.section==='configuration'||route.section==='quota'||route.product==='academy'&&state.user.role==='analyst'){
+      await HooklightOrder.productConfiguration({host:el('navigation-results'),api,state,E,context,allOrganizations,current:()=>current(version),version,product:route.product,heading});
+      return;
+    }
     const p=P.products[route.product],title=p.menu.find(([key])=>key===route.section)[1],host=el('navigation-results');
     heading(route.section==='overview'?p.name:title,'',p.name);
     el('navigation-icon').innerHTML=P.icon(p.icon);
@@ -122,16 +125,16 @@ function createProductWorkspace({api,state,escapeHtml:E,context,current,allOrgan
     const configuration=route.product==='verify'?'quota':'configuration';
     const hasConfiguration=p.menu.some(([key])=>key===configuration);
     el('navigation-actions').innerHTML=`<a class="button primary" href="${P.surface(route.product)}" target="_blank" rel="noopener">Abrir ${p.name}</a>${hasConfiguration?`<a class="button secondary" href="#/products/${route.product}/${configuration}">Configuración del producto</a>`:'<button class="button secondary" type="button" disabled title="Este producto todavía no tiene configuración en el panel">Configuración del producto</button>'}`;
-    const labels=({guard:['Analizados','Riesgo medio','Alto / crítico'],verify:['Consultas','Riesgo alto','Plan actual'],academy:['Ejercicios','Completado','Participantes'],partner:['Partners','Clientes','Campañas activas']})[route.product];
+    if (route.product==='verify'){
+      await verifyActivity(host,route.section,version);
+      return;
+    }
+    const labels=({guard:['Analizados','Riesgo medio','Alto / crítico'],academy:['Ejercicios','Completado','Participantes'],partner:['Partners','Clientes','Campañas activas']})[route.product];
     const facts=`<dl class="product-facts product-overview-facts">${labels.map(label=>`<div><dd aria-label="Sin datos">—</dd><dt>${label}</dt></div>`).join('')}</dl><p class="product-data-note">${route.product==='guard'?'Guard se usa desde la extensión instalada en Gmail. ':''}Sin datos</p>`;
     const copy={configuration:'Espacio para la configuración de Guard. Los controles detallados se incorporarán en la próxima etapa.',emails:'El listado de correos analizados se incorporará en la próxima etapa.',consultations:'El historial de consultas se incorporará en la próxima etapa.',quota:'La consulta de cuotas y planes se incorporará en la próxima etapa.'};
     host.innerHTML=panel(p.name,copy[route.section]||'Consultá la información disponible por organización.');
     if(route.product==='partner'){host.innerHTML=route.section==='configuration'?panel('Configuración de Partner','La gestión de clientes y equipo está disponible en la superficie actual de Partner, desde Abrir Partner.'):facts;return;}
     if(route.section==='overview')host.innerHTML=facts;
-    if(route.product==='verify'){
-
-      return;
-    }
     if(route.product==='guard'&&route.section!=='overview')return;
     const organizations=state.user.role==='platform_admin'?await allOrganizations(version):[{id:state.user.organization_id,name:state.user.organization_name||'Mi organización'}];
     if(!current(version))return;
@@ -149,6 +152,37 @@ function createProductWorkspace({api,state,escapeHtml:E,context,current,allOrgan
       }catch(error){if(current(version))content.textContent=error.message;}
       finally{if(current(version))select.disabled=false;}
     };
+  }
+  async function verifyActivity(host,section,version){
+    const organizations=state.user.role==='platform_admin'?await allOrganizations(version):[];
+    if (!current(version)) return;
+    const organization=state.user.organization_id;
+    const choices=organizations.length?'<label>Organización <select data-product-organization><option value="" disabled>Mi contexto actual</option>'+organizations.map(row=>
+      '<option value="'+E(row.id)+'">'+E(row.name)+'</option>').join('')+'</select></label>':'';
+    host.innerHTML='<article class="product-shell-card">'+choices+'<p class="help-copy">Últimos 30 días</p><div data-verify-activity aria-live="polite"></div></article>';
+    const select=host.querySelector('select'),content=host.querySelector('[data-verify-activity]');
+    const load=async()=>{
+      if(select)select.disabled=true;
+      content.textContent='Consultando actividad…';
+      try{
+        if(select?.value)await context(select.value,version);
+        if(!current(version))return;
+        const data=await api('/v1/operator/verify/activity');
+        if(!current(version))return;
+        const facts=section==='overview'?
+          [['Consultas',data.consultations],['Riesgo alto o crítico',data.high_risk],['Plan actual',data.plan||'Sin plan de Verify']]:
+          Object.entries(data.distribution);
+        content.innerHTML=facts.length?'<dl class="product-facts product-overview-facts">'+facts.map(([label,value])=>
+          '<div><dt>'+E(label==='Critico'?'Crítico':label)+'</dt><dd>'+E(value)+'</dd></div>').join('')+
+          '</dl>':'<p>Sin consultas en este período.</p>';
+      }catch(error){if(current(version))content.textContent=error.message;}
+      finally{if(select&&current(version))select.disabled=false;}
+    };
+    if(select){
+      if(organizations.some(row=>row.id===organization))select.value=organization;
+      select.onchange=load;
+    }
+    await load();
   }
   async function guardDashboard(version){
     const host=el('navigation-results');heading('Guard','Revisá las señales y entendé cada resultado.','Guard');

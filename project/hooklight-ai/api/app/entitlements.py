@@ -7,11 +7,12 @@ from uuid import UUID, uuid4
 
 import psycopg
 from psycopg.rows import dict_row
+from psycopg import sql
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from .auth import (AuthPrincipal, require_authenticated_user, issue_access_token,
+from .auth import (AuthPrincipal, require_authenticated_user, require_operator_read_access, issue_access_token,
                    _membership_response)
 from .auth_repository import Membership
 from .models import AcademyAttemptRequest, OperatorOrganizationSwitchRequest, VerifyQuotaResponse
@@ -140,6 +141,36 @@ def team_support_context(payload: OperatorOrganizationSwitchRequest,p=Depends(re
 @router.get('/v1/entitlements/me')
 def my_entitlements(p=Depends(require_authenticated_user)):
     return effective(p)
+
+
+@router.get('/v1/operator/verify/activity')
+def operator_verify_activity(principal=Depends(require_operator_read_access)):
+    from .verify_repository import content_hash
+
+    def counts(cursor, table, column, subject):
+        statement = sql.SQL('''
+            SELECT risk_level, count(*) AS total
+            FROM {}
+            WHERE {} = %s AND created_at >= now() - interval '30 days'
+            GROUP BY risk_level
+        ''').format(sql.Identifier(table), sql.Identifier(column))
+        rows = cursor.execute(statement, (subject,)).fetchall()
+        return {row['risk_level']: row['total'] for row in rows}
+
+    with database() as c:
+        access = snapshot(c, organization_id=principal.organization_id, user_id=principal.user_id)
+        distribution = {}
+        if workspace.is_internal(principal.organization_id):
+            with workspace.verify_cursor(c, principal) as cursor:
+                distribution = counts(cursor, 'internal_verify_consultations', 'user_id', principal.user_id)
+        elif access['subscriber']:
+            subject = content_hash('subscriber', str(access['subscriber']['id']))
+            distribution = counts(c, 'verify_consultations', 'visitor_hash', subject)
+    plan = access['plan']
+    return {'consultations': sum(distribution.values()),
+            'high_risk': sum(distribution.get(level, 0) for level in ('Alto', 'Critico')),
+            'plan': plan['name'] if plan and 'verify' in access['products'] else None,
+            'distribution': distribution}
 
 @router.get('/v1/subscriber/contexts')
 def subscriber_contexts(p=Depends(require_authenticated_user)):
