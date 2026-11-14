@@ -171,7 +171,7 @@ async function loadSession() {
   state.displayName = name === state.user.email ? '' : name;
   $('#account-identity').innerHTML = (state.displayName ? '<strong>'+E(state.displayName)+'</strong>' : '')+
     '<span>'+E(state.user.email)+'</span><span class="account-role">'+E(label(state.user.role))+'</span>';
-  $('#avatar').textContent = initials(state.displayName || state.user.email);
+  $('#avatar').textContent = Array.from((state.displayName || state.user.email).trim())[0]?.toLocaleUpperCase('es-AR') || 'P';
   state.hasPersonalAccount = Boolean(account);
   $('#account-link').hidden = !account;
   $('#password-link').hidden = !account?.password_editable;
@@ -293,9 +293,12 @@ function pendingGroups() {
   const requests = state.data.requests.filter(item=>item.state === 'pending' || item.state === 'correction_requested');
   const plans = requests.filter(item=>item.request_type === 'partner_plan');
   return [
-    {count:requests.length-plans.length, single:'Solicitud pendiente', plural:'Solicitudes pendientes', path:'requests', icon:'requests'},
-    {count:plans.length, single:'Cambio de plan esperando aprobación', plural:'Cambios de plan esperando aprobación', path:'requests', icon:'requests'},
+    {count:requests.length-plans.length, single:'Solicitud pendiente', plural:'Solicitudes pendientes', path:'requests', icon:'requests',
+      stamp:requests.find(item=>item.request_type!=='partner_plan')?.created_at},
+    {count:plans.length, single:'Cambio de plan esperando aprobación', plural:'Cambios de plan esperando aprobación', path:'requests', icon:'requests',
+      stamp:plans[0]?.created_at},
     {count:expires.length, single:'Autorización por vencer', plural:'Autorizaciones por vencer', path:'authorizations', icon:'authorizations',
+      expiresIn:expires.length?Math.min(...expires.map(expiringDays)):null,
       detail:expires.map(client=>nameOf(client)+' · vence el '+D(client.simulator_valid_until)).join(' · ')}
   ].filter(group=>group.count);
 }
@@ -307,9 +310,15 @@ function renderPartnerNotices() {
   const total = groups.reduce((sum,group)=>sum+group.count,0);
   $('#notification-count').textContent = N(total);
   $('#notification-count').hidden = !total;
-  const rows = groups.map(group=>'<li><span class="attention-icon">'+icon(group.icon)+'</span><div>'+
-    link(group.path,N(group.count)+' · '+(group.count === 1 ? group.single : group.plural))+
-    (group.detail ? '<small class="meta">'+E(group.detail)+'</small>' : '')+'</div></li>').join('');
+  const rows = groups.map(group=>{
+    const age=group.stamp?Math.max(0,Math.floor((Date.now()-Date.parse(group.stamp))/86400000)):null;
+    const timing=group.expiresIn==null?(age==null?'':age===0?'Hoy':age===1?'Hace 1 día':'Hace '+N(age)+' días'):
+      group.expiresIn===0?'Vence hoy':'Vence en '+N(group.expiresIn)+(group.expiresIn===1?' día':' días');
+    return '<li><span class="attention-icon">'+icon(group.icon)+'</span><div>'+
+      link(group.path,N(group.count)+' · '+(group.count === 1 ? group.single : group.plural))+
+      (group.detail ? '<small class="meta">'+E(group.detail)+'</small>' : '')+'</div>'+
+      (timing?'<div class="attention-timing">'+chip(timing,'warning')+'</div>':'')+'</li>';
+  }).join('');
   const markup = rows ? '<ul class="attention-list">'+rows+'</ul>' : '<p class="empty">No hay asuntos para revisar.</p>';
   $('#attention').innerHTML = markup;
   const {clients,requests}=state.data;
@@ -344,7 +353,7 @@ function overview() {
   api('/v1/partner/activity'+query()).then(({items})=>{
     if (owner !== state.portfolio || revision !== state.version) return;
     $('#recent-activity').innerHTML = items.length ? '<ul class="attention-list">'+items.slice(0,5).map(item=>
-      '<li><span class="attention-icon">'+icon('activity')+'</span><div><strong>'+E(partnerActivityTitle(item))+
+      '<li><span class="attention-icon">'+icon('activity')+'</span><div><strong>'+E([item.actor_name||label(item.actor_role),partnerActivityTitle(item)].filter(Boolean).join(' · '))+
       '</strong><small class="meta">'+E(item.client_name || 'Cartera Partner')+'</small></div><time datetime="'+E(item.occurred_at)+
       '">'+E(activityTime.format(new Date(item.occurred_at)))+'</time></li>').join('')+
       '</ul><p class="home-feed-more">'+link('activity','Ver actividad')+'</p>' : '<p class="empty">Todavía no hay actividad.</p>';
@@ -360,10 +369,11 @@ const partnerActivityTitle = ({action}) => ({
   'partner.authorization.recorded':'Autorización registrada','partner.team.updated':'Equipo actualizado',
   'partner.authorization.linked':'Constancia institucional archivada','partner.campaign.note_updated':'Seguimiento de campaña actualizado',
   'partner.client.settings_updated':'Preferencias de producto actualizadas','partner.plan_change.requested':'Cambio de plan solicitado',
+  'partner.profile.updated':'Datos de la empresa actualizados',
   'password_recovery_requested':'Recupero de contraseña solicitado','password_recovery_changed':'Contraseña recuperada',
   'partner.organization.linked':'Organización vinculada','partner.campaign.requested':'Campaña solicitada',
   campaign_created:'Campaña creada',campaign_activated:'Campaña activada',campaign_deactivated:'Campaña detenida',
-  campaign_results_closed_successfully:'Resultados cerrados'
+    campaign_results_closed_successfully:'Resultados cerrados'
 }[action] || 'Cambio registrado');
 
 function campaignTable(clients, onlyCompleted = false, requests = []) {
@@ -496,7 +506,7 @@ function renderPortfolioUsage(root, clients, product) {
   const selected = codes.includes(product) ? product : 'simulator';
   const tabs = codes.map(code=>'<a class="usage-'+code+'" href="#/products/'+code+'"' +
     (code === selected ? ' aria-current="page"' : '')+'>'+label(code)+'</a>').join('');
-  const units = {simulator:'Campañas terminadas',guard:'Análisis',verify:'Consultas',academy:'Personas que completaron'};
+  const units = {simulator:'Campañas terminadas',guard:'Análisis de correos',verify:'Consultas de Verify',academy:'Personas que completaron'};
   const rows = clients.flatMap(client=>{
     const service=client.products.find(item=>item.product_code===selected);
     if(!service)return [];
@@ -504,7 +514,8 @@ function renderPortfolioUsage(root, clients, product) {
     return [{client,service,status:expired?'expired':service.status}];
   });
   const plans = [...new Set(rows.map(({client})=>client.plan).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
-  root.innerHTML = heading('Uso de productos')+'<nav class="tabs portfolio-product-tabs" aria-label="Productos">'+tabs+'</nav>'+
+  root.innerHTML = '<div class="heading portfolio-usage-heading"><div><h1>Uso de productos</h1><p class="lede">Cómo usan tus empresas cada producto. Lo de una sola empresa está en la pestaña Productos de su ficha.</p></div></div>'+
+    '<nav class="tabs portfolio-product-tabs" aria-label="Productos">'+tabs+'</nav>'+
     '<div class="metric-grid portfolio-usage-metrics usage-'+selected+'" data-usage-metrics aria-live="polite"></div>'+
     '<article class="panel"><form id="portfolio-usage-filter" class="portfolio-usage-filters">'+
     '<label>Buscar empresa<input type="search" name="search" placeholder="Nombre de la empresa"></label>'+
@@ -515,10 +526,10 @@ function renderPortfolioUsage(root, clients, product) {
     plans.map(plan=>'<option>'+E(plan)+'</option>').join('')+'</select></label>'+
     '<label>Período<select name="period"><option value="30">Últimos 30 días</option>'+
     (selected==='simulator'?'<option value="90">Últimos 90 días</option><option value="year">Este año</option>':'')+
-    '</select></label></form><div id="portfolio-usage-summary"></div></article>';
+    '</select></label><label class="usage-check"><input name="unused" type="checkbox">Solo empresas sin uso</label></form><div id="portfolio-usage-summary"></div></article>';
   const form = $('#portfolio-usage-filter',root);
   function draw() {
-    const {search,status,plan,period} = Object.fromEntries(new FormData(form));
+    const {search,status,plan,period,unused} = Object.fromEntries(new FormData(form));
     const day=Date.parse(today());
     const since=period==='year'?Date.parse(today().slice(0,4)+'-01-01'):day-Number(period)*86400000;
     const visible=rows.filter(row=>(!status||row.status===status)&&(!plan||row.client.plan===plan)&&
@@ -532,6 +543,8 @@ function renderPortfolioUsage(root, clients, product) {
         people:({simulator:completed.find(c=>c.participants!=null)?.participants,guard:client.usage.guard_people,
           academy:client.usage.academy_active})[selected],
         quota:selected==='verify'?client.usage.verify_quota:null,
+        last:({guard:client.usage.guard_last_use,verify:client.usage.verify_last_use,
+          simulator:completed[0]?.date})[selected],
       };
     });
     const measured=data.filter(row=>row.count!=null);
@@ -539,20 +552,34 @@ function renderPortfolioUsage(root, clients, product) {
     const quota=data.filter(row=>row.quota?.limit);
     const quotaUsed=quota.reduce((sum,row)=>sum+row.quota.used,0);
     const quotaLimit=quota.reduce((sum,row)=>sum+row.quota.limit,0);
-    const expiring=data.filter(({service,status})=>status==='active'&&service.ends_at&&
-      Date.parse(service.ends_at)>=day&&Date.parse(service.ends_at)<=day+30*86400000).length;
-    $('[data-usage-metrics]',root).innerHTML=metric(N(data.filter(row=>row.status==='active').length),'Clientes activos')+
-      metric(measured.length?N(total):'—',units[selected])+metric(N(expiring),'Vencen en 30 días')+
+    const peopleLabel={guard:'Personas que analizaron',academy:'Personas activas',simulator:'Participantes de la última campaña'}[selected];
+    const knownPeople=data.filter(row=>row.people!=null);
+    const peopleTotal=knownPeople.reduce((sum,row)=>sum+row.people,0);
+    const comparable=knownPeople.filter(row=>row.client.employee_count_estimate>0);
+    const population=comparable.reduce((sum,row)=>sum+row.client.employee_count_estimate,0);
+    const compared=comparable.reduce((sum,row)=>sum+row.people,0);
+    $('[data-usage-metrics]',root).innerHTML=metric(measured.length?N(total):'—',units[selected])+
+      metric(N(measured.filter(row=>row.count>0).length)+' de '+N(measured.length),'Empresas con uso')+
+      (peopleLabel?metric(knownPeople.length?N(peopleTotal):'—',peopleLabel,population?pct(100*compared/population)+' del total estimado disponible':''):'')+
       (selected==='verify'?metric(quotaLimit?pct(100*quotaUsed/quotaLimit):'—','Cuota actual utilizada'):'');
-    const peopleHeading=selected==='simulator'?'Participantes de la última campaña con datos':'Usuarios del período';
-    $('#portfolio-usage-summary',root).innerHTML=table(
-      ['EMPRESA','PLAN',peopleHeading,units[selected],'CUOTA','ESTADO'],
-      data.map(({client,status,people,count,quota})=>[
-        clientName(client,clientPath(client)+'/products'),E(client.plan||'—'),N(people),
-        count===0?'<span class="state-chip">Sin uso en el período</span>':N(count),
-        quota?N(quota.used)+' / '+N(quota.limit)+' · '+N(quota.window_hours)+' h':'—',
-        chip(label(status),status==='active'?'success':status==='expired'?'warning':'neutral')
-      ]),'Uso de '+label(selected));
+    const columns=[
+      ['EMPRESA',row=>clientName(row.client,clientPath(row.client)+'/products')],
+      ['PLAN',row=>E(row.client.plan||'—')],
+      [units[selected],row=>row.count===0?chip(period==='30'?'Sin uso en los últimos 30 días':'Sin uso en el período')+
+        '<small class="meta">'+({guard:'Recordales cómo usar la extensión.',simulator:'Revisá si hay una campaña en preparación.',verify:'Compartí el acceso a Verify.',academy:'Recordales dónde encontrar los ejercicios.'})[selected]+'</small>':N(row.count)],
+    ];
+    if(peopleLabel&&knownPeople.length)columns.push([peopleLabel,row=>N(row.people)]);
+    if(population&&['guard','academy'].includes(selected))columns.push(['DEL TOTAL ESTIMADO',row=>{
+      if(row.people==null||!row.client.employee_count_estimate)return '—';
+      const percentage=100*row.people/row.client.employee_count_estimate;
+      return '<progress max="100" value="'+Math.min(100,percentage)+'" aria-label="Porcentaje del total estimado"></progress> '+pct(percentage);
+    }]);
+    if(data.some(row=>row.last))columns.push(['ÚLTIMO USO',row=>D(row.last)]);
+    if(quota.length)columns.push(['CUOTA',row=>row.quota?N(row.quota.used)+' / '+N(row.quota.limit)+' · '+N(row.quota.window_hours)+' h':'—']);
+    columns.push(['ESTADO',row=>chip(label(row.status),row.status==='active'?'success':row.status==='expired'?'warning':'neutral')]);
+    const displayed=unused?data.filter(row=>row.count===0):data;
+    $('#portfolio-usage-summary',root).innerHTML=table(columns.map(([title])=>title),
+      displayed.map(row=>columns.map(([,cell])=>cell(row))),'Uso de '+label(selected));
   }
   form.onsubmit=event=>event.preventDefault();
   form.elements.search.oninput=draw;
@@ -564,22 +591,32 @@ const tabs = {results:'Resumen',campaigns:'Campañas',products:'Productos',autho
 const allowedTabs = () => Object.keys(tabs).filter(tab => !analyst() || !['authorizations','receipts','data'].includes(tab));
 function renderClient({client,requests,authorizations,settings}, tab) {
   const latest = lastClosed(client);
+  const completed=client.campaigns.filter(c=>c.state==='completed').length;
+  const preparing=client.campaigns.filter(c=>preparationStates.includes(c.state)).length;
+  const exposure=latest?.exposure_score;
+  const band=exposure==null?'':exposure<=25?'Bajo':exposure<=50?'Medio':exposure<=75?'Alto':'Crítico';
   const summary = [
-    ['Campañas', N(client.campaigns.length)],
-    ['Participantes únicos', N(latest?.participants)],
-    ['Índice de exposición',latest?.exposure_score==null?'—':N(latest.exposure_score)+'/100'],
-    ['Última simulación',D(latest?.date)],
+    ['Campañas',N(client.campaigns.length),E(N(completed)+' terminadas · '+N(preparing)+' en preparación')],
+    ['Participantes únicos',N(latest?.participants),latest?'Personas únicas en la última campaña':''],
+    ['Índice de exposición',exposure==null?'—':N(exposure)+'/100',band?chip(band,exposure<=25?'success':'warning'):''],
+    ['Última simulación',D(latest?.date),latest?.click_rate==null?'':E(pct(latest.click_rate)+' hizo clic')],
   ];
   const facts = entries => '<dl class="details-grid">'+entries.map(([title,value])=>
     '<div class="fact"><dt class="k">'+E(title)+'</dt><dd class="v">'+E(value ?? '—')+'</dd></div>').join('')+'</dl>';
   const identity = facts([['Razón social',client.legal_name],['Sector',client.industry],
     ['Personas (estimado)',N(client.employee_count_estimate)],['Ubicación',client.locality],['CUIT',client.cuit]]);
+  const contactAuthorization=authorizations.find(a=>a.authority_email&&a.authority_email.toLowerCase()===client.contact_email?.toLowerCase());
+  const day=today();
+  const simulator=authorizations.find(a=>a.product_code==='simulator'&&a.status==='approved'&&a.valid_from<=day&&a.valid_until>=day);
   const contactData = analyst()?'':card('Responsable / contacto',facts([['Responsable',client.contact_name],
-    ['Correo',client.contact_email],['Teléfono',client.contact_phone]]));
-  const report = '<div class="sumcard">'+summary.map(([title,value])=>'<div class="sumcell"><div class="k">'+E(title)+
-    '</div><div class="v">'+E(value)+'</div></div>').join('')+'</div><div class="section-grid">'+
+    ...(contactAuthorization?.authority_role?[['Cargo',contactAuthorization.authority_role]]:[]),
+    ['Correo',client.contact_email],['Teléfono',client.contact_phone],
+    ...(simulator?[['Autorización de Simulator','Vence el '+D(simulator.valid_until)]]:[])]));
+  const report = '<div class="sumcard">'+summary.map(([title,value,hint])=>'<div class="sumcell"><div class="k">'+E(title)+
+    '</div><div class="v">'+E(value)+'</div>'+(hint?'<div class="meta">'+hint+'</div>':'')+'</div>').join('')+'</div><div class="section-grid">'+
     card('Identidad',identity)+contactData+'</div>'+
-    card('Campañas del cliente',campaignTable([client],false,requests));
+    '<article class="panel"><div class="client-campaign-heading"><h2>Campañas del cliente</h2>'+
+    link(clientPath(client)+'/campaigns','Ver todas →')+'</div>'+campaignTable([client],false,requests)+'</article>';
   const fields = [['contact_name','Nombre del contacto'],['contact_email','Correo de contacto'],['contact_phone','Teléfono'],['notes','Notas']];
   const clientData = '<p><strong>' + E(client.legal_name) + '</strong> · ' + E(client.industry) + '</p>' +
     (manager() ? '<form id="client-data-form" class="form-grid" data-client="' + E(client.id) + '">' +
@@ -1058,7 +1095,7 @@ async function renderSettings(root, panel, revision) {
     (details.logo ? 'src="'+E(details.logo)+'"' : 'hidden')+'></div>';
   const fields = profileFields.map(([key,title,type]) => editable ?
     key==='description' ? '<label class="wide">'+title+'<textarea name="description" rows="3">'+E(details[key])+'</textarea></label>' :
-      '<label>'+title+'<input name="'+key+'" type="'+type+'" value="'+E(details[key])+'" '+
+      '<label>'+title+(['legal_name','support_email'].includes(key)?' *':'')+'<input name="'+key+'" type="'+type+'" value="'+E(details[key])+'" '+
       (['legal_name','support_email'].includes(key) ? 'required' : '')+'></label>' :
     '<div><dt>'+title+'</dt><dd>'+E(details[key] || '—')+'</dd></div>').join('');
   const logoBlock = '<div class="profile-logo-block">'+logo+'<div><strong>Logo de la empresa</strong>'+
@@ -1069,7 +1106,7 @@ async function renderSettings(root, panel, revision) {
       '<button class="button quiet" type="button" data-remove-profile-logo '+(details.logo?'':'hidden')+'>Quitar</button></div>' : '')+
     '</div></div>';
   root.innerHTML = '<div class="heading profile-heading"><div><h1>Datos de la empresa</h1><p class="lede">'+
-    (editable?'Editá los datos y el logo de tu empresa.':'Solo el administrador puede editar los datos de la empresa.')+
+    'Aparecen en los informes PDF y en los correos de invitación. Solo el administrador puede editarlos; el resto del equipo los ve en modo lectura.'+
     '</p></div></div><article class="panel profile-card">'+
     (editable ? '<form id="partner-profile-form">'+logoBlock+'<div class="form-grid">'+fields+'</div>'+
     '<div class="form-actions"><button class="button primary" type="submit">Guardar datos de la empresa</button></div></form>' :

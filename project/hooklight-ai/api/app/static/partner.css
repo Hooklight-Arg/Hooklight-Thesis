@@ -210,7 +210,7 @@ body:has(#auth-view:not([hidden])) {padding:0}
 #app-view > .layout { background:color-mix(in srgb,var(--surface) 56%,transparent);border:1px solid var(--line);border-radius:18px; }
 html[data-theme=dark] #app-view > .layout {background:color-mix(in srgb,var(--surface) 38%,transparent)}
 #app-view .topbar {background:var(--surface);border:1px solid var(--line);min-height:72px;padding-inline:16px}
-#app-view .sidebar {border-radius:17px 0 0 17px;backdrop-filter:none}
+#app-view .sidebar {border-radius:17px 0 0 17px;backdrop-filter:none;align-self:stretch;height:auto;max-height:none}
 #app-view .sidebar .isolation {margin:14px 0 0;background:var(--tint)}
 #app-view > .topbar .avatar {background:var(--primary);width:44px;height:44px;box-shadow:none}
 html[data-theme=dark] #app-view > .topbar .avatar {color:var(--page)}
@@ -362,6 +362,7 @@ tr:nth-child(3n) .client-initials {background:var(--warn-bg);color:var(--warn)}
 .home-feed li {min-height:52px}
 .attention-list li small {display:block;margin-top:2px}
 .home-feed li time {margin-left:auto;color:var(--muted);font-size:.75rem;text-align:right}
+.home-feed .attention-timing {margin-left:auto;flex:none}
 .home-feed-more {margin:0;padding:10px 14px}
 #main-content:focus {outline:none}
 #client-list .org-pending-toggle {display:flex;align-items:center;gap:6px}
@@ -378,6 +379,9 @@ tr:nth-child(3n) .client-initials {background:var(--warn-bg);color:var(--warn)}
 .portfolio-usage-metrics .metric::before {content:none}
 .portfolio-usage-filters {display:grid;grid-template-columns:2fr repeat(3,minmax(0,1fr));gap:12px;align-items:end;margin-bottom:16px}
 .portfolio-usage-filters label {display:grid;gap:4px;min-width:0}
+.portfolio-usage-filters label.usage-check {display:flex;align-items:center;gap:8px;grid-column:1/-1}
+.portfolio-usage-heading {border:0;padding-bottom:0}
+#portfolio-usage-summary progress {accent-color:var(--focus);width:4.5rem}
 @media(max-width:700px) {.portfolio-usage-filters {grid-template-columns:repeat(2,minmax(0,1fr))}}
 .usage-check {display:flex;align-items:center}
 .usage-check input {width:16px;min-height:16px;accent-color:var(--primary)}
@@ -399,6 +403,14 @@ html[data-theme] .partner-organization-detail {
 .partner-organization-detail .sumcell {padding:16px 18px}
 .partner-organization-detail .sumcell .v {font-size:1.55rem}
 .partner-organization-detail .details-grid {column-gap:16px}
+.partner-organization-detail .details-grid :is(dt,dd) {margin-inline-start:0;text-align:left}
+.partner-organization-detail .details-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+.partner-organization-detail .details-grid dd {overflow-wrap:anywhere}
+.partner-organization-detail .heading-actions > span {display:grid;gap:5px;justify-items:start}
+.partner-organization-detail .heading-actions button:disabled {background:var(--soft);border-color:var(--line);color:var(--muted);box-shadow:none;cursor:default;opacity:1}
+.partner-organization-detail .sumcell .meta {margin-top:5px}
+.client-campaign-heading {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.client-campaign-heading a {font-size:.84rem}
 .password-form .password-field {position:relative}
 .password-form .password-field input {padding-right:50px}
 .password-form .password-toggle {position:absolute;right:3px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--muted)}
@@ -414,7 +426,7 @@ html[data-theme] .partner-organization-detail {
   .topbar .product-wordmark strong {font-size:1rem}
 }
 .header-disclosure { position: relative; }
-#account-button { display: grid; border: 0; }
+#account-button { display: grid; place-items:center; border: 0; padding:0; line-height:1; }
 #account-button:hover { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--accent); }
 .account-menu { position: absolute; z-index: 20; inset: calc(100% + 12px) 0 auto auto; width: min(17rem, calc(100vw - 24px)); padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
 .account-identity { display:grid; gap:.2rem; padding:8px 10px 12px; margin-bottom:4px; font-size:.83rem; color:var(--muted); overflow-wrap:anywhere; border-bottom:1px solid var(--line); }

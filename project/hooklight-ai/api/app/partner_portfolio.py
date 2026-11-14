@@ -151,10 +151,13 @@ def _product_counts(cur, owner):
                 (completed AND completed_at>=now()-interval '30 days'))) AS academy_active
     """, (owner, owner, owner))
     usage = dict(cur.fetchone())
-    cur.execute("""SELECT count(DISTINCT nullif(trim(analyzed_by),'')) AS people FROM email_ai_analyses
+    cur.execute("""SELECT count(DISTINCT nullif(trim(analyzed_by),'')) AS people, max(created_at) AS last_use
+      FROM email_ai_analyses
       WHERE organization_id=%s AND created_at>=now()-interval '30 days'""", (owner,))
-    people = cur.fetchone()['people']
+    guard = cur.fetchone()
+    people = guard['people']
     usage['guard_people'] = people if people >= MINIMUM_SAMPLE else None
+    usage['guard_last_use'] = guard['last_use'] if people >= MINIMUM_SAMPLE else None
     if 0 < usage['academy_active'] < MINIMUM_SAMPLE or 0 < usage['academy'] < MINIMUM_SAMPLE:
         usage['academy'] = usage['academy_active'] = None
     return usage
@@ -166,16 +169,19 @@ def _client_results(cur, principal, client_id, verify_database_for_request=verif
     if not scope:
         return {'plan': None, 'campaigns': [], 'usage': dict(guard=None, verify=None, academy=None, academy_active=None)}
     verify = None
+    verify_last_use = None
     verify_quota = None
     if scope['subscription_id']:
         account = content_hash('subscriber', str(scope['subscription_id']))
         # Verify stores an HMAC per subscription. Resolve the subscription
         # inside Partner RLS before using Verify's existing database boundary.
         with verify_database_for_request() as verify_connection:
-            verify = verify_connection.execute("""
-                SELECT count(*) AS total FROM verify_consultations
+            activity = verify_connection.execute("""
+                SELECT count(*) AS total, max(created_at) AS last_use FROM verify_consultations
                 WHERE visitor_hash=%s AND created_at>=now()-interval '30 days'
-            """, (account,)).fetchone()['total']
+            """, (account,)).fetchone()
+            verify = activity['total']
+            verify_last_use = activity['last_use'] if verify >= MINIMUM_SAMPLE else None
             entitlement = snapshot(verify_connection, organization_id=scope['organization_id'])
             if 'verify' in entitlement['products']:
                 available = quota(verify_connection, account, entitlement['plan'])
@@ -197,7 +203,7 @@ def _client_results(cur, principal, client_id, verify_database_for_request=verif
         reached = cur.fetchone()['people']
     return {**profile, 'plan': scope['plan'], 'campaigns': campaigns,
             'people_reached': reached if reached >= MINIMUM_SAMPLE else None,
-            'usage': {**usage, 'verify': verify, 'verify_quota': verify_quota}}
+            'usage': {**usage, 'verify': verify, 'verify_last_use': verify_last_use, 'verify_quota': verify_quota}}
 
 
 def overview(principal, portfolio_id=None):
@@ -225,7 +231,12 @@ def overview(principal, portfolio_id=None):
                 client['simulator_valid_until'] = authorizations.get(client['id'])
                 client['show_reminders'] = settings.get(client['id'],{}).get('reminders',True)
                 client['default_difficulty'] = settings.get(client['id'],{}).get('difficulty','media')
-        cur.execute('SELECT id::text,client_id::text,state,title,created_at,request_type FROM hooklight_partner_requests()')
+        cur.execute("""SELECT id::text,client_id::text,state,title,created_at,request_type,
+          (SELECT a.details->>'product' FROM partner_audit_logs a
+           WHERE a.partner_organization_id=%s AND a.action='partner.plan_change.requested'
+             AND a.details->>'request_id'=r.id::text
+           ORDER BY a.occurred_at DESC LIMIT 1) AS product
+          FROM hooklight_partner_requests() r""",(principal.organization_id,))
         requests = list(cur.fetchall())
         cur.execute("SELECT details->>'logo' AS logo FROM partner_portfolio_profiles WHERE organization_id=%s",
                     (principal.organization_id,))
@@ -453,7 +464,8 @@ def activity(principal, portfolio_id=None):
     principal = resolve_portfolio(principal, portfolio_id)
     with _partner_cursor(principal) as cur:
         cur.execute("""
-          SELECT a.action,a.actor_role,a.occurred_at,a.resource_id,coalesce(c.trade_name,c.legal_name) AS client_name
+          SELECT a.action,a.actor_role,a.occurred_at,a.resource_id,coalesce(c.trade_name,c.legal_name) AS client_name,
+            (SELECT m.display_name FROM partner_team_members m WHERE m.app_user_id=a.actor_user_id LIMIT 1) AS actor_name
           FROM partner_audit_logs a LEFT JOIN partner_clients c
           ON c.partner_organization_id=a.partner_organization_id
           AND c.id=coalesce(CASE WHEN a.resource_type='partner_client' THEN a.resource_id END,
