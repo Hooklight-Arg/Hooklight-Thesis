@@ -1,6 +1,6 @@
 /* Theme preference is presentation only, independent of the authenticated user. */
 (function() {
-  if(typeof document==='undefined')return;
+  if(typeof document==='undefined'||document.currentScript?.hasAttribute('data-shared-navigation'))return;
   const key='hooklight_operator_theme',root=document.documentElement;
   let theme='dark';
   try {const saved=localStorage.getItem(key);if(saved==='light'||saved==='dark')theme=saved;} catch(_) {}
@@ -15,10 +15,11 @@
   }
   apply(theme);
   document.addEventListener('DOMContentLoaded',()=>{
-    apply(theme);
-    document.addEventListener('error',event=>{if(event.target.matches?.('.organization-avatar img'))event.target.hidden=true;},true);
     const banner=document.getElementById('environment-banner');
     const header=document.querySelector('.topbar');
+    if(!banner||!header)return;
+    apply(theme);
+    document.addEventListener('error',event=>{if(event.target.matches?.('.organization-avatar img'))event.target.hidden=true;},true);
     const measure=()=>{root.style.setProperty('--mode-bar-height','0px');root.style.setProperty('--operator-header-height',`${header.offsetHeight||56}px`);};
     new ResizeObserver(measure).observe(banner);new ResizeObserver(measure).observe(header);measure();
     let checking=false;
