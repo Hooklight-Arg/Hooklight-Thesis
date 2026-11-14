@@ -33,6 +33,11 @@ def list_notifications(principal,limit=20,offset=0):
     with cursor(principal) as cur:
         count=unread_count(cur,principal.user_id)
         cur.execute('''SELECT n.id::text,n.title,n.kind,n.created_at,n.request_id::text,
+            CASE WHEN n.kind IN ('campaign_started','campaign_completed') THEN 'simulator'
+                 WHEN i.payload ? '_partner_campaign' THEN 'simulator'
+                 WHEN i.payload ? '_partner_plan' AND i.payload->>'product' IN ('simulator','guard','verify','academy')
+                     THEN i.payload->>'product'
+                 ELSE 'system' END AS product,
             COALESCE(i.payload->>'organization_name',o.name) AS resource_name,r.read_at,
             CASE WHEN n.campaign_id IS NOT NULL THEN '#/campaigns/'||n.campaign_id ELSE '#/requests/'||n.request_id::text END AS href
             FROM operator_notifications n LEFT JOIN institutional_requests i ON i.id=n.request_id

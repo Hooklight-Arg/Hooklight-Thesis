@@ -1022,3 +1022,19 @@ body{padding-top:var(--mode-bar-height)}
 .send-problem-detail .toolbar{margin-top:20px;flex-wrap:wrap}
 :root[data-theme] .send-problem-detail .button.primary,:root[data-theme] .send-problem-detail .button.primary:hover{background:var(--red);color:var(--paper)}
 @media(max-width:620px){.is-pending-detail #navigation-title{font-size:22px}.pending-campaign-panel [data-settings] input,.pending-campaign-panel [data-settings] select,.pending-campaign-panel [data-settings] textarea{font-size:16px}}
+.notification-tools {display:grid;gap:8px;margin:0 0 12px}
+.notification-tools label {display:grid;gap:4px;font-size:.82rem}
+.notification-tools input {width:100%;min-width:0}
+.notification-filters {display:flex;flex-wrap:wrap;gap:4px}
+.notification-filters button {border:1px solid var(--line);border-radius:999px;padding:4px 8px;background:transparent;color:inherit;font-size:.75rem;cursor:pointer}
+.notification-filters button[aria-pressed=true] {background:var(--text);border-color:var(--text);color:var(--surface,var(--paper))}
+.notification-list .notification-item {--notification-color:#8995a2;border-inline-start:3px solid var(--notification-color);padding:8px 10px}
+.notification-list [data-product=simulator] {--notification-color:#f5932a}
+.notification-list [data-product=guard] {--notification-color:#2fbf98}
+.notification-list [data-product=verify] {--notification-color:#4f9bff}
+.notification-list [data-product=academy] {--notification-color:#b088f9}
+.notification-list [data-product=partner] {--notification-color:#08786a}
+.notification-list .notification-product {display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:1px 7px;background:color-mix(in srgb,var(--notification-color) 19%,transparent);color:var(--text);font-size:.72rem;font-weight:700}
+.notification-product::before {content:'';width:.4rem;height:.4rem;background:var(--notification-color);border-radius:50%}
+.notification-list article :is(a,div)>:is(strong,span) {display:block}
+[data-notification-status]:empty {display:none}

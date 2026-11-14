@@ -300,6 +300,8 @@ function pendingGroups() {
   ].filter(group=>group.count);
 }
 
+const partnerNotificationList=createNotificationList($('#partner-notification-list'),E);
+
 function renderPartnerNotices() {
   const groups = pendingGroups();
   const total = groups.reduce((sum,group)=>sum+group.count,0);
@@ -310,7 +312,18 @@ function renderPartnerNotices() {
     (group.detail ? '<small class="meta">'+E(group.detail)+'</small>' : '')+'</div></li>').join('');
   const markup = rows ? '<ul class="attention-list">'+rows+'</ul>' : '<p class="empty">No hay asuntos para revisar.</p>';
   $('#attention').innerHTML = markup;
-  $('#partner-notifications').innerHTML = '<h2>Notificaciones</h2>'+markup;
+  const {clients,requests}=state.data;
+  partnerNotificationList.update([
+    ...requests.filter(item=>['pending','correction_requested'].includes(item.state)).map(item=>({
+      id:item.id,title:item.title,resource_name:nameOf(clients.find(client=>client.id===item.client_id)||{}),
+      created_at:item.created_at,href:'#/requests',product:item.request_type==='partner_campaign'?'simulator':
+        item.request_type==='partner_plan' ? item.product : 'system',
+    })),
+    ...clients.filter(client=>!analyst()&&expiring(client)&&client.show_reminders!==false).map(client=>({
+      id:client.id,title:'Autorización de Simulator · vence el '+D(client.simulator_valid_until),
+      resource_name:nameOf(client),href:'#/'+clientPath(client)+'/authorizations',product:'simulator',
+    })),
+  ]);
 }
 
 function overview() {

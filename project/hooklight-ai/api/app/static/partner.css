@@ -1,4 +1,4 @@
-@import url("/operator/operator.css") layer(operator);
+@import url("/operator/operator.css?v=partner-c9") layer(operator);
 @import url("/operator/operator-ui.css") layer(operator);
 
 :root {
