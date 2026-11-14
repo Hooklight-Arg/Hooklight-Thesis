@@ -75,7 +75,7 @@ def load_partner_overview(principal: AuthPrincipal, *, scoped_cursor=None, clien
                    auth_record.product_code, auth_record.authority_name, auth_record.authority_role,
                    auth_record.authority_email, auth_record.authorized_scope, auth_record.status,
                    auth_record.valid_from, auth_record.valid_until,
-                   auth_record.institutional_request_id IS NOT NULL AS receipt_available,
+                   auth_record.institutional_request_id::text AS receipt_id,
                    auth_record.created_at
             FROM partner_client_authorizations auth_record
             JOIN partner_clients client ON client.id = auth_record.client_id
@@ -91,12 +91,18 @@ def load_partner_overview(principal: AuthPrincipal, *, scoped_cursor=None, clien
             counts.pop('active_team_members', None)
         if principal.role == 'partner_analyst':
             counts.pop('pending_authorizations', None)
+        authorizations = list(cursor.fetchall()) if principal.role != 'partner_analyst' else []
+        from .institutional_receipts import archived_receipt_ids
+
+        archived = archived_receipt_ids([row['receipt_id'] for row in authorizations if row['receipt_id']])
+        for row in authorizations:
+            row['receipt_available'] = row.pop('receipt_id') in archived
         return {
             "partner": {"organization_id": principal.organization_id, "organization_name": principal.organization_name},
             "metrics": counts,
             "clients": clients,
             "team": team,
-            "authorizations": list(cursor.fetchall()) if principal.role != 'partner_analyst' else [],
+            "authorizations": authorizations,
         }
 
 

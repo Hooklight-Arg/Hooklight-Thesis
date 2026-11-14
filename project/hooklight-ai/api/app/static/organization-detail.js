@@ -10,7 +10,7 @@ function organizationDetailLayout({title,subtitle='',icon='▦',actions='',notic
 function createOrganizationDetail({api,context,onError,onDeleted,onLifecycleChange=()=>{}}) {
   const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const groups={corporate:'Individuales · dominio corporativo',personal:'Correos personales',shared:'Casillas de área'};
-  const tabs=[['overview','Resumen'],['content','Campañas'],['intakes','Solicitudes de simulación']];
+  const tabs=[['overview','Resumen'],['content','Campañas'],['intakes','Solicitudes de simulación'],['receipts','Formularios y constancias']];
   const labels={active:['Activa','run'],new:['Por confirmar','prep'],archived:['Archivada','done'],pending:['Por aprobar','prep'],correction_requested:['Por revisar','prep'],approved:['Aprobada','run'],rejected:['Rechazada',''],draft:['En preparación','prep'],scheduled:['Programada','prep'],running:['En curso','run'],completed:['Terminada','done'],cancelled:['Cancelada','']};
   const chip=(text,tone='')=>`<span class="chip ${tone}">${E(text)}</span>`;
   const stateChip=s=>chip(...(labels[s]||[s,'']));
@@ -56,10 +56,15 @@ function createOrganizationDetail({api,context,onError,onDeleted,onLifecycleChan
       actions:request?'':`<div class="heading-actions">${btn('+ Nueva campaña','new-campaign','primary sm',!per.create_campaign)}<div class="menu"><button type="button" id="od-more" class="kebab" aria-label="Más acciones" aria-expanded="false" aria-controls="od-menu">⋯</button><div class="menu-pop" id="od-menu" hidden>${per.review_company?'<button type="button" data-od-action="edit-org">Editar</button>':''}${per.lifecycle?(o.state==='archived'?'<button type="button" data-od-action="restore">Restaurar<small>Volver a Organizaciones disponibles</small></button>':'<button type="button" data-od-action="archive">Archivar<small>Solo lectura · se puede restaurar</small></button>'):''}${per.permanent_delete?'<button type="button" data-od-action="permanent-delete" class="danger">Eliminar definitivamente<small>Permanente · conserva la auditoría</small></button>':''}<button type="button" data-od-action="audit">Ver auditoría</button></div></div></div>`,
       notices:`${o.state==='archived'?'<div class="readonly">Organización archivada · solo lectura. Sus datos e historial se conservan. Podés restaurarla desde Más acciones.</div>':''}${!request&&o.state==='new'?onboarding():''}`,
       tabs:request?[]:tabs.map(([id,label])=>[id,label,id==='intakes'&&data.pending_count?' <span class="badge-dot">'+data.pending_count+'</span>':'']),
-      selected:activeTab, content:request?requestView():activeTab==='content'?campaignList():activeTab==='intakes'?requestList():summary(),
+      selected:activeTab, content:request?requestView():({content:campaignList,intakes:requestList,receipts:receiptsList}[activeTab]||summary)(),
       dialog:`<dialog id="od-dialog" aria-labelledby="od-dialog-title"><div class="dialog-head"><h2 id="od-dialog-title"></h2><button type="button" class="icon-btn" data-od-action="cancel" aria-label="Cerrar">×</button></div><form id="od-dialog-body"></form></dialog>`
     });
     $('#od-dialog-body').onsubmit=submit;
+  }
+  function receiptsList(){
+    if(!data.requests.length)return '<p class="note">Sin constancia archivada</p>';
+    return '<ul class="card">'+data.requests.map(item=>`<li><strong>${E(item.title)}</strong> · ${date(item.created_at)}
+      ${item.receipt_available?btn('Ver / descargar PDF','receipt:'+item.id,'sm'):'<span class="note">Sin constancia archivada</span>'}</li>`).join('')+'</ul>';
   }
   function onboarding(){const o=data.organization;return `<section class="card onboarding"><h2>Empresa nueva · por confirmar</h2><p>${o.review_state==='rejected'?'Los datos fueron rechazados. Revisá y editá la información del formulario.':'Revisá que los datos del formulario estén completos y sean correctos antes de activar la empresa.'}</p>${data.permissions.review_company?`<div class="actions">${btn('Confirmar datos y activar','confirm-org','primary',o.correction_required)}${btn('Editar datos','edit-org')}${btn('Rechazar','reject-org','danger')}</div>`:'<p class="note">La confirmación de datos requiere un administrador.</p>'}</section>`;}
   function pendingNotice(){return data.pending_count?`<div class="pending-notice" data-pending-notice><span aria-hidden="true">◷</span><div><strong>${data.pending_count} ${data.pending_count===1?'solicitud pendiente':'solicitudes pendientes'} de simulación</strong><p>Revisá los datos de cada solicitud para crear su campaña.</p></div><a class="btn sm" href="${orgHref(data.organization.id,'intakes')}">Revisar solicitudes →</a></div>`:'';}
@@ -99,6 +104,15 @@ function createOrganizationDetail({api,context,onError,onDeleted,onLifecycleChan
   }
   async function action(name){
     const o=data.organization,s=request?.request;
+    if(name.startsWith('receipt:')){
+      const id=name.slice('receipt:'.length);
+      if(!data.requests.some(item=>String(item.id)===id&&item.receipt_available))return;
+      const response=await api('/v1/operator/requests/'+encodeURIComponent(id)+'/receipt.pdf');
+      const url=URL.createObjectURL(await response.blob());
+      const link=document.createElement('a');link.href=url;link.download='hooklight-autorizacion.pdf';link.click();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+      return;
+    }
     if(name==='cancel'){if(!$('#od-dialog').dataset.busy)$('#od-dialog').close();return;}
     if(name==='audit'){location.hash='#/activity?organization='+encodeURIComponent(o.id);return;}
     if(name==='permanent-delete'&&data.permissions.permanent_delete){await permanentDeletion(o);return;}

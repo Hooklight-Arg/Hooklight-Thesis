@@ -27,8 +27,18 @@ def document_response(document, identity):
 
 
 def has_receipt(identity):
+    return str(identity) in archived_receipt_ids([identity])
+
+
+def archived_receipt_ids(scoped_ids):
+    """Check existence for request IDs already admitted by the caller's scope."""
+    if not scoped_ids:
+        return set()
     with connect(os.environ['HOOKLIGHT_DATABASE_URL']) as c:
-        return c.execute('SELECT 1 FROM institutional_receipt_files WHERE request_id=%s',(identity,)).fetchone() is not None
+        return {row[0] for row in c.execute(
+            'SELECT request_id::text FROM institutional_receipt_files WHERE request_id=ANY(%s::uuid[])',
+            ([str(identity) for identity in scoped_ids],),
+        )}
 
 
 def operator_receipt(principal, identity):

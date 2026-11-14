@@ -348,10 +348,16 @@ function campaignTable(clients, onlyCompleted = false, requests = []) {
   return table(['CAMPAÑA',...(clients.length === 1 ? [] : ['CLIENTE']),'PERÍODO','CLIC','ESTADO','INFORME'],items,'Campañas de la cartera');
 }
 
+function authorizationReceipt(item) {
+  return item?.receipt_available
+    ? action('Ver / descargar PDF','data-authorization="'+E(item.id)+'"','quiet')
+    : 'Sin constancia archivada';
+}
+
 function authorizationsTable(items) {
   return table(['CLIENTE','PRODUCTO','RESPONSABLE','ESTADO','VIGENCIA','AUTORIZACIÓN'],items.map(a => [
     E(a.client_name), E(label(a.product_code)), E(a.authority_name),chip(label(a.status),a.status==='approved'?'success':'neutral'),
-    authorizationPeriod(a),a.receipt_available ? action('Ver / descargar PDF', 'data-authorization="' + E(a.id) + '"','quiet') : 'Sin constancia archivada'
+    authorizationPeriod(a),authorizationReceipt(a)
   ]),'Autorizaciones por producto');
 }
 
@@ -624,7 +630,9 @@ async function route() {
           campaign_results_closed_successfully:'Resultados cerrados'};
         if (revision === state.version) root.innerHTML = heading('Actividad') + card('Actividad de la cartera',table(
           ['ACCIÓN','CLIENTE','ROL','FECHA','DOCUMENTO'],items.map(item => [E(verbs[item.action] || 'Cambio registrado'),E(item.client_name||'—'),
-            E(label(item.actor_role)),D(item.occurred_at),item.action==='partner.authorization.linked' ? action('Descargar PDF','data-authorization="'+E(item.resource_id)+'"','quiet') : '—']),'Actividad de la cartera'));
+            E(label(item.actor_role)),D(item.occurred_at),item.action==='partner.authorization.linked'
+              ? authorizationReceipt(state.data.authorizations.find(row=>row.id===item.resource_id))
+              : '—']),'Actividad de la cartera'));
       }
     } catch (error) { if (revision === state.version) blocked(panel,error.message); }
   }

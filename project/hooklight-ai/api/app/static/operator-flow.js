@@ -60,7 +60,7 @@ function createOperatorFlow({api,context,escapeHtml,ask,onSaved}) {
     host.innerHTML=`<article class="detail-panel"><h2>${E(({pending:'Solicitud pendiente',approved:'Solicitud aprobada',linked:'Solicitud finalizada · Organización vinculada',rejected:'Solicitud rechazada',correction_requested:'Solicitud que requiere corrección'})[r.state])}</h2><p>${E(p.organization_sector)} · ${E(p.organization_department)}, ${E(p.organization_province)}</p><p>${E(p.contact_name)} · ${E(p.contact_role)} · ${E(p.contact_email)}</p><p>Período: ${E(p.allowed_start_date)} al ${E(p.allowed_end_date)} · ${E(p.campaign_difficulty)}</p><p>${E(p.campaign_goal||'Sin objetivo adicional')}</p><h3>Sistemas declarados</h3><ul>${p.systems.map(s=>`<li>${E(s.name)} · ${E(s.declared_usage)}</li>`).join('')}</ul><h3>Destinatarios ingresados</h3><ul>${people.map(s=>`<li>${E(s)}</li>`).join('')}</ul><p>La revisión aprueba también los sistemas declarados. Vincular conserva el perfil y la evidencia previa de la organización elegida.</p><p data-message role="status"></p>${['pending','correction_requested'].includes(r.state)?'<div class="toolbar"><button class="button primary" data-action="approved">Aprobar solicitud y sistemas</button><button class="button secondary" data-action="correction_requested">Pedir corrección</button><button class="button danger" data-action="rejected">Rechazar</button></div>':''}${r.state==='approved'?'<div class="detail-panel"><h3>Admitir organización</h3><button data-create-org class="button primary">Crear organización con estos datos</button><p>O elegí una organización existente:</p><label>Buscar organización<input data-org-search autocomplete="off"></label><select data-org-options aria-label="Organización existente"><option value="">Elegí una organización</option></select><button data-link-org class="button secondary">Vincular organización elegida</button></div>':''}${r.organization_id?`<p>Organización vinculada: <strong>${E(r.organization_name||'Organización vinculada')}</strong></p><a class="button primary" href="#/organizations/${E(r.organization_id)}?create=campaign">Crear campaña en esta organización</a> <a href="#/organizations/${E(r.organization_id)}">Abrir organización</a>`:''}<details><summary>Historial de revisión</summary>${r.decisions.map(d=>`<p>${E(status[d.decision])} · ${E(new Date(d.created_at).toLocaleString('es-AR'))} · ${E(d.notes)}</p>`).join('')||'<p>Sin decisiones registradas.</p>'}</details></article>`;
     const message=host.querySelector('[data-message]');
     if(r.receipt_available){
-      const download=document.createElement('button');download.type='button';download.className='button secondary';download.textContent='Descargar constancia PDF';
+      const download=document.createElement('button');download.type='button';download.className='button secondary';download.textContent='Ver / descargar PDF';
       message.before(download);
       download.onclick=async()=>{
         download.disabled=true;
@@ -72,6 +72,9 @@ function createOperatorFlow({api,context,escapeHtml,ask,onSaved}) {
         }catch(error){message.textContent=error.message;}
         finally{download.disabled=false;}
       };
+    }else{
+      const unavailable=document.createElement('p');unavailable.textContent='Sin constancia archivada';
+      message.before(unavailable);
     }
     if(p._renewal){
       host.querySelector('article h2').insertAdjacentHTML('afterend',HooklightRenewalDiff.render(p._renewal.changes,p._renewal.period));

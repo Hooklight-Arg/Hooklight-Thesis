@@ -57,7 +57,7 @@
     const tab = requestedTab === 'summary' && ((parts.length === 2 && parts[0] === 'campaigns') || (parts.length === 4 && parts[0] === 'organizations' && parts[2] === 'campaigns')) ? '' : requestedTab;
     const stage=params.get('stage');if(stage&&!['config','emails','schedule'].includes(stage))throw new Error('Ruta inválida');
     if(parts.length===2&&parts[0]==='local'&&parts[1]==='authorized-tests')return {view:'authorized-tests'};
-    if (tab && !sections.has(tab) && !['content','history','recipients','review','problem'].includes(tab)) throw new Error('Ruta inválida');
+    if (tab && !sections.has(tab) && !['content','history','recipients','review','problem'].includes(tab) && !(parts.length===2&&parts[0]==='organizations'&&tab==='receipts')) throw new Error('Ruta inválida');
     if (!parts.length) return {view:'hub'};
     if (parts[0] === 'global' && parts.length === 1) return {view:'home'};
     if (parts.length === 1 && ['organizations','campaigns','activity','review','pending','search','intakes','metrics','recipients','local','live','administration'].includes(parts[0])) return {view:parts[0],...(params.has('q')?{query:params.get('q')}:{}),...(params.has('state')?{state:params.get('state')}:{}),...(params.has('type')?{type:params.get('type')}:{}),...(params.has('reason')?{reason:params.get('reason')}:{}),...(params.has('sub')?{sub:params.get('sub')}:{}),...(params.has('correction')?{correction:params.get('correction')}:{}),...(params.has('page')?{page:params.get('page')}:{} )};

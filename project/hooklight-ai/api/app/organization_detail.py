@@ -185,7 +185,14 @@ def detail(principal, oid):
     with read(principal,oid) as cur:
         profile=load_profile(cur,oid)
         requests=request_rows(cur,oid,include_institutional=principal.role=='platform_admin' and principal.token_kind=='user') if principal.role in {'platform_admin','campaign_manager','approver'} else []
-        for item in requests:item.pop('payload',None);item.pop('edits',None)
+        from .institutional_receipts import archived_receipt_ids
+
+        may_read_receipts = principal.role == 'platform_admin' and principal.token_kind == 'user'
+        archived = archived_receipt_ids([item['id'] for item in requests]) if may_read_receipts else set()
+        for item in requests:
+            item.pop('payload',None)
+            item.pop('edits',None)
+            item['receipt_available'] = str(item['id']) in archived
         campaigns,summary=metrics(cur,oid)
         cur.execute('''SELECT count(DISTINCT lower(p.email)) AS count FROM participants p
             WHERE p.organization_id=%s AND p.consent AND p.is_active AND EXISTS (

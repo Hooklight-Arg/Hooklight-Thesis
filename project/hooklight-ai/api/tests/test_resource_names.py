@@ -66,7 +66,7 @@ def test_rename_is_not_review_authority(kind,role):
 
 def test_global_read_token_cannot_rename_and_technical_admin_cannot_create():
     actor=replace(ADMIN,organization_id=None,organization_name=None)
-    r=TestClient(app).patch('/v1/operator/campaigns/a',json={'name':'Nuevo','expected_name':'Anterior','idempotency_key':str(uuid4())},headers=headers(actor))
+    r=TestClient(app).patch(f'/v1/operator/organizations/{ADMIN.organization_id}',json={'name':'Nuevo','expected_name':'Anterior','idempotency_key':str(uuid4())},headers=headers(actor))
     assert r.status_code==403
     with pytest.raises(OperatorRepositoryError):create_manual_organization(replace(ADMIN,token_kind='technical'),OrganizationCreateInput(name='Empresa',idempotency_key=uuid4()))
 
