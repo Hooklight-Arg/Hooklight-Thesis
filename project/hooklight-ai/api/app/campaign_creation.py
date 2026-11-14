@@ -9,7 +9,7 @@ from pydantic import Field, field_validator, model_validator, model_serializer
 from .domain_commands import COMMANDS, CreateCampaignRequest
 from .domain_contracts import Contract, document_hash
 from .operator_repository import OperatorRepositoryError, _audit, _organization_cursor
-from .runtime_config import hooklight_mode
+from .runtime_config import hooklight_mode, is_local_environment
 
 
 class _LegacyOrganizationInput(Contract):
@@ -69,6 +69,8 @@ class OrganizationCreateInput(Contract):
 def create_manual_organization(principal, payload):
     if principal.role != 'platform_admin' or principal.token_kind != 'user':
         raise OperatorRepositoryError('El alta requiere un administrador humano.',status_code=403)
+    if not is_local_environment():
+        raise OperatorRepositoryError('En el servidor las empresas llegan por el formulario.', status_code=403)
     import os
     import psycopg
     # Keep the original digest for pre-profile retries.

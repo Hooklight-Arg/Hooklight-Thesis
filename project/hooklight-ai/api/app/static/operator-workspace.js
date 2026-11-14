@@ -114,7 +114,7 @@ function createHooklightEditor({api,context,escapeHtml,onSaved}) {
     const form=dialog.querySelector('form');dialog.classList.toggle('is-organization-create',profile);
     let catalog=null,logo=null,logoReading=false,logoError='',logoVersion=0,optionsError='';
     const current=()=>version===epoch&&identity===who()&&dialog.open;
-    form.innerHTML=`<h2 id="resource-dialog-title">${title}</h2>${profile?'<p class="org-create-help">Los campos con * son obligatorios.</p>':''}
+    form.innerHTML=`<h2 id="resource-dialog-title">${title}</h2>${profile?'<p class="org-create-help">Solo LOCAL. En el servidor las empresas llegan por el formulario.</p><p class="org-create-help">Los campos con * son obligatorios.</p>':''}
       <label for="resource-name">${profile?'Nombre de la empresa u organización *':'Nombre'}</label><input id="resource-name" name="name" required maxlength="${profile?200:240}" autocomplete="organization" value="${E(rename?resource.name:'')}">
       ${!rename&&kind==='email'?'<label for="resource-scenario">Contexto del correo</label><textarea id="resource-scenario" name="scenario" required maxlength="1000" placeholder="Por ejemplo: acceso al portal institucional">'+E((resource?.metadata?.campaign_goal||'').slice(0,1000))+'</textarea>':''}
       ${profile?`<label for="resource-industry">Sector *</label><select id="resource-industry" name="industry" required disabled><option value="">Cargando sectores…</option></select>

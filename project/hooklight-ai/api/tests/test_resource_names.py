@@ -16,6 +16,11 @@ from app.main import app
 ADMIN=AuthPrincipal(str(uuid4()),'admin@example.test',str(uuid4()),'Empresa','platform_admin',False)
 
 
+@pytest.fixture(autouse=True)
+def local_credential_stamp(monkeypatch):
+    monkeypatch.setattr('app.auth._credential_stamp', lambda _user_id: '')
+
+
 def headers(actor):
     fields={k:v for k,v in vars(actor).items() if k!='token_kind'}
     return {'Authorization':'Bearer '+issue_access_token(Membership(**fields),token_kind=actor.token_kind)}
@@ -39,6 +44,17 @@ def test_manual_create_requires_human_platform_admin_before_db(role):
     with patch.dict('sys.modules',{'psycopg':SimpleNamespace(connect=lambda *_: (_ for _ in ()).throw(AssertionError('no DB connection')))}):
         with pytest.raises(OperatorRepositoryError) as exc:create_manual_organization(replace(ADMIN,role=role),OrganizationCreateInput(name='Empresa',idempotency_key=uuid4()))
         assert exc.value.status_code==403
+
+
+def test_manual_create_is_rejected_in_production_even_for_an_admin(monkeypatch):
+    monkeypatch.setattr('app.campaign_creation.is_local_environment', lambda: False)
+    r = TestClient(app).post(
+        '/v1/operator/organizations',
+        json={'name': 'Empresa de prueba', 'idempotency_key': str(uuid4())},
+        headers=headers(replace(ADMIN, organization_id=None, organization_name=None)),
+    )
+    assert r.status_code == 403
+    assert r.json()['detail'] == 'En el servidor las empresas llegan por el formulario.'
 
 
 @pytest.mark.parametrize('kind,role',[('organization','campaign_manager'),('organization','approver'),('campaign','approver'),('campaign','analyst')])
