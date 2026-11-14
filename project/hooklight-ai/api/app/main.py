@@ -668,6 +668,11 @@ def operator_order_script() -> FileResponse:
     return FileResponse(STATIC_DIR / 'operator-order.js', media_type='text/javascript')
 
 
+@app.get('/operator/entitlements.js', include_in_schema=False)
+def operator_entitlements_script() -> FileResponse:
+    return FileResponse(STATIC_DIR / 'entitlements.js', media_type='text/javascript')
+
+
 @app.get('/operator/operator-order.css', include_in_schema=False)
 def operator_order_styles() -> FileResponse:
     return FileResponse(STATIC_DIR / 'operator-order.css', media_type='text/css')
