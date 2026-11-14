@@ -809,7 +809,16 @@ if (state.token) loadSession().catch(error => { logout(); $('#auth-message').tex
 const partnerMetrics = window.createOperatorMetrics?.({
   portfolio:true,
   campaignHref:campaign => '#/clients/'+encodeURIComponent(campaign.client_id)+'/campaigns/'+encodeURIComponent(campaign.id),
-  api:(path,options) => api(path.replace('/v1/operator/metrics','/v1/partner/metrics')+'&portfolio_id='+encodeURIComponent(state.portfolio),options)
+  api:(path,options) => {
+    const url = new URL(path.replace('/v1/operator/metrics','/v1/partner/metrics'), location.origin);
+    url.searchParams.set('portfolio_id',state.portfolio);
+    const period = state.data.metrics.period;
+    if (period && url.searchParams.get('period') === '90' && !url.searchParams.has('from') && !url.searchParams.has('to')) {
+      url.searchParams.set('from',period.start);
+      url.searchParams.set('to',period.end);
+    }
+    return api(url.pathname+url.search,options);
+  }
 });
 function mountMetrics(root) {
   root.innerHTML = heading('Métricas de la cartera', '<p class="state-chip metrics-fixed">' + icon('lock') +

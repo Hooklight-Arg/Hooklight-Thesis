@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from fastapi.testclient import TestClient
+import pytest
 
 from app.auth import issue_access_token
 from app.auth_repository import Membership
@@ -9,6 +10,12 @@ from app.main import app
 
 client = TestClient(app)
 ROOT = Path(__file__).resolve().parents[4]
+
+
+@pytest.fixture(autouse=True)
+def local_session_and_partner_plan(monkeypatch):
+    monkeypatch.setattr("app.auth._credential_stamp", lambda _user_id: "")
+    monkeypatch.setattr("app.entitlements.effective", lambda _principal: {"products": ["partners"]})
 
 
 def auth_headers(role="partner_analyst", organization_id="22222222-2222-4222-8222-222222222222"):
@@ -72,16 +79,15 @@ def test_partner_analyst_cannot_mutate_but_manager_can_create_client(monkeypatch
     assert response.json()["organization_id"] == "22222222-2222-4222-8222-222222222222"
 
 
-def test_partner_manager_handles_onboarding_products_and_authorizations(monkeypatch):
+def test_partner_manager_handles_onboarding_and_authorizations_but_cannot_change_plan_directly(monkeypatch):
     captured = []
     monkeypatch.setattr("app.main.update_partner_onboarding", lambda _p, cid, body: captured.append((cid, body.status)) or {"status": body.status})
-    monkeypatch.setattr("app.main.update_partner_product", lambda _p, cid, body: captured.append((cid, body.product_code)) or {"status": body.status})
     monkeypatch.setattr("app.main.create_partner_authorization", lambda _p, cid, body: captured.append((cid, body.status)) or {"status": body.status})
     headers = auth_headers(role="partner_manager")
     client_id = "33333333-3333-4333-8333-333333333333"
 
     assert client.patch(f"/v1/partner/organizations/{client_id}/onboarding", headers=headers, json={"status": "ready"}).status_code == 200
-    assert client.put(f"/v1/partner/organizations/{client_id}/products", headers=headers, json={"product_code": "simulator", "status": "trial"}).status_code == 200
+    assert client.put(f"/v1/partner/organizations/{client_id}/products", headers=headers, json={"product_code": "simulator", "status": "trial"}).status_code == 403
     response = client.post(f"/v1/partner/organizations/{client_id}/authorizations", headers=headers, json={
         "product_code": "simulator", "authority_name": "Ana Cliente", "authority_role": "Titular",
         "authority_email": "ana@example.com", "authorized_scope": "Piloto controlado",
@@ -89,7 +95,7 @@ def test_partner_manager_handles_onboarding_products_and_authorizations(monkeypa
         "evidence_reference": "Acta de prueba",
     })
     assert response.status_code == 201
-    assert len(captured) == 3
+    assert len(captured) == 2
 
 
 def test_approved_partner_authorization_requires_bounded_validity():
