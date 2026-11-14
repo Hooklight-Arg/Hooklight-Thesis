@@ -379,9 +379,14 @@ html[data-theme] .partner-organization-detail {
 #account-button { display: grid; border: 0; }
 #account-button:hover { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--accent); }
 .account-menu { position: absolute; z-index: 20; inset: calc(100% + 12px) 0 auto auto; width: min(17rem, calc(100vw - 24px)); padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
-.account-menu p { margin: 0 0 4px; padding: 8px 10px; font-size: .83rem; overflow-wrap: anywhere; border-bottom: 1px solid var(--line); }
+.account-identity { display:grid; gap:.2rem; padding:8px 10px 12px; margin-bottom:4px; font-size:.83rem; color:var(--muted); overflow-wrap:anywhere; border-bottom:1px solid var(--line); }
+.account-identity strong { color:var(--text); }
 .account-menu-item { display: flex; justify-content: space-between; align-items: center; width: 100%; gap: 8px; padding: 8px 10px; min-height: 40px; border: 0; background: transparent; border-radius: 8px; color: var(--text); text-decoration: none; text-align: left; }
 .account-menu-item:hover { background: var(--tint); color: var(--accent); }
+.account-menu-item[hidden] { display:none; }
+.account-menu-theme { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:44px; padding:4px 10px; }
+.account-menu-theme #theme { flex:none; display:grid; place-items:center; border-radius:8px; cursor:pointer; }
+.account-menu-footer { border-top:1px solid var(--line); padding-top:6px; margin-top:6px; }
 .detail-back a, .product-client-heading a, #section-metrics .metrics-full-name a { text-decoration: none; font-weight: 650; }
 .recovery-card { width: min(100%, 360px); padding: 36px 34px; border-radius: 18px; }
 .recovery-card h1 { font-size: 1.5rem; }

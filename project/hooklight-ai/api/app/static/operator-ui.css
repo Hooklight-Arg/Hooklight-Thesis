@@ -95,6 +95,10 @@ button,input,select,textarea{font-family:var(--font-ui)}
 :root[data-theme] #account-button{background:linear-gradient(140deg,#5b6bff,#8a7bff);color:#fff;border:0}
 #account-button svg{display:none}#account-button::after{content:attr(data-initials);font-family:var(--font-heading);font-size:13px}
 #theme-toggle{order:5}#logout-button{font-size:12px}
+.account-menu .account-menu-theme { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:44px; padding:4px 10px; }
+.account-menu #theme-toggle { flex:none; display:grid; place-items:center; }
+.account-menu #logout-button { display:block; width:100%; border-top:1px solid var(--line); border-radius:0; margin-top:6px; padding-top:12px; text-align:left; }
+.account-menu #session-expiry:empty { display:none; }
 .header-popover{top:48px;background:var(--panel);color:var(--ink)}
 .workspace{grid-template-columns:200px minmax(0,1fr);min-height:calc(100vh - 142px);border:1px solid var(--line);border-radius:18px;background:color-mix(in srgb,var(--panel) calc(var(--glass)*100%),transparent);backdrop-filter:blur(18px) saturate(1.3)}
 :root[data-theme] .sidebar{background:color-mix(in srgb,var(--bg2) 42%,transparent);border-right:1px solid var(--line);padding:15px 11px;position:sticky;top:100px;align-self:start;min-height:calc(100vh - 142px);max-height:calc(100dvh - 110px);border-radius:18px 0 0 18px;overflow-y:auto}

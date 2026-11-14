@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="/operator/organization-detail.css?v=20261029-real">
   <link rel="stylesheet" href="/operator/link-modal.css?v=partner-c1">
-  <link rel="stylesheet" href="/partner/partner.css?v=partner-b4">
+  <link rel="stylesheet" href="/partner/partner.css?v=partner-c5">
   <link rel="stylesheet" href="/operator/campaign-detail.css">
   <link rel="stylesheet" href="/operator/operator-metrics.css">
   <link rel="stylesheet" href="/operator/vendor/leaflet.css">
@@ -53,12 +53,15 @@
         <div class="header-disclosure">
           <button id="account-button" class="avatar" type="button" aria-label="Menú de cuenta" aria-expanded="false" aria-controls="account-panel"><span id="avatar" aria-hidden="true"></span></button>
           <section id="account-panel" class="header-popover account-menu" aria-label="Cuenta y preferencias" hidden>
-            <p id="account-identity"></p>
+            <div id="account-identity" class="account-identity"></div>
             <a class="account-menu-item" id="account-link" href="#/account">Mi cuenta <span aria-hidden="true">→</span></a>
             <a class="account-menu-item" id="password-link" href="#/account/password" hidden>Cambiar contraseña <span aria-hidden="true">→</span></a>
             <a class="account-menu-item" href="#/profile">Datos de la empresa <span aria-hidden="true">→</span></a>
-            <button id="theme" class="account-menu-item" type="button">Tema oscuro</button>
-            <button id="logout" class="account-menu-item" type="button">Cerrar sesión</button>
+            <div class="account-menu-theme">
+              <span>Tema claro / oscuro</span>
+              <button id="theme" type="button" aria-label="Activar tema oscuro"></button>
+            </div>
+            <div class="account-menu-footer"><button id="logout" class="account-menu-item" type="button">Cerrar sesión</button></div>
           </section>
         </div>
       </div>
@@ -149,6 +152,6 @@
   <script src="/operator/organization-directory.js?v=invitation-drafts" defer></script>
   <script src="/operator/link-modal.js?v=partner-c1" defer></script>
   <script src="/operator/organization-detail.js?v=partner-c2" defer></script>
-  <script src="/partner/partner.js?v=partner-c2" defer></script>
+  <script src="/partner/partner.js?v=partner-c5" defer></script>
 </body>
 </html>

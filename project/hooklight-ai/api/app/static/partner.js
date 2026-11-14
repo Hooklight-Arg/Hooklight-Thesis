@@ -64,7 +64,10 @@ const setTheme = theme => {
   document.documentElement.dataset.theme = theme;
   localStorage.setItem('hooklight_partner_theme', theme);
   const button = $('#theme');
-  button.textContent = theme === 'dark' ? 'Tema claro' : 'Tema oscuro';
+  const target = theme === 'dark' ? 'claro' : 'oscuro';
+  button.setAttribute('aria-label', 'Activar tema '+target);
+  button.title = 'Activar tema '+target;
+  button.innerHTML = icon(theme === 'dark' ? 'sun' : 'moon');
 };
 setTheme(localStorage.getItem('hooklight_partner_theme') === 'dark' ? 'dark' : 'light');
 $('#theme').onclick = () => {
@@ -162,7 +165,9 @@ async function loadSession() {
   state.portfolio = select.value;
   const identity = state.user.display_name || state.user.email;
   $('#identity').innerHTML = '<strong>' + E(identity) + '</strong>' + E(label(state.user.role));
-  $('#account-identity').textContent = identity + ' · ' + label(state.user.role);
+  $('#account-identity').innerHTML = '<strong>'+E(identity)+'</strong>'+
+    (state.user.display_name ? '<span>'+E(state.user.email)+'</span>' : '')+
+    '<span>'+E(label(state.user.role))+'</span>';
   $('#avatar').textContent = identity.split(/[.\s@]+/).slice(0,2).map(part => part[0]?.toUpperCase() || '').join('');
   const account = state.user.role === 'platform_admin' ? null : await api('/v1/partner/account').catch(error => {
     if (error.status !== 403) throw error;
