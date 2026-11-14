@@ -126,6 +126,7 @@ def _report_results(cur, owner):
     for campaign in campaigns:
         metadata = campaign.pop('metadata')
         campaign['difficulty'] = metadata['difficulty']
+        campaign['is_active'] = metadata['is_active']
         fact = facts.get(campaign['id'])
         can_show = fact and fact['sent'] >= MINIMUM_SAMPLE and campaign['state'] == 'completed'
         campaign.update(
@@ -306,6 +307,11 @@ def detail(principal, client_id, portfolio_id=None):
             notes = {row['campaign_id']:row['note'] for row in cur.fetchall()}
             for campaign in client['campaigns']:
                 campaign['partner_note'] = notes.get(campaign['id'], '')
+        from .authorization_renewals import renewal_availability
+
+        client['renewal_availability'] = renewal_availability(
+            [{'status': campaign['state'], 'is_active': campaign['is_active']} for campaign in client['campaigns']],
+        ) if client['operational_organization_id'] else None
         return {'settings': settings, 'client': client, 'requests': requests, 'authorizations': data['authorizations']}
 
 

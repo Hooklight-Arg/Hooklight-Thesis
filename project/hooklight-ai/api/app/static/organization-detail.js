@@ -7,6 +7,15 @@ function organizationDetailLayout({title,subtitle='',icon='▦',actions='',notic
   return `<header class="dhead"><div class="ic" aria-hidden="true">${icon}</div><div class="tt"><h1>${title}</h1><p class="sub">${subtitle}</p></div>${actions}</header>${notices}${navigation}<div id="od-pane" ${navigation?'role="tabpanel" aria-labelledby="od-tab-'+selected+'"':''}>${content}</div>${dialog}`;
 }
 
+function organizationRenewalControl(availability, canIssue, buttonClass='button secondary') {
+  if (availability==='running') return '<span class="state-chip warning">Simulación en curso</span>';
+  if (!canIssue || !availability) return '';
+  if (availability==='awaiting_first_completion') {
+    return '<span><button class="'+buttonClass+'" type="button" disabled aria-describedby="od-renewal-note">Generar enlace de renovación</button> <small id="od-renewal-note">Disponible cuando termine la primera simulación</small></span>';
+  }
+  return '<span class="state-chip success">Primera simulación finalizada</span>';
+}
+
 function createOrganizationDetail({api,context,onError,onDeleted,onLifecycleChange=()=>{}}) {
   const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const groups={corporate:'Individuales · dominio corporativo',personal:'Correos personales',shared:'Casillas de área'};
@@ -53,7 +62,7 @@ function createOrganizationDetail({api,context,onError,onDeleted,onLifecycleChan
     const o=data.organization,per=data.permissions;
     root.innerHTML=organizationDetailLayout({
       title:request?'Solicitud de simulación':E(o.name), subtitle:request?E(o.name):stateChip(o.state), icon:request?'◷':'▦',
-      actions:request?'':`<div class="heading-actions">${btn('+ Nueva campaña','new-campaign','primary sm',!per.create_campaign)}<div class="menu"><button type="button" id="od-more" class="kebab" aria-label="Más acciones" aria-expanded="false" aria-controls="od-menu">⋯</button><div class="menu-pop" id="od-menu" hidden>${per.review_company?'<button type="button" data-od-action="edit-org">Editar</button>':''}${per.lifecycle?(o.state==='archived'?'<button type="button" data-od-action="restore">Restaurar<small>Volver a Organizaciones disponibles</small></button>':'<button type="button" data-od-action="archive">Archivar<small>Solo lectura · se puede restaurar</small></button>'):''}${per.permanent_delete?'<button type="button" data-od-action="permanent-delete" class="danger">Eliminar definitivamente<small>Permanente · conserva la auditoría</small></button>':''}<button type="button" data-od-action="audit">Ver auditoría</button></div></div></div>`,
+      actions:request?'':`<div class="heading-actions">${organizationRenewalControl(data.renewal_availability,per.review_company)}${btn('+ Nueva campaña','new-campaign','primary sm',!per.create_campaign)}<div class="menu"><button type="button" id="od-more" class="kebab" aria-label="Más acciones" aria-expanded="false" aria-controls="od-menu">⋯</button><div class="menu-pop" id="od-menu" hidden>${per.review_company?'<button type="button" data-od-action="edit-org">Editar</button>':''}${per.lifecycle?(o.state==='archived'?'<button type="button" data-od-action="restore">Restaurar<small>Volver a Organizaciones disponibles</small></button>':'<button type="button" data-od-action="archive">Archivar<small>Solo lectura · se puede restaurar</small></button>'):''}${per.permanent_delete?'<button type="button" data-od-action="permanent-delete" class="danger">Eliminar definitivamente<small>Permanente · conserva la auditoría</small></button>':''}<button type="button" data-od-action="audit">Ver auditoría</button></div></div></div>`,
       notices:`${o.state==='archived'?'<div class="readonly">Organización archivada · solo lectura. Sus datos e historial se conservan. Podés restaurarla desde Más acciones.</div>':''}${!request&&o.state==='new'?onboarding():''}`,
       tabs:request?[]:tabs.map(([id,label])=>[id,label,id==='intakes'&&data.pending_count?' <span class="badge-dot">'+data.pending_count+'</span>':'']),
       selected:activeTab, content:request?requestView():({content:campaignList,intakes:requestList,receipts:receiptsList}[activeTab]||summary)(),

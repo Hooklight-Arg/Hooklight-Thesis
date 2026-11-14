@@ -1,11 +1,49 @@
 from copy import deepcopy
+from contextlib import nullcontext
 from datetime import date, timedelta
 from uuid import uuid4
 
 import pytest
 from pydantic import ValidationError
 from app.authorization_renewals import RenewalInput, SECTIONS, section_changes, validate_confirmations, capability
+from app import authorization_renewals
+from app.auth import AuthPrincipal
 from app.operator_repository import OperatorRepositoryError
+
+
+@pytest.mark.parametrize('statuses,expected', [
+    ([], 'awaiting_first_completion'),
+    ([('draft', False), ('archived', True)], 'awaiting_first_completion'),
+    ([('completed', False), ('running', False)], 'running'),
+    ([('scheduled', True)], 'running'),
+    ([('completed', False), ('scheduled', False)], 'eligible'),
+])
+def test_renewal_availability(statuses, expected):
+    campaigns = [dict(status=status, is_active=active) for status, active in statuses]
+    assert authorization_renewals.renewal_availability(campaigns) == expected
+
+
+@pytest.mark.parametrize('status,message', [
+    ('draft', 'Disponible cuando termine la primera simulación.'),
+    ('running', 'La empresa tiene una simulación en curso.'),
+])
+def test_issue_link_rejects_ineligible_organization_before_issuing(monkeypatch, status, message):
+    class Connection:
+        def execute(self, sql, _params):
+            assert 'hooklight_issue_renewal_link' not in sql
+            return self
+
+        def fetchone(self):
+            return {'visible': True}
+
+        def fetchall(self):
+            return [{'status': status, 'is_active': False}]
+
+    actor = AuthPrincipal(str(uuid4()), 'admin@example.test', None, None, 'platform_admin', False)
+    monkeypatch.setattr(authorization_renewals, '_command', lambda *_a, **_kw: nullcontext(Connection()))
+    with pytest.raises(OperatorRepositoryError, match=message) as error:
+        authorization_renewals.issue_link(actor, uuid4())
+    assert error.value.status_code == 409
 
 
 def renewal_fixture():

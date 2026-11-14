@@ -496,7 +496,7 @@ function renderClient({client,requests,authorizations,settings}, tab) {
     title:E(nameOf(client)),
     subtitle:clientStatus(client)+' '+E([client.industry,client.locality,client.cuit && 'CUIT '+client.cuit].filter(Boolean).join(' · ')),
     icon:icon('clients'),
-    actions:'<div class="heading-actions">'+edit+requestButton(client.id)+'</div>',
+    actions:'<div class="heading-actions">'+edit+organizationRenewalControl(client.renewal_availability,manager())+requestButton(client.id)+'</div>',
     notices:contact,
     tabs:allowedTabs().map(key=>[key,tabs[key]]),
     selected:tab,

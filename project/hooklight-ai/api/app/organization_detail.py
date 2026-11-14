@@ -200,7 +200,10 @@ def detail(principal, oid):
               AND hooklight_recipient_in_authorization(i.organization_id,p.id,i.id))''',(oid,))
         summary['recipients']=cur.fetchone()['count']
     can_manage=principal.token_kind=='user' and principal.role in {'platform_admin','campaign_manager','approver'}
+    from .authorization_renewals import renewal_availability
+
     return dict(organization=profile,profile_hash=profile_hash(profile),requests=requests,campaigns=campaigns,summary=summary,
+        renewal_availability=renewal_availability(campaigns) if profile['state'] != 'archived' else None,
         permissions=dict(permanent_delete=principal.token_kind=='user' and principal.role=='platform_admin',review_company=principal.token_kind=='user' and principal.role=='platform_admin' and profile['state']!='archived',
             edit=can_manage and profile['state']!='archived',create_campaign=can_manage and profile['state']=='active',
             lifecycle=principal.token_kind=='user' and principal.role=='platform_admin'),

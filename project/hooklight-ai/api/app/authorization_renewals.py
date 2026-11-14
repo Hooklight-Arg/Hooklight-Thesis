@@ -166,10 +166,38 @@ def capability(value):
     return hashlib.sha256(value[8:].encode()).hexdigest()
 
 
+def renewal_availability(campaigns):
+    current = [campaign for campaign in campaigns if campaign['status'] != 'archived']
+    if any(campaign['status'] == 'running' or campaign['is_active'] for campaign in current):
+        return 'running'
+    if any(campaign['status'] == 'completed' for campaign in current):
+        return 'eligible'
+    return 'awaiting_first_completion'
+
+
+def require_renewal_available(connection, oid):
+    connection.execute("SELECT set_config('hooklight.organization_id',%s,true)", (str(oid),))
+    visible = connection.execute(
+        'SELECT hooklight_client_visible(%s,false) AS visible', (oid,),
+    ).fetchone()['visible']
+    if not visible:
+        raise OperatorRepositoryError('Organización no disponible.', status_code=404)
+    campaigns = connection.execute(
+        'SELECT status,is_active FROM campaigns WHERE organization_id=%s',
+        (oid,),
+    ).fetchall()
+    availability = renewal_availability(campaigns)
+    if availability == 'running':
+        raise OperatorRepositoryError('La empresa tiene una simulación en curso.', status_code=409)
+    if availability == 'awaiting_first_completion':
+        raise OperatorRepositoryError('Disponible cuando termine la primera simulación.', status_code=409)
+
+
 def issue_link(principal, oid):
     _admin(principal)
     token = secrets.token_urlsafe(32)
     with _command(principal, serializable=True) as c:
+        require_renewal_available(c, oid)
         data = c.execute('SELECT hooklight_issue_renewal_link(%s,%s,%s) AS result', (principal.user_id, oid, hashlib.sha256(token.encode()).hexdigest())).fetchone()['result']
     return {'url': '/intake/intake.html#renewal=' + token, 'expires_at': data['expires_at']}
 
