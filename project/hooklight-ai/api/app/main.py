@@ -1085,6 +1085,12 @@ def partner_consent_link(client_id: UUID, principal: AuthPrincipal = Depends(req
     return _partner_result(lambda: institutional_receipts.issue_link(principal,client_id))
 
 
+@app.post('/v1/partner/organizations/{client_id}/renewal-link')
+def partner_renewal_link(client_id: UUID, portfolio_id: UUID | None = None,
+                         principal: AuthPrincipal = Depends(require_partner_writer)):
+    return _partner_result(lambda: partner_portfolio.partner_renewal_link(principal, str(client_id), portfolio_id))
+
+
 @app.get('/v1/partner/authorizations/{identity}/receipt.pdf')
 def partner_consent_pdf(identity: UUID, portfolio_id: UUID | None = None,
                         principal: AuthPrincipal = Depends(require_partner_read_access)):

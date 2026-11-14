@@ -199,7 +199,14 @@ def issue_link(principal, oid):
     with _command(principal, serializable=True) as c:
         require_renewal_available(c, oid)
         data = c.execute('SELECT hooklight_issue_renewal_link(%s,%s,%s) AS result', (principal.user_id, oid, hashlib.sha256(token.encode()).hexdigest())).fetchone()['result']
-    return {'url': '/intake/intake.html#renewal=' + token, 'expires_at': data['expires_at']}
+        organization = c.execute('SELECT name FROM organizations WHERE id=%s', (oid,)).fetchone() or {}
+        intake = c.execute('SELECT contact_name, contact_email FROM intake_submissions WHERE organization_id=%s ORDER BY created_at DESC, id DESC LIMIT 1', (oid,)).fetchone() or {}
+    url = '/intake/intake.html#renewal=' + token
+    from .partner_portfolio import _send_simulation_email
+    emailed = _send_simulation_email({'contact_email': organization.get('contact_email') or intake.get('contact_email'),
+                                      'contact_name': intake.get('contact_name'),
+                                      'legal_name': organization.get('name')}, url)
+    return {'url': url, 'expires_at': data['expires_at'], 'emailed': emailed}
 
 
 def load_link(header):

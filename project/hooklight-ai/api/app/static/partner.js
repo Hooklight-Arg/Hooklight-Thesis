@@ -497,7 +497,7 @@ function renderClient({client,requests,authorizations,settings}, tab) {
     title:E(nameOf(client)),
     subtitle:clientStatus(client)+' '+E([client.industry,client.locality,client.cuit && 'CUIT '+client.cuit].filter(Boolean).join(' · ')),
     icon:icon('clients'),
-    actions:'<div class="heading-actions">'+edit+organizationRenewalControl(client.renewal_availability,manager())+requestButton(client.id)+'</div>',
+    actions:'<div class="heading-actions">'+edit+organizationRenewalControl(client.renewal_availability,manager(),'button secondary','data-partner-renewal="'+E(client.id)+'"')+requestButton(client.id)+'</div>',
     notices:contact,
     tabs:allowedTabs().map(key=>[key,tabs[key]]),
     selected:tab,
@@ -777,6 +777,7 @@ $('#app-view').addEventListener('click', event => {
   if (button.dataset.report) downloadReport(button.dataset.client,button.dataset.report).catch(error => showMessage(error.message));
   if (button.dataset.authorization) downloadFile('/v1/partner/authorizations/'+encodeURIComponent(button.dataset.authorization)+'/receipt.pdf'+query(),'hooklight-autorizacion.pdf').catch(error => showMessage(error.message));
   if (button.dataset.consent) copyConsent(button).catch(error => showMessage(error.message));
+  if (button.dataset.partnerRenewal) copyRenewal(button).catch(error => showMessage(error.message));
 });
 $('#login-form').onsubmit = async event => {
   event.preventDefault();
@@ -977,6 +978,17 @@ async function changePassword(form) {
     $('#auth-message').textContent = 'Contraseña actualizada. Ingresá con la nueva contraseña.';
   } catch (error) { showMessage(error.message); }
   finally { button.disabled = false; }
+}
+
+async function copyRenewal(button) {
+  const result = await api('/v1/partner/organizations/'+encodeURIComponent(button.dataset.partnerRenewal)+'/renewal-link'+query(),{method:'POST'});
+  const url = new URL(result.url, location.origin).href;
+  try {
+    await navigator.clipboard.writeText(url);
+    showMessage((result.emailed ? 'Correo enviado y enlace copiado.' : 'Enlace copiado.')+' Vence en 7 días.',true);
+  } catch {
+    showMessage('Enlace de nueva simulación (vence en 7 días): '+url);
+  }
 }
 
 async function copyConsent(button) {
