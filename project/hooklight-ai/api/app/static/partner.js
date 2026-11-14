@@ -80,11 +80,7 @@ async function api(path, options = {}) {
   if (options.body) headers.set('Content-Type', 'application/json');
   const response = await fetch(path, {...options, headers});
   if (response.status === 401 && token && token === state.token && path !== '/v1/auth/local-login') {
-    const message = 'La sesión venció. Volvé a ingresar';
-    logout();
-    $('#auth-message').textContent = message;
-    $('#login-email').focus();
-    throw new Error(message);
+    expireSession();
   }
   const body = await response.json().catch(() => null);
   if (!response.ok) {
@@ -94,6 +90,14 @@ async function api(path, options = {}) {
     throw error;
   }
   return body;
+}
+
+function expireSession() {
+  const message = 'La sesión venció. Volvé a ingresar';
+  logout();
+  $('#auth-message').textContent = message;
+  $('#login-email').focus();
+  throw new Error(message);
 }
 
 function showMessage(text, success = false) {
@@ -111,6 +115,7 @@ function logout() {
   setAccountMenu(false);
   setNotifications(false);
   partnerSearch.reset();
+  directory.reset();
   $('#partner-search').replaceChildren();
   campaignDetail.reset();
   setToken('');
@@ -692,8 +697,11 @@ async function downloadReport(client, campaign, brand = 'hooklight') {
 }
 
 async function downloadFile(path,filename) {
+  const token = state.token;
   const response = await fetch(path,
-    {headers:{Authorization:'Bearer '+state.token}});
+    {headers:{Authorization:'Bearer '+token}});
+  if (response.status === 401 && token && token === state.token) expireSession();
+  if (token !== state.token) return;
   if (!response.ok) throw new Error('El documento no está disponible.');
   const url = URL.createObjectURL(await response.blob());
   const anchor = document.createElement('a');

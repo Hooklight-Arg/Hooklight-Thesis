@@ -91,8 +91,14 @@ def _client(cur, client_id):
 @contextmanager
 def _client_metrics_scope(cur, portfolio_id, organization_id):
     cur.execute("SELECT set_config('hooklight.organization_id',%s,true)", (organization_id,))
-    yield
-    cur.execute("SELECT set_config('hooklight.organization_id',%s,true)", (portfolio_id,))
+    try:
+        yield
+    finally:
+        from psycopg.pq import TransactionStatus
+
+        # A failed SQL statement has already invalidated the transaction.
+        if cur.connection.info.transaction_status != TransactionStatus.INERROR:
+            cur.execute("SELECT set_config('hooklight.organization_id',%s,true)", (portfolio_id,))
 
 
 def _report_results(cur, owner):

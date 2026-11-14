@@ -32,7 +32,6 @@ def overview_fixture(principal):
             "pending_authorizations": 1, "active_team_members": 2,
         },
         "clients": [], "team": [], "authorizations": [],
-        "isolation": "RLS activo para la organizacion partner.",
     }
 
 
@@ -87,6 +86,7 @@ def test_partner_manager_handles_onboarding_products_and_authorizations(monkeypa
         "product_code": "simulator", "authority_name": "Ana Cliente", "authority_role": "Titular",
         "authority_email": "ana@example.com", "authorized_scope": "Piloto controlado",
         "status": "approved", "valid_from": "2026-09-10", "valid_until": "2026-10-10",
+        "evidence_reference": "Acta de prueba",
     })
     assert response.status_code == 201
     assert len(captured) == 3
@@ -103,6 +103,42 @@ def test_approved_partner_authorization_requires_bounded_validity():
         },
     )
     assert response.status_code == 422
+
+
+def test_approved_partner_authorization_requires_evidence():
+    response = client.post(
+        "/v1/partner/organizations/33333333-3333-4333-8333-333333333333/authorizations",
+        headers=auth_headers(role="partner_manager"),
+        json={
+            "product_code": "guard", "authority_name": "Ana Cliente", "authority_role": "Titular",
+            "authority_email": "ana@example.com", "authorized_scope": "Uso interno de Guard",
+            "status": "approved", "valid_from": "2026-09-10", "valid_until": "2026-10-10",
+            "evidence_reference": "   ",
+        },
+    )
+    assert response.status_code == 422
+
+
+def test_partner_create_client_rejected_before_opening_database_in_production(monkeypatch):
+    monkeypatch.setattr("app.partner_repository.is_local_environment", lambda: False)
+    response = client.post(
+        "/v1/partner/organizations", headers=auth_headers(role="partner_manager"),
+        json={"legal_name": "Empresa de prueba", "industry": "Servicios", "size_band": "small",
+              "contact_name": "Contacto de prueba", "contact_email": "contacto@example.com"},
+    )
+    assert response.status_code == 403
+    assert response.json()["detail"] == "En el servidor las empresas llegan por el formulario."
+
+
+def test_partner_plan_request_rejects_analyst_and_requires_retry_key(monkeypatch):
+    url = "/v1/partner/organizations/33333333-3333-4333-8333-333333333333/plan-requests"
+    payload = {"product": "guard", "request": "Ampliación de capacidad para Guard"}
+    assert client.post(url, headers=auth_headers(), json=payload).status_code == 403
+    admin = auth_headers(role="partner_admin")
+    assert client.post(url, headers=admin, json=payload).status_code == 422
+    monkeypatch.setattr("app.main.partner_settings.request_plan", lambda _p, _id, body: {"id": body.idempotency_key})
+    key = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+    assert client.post(url, headers=admin, json={**payload, "idempotency_key": key}).json() == {"id": key}
 
 
 def test_only_partner_admin_can_assign_team_roles(monkeypatch):
@@ -142,7 +178,7 @@ def test_partner_web_surface_is_operational_and_responsive():
     css = (static / "partner.css").read_text(encoding="utf-8")
     public_page = (ROOT / "project" / "web" / "soluciones" / "partner.html").read_text(encoding="utf-8")
 
-    assert "Clientes" in page and "Autorizaciones" in page and "Equipo" in javascript
+    assert "Empresas" in page and "Autorizaciones" in page and "Equipo" in javascript
     assert "/v1/partner/overview" in javascript
     assert "/v1/partner/organizations" in javascript
     assert "/v1/partner/team" in javascript

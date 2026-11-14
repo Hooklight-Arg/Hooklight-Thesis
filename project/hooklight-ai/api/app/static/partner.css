@@ -331,6 +331,10 @@ tr:nth-child(3n) .client-initials {background:var(--warn-bg);color:var(--warn)}
 .home-tools {grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .home-tools a {padding:16px;background:var(--surface);border:1px solid var(--line);border-radius:12px;font-weight:700;text-decoration:none}
 .home-section {margin-bottom:14px}
+#main-content:focus {outline:none}
+#client-list .org-pending-toggle {display:flex;align-items:center;gap:6px}
+#client-list .org-pending-toggle input {width:16px;min-height:16px;accent-color:var(--primary)}
+.auth-card .password-toggle {cursor:pointer}
 .home-period {grid-column:1/-1;margin:0}
 .portfolio-product-tabs .usage-simulator {--product:#f5932a}
 .portfolio-product-tabs .usage-guard {--product:#2fbf98}
@@ -340,6 +344,11 @@ tr:nth-child(3n) .client-initials {background:var(--warn-bg);color:var(--warn)}
 .portfolio-product-tabs a[aria-current=page] {border-color:var(--product)}
 .usage-check {display:flex;align-items:center}
 .usage-check input {width:16px;min-height:16px;accent-color:var(--primary)}
+@media (min-width:781px) {
+  .table-wrap :is(th,td):not(:first-child) {text-align:center}
+  .table-wrap th:first-child {min-width:12rem}
+  #client-list .org-table-name {overflow-wrap:normal}
+}
 .client-contact {display:flex;flex-wrap:wrap;gap:16px 32px;margin:0 0 18px}
 .client-contact dt {font-size:.8rem;color:var(--muted)}
 .client-contact dd {margin:3px 0 0;overflow-wrap:anywhere}

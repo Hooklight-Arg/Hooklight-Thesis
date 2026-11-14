@@ -40,7 +40,13 @@
       <label id="partner-org-label"><span id="portfolio-initials" aria-hidden="true"></span><span class="portfolio-picker"><span>Cartera</span><select id="partner-org" aria-label="Cartera"></select></span></label>
       <p id="read-only" class="header-read-only" hidden><svg class="visual-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></svg><span>Solo lectura · Administración de Hooklight</span></p>
       <div class="account">
-        <button id="theme" class="button quiet" type="button">Tema oscuro</button>
+        <div id="partner-search" class="header-search-field"></div>
+        <div class="header-disclosure">
+          <button id="partner-bell" class="button secondary" type="button" aria-label="Notificaciones" aria-controls="partner-notifications" aria-expanded="false">
+            <span aria-hidden="true"></span><span id="notification-count" hidden></span>
+          </button>
+          <section id="partner-notifications" class="header-popover" aria-label="Notificaciones" hidden></section>
+        </div>
         <span id="identity"></span>
         <div class="header-disclosure">
           <button id="account-button" class="avatar" type="button" aria-label="Menú de cuenta" aria-expanded="false" aria-controls="account-panel"><span id="avatar" aria-hidden="true"></span></button>

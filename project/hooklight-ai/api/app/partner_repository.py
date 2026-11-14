@@ -97,7 +97,6 @@ def load_partner_overview(principal: AuthPrincipal, *, scoped_cursor=None, clien
             "clients": clients,
             "team": team,
             "authorizations": list(cursor.fetchall()) if principal.role != 'partner_analyst' else [],
-            "isolation": "Cada consulta se ejecuta con RLS y el contexto de la organizacion partner autenticada.",
         }
 
 
@@ -276,7 +275,7 @@ def _audit(cursor, principal: AuthPrincipal, action: str, resource_type: str, re
 def _partner_cursor(principal: AuthPrincipal):
     database_url = os.getenv("HOOKLIGHT_DATABASE_URL", "").strip()
     if not database_url:
-        raise PartnerRepositoryError("La base de datos de Partner no esta configurada.")
+        raise PartnerRepositoryError("La base de datos de Partner no está configurada.")
     try:
         import psycopg
         from psycopg.rows import dict_row
@@ -294,10 +293,15 @@ def _partner_cursor(principal: AuthPrincipal):
         code = getattr(exc, 'sqlstate', None)
         if code == 'P0002':
             raise PartnerRepositoryError('Cliente no disponible en esta cartera.', 404) from exc
-        if code in {'23514', '40001', '23505'}:
-            raise PartnerRepositoryError('Revisá las fechas, la autorización vigente y el estado de la solicitud.', 409) from exc
+        conflicts = {
+            '23505': 'Ya existe un registro con esos datos o con la misma clave de solicitud.',
+            '40001': 'Otra operación modificó el registro. Actualizá y volvé a intentar.',
+            '23514': 'Revisá las fechas, la vigencia y los datos de la solicitud.',
+        }
+        if code in conflicts:
+            raise PartnerRepositoryError(conflicts[code], 409) from exc
         if code == "42501":
             raise PartnerRepositoryError(
-                "La gestion de equipo Partner no tiene autoridad sobre esta membresia.", 403
+                "La cuenta de Partner no tiene permiso para realizar esta operación.", 403
             ) from exc
-        raise PartnerRepositoryError("No se pudo operar Partner para la organizacion autenticada.") from exc
+        raise PartnerRepositoryError("No se pudo completar la operación de Partner para la organización autenticada.") from exc
