@@ -171,10 +171,12 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
      person:['Persona','Plan',...['verify','guard','academy'].map(productTitle),'Último uso','Estado'],
      partner:['Partner','Plan','Empresas en cartera',productTitle('simulation')+' · 30 días','Clientes con otros productos','Estado']
    };
+   let emailSearch, lookupTimer;
    function draw(){
      const query=normalize(form.elements.search.value.trim()), plan=form.elements.plan.value,
        stateFilter=form.elements.status.value, product=form.elements.product.value, source=form.elements.origin.value;
-     const matches=rows.filter(row=>row.kind===type&&(!query||normalize([row.name,row.masked_email,row.cuit].join(' ')).includes(query))&&
+     const emailMatches=emailSearch?.query===form.elements.search.value.trim()?emailSearch.ids:[];
+     const matches=rows.filter(row=>row.kind===type&&(!query||emailMatches.includes(row.id)||normalize([row.name,row.masked_email,row.cuit].join(' ')).includes(query))&&
        (!plan||(row.plan_code||'none')===plan)&&(!stateFilter||flags(row)===stateFilter)&&(!product||row.products.includes(product))&&
        (!source||(source==='direct'?!row.partner_names.length:source==='partner'?row.partner_names.length:row.partner_names.includes(source.slice(5)))));
      content.querySelector('[data-count]').textContent=matches.length+' suscriptores';
@@ -189,7 +191,23 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
      list.querySelectorAll('[data-detail]').forEach(button=>button.onclick=()=>showDetail(matches.find(row=>row.id===button.dataset.detail)));
    }
    form.onsubmit=event=>event.preventDefault();
-   form.oninput=draw;
+   form.oninput=event=>{
+     draw();
+     if(event.target!==form.elements.search)return;
+     clearTimeout(lookupTimer);
+     const email=form.elements.search.value.trim();
+     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)||email.includes('*')||email.length>254)return;
+     lookupTimer=setTimeout(async()=>{
+       if(!active())return;
+       try{
+         const {ids}=await api(base+'/subscriber-email-search',{method:'POST',body:JSON.stringify({email})});
+         if(active()&&form.elements.search.value.trim()===email){
+           emailSearch={query:email,ids};
+           draw();
+         }
+       }catch(error){if(active()&&form.elements.search.value.trim()===email)message(error.message,true);}
+     },250);
+   };
    content.querySelectorAll('[data-type]').forEach(button=>button.onclick=()=>{
      type=button.dataset.type;
      selection++;detail.hidden=true;

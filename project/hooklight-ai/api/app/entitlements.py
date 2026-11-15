@@ -298,6 +298,19 @@ def subscriber_usage(days: int = 30, principal=Depends(admin)):
         return load_subscriber_usage(c, days)
 
 
+class SubscriberEmailSearch(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+
+
+@router.post('/v1/administration/entitlements/subscriber-email-search')
+def subscriber_email_search(body: SubscriberEmailSearch, principal=Depends(admin)):
+    with database() as c:
+        authority(c, principal)
+        matches = c.execute("""SELECT s.id FROM entitlement_subscribers s JOIN app_users u ON u.id=s.user_id
+            WHERE s.kind='person' AND lower(u.email)=lower(%s)""", (body.email.strip(),)).fetchall()
+        return {'ids': [row['id'] for row in matches]}
+
+
 @router.get('/v1/administration/entitlements/subscribers/{sid}/history')
 def subscriber_history(sid: UUID, principal=Depends(admin)):
     with database() as c:

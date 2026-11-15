@@ -21,7 +21,7 @@ def load_subscriber_usage(connection, days=30):
     rows = connection.execute("""
         SELECT s.id, s.kind, s.organization_id, s.user_id, s.plan_code, s.active,
             s.revision, s.updated_at, p.name AS plan_name, p.verify_limit, p.verify_window_hours,
-            COALESCE(NULLIF(u.display_name,u.email),o.name) AS name, u.email, o.industry, o.cuit,
+            COALESCE(NULLIF(NULLIF(trim(u.display_name),''),u.email),o.name) AS name, u.email, o.industry, o.cuit,
             COALESCE(products.codes,ARRAY[]::text[]) AS products,
             origins.names AS partner_names, linked.since AS linked_since,
             (SELECT min(a.occurred_at) FROM entitlement_audit a
@@ -65,7 +65,10 @@ def load_subscriber_usage(connection, days=30):
                 r['usage'][product] = 0
         if r['kind'] != 'company':
             r['usage']['simulation'] = None
-        r['masked_email'] = _masked(r.pop('email'))
+        email = r.pop('email')
+        r['masked_email'] = _masked(email)
+        if email and r['name'] and email.casefold() in r['name'].casefold():
+            r['name'] = None
         r['name'] = r['name'] or 'Sin nombre'
         r['partner_names'] = r['partner_names'] or []
 
