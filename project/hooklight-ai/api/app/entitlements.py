@@ -254,9 +254,10 @@ def audit(c,p,action,key,before,after,reason):
         (p.user_id,action,key,json.dumps(before,default=str),json.dumps(after,default=str),reason))
 
 def synchronize(c):
-    # Preserve every legacy notes/commercial field. Only enrolled organizations.
+    # Archived organizations are read-only, even when they still have a subscription.
     c.execute('''INSERT INTO organization_entitlements(organization_id,subscription_id,email_analysis_enabled)
-        SELECT organization_id,id,hooklight_subscription_guard(id) FROM entitlement_subscribers WHERE organization_id IS NOT NULL
+        SELECT organization_id,id,hooklight_subscription_guard(id) FROM entitlement_subscribers
+        WHERE organization_id IS NOT NULL AND hooklight_client_visible(organization_id)
         ON CONFLICT(organization_id) DO UPDATE SET subscription_id=EXCLUDED.subscription_id,
           email_analysis_enabled=EXCLUDED.email_analysis_enabled,updated_at=now()''')
 
