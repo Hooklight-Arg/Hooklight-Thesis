@@ -1,4 +1,6 @@
 from pathlib import Path
+from contextlib import contextmanager
+from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
 import pytest
@@ -122,6 +124,74 @@ def test_only_partner_admin_can_assign_team_roles(monkeypatch):
     response = client.put("/v1/partner/team", headers=auth_headers(role="partner_admin"), json=payload)
     assert response.status_code == 200
     assert response.json()["role"] == "partner_manager"
+
+
+@pytest.mark.parametrize(
+    "linked,signed,unused,expected",
+    [(True, True, True, (True, False)), (True, True, False, (False, False)),
+     (False, False, False, (False, True))],
+    ids=["formulario-libre", "autorizacion-consumida", "comercial-sin-formulario"],
+)
+def test_partner_simulation_availability(monkeypatch, linked, signed, unused, expected):
+    from app import institutional_receipts, partner_portfolio
+
+    class Cursor:
+        rows = []
+
+        def execute(self, statement, params=()):
+            self.rows = []
+            if "institutional_request_id" in statement:
+                assert params[0] == "cliente"
+                self.rows = [{"authorization_id": "autorizacion" if linked else None}]
+            if "organization_authorizations" in statement:
+                assert signed and params == ("operativa", ["autorizacion"])
+                assert "c.authorization_id=a.id" in statement
+                assert "c.organization_id=a.organization_id" in statement
+                self.rows = [{"available": unused}]
+
+        def fetchall(self):
+            return self.rows
+
+        def fetchone(self):
+            return self.rows[0] if self.rows else None
+
+    @contextmanager
+    def cursor(_principal):
+        yield Cursor()
+
+    @contextmanager
+    def metrics_scope(_cursor, portfolio, operational):
+        assert (portfolio, operational) == ("cartera", "operativa")
+        yield
+
+    monkeypatch.setattr(partner_portfolio, "resolve_portfolio", lambda p, _: p)
+    monkeypatch.setattr(partner_portfolio, "_partner_cursor", cursor)
+    monkeypatch.setattr(partner_portfolio, "_client_metrics_scope", metrics_scope)
+    monkeypatch.setattr(partner_portfolio, "_client_results", lambda *_: {"campaigns": []})
+    monkeypatch.setattr(partner_portfolio, "load_partner_overview", lambda *_, **__: {
+        "clients": [{"operational_organization_id": "operativa"}], "authorizations": [],
+    })
+    monkeypatch.setattr(institutional_receipts, "archived_receipt_ids", lambda ids: set(ids) if signed else set())
+    principal = SimpleNamespace(role="partner_admin", token_kind="user",
+                                organization_id="cartera", organization_name="Cartera")
+    result = partner_portfolio.detail(principal, "cliente")["client"]
+    assert (result["can_start_simulation"], result["missing_signed_form"]) == expected
+
+
+@pytest.mark.parametrize("role", [
+    "campaign_manager", "approver", "analyst", "partner_admin", "partner_manager", "partner_analyst",
+])
+def test_subscriber_directory_actions_require_platform_admin(role):
+    base = "/v1/administration/entitlements"
+    sid = "33333333-3333-4333-8333-333333333333"
+    headers = auth_headers(role)
+    for method, path, body in [
+        ("GET", "/subscriber-usage", None),
+        ("POST", "/subscriber-email-search", {"email": "prueba@example.test"}),
+        ("GET", f"/subscribers/{sid}/history", None),
+        ("POST", f"/subscribers/{sid}/notify-partner", None),
+    ]:
+        assert client.request(method, base + path, headers=headers, json=body).status_code == 403
 
 
 def test_partner_migration_forces_isolation_and_cross_tenant_safe_relations():
