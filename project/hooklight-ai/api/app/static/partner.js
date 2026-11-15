@@ -305,9 +305,9 @@ function pendingGroups() {
 
 const partnerNotificationList=createNotificationList($('#partner-notification-list'),E,{productFilters:false});
 
-function renderPartnerNotices() {
+function renderPartnerNotices(quotaNotices = []) {
   const groups = pendingGroups();
-  const total = groups.reduce((sum,group)=>sum+group.count,0);
+  const total = groups.reduce((sum,group)=>sum+group.count,0)+quotaNotices.length;
   $('#notification-count').textContent = N(total);
   $('#notification-count').hidden = !total;
   const rows = groups.map(group=>{
@@ -323,6 +323,8 @@ function renderPartnerNotices() {
   $('#attention').innerHTML = markup;
   const {clients,requests}=state.data;
   partnerNotificationList.update([
+    ...quotaNotices.map(item=>({...item,product:'partner',title:'Aviso de Hooklight · Cuota de Verify',
+      href:'#/clients/'+encodeURIComponent(item.client_id)})),
     ...requests.filter(item=>['pending','correction_requested'].includes(item.state)).map(item=>({
       id:item.id,title:item.title,resource_name:nameOf(clients.find(client=>client.id===item.client_id)||{}),
       created_at:item.created_at,href:'#/requests',product:item.request_type==='partner_campaign'?'simulator':
@@ -983,7 +985,19 @@ function setNotifications(open) {
   $('#partner-bell').setAttribute('aria-expanded', String(open));
 }
 $('#partner-bell > span').innerHTML = '<svg class="visual-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5zm5 3a2 2 0 0 0 4 0"/></svg>';
-$('#partner-bell').onclick = () => { setAccountMenu(false); setNotifications($('#partner-notifications').hidden); };
+$('#partner-bell').onclick = async () => {
+  setAccountMenu(false);
+  const open=$('#partner-notifications').hidden;
+  setNotifications(open);
+  if(!open)return;
+  const token=state.token,portfolio=state.portfolio;
+  try {
+    const result=await api('/v1/partner/quota-notices'+query());
+    if(token===state.token&&portfolio===state.portfolio)renderPartnerNotices(result.items);
+  } catch(error) {
+    if(token===state.token&&portfolio===state.portfolio)partnerNotificationList.status(error.message);
+  }
+};
 $('#partner-notifications').addEventListener('click', event => { if (event.target.closest('a')) setNotifications(false); });
 $('#account-button').onclick = () => { setNotifications(false); setAccountMenu($('#account-panel').hidden); };
 $('#account-panel').addEventListener('click', event => {

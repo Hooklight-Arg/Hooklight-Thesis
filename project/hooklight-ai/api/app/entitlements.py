@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from .auth import (AuthPrincipal, require_authenticated_user, require_operator_read_access, issue_access_token,
+from .auth import (AuthPrincipal, require_authenticated_user, require_operator_read_access, require_partner_read_access, issue_access_token,
                    _membership_response)
 from .auth_repository import Membership
 from .models import AcademyAttemptRequest, OperatorOrganizationSwitchRequest, VerifyQuotaResponse
@@ -310,6 +310,63 @@ def subscriber_history(sid: UUID, principal=Depends(admin)):
             after_value->>'plan_code' AS plan, after_value->>'active' AS active
             FROM entitlement_audit WHERE resource=%s AND action IN ('subscriber_created','subscriber_updated')
             ORDER BY occurred_at DESC,id DESC LIMIT 30""", (str(sid),)).fetchall()
+
+
+@router.post('/v1/administration/entitlements/subscribers/{sid}/notify-partner')
+def notify_partner_quota(sid: UUID, principal=Depends(admin)):
+    from .verify_repository import content_hash
+
+    with database() as c:
+        authority(c, principal)
+        c.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", ('verify-quota-notice:' + str(sid),))
+        row = c.execute("""SELECT s.organization_id, p.code, p.verify_limit, p.verify_window_hours
+            FROM entitlement_subscribers s JOIN entitlement_plans p ON p.code=s.plan_code
+            JOIN entitlement_plan_products pp ON pp.plan_code=p.code AND pp.product_code='verify'
+            JOIN entitlement_products ep ON ep.code=pp.product_code AND ep.enabled
+            WHERE s.id=%s AND s.kind='company' AND s.active AND hooklight_client_visible(s.organization_id)
+            FOR SHARE OF s,p""",(sid,)).fetchone()
+        if not row:
+            raise HTTPException(404, 'Suscriptor de Verify no disponible.')
+        clients = c.execute("""SELECT id,partner_organization_id FROM partner_clients
+            WHERE operational_organization_id=%s AND hooklight_client_visible(partner_organization_id)
+            ORDER BY id LIMIT 2 FOR SHARE""",(row['organization_id'],)).fetchall()
+        if len(clients) != 1:
+            raise HTTPException(409, 'La empresa debe tener una única cartera Partner para enviar el aviso.')
+        current = quota(c, content_hash('subscriber',str(sid)), row)
+        used = current.limit-current.remaining
+        if used*5 < current.limit*4:
+            raise HTTPException(409, 'El suscriptor todavía está por debajo del 80 % de la cuota.')
+        client = clients[0]
+        existing = c.execute("""SELECT 1 FROM partner_audit_logs WHERE partner_organization_id=%s
+            AND action='partner.verify.quota_notice' AND resource_id=%s
+            AND occurred_at >= now()-interval '24 hours' LIMIT 1""",
+            (client['partner_organization_id'],client['id'])).fetchone()
+        if not existing:
+            c.execute("""INSERT INTO partner_audit_logs
+                (id,partner_organization_id,actor_user_id,actor_email,actor_role,action,resource_type,resource_id)
+                VALUES(%s,%s,%s,%s,%s,'partner.verify.quota_notice','partner_client',%s)""",
+                (uuid4(),client['partner_organization_id'],principal.user_id,principal.email,principal.role,client['id']))
+    return {'recorded':not bool(existing)}
+
+
+@router.get('/v1/partner/quota-notices')
+def partner_quota_notices(portfolio_id: UUID | None = None, principal=Depends(require_partner_read_access)):
+    from .partner_portfolio import resolve_portfolio
+    from .partner_repository import PartnerRepositoryError, _partner_cursor
+
+    try:
+        scoped = resolve_portfolio(principal,portfolio_id)
+        with _partner_cursor(scoped) as cur:
+            cur.execute("""SELECT a.id::text,c.id::text AS client_id,a.occurred_at AS created_at,
+                coalesce(c.trade_name,c.legal_name) AS resource_name
+                FROM partner_audit_logs a JOIN partner_clients c
+                  ON c.id=a.resource_id AND c.partner_organization_id=a.partner_organization_id
+                WHERE a.partner_organization_id=%s AND a.action='partner.verify.quota_notice'
+                  AND a.occurred_at>=now()-interval '30 days'
+                ORDER BY a.occurred_at DESC,a.id DESC LIMIT 20""",(scoped.organization_id,))
+            return {'items':cur.fetchall()}
+    except PartnerRepositoryError as exc:
+        raise HTTPException(exc.status_code,str(exc)) from exc
 
 
 @router.put('/v1/administration/entitlements/plans/{code}')

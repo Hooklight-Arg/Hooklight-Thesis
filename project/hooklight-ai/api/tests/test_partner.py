@@ -104,13 +104,15 @@ def test_partner_create_client_rejected_before_opening_database_in_production(mo
 
 def test_partner_plan_request_rejects_analyst_and_requires_retry_key(monkeypatch):
     url = "/v1/partner/organizations/33333333-3333-4333-8333-333333333333/plan-requests"
-    payload = {"product": "guard", "request": "Ampliación de capacidad para Guard"}
+    payload = {"product": "simulator", "request": "Ampliación de capacidad para Simulator"}
     assert client.post(url, headers=auth_headers(), json=payload).status_code == 403
     admin = auth_headers(role="partner_admin")
     assert client.post(url, headers=admin, json=payload).status_code == 422
     monkeypatch.setattr("app.main.partner_settings.request_plan", lambda _p, _id, body: {"id": body.idempotency_key})
     key = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
     assert client.post(url, headers=admin, json={**payload, "idempotency_key": key}).json() == {"id": key}
+    for product in ("guard", "verify", "academy"):
+        assert client.post(url, headers=admin, json={**payload, "product": product, "idempotency_key": key}).status_code == 422
 
 
 def test_only_partner_admin_can_assign_team_roles(monkeypatch):

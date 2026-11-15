@@ -139,11 +139,21 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
        ${row.partner_names.length?'<p>Simulator lo opera el partner.</p>':''}</section>
        <h3>Uso por producto · últimos 30 días</h3><div class="ent-usage-stats">${productKeys.map(key=>`<article data-product="${key}">${productTitle(key)}<div>${value(row,key)}</div>
        ${key==='verify'&&row.quota?.renews_at?`<small>Próxima liberación de cuota · ${E(new Date(row.quota.renews_at).toLocaleString('es-AR',{timeZone:'America/Argentina/Buenos_Aires'}))}</small>`:''}</article>`).join('')}</div>
+       ${row.near_limit&&row.partner_names.length===1?`<p><button class="button secondary" type="button" data-quota-notice>Avisar a ${E(row.partner_names[0])}</button> <span role="status" data-quota-status></span></p>`:''}
        <h3>Plan y productos</h3><p>${E(row.plan_name||'Sin plan')} · ${row.products.filter(key=>names[key]).map(key=>productTitle(key)).join(' ')||'Sin productos incluidos'}</p>
        <h3>Historial</h3><div role="status" data-history>Cargando historial…</div></article>`;
      detail.querySelector('[data-change]').onclick=()=>editSubscriber(row);
      const suspend=detail.querySelector('[data-suspend]');
      if(suspend)suspend.onclick=()=>editSubscriber(row,true);
+     const notice=detail.querySelector('[data-quota-notice]');
+     if(notice)notice.onclick=async()=>{
+       notice.disabled=true;
+       const feedback=notice.parentElement.querySelector('[data-quota-status]');
+       try{
+         const result=await api(base+'/subscribers/'+row.id+'/notify-partner',{method:'POST'});
+         feedback.textContent=result.recorded?'Aviso registrado en Partner.':'La cartera ya tiene un aviso reciente.';
+       }catch(error){feedback.textContent=error.message;notice.disabled=false;}
+     };
      detail.querySelector('[data-close-detail]').onclick=()=>{
        selection++;detail.hidden=true;list.querySelector('[data-detail="'+row.id+'"]')?.focus();
      };
