@@ -801,8 +801,9 @@ async def intake_participants_parse(request: Request) -> dict[str, object]:
 
 
 @app.post("/intake/submissions", response_model=IntakeSubmissionResponse, dependencies=[Depends(limit_intake_submission)])
-def intake_submissions(payload: IntakeSubmissionRequest, x_hooklight_partner_consent: str | None = Header(default=None)) -> IntakeSubmissionResponse:
-    return submit_intake(payload,x_hooklight_partner_consent)
+def intake_submissions(payload: IntakeSubmissionRequest, x_hooklight_partner_consent: str | None = Header(default=None),
+                       x_hooklight_invitation: str | None = Header(default=None)) -> IntakeSubmissionResponse:
+    return submit_intake(payload,x_hooklight_partner_consent,x_hooklight_invitation)
 
 
 @app.get('/intake/capabilities',include_in_schema=False)
@@ -1081,8 +1082,15 @@ from . import company_invitation_drafts, institutional_receipts, partner_setting
 
 @app.get('/v1/operator/company-invitations')
 def operator_company_invitations(offset: int = Query(0, ge=0, le=100000),
+                                 origin: str = Query('own', pattern='^(own|partners|all)$'),
                                  principal=Depends(require_platform_admin_access)):
-    return _partner_result(lambda: company_invitation_drafts.list_drafts(principal, offset))
+    return _partner_result(lambda: company_invitation_drafts.list_drafts(principal, offset, origin))
+
+
+from .partner_intake import router as partner_intake_router
+app.include_router(partner_intake_router)
+from .partner_campaigns import router as partner_campaigns_router
+app.include_router(partner_campaigns_router)
 
 
 @app.post('/v1/operator/company-invitations', status_code=201)

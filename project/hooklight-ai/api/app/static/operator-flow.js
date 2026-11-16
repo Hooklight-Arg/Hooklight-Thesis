@@ -91,6 +91,11 @@ function createOperatorFlow({api,context,escapeHtml,ask,onSaved}) {
       if(manual){if(r.automatic_campaign_id){manual.href='#/campaigns/'+encodeURIComponent(r.automatic_campaign_id);manual.textContent='Revisar campaña creada automáticamente';}else manual.remove();}
       if(!r.organization_id){const note=document.createElement('p');note.className='help-copy';note.textContent='Al admitir o vincular la organización se creará automáticamente la campaña en borrador, con correos y programación propuestos para revisión.';host.querySelector('article').append(note);}
     }
+    if(r.reviewed_by_partner){
+      // Invitación de un partner o renovación de su cliente: la revisa ese partner. Hooklight audita.
+      host.querySelectorAll('[data-action]').forEach(b=>b.remove());
+      const note=document.createElement('p');note.className='help-copy';note.textContent='Esta solicitud la revisa '+r.reviewed_by_partner+' desde su panel. Hooklight la puede consultar y auditar.';message.before(note);
+    }
     host.querySelectorAll('[data-action]').forEach(b=>b.onclick=async()=>{const notes=await ask({title:'Confirmar revisión de solicitud',label:'Observaciones',confirmLabel:'Registrar decisión'});if(notes===null||version!==epoch)return;await command(`/v1/operator/requests/${id}/review`,{action:b.dataset.action,notes,expected_version:r.version,idempotency_key:crypto.randomUUID()},b,message,onSaved);});
     if(r.state==='approved'){
       const input=host.querySelector('[data-org-search]'),select=host.querySelector('[data-org-options]');let ticket=0,timer;

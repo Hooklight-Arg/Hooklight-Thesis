@@ -369,7 +369,7 @@ function createOperatorNavigation({api,state,setToken,invalidate,activateSection
   const news=createOperatorNotifications({api,context:()=>state,escapeHtml});
   const authorizedTests=createLocalAuthorizedTests({api,escapeHtml,ask});
   const organizationDirectory=createOrganizationDirectory({api,context:()=>state,escapeHtml,onError,onSuccess:message=>{showMessage(message,true);updateSidebarCounts(generation);}});
-  const companyInvitations=createCompanyInvitations({api,endpoint:'/v1/operator/company-invitations',escapeHtml});
+  const companyInvitations=createCompanyInvitations({api,endpoint:'/v1/operator/company-invitations',escapeHtml,originFilter:true});
   const campaignDirectory=createCampaignDirectory({api,context:()=>state,escapeHtml,onError});
   const metricsDashboard=createOperatorMetrics({api,context:()=>state,escapeHtml});
   const campaignDialog=createCampaignDialog({api,context:()=>state,escapeHtml,filters,onCreated:campaign=>{location.hash=N.href({kind:'campaign',id:campaign.id});}});

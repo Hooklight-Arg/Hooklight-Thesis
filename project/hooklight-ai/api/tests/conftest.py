@@ -35,3 +35,67 @@ def _reset_rate_limit_buckets():
     _REQUESTS.clear()
     yield
     _REQUESTS.clear()
+
+
+@pytest.fixture(autouse=True)
+def current_credential_stamp_double(request, monkeypatch):
+    # Unit API tests sign tokens for synthetic users that are not stored in
+    # app_users. Since the credential-stamp check (LOCAL) reads that table, keep
+    # the same boundary as the membership double above: tests that exercise the
+    # real stamp validation opt out with @pytest.mark.real_credential_stamp.
+    if request.node.get_closest_marker("real_credential_stamp"):
+        return
+    monkeypatch.setattr("app.auth._credential_stamp", lambda _user_id: "")
+
+
+def pytest_configure(config):
+    config.addinivalue_line(
+        "markers",
+        "real_credential_stamp: use the real credential-stamp lookup against app_users",
+    )
+    config.addinivalue_line(
+        "markers",
+        "real_entitlements: keep the real subscription gate (plan entitlements)",
+    )
+    config.addinivalue_line(
+        "markers",
+        "real_platform_settings: read the platform configuration from PostgreSQL",
+    )
+
+
+@pytest.fixture(autouse=True)
+def subscription_gate_double(request, monkeypatch):
+    # The subscription gate (entitlements by plan) reads the subscriber's plan
+    # from PostgreSQL on every product route. Unit API tests run without that
+    # database, so the gate is a boundary here, like membership resolution.
+    # Tests that exercise plan gating opt out with @pytest.mark.real_entitlements.
+    if request.node.get_closest_marker("real_entitlements"):
+        return
+    monkeypatch.setattr("app.main.gate_request", lambda _request: None)
+
+
+@pytest.fixture(autouse=True)
+def platform_settings_double(request, monkeypatch):
+    # The delivery mode now comes from platform_configuration.email_transport in
+    # PostgreSQL. Unit tests still express the mode through the process
+    # environment, so read it from there when no connection is supplied.
+    # Tests that exercise the stored configuration opt out with
+    # @pytest.mark.real_platform_settings.
+    if request.node.get_closest_marker("real_platform_settings"):
+        return
+    from app import platform_settings
+
+    original = platform_settings.settings
+
+    def settings_from_environment(connection=None):
+        if connection is not None:
+            return original(connection)
+        document = platform_settings.defaults()
+        transport = os.getenv("HOOKLIGHT_EMAIL_TRANSPORT")
+        if transport:
+            document["email_transport"] = transport
+        elif os.getenv("HOOKLIGHT_MODE", "").strip().lower() == "local_live_test":
+            document["email_transport"] = "mailgun"
+        return document, 1
+
+    monkeypatch.setattr(platform_settings, "settings", settings_from_environment)

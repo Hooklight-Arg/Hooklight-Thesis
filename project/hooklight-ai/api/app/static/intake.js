@@ -2,6 +2,18 @@ const form = document.querySelector("#intake-form");
 const partnerConsentToken = new URLSearchParams(location.hash.slice(1)).get('partner');
 const renewalToken = new URLSearchParams(location.hash.slice(1)).get('renewal');
 const draftResumeCode = new URLSearchParams(location.hash.slice(1)).get('draft');
+// Invitación de empresa (B2): enlace de un solo uso que manda un partner o Hooklight.
+// Se conserva en la pestaña para que recargar no pierda el vínculo con quien invitó.
+let invitationToken = (() => {
+  const fromHash = new URLSearchParams(location.hash.slice(1)).get('invite');
+  const valid = value => typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value);
+  try {
+    if (valid(fromHash)) { sessionStorage.setItem('hooklight_intake_invitation', fromHash); return fromHash; }
+    const kept = sessionStorage.getItem('hooklight_intake_invitation');
+    return valid(kept) ? kept : null;
+  } catch (_) { return valid(fromHash) ? fromHash : null; }
+})();
+let invitationAccepted = false;
 const DRAFT_REFERENCE_KEY = 'hooklight_intake_draft_reference_v1';
 const initialDraftReference = renewalToken ? null : readDraftReference();
 function readDraftReference() {
@@ -780,12 +792,13 @@ document.querySelector("#final-submit").addEventListener("click", async () => {
   const finalStatus = document.querySelector("#final-status");
   button.disabled = true; button.textContent = "Registrando autorización…"; finalStatus.textContent = "";
   try {
-    const response = await fetch(renewalToken ? '/intake/renewal' : "/intake/submissions", { method: "POST", headers: { "Content-Type": "application/json", ...(renewalToken ? {Authorization:'Renewal '+renewalToken} : {}), ...(partnerConsentToken ? {'X-Hooklight-Partner-Consent':partnerConsentToken} : {}) }, body: JSON.stringify(renewalToken ? {...pendingPayload,instrument_reviewed:true,final_signature_confirmation:true} : pendingPayload) });
+    const response = await fetch(renewalToken ? '/intake/renewal' : "/intake/submissions", { method: "POST", headers: { "Content-Type": "application/json", ...(renewalToken ? {Authorization:'Renewal '+renewalToken} : {}), ...(partnerConsentToken ? {'X-Hooklight-Partner-Consent':partnerConsentToken} : {}), ...(!renewalToken && invitationAccepted ? {'X-Hooklight-Invitation':invitationToken} : {}) }, body: JSON.stringify(renewalToken ? {...pendingPayload,instrument_reviewed:true,final_signature_confirmation:true} : pendingPayload) });
     const result = await response.json();
     if (!response.ok) throw new Error(Array.isArray(result.detail) ? result.detail.map(item=>item.msg).join(' · ') : (result.detail || "No se pudo enviar la autorización."));
     sessionStorage.removeItem('hooklight_pending_intake');
     sessionStorage.removeItem('hooklight_pending_form');
     if (!renewalToken) removeSubmittedDraft();
+    if (!renewalToken && invitationAccepted) { try { sessionStorage.removeItem('hooklight_intake_invitation'); } catch (_) {} }
     sessionStorage.setItem("hooklight_receipt_pdf", result.receipt_pdf_base64);
     sessionStorage.setItem("hooklight_receipt_metadata", JSON.stringify({ submissionId: result.submission_id, organizationName: pendingPayload.organization_name, authorityName: pendingPayload.contact_name }));
     window.location.href = "intake-complete.html";
@@ -903,10 +916,17 @@ function captureDraft() {
   return {version:2, ...siteController.snapshot(), savedAt:new Date().toISOString(), fields, sector:sectorSelect.value, otherSector:document.querySelector('#other-sector').value,
     participants:manualParticipants(), mailboxes:sharedMailboxes(), domains:[...organizationDomainsContainer.querySelectorAll('[data-field="domain"]')].map(input=>input.value),
     importedParticipants, selectedBrands:[...selectedBrands], customSystems:[...customSystems], organizationLogo,
-    customSystemName:document.querySelector('#custom-system-name').value, systemSearch:document.querySelector('#system-search').value};
+    customSystemName:document.querySelector('#custom-system-name').value, systemSearch:document.querySelector('#system-search').value,
+    ...(invitationAccepted ? {invitation:invitationToken} : {})};
 }
 function restoreDraft(draft) {
   if (![1,2].includes(draft.version) || !draft.fields || !Array.isArray(draft.participants)) throw new Error('El borrador no tiene un formato compatible.');
+  if (!renewalToken && typeof draft.invitation === 'string' && /^[A-Za-z0-9_-]{43}$/.test(draft.invitation) && draft.invitation !== invitationToken) {
+    // Retomado desde otro dispositivo: se recupera la invitación guardada con el borrador.
+    invitationToken = draft.invitation; invitationAccepted = false;
+    try { sessionStorage.setItem('hooklight_intake_invitation', invitationToken); } catch (_) {}
+    loadInvitation();
+  }
   importTicket++; importReading = false;
   const setSelect = (select,value) => {
     if (value && ![...select.options].some(option => option.value === value)) select.add(new Option(value,value));
@@ -1112,3 +1132,36 @@ else {
     }
   } } catch (_) {}
 }
+
+async function loadInvitation() {
+  if (!invitationToken || renewalToken) return;
+  const banner = document.querySelector('#invitation-banner');
+  const text = document.querySelector('#invitation-banner-text');
+  const forget = () => { try { sessionStorage.removeItem('hooklight_intake_invitation'); } catch (_) {} };
+  try {
+    const response = await fetch('/intake/invitation', { cache: 'no-store', headers: { Authorization: 'Invitation ' + invitationToken } });
+    if (!response.ok) {
+      forget();
+      text.textContent = 'Este enlace de invitación venció o fue anulado. Pedile uno nuevo a quien te lo envió; si completás el formulario igual, la solicitud llega directamente a Hooklight.';
+      banner.hidden = false; return;
+    }
+    const data = await response.json();
+    if (data.already_submitted) {
+      forget();
+      text.textContent = 'Este formulario ya fue enviado con esta invitación. Si necesitás corregir algo, respondé al correo que recibiste.';
+      banner.hidden = false; return;
+    }
+    invitationAccepted = true;
+    const fill = (name, value) => { const input = form.elements[name]; if (input && value && !input.value.trim()) input.value = value; };
+    fill('organization_name', data.company_name);
+    fill('contact_email', data.contact_email);
+    text.textContent = data.partner_name
+      ? 'Invitación de ' + data.partner_name + '. Completá el formulario: ' + data.partner_name + ' revisa la solicitud y la plataforma la gestiona Hooklight.'
+      : 'Invitación de Hooklight. Completá el formulario y revisamos la solicitud.';
+    banner.hidden = false;
+  } catch (_) {
+    text.textContent = 'No se pudo verificar la invitación. Revisá la conexión y recargá la página.';
+    banner.hidden = false;
+  }
+}
+loadInvitation();

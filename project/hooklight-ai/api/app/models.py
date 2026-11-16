@@ -287,6 +287,7 @@ class LocalEmailCaptureRequest(BaseModel):
     html_body: str = Field(..., min_length=1, max_length=500000)
     from_name: str = Field(default="Hooklight LOCAL", min_length=1, max_length=160)
     from_email: EmailStr = "no-reply@local.hooklight.test"
+    reply_to: EmailStr | None = None
 
 
 class LocalEmailCaptureResponse(BaseModel):

@@ -549,47 +549,12 @@ def update_client_data(principal, client_id, payload):
         return result
 
 
-def _send_simulation_email(client, url):
-    import html
-    import os
-    from uuid import uuid4
-
-    from .runtime_config import tracking_base_url
-    from .email_transport import capture_email_in_mailpit
-    from .models import LocalEmailCaptureRequest
-
-    recipient = (client.get('contact_email') or '').strip()
-    if not recipient:
-        return False
-    company = client.get('trade_name') or client.get('legal_name') or 'tu empresa'
-    contact = client.get('contact_name') or 'equipo'
-    link = html.escape(tracking_base_url().rstrip('/') + url, quote=True)
-    logo, _ = report_logo()
-    logo_html = f'<img src="{logo}" alt="Hooklight" width="145">' if logo else '<strong>Hooklight</strong>'
-    body = (
-        '<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;padding:24px">'
-        + logo_html + '<p><strong>Hooklight</strong></p>'
-        + f'<h1>Nueva simulación para {html.escape(company)}</h1>'
-        + f'<p>Hola, {html.escape(contact)}:</p>'
-        + '<p>Como acordamos, les compartimos el formulario para coordinar una nueva '
-          f'simulación de concientización para {html.escape(company)}.</p>'
-        + '<p>Al completarlo se renueva la autorización y queda la constancia correspondiente.</p>'
-        + f'<p><a href="{link}" style="background:#086e61;color:white;padding:12px 18px;'
-          'border-radius:6px;display:inline-block">Completar el formulario</a></p>'
-        + '<p>El enlace es personal y vence en 7 días.</p>'
-        + '<p>Ante cualquier duda, respondé este correo y te respondemos en menos de 24 hs.</p>'
-        + '<p>Equipo de Hooklight · soporte@hooklight.org</p></div>'
-    )
-    try:
-        capture_email_in_mailpit(LocalEmailCaptureRequest(
-            delivery_id=uuid4(), from_name='Hooklight', from_email='soporte@hooklight.org',
-            to_email=recipient, subject=f'Nueva simulación para {company}', html_body=body),
-            os.environ.get('HOOKLIGHT_LOCAL_TRANSPORT_TOKEN'))
-        return True
-    except Exception:
-        # Outside LOCAL/Mailpit the capture transport is unavailable; the copied
-        # link still works, so issuing the link must not fail on delivery.
-        return False
+def _send_simulation_email(client, url, expires_at=None, partner=None):
+    """Correo de «nueva simulación». Devuelve (enviado, destinatario)."""
+    from .client_emails import send
+    return send('renewal', to_email=client.get('contact_email'), contact_name=client.get('contact_name'),
+                company=client.get('trade_name') or client.get('legal_name'), url=url,
+                expires_at=expires_at, partner=partner)
 
 
 def partner_renewal_link(principal, client_id, portfolio_id=None):
@@ -604,10 +569,15 @@ def partner_renewal_link(principal, client_id, portfolio_id=None):
         raise PartnerRepositoryError('La empresa tiene una simulación en curso.', 409)
     if availability != 'eligible':
         raise PartnerRepositoryError('Disponible cuando termine la primera simulación.', 409)
+    from .client_emails import partner_brand
     token = secrets.token_urlsafe(32)
+    digest = hashlib.sha256(token.encode()).hexdigest()
     with _partner_cursor(principal) as cur:
-        cur.execute('SELECT hooklight_issue_partner_renewal_link(%s, %s) AS result',
-                    (client_id, hashlib.sha256(token.encode()).hexdigest()))
+        cur.execute('SELECT hooklight_issue_partner_renewal_link(%s, %s) AS result', (client_id, digest))
         data = cur.fetchone()['result']
+        partner = partner_brand(cur, principal.organization_id)
     url = '/intake/intake.html#renewal=' + token
-    return {'url': url, 'expires_at': data['expires_at'], 'emailed': _send_simulation_email(client, url)}
+    emailed, sent_to = _send_simulation_email(client, url, data['expires_at'], partner)
+    with _partner_cursor(principal) as cur:
+        cur.execute('SELECT hooklight_mark_renewal_link_sent(%s, %s)', (digest, emailed))
+    return {'url': url, 'expires_at': data['expires_at'], 'emailed': emailed, 'sent_to': sent_to}

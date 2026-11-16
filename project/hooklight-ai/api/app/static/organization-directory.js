@@ -1,7 +1,18 @@
-function createCompanyInvitations({api, endpoint, escapeHtml:E}) {
-  let host, dialog, opener, version = 0;
+/* Invitaciones de empresas (B2). Mismo componente en el operativo y en Partner.
+   El operativo puede ver las de los partners con el filtro Origen, en solo lectura. */
+function createCompanyInvitations({api, endpoint, escapeHtml:E, originFilter=false}) {
+  let host, dialog, opener, version = 0, origin = 'own', offset = 0;
   const pageSize = 25;
   const date = new Intl.DateTimeFormat('es-AR', {dateStyle:'short',timeZone:'America/Argentina/Buenos_Aires'});
+  const states = {
+    draft:['Borrador','neutral'], created:['Sin enviar','neutral'], sent:['Enviada','accent'],
+    expired:['Vencida','warning'], revoked:['Anulada','neutral'], form_received:['Formulario recibido','accent'],
+    in_review:['En revisión','accent'], correction_requested:['Corrección pedida','warning'],
+    rejected:['Rechazada','error'], company_created:['Empresa creada','success'],
+  };
+  const origins = [['own','Hooklight'],['partners','Partners'],['all','Todas']];
+  const chip = status => { const [label, tone] = states[status] || ['Sin estado','neutral']; return '<span class="state-chip '+tone+'">'+E(label)+'</span>'; };
+  const when = value => value ? E(date.format(new Date(value))) : '—';
   function reset() {
     version++;
     if (dialog?.open) dialog.close();
@@ -9,23 +20,83 @@ function createCompanyInvitations({api, endpoint, escapeHtml:E}) {
     host?.remove();
     host = dialog = opener = null;
   }
-  async function draw(offset = 0) {
+  function confirmStep({title, text, action, tone='primary'}) {
+    return new Promise(resolve => {
+      const box = document.createElement('dialog');
+      box.className = 'company-invitation-dialog';
+      box.setAttribute('aria-label', title);
+      box.innerHTML = '<form method="dialog" class="stack-form"><h2></h2><p></p><div class="form-actions">'+
+        '<button value="cancel" class="button quiet">Cancelar</button><button value="ok" class="button '+tone+'"></button></div></form>';
+      box.querySelector('h2').textContent = title;
+      box.querySelector('p').textContent = text;
+      box.querySelector('[value=ok]').textContent = action;
+      box.addEventListener('close', () => { resolve(box.returnValue === 'ok'); box.remove(); });
+      document.body.append(box);
+      box.showModal();
+    });
+  }
+  function showLink(result, title, intro) {
+    if (result?.url && typeof HooklightLinkModal !== 'undefined') {
+      HooklightLinkModal.open({title, intro, url:result.url, expiresAt:result.expires_at, sentTo:result.sent_to, emailed:result.emailed});
+    }
+  }
+  async function draw(at = offset) {
     const ticket = ++version, target = host;
-    target.innerHTML = '<h2>Borradores de invitación</h2><p role="status">Cargando…</p>';
+    offset = at;
+    const filter = originFilter ? '<label class="invitation-origin">Origen<select data-invite-origin>'+
+      origins.map(([value,label]) => '<option value="'+value+'"'+(value===origin?' selected':'')+'>'+label+'</option>').join('')+'</select></label>' : '';
+    target.innerHTML = '<div class="section-heading"><h2>Invitaciones</h2>'+filter+'</div><p role="status">Cargando…</p>';
+    target.querySelector('[data-invite-origin]')?.addEventListener('change', event => { origin = event.target.value; draw(0); });
     try {
-      const data = await api(endpoint+'?offset='+offset);
+      const data = await api(endpoint+'?offset='+at+(originFilter ? '&origin='+origin : ''));
       if (ticket !== version || !target.isConnected) return;
-      const rows = data.items.map(row => '<tr><th scope="row">'+E(row.company_name || 'Sin nombre')+
-        '</th><td>'+E(row.contact_email)+'</td><td>'+E(row.created_by_name)+'</td><td>'+
-        E(date.format(new Date(row.created_at)))+'</td><td>Borrador</td></tr>').join('');
-      target.innerHTML = '<h2>Borradores de invitación</h2>'+
-        (rows ? '<div class="table-wrap org-table-wrap" tabindex="0" role="region" aria-label="Borradores de invitación">'+
-          '<table class="org-table"><thead><tr><th scope="col">Empresa</th><th scope="col">Correo</th><th scope="col">Creado por</th><th scope="col">Creado</th><th scope="col">Estado</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
-          : '<p>Todavía no hay borradores.</p>')+
-        '<div class="org-pagination">'+(offset ? '<button type="button" class="button quiet" data-invite-prev>Anterior</button>' : '')+
+      const partnerColumn = originFilter && origin !== 'own';
+      const rows = data.items.map(row => {
+        const readOnly = originFilter && row.portfolio_id;
+        const actions = readOnly ? '<span class="help-copy">Solo lectura</span>' :
+          (row.request_id && ['form_received','in_review','correction_requested'].includes(row.status) ?
+            '<a class="button quiet compact" href="#/requests/'+E(row.request_id)+'">Revisar</a>' : '')+
+          (row.can_resend ? '<button type="button" class="button quiet compact" data-invite-resend="'+E(row.id)+'">'+(row.status==='draft'?'Enviar':'Reenviar')+'</button>' : '')+
+          (row.can_revoke ? '<button type="button" class="button quiet compact" data-invite-revoke="'+E(row.id)+'">Anular</button>' : '');
+        return '<tr><th scope="row">'+E(row.company_name || 'Sin nombre')+'<small class="invitation-contact">'+E(row.contact_email)+'</small></th>'+
+          (partnerColumn ? '<td>'+E(row.partner_name || 'Hooklight')+'</td>' : '')+
+          '<td>'+when(row.sent_at)+'</td><td>'+(['created','sent','expired'].includes(row.status) ? when(row.expires_at) : '—')+'</td>'+
+          '<td>'+chip(row.status)+'</td><td class="invitation-actions">'+actions+'</td></tr>';
+      }).join('');
+      target.innerHTML = '<div class="section-heading"><h2>Invitaciones</h2>'+filter+'</div>'+
+        (rows ? '<div class="table-wrap org-table-wrap" tabindex="0" role="region" aria-label="Invitaciones">'+
+          '<table class="org-table"><thead><tr><th scope="col">Empresa</th>'+(partnerColumn ? '<th scope="col">Partner</th>' : '')+
+          '<th scope="col">Enviada</th><th scope="col">Vence</th><th scope="col">Estado</th><th scope="col"><span class="sr-only">Acciones</span></th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+          : '<p>'+(origin==='own' ? 'Todavía no enviaste invitaciones. Usá «Invitar empresa» para mandar el formulario.' : 'No hay invitaciones para mostrar.')+'</p>')+
+        '<p class="invitation-message" role="status" aria-live="polite"></p>'+
+        '<div class="org-pagination">'+(at ? '<button type="button" class="button quiet" data-invite-prev>Anterior</button>' : '')+
         (data.next_offset != null ? '<button type="button" class="button quiet" data-invite-next>Siguiente</button>' : '')+'</div>';
-      target.querySelector('[data-invite-prev]')?.addEventListener('click',()=>draw(Math.max(0,offset-pageSize)));
+      const message = target.querySelector('.invitation-message');
+      target.querySelector('[data-invite-origin]')?.addEventListener('change', event => { origin = event.target.value; draw(0); });
+      target.querySelector('[data-invite-prev]')?.addEventListener('click',()=>draw(Math.max(0,at-pageSize)));
       target.querySelector('[data-invite-next]')?.addEventListener('click',()=>draw(data.next_offset));
+      target.querySelectorAll('[data-invite-resend]').forEach(button => button.onclick = async () => {
+        const first = button.textContent === 'Enviar';
+        if (!first && !await confirmStep({title:'Reenviar invitación', action:'Reenviar',
+          text:'Se envía un enlace nuevo por correo y el anterior deja de funcionar.'})) return;
+        button.disabled = true; message.textContent = 'Enviando…';
+        try {
+          const result = await api(endpoint+'/'+encodeURIComponent(button.dataset.inviteResend)+'/resend', {method:'POST'});
+          if (ticket !== version) return;
+          message.textContent = result.emailed ? 'Invitación enviada.' : 'No se pudo enviar el correo: compartí el enlace a mano.';
+          showLink(result, first ? 'Invitación enviada' : 'Invitación reenviada', 'Este es el enlace privado del formulario. Compartilo solo con el responsable de la empresa.');
+          await draw(at);
+        } catch (error) { if (ticket === version) { message.textContent = error.message; button.disabled = false; } }
+      });
+      target.querySelectorAll('[data-invite-revoke]').forEach(button => button.onclick = async () => {
+        if (!await confirmStep({title:'Anular invitación', action:'Anular', tone:'danger',
+          text:'El enlace deja de funcionar. Si la empresa todavía no envió el formulario, ya no va a poder hacerlo con esta invitación.'})) return;
+        button.disabled = true; message.textContent = 'Anulando…';
+        try {
+          await api(endpoint+'/'+encodeURIComponent(button.dataset.inviteRevoke)+'/revoke', {method:'POST'});
+          if (ticket === version) await draw(at);
+        } catch (error) { if (ticket === version) { message.textContent = error.message; button.disabled = false; } }
+      });
     } catch (error) {
       if (ticket !== version || !target.isConnected) return;
       target.querySelector('[role=status]').textContent = error.message;
@@ -33,16 +104,16 @@ function createCompanyInvitations({api, endpoint, escapeHtml:E}) {
       retry.type = 'button';
       retry.className = 'button secondary';
       retry.textContent = 'Reintentar';
-      retry.onclick = () => draw(offset);
+      retry.onclick = () => draw(at);
       target.append(retry);
     }
   }
   function mount(directory) {
     reset();
     host = document.createElement('section');
-    host.className = 'panel detail-panel';
+    host.className = 'panel detail-panel company-invitations';
     directory.after(host);
-    return draw();
+    return draw(0);
   }
   function open(button) {
     if (!host?.isConnected || dialog?.open) return;
@@ -50,13 +121,14 @@ function createCompanyInvitations({api, endpoint, escapeHtml:E}) {
     dialog = document.createElement('dialog');
     dialog.className = 'company-invitation-dialog';
     dialog.setAttribute('aria-label','Invitar empresa');
-    dialog.innerHTML = '<form class="stack-form"><h2>Invitar empresa</h2><p>Guardá los datos de contacto como borrador.</p>'+
-      '<label>Correo del responsable<input type="email" name="contact_email" maxlength="254" required></label>'+
-      '<label>Nombre de la empresa<input name="company_name" maxlength="200"></label>'+
-      '<label>Mensaje<textarea name="message" maxlength="2000" rows="3"></textarea></label>'+
+    dialog.innerHTML = '<form class="stack-form"><h2>Invitar empresa</h2>'+
+      '<p>Le enviamos al responsable un correo con un enlace privado al formulario de autorización. El enlace vence a los 7 días y sirve una sola vez.</p>'+
+      '<label>Nombre de la empresa<input name="company_name" maxlength="200" autocomplete="organization"></label>'+
+      '<label>Correo del responsable<input type="email" name="contact_email" maxlength="254" required autocomplete="email"></label>'+
+      '<label>Mensaje para la empresa (opcional)<textarea name="message" maxlength="2000" rows="3"></textarea></label>'+
       '<p role="status"></p><div class="form-actions">'+
       '<button type="button" class="button quiet" data-cancel-invitation>Cancelar</button>'+
-      '<button type="submit" class="button primary">Guardar borrador</button></div></form>';
+      '<button type="submit" class="button primary">Enviar invitación</button></div></form>';
     const current = dialog, form = dialog.querySelector('form'), submit = form.querySelector('[type=submit]');
     current.addEventListener('cancel',event=>{if(submit.disabled)event.preventDefault();});
     current.addEventListener('close',()=>{
@@ -66,14 +138,17 @@ function createCompanyInvitations({api, endpoint, escapeHtml:E}) {
     form.querySelector('[data-cancel-invitation]').onclick = () => {if (!submit.disabled) current.close();};
     form.onsubmit = async event => {
       event.preventDefault();
+      if (!form.reportValidity()) return;
       submit.disabled = true;
       const status = form.querySelector('[role=status]');
-      status.textContent = '';
+      status.textContent = 'Enviando…';
       try {
-        await api(endpoint,{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(form)))});
+        const result = await api(endpoint,{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(form)))});
         if (dialog !== current) return;
         current.close();
-        await draw();
+        if (result?.url) showLink(result, 'Invitación enviada', 'Este es el enlace privado del formulario. Compartilo solo con el responsable de la empresa.');
+        origin = 'own';
+        await draw(0);
       } catch (error) {
         if (dialog === current) status.textContent = error.message;
       } finally { submit.disabled = false; }

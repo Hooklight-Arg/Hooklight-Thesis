@@ -227,7 +227,7 @@ def test_intake_accepts_shared_mailboxes_without_individual_participants(monkeyp
     monkeypatch.setenv("HOOKLIGHT_INTAKE_WEBHOOK_SECRET", "test-secret")
     monkeypatch.setattr(
         "app.institutional_requests.receive_request",
-        lambda saved,key: {'id':str(key),'replayed':False},
+        lambda saved,key,*_tokens: {'id':str(key),'replayed':False,'receipt':b'%PDF-1.4 fixture'},
     )
     payload = intake_request()
     payload.update({
@@ -303,7 +303,7 @@ def test_intake_accepts_corporate_and_external_addresses_together(monkeypatch):
     monkeypatch.setenv("HOOKLIGHT_INTAKE_WEBHOOK_SECRET", "test-secret")
     monkeypatch.setattr(
         "app.institutional_requests.receive_request",
-        lambda saved,key: {'id':str(key),'replayed':False},
+        lambda saved,key,*_tokens: {'id':str(key),'replayed':False,'receipt':b'%PDF-1.4 fixture'},
     )
     payload = intake_request()
     payload["email_setup_type"] = "mixed"
@@ -327,10 +327,12 @@ def test_intake_submission_receives_pending_request_and_returns_receipt(monkeypa
     monkeypatch.setenv("HOOKLIGHT_INTAKE_WEBHOOK_URL", "https://n8n.invalid/webhook/intake")
     monkeypatch.setenv("HOOKLIGHT_INTAKE_WEBHOOK_SECRET", "test-secret")
     persisted_payload = []
-    def fake_receive(saved,key):
+    def fake_receive(saved,key,*_tokens):
         persisted_payload.append(saved)
         submission_id = str(uuid4())
-        return {'id':submission_id,'replayed':False}
+        from app.pdf_documents import build_authorization_receipt
+        return {'id':submission_id,'replayed':False,
+                'receipt':build_authorization_receipt(saved,submission_id,include_roster=True)}
 
     monkeypatch.setattr("app.institutional_requests.receive_request", fake_receive)
     payload = intake_request()

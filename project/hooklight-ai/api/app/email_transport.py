@@ -36,6 +36,8 @@ def capture_email_in_mailpit(
     message["From"] = f"{payload.from_name} <{payload.from_email}>"
     message["To"] = str(payload.to_email)
     message["Subject"] = payload.subject
+    if payload.reply_to:
+        message["Reply-To"] = str(payload.reply_to)
     message["X-Hooklight-Delivery-ID"] = str(payload.delivery_id)
     message["X-Hooklight-Transport"] = "mailpit-local-capture"
     message.set_content("Este mensaje HTML fue capturado por Mailpit para una prueba LOCAL de Hooklight.")

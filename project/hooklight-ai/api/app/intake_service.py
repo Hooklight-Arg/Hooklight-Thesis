@@ -19,12 +19,13 @@ from .local_intake_repository import LocalIntakePersistenceError, persist_local_
 from .n8n_orchestrator import N8nOrchestrationError, orchestrate_intake
 
 
-def submit_intake(payload: IntakeSubmissionRequest, consent_token: str | None = None) -> IntakeSubmissionResponse:
+def submit_intake(payload: IntakeSubmissionRequest, consent_token: str | None = None,
+                  invitation_token: str | None = None) -> IntakeSubmissionResponse:
     if is_local_environment():
         from .institutional_requests import receive_request
         from .operator_repository import OperatorRepositoryError
         try:
-            result=receive_request(payload,payload.submission_key or uuid4(),consent_token)
+            result=receive_request(payload,payload.submission_key or uuid4(),consent_token,invitation_token)
         except OperatorRepositoryError as exc:
             raise HTTPException(status_code=exc.status_code,detail=str(exc)) from exc
         identity=str(result['id'])
@@ -40,7 +41,7 @@ def submit_intake(payload: IntakeSubmissionRequest, consent_token: str | None = 
             message='Solicitud LOCAL recibida para revisión humana. No se creó organización, campaña ni envío.',
             receipt_pdf_base64=base64.b64encode(result['receipt']).decode('ascii'))
 
-    if consent_token:
+    if consent_token or invitation_token:
         raise HTTPException(404,'El enlace de Partner no está disponible en este entorno.')
     webhook_url = os.getenv("HOOKLIGHT_INTAKE_WEBHOOK_URL", "").strip()
     webhook_secret = os.getenv("HOOKLIGHT_INTAKE_WEBHOOK_SECRET", "").strip()

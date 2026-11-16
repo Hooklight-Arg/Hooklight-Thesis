@@ -1,0 +1,33 @@
+/* Invitaciones de empresas (B2) y revisión de formularios en Partner. Usa las variables del modal de enlace. */
+.company-invitation-dialog {
+  width: min(32rem, calc(100% - 2rem));
+  max-width: none;
+  background: var(--surface, var(--panel, Canvas));
+  color: var(--text, CanvasText);
+  border: 1px solid var(--line, GrayText);
+  border-radius: 14px;
+  padding: clamp(1rem, 5vw, 1.6rem);
+  box-shadow: 0 1rem 3rem #0004;
+}
+.company-invitation-dialog::backdrop { background: #081020a6; }
+.company-invitation-dialog h2 { margin: 0; font-size: 1.25rem; }
+.company-invitation-dialog p { color: var(--muted, inherit); margin: .65rem 0; }
+.company-invitation-dialog label { display: grid; gap: .35rem; margin-top: .9rem; font-weight: 600; }
+.company-invitation-dialog input,
+.company-invitation-dialog textarea { width: 100%; font: inherit; }
+.company-invitation-dialog .form-actions { display: flex; justify-content: flex-end; gap: .6rem; margin-top: 1.15rem; flex-wrap: wrap; }
+.company-invitation-dialog [role=status]:empty { display: none; }
+
+.company-invitations .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.company-invitations .section-heading h2 { margin: 0; }
+.company-invitations .invitation-origin { display: grid; gap: .3rem; font-size: .86rem; font-weight: 600; }
+.company-invitations .invitation-contact { display: block; font-weight: 400; color: var(--muted, inherit); font-size: .82rem; margin-top: .15rem; }
+.company-invitations .invitation-actions { display: flex; gap: .4rem; justify-content: flex-end; flex-wrap: wrap; white-space: nowrap; }
+.company-invitations .invitation-message:empty { display: none; }
+
+.partner-intake-list { display: grid; gap: .5rem; }
+.partner-intake-detail .toolbar { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: 1rem; }
+.partner-intake-detail ul { padding-inline-start: 1.1rem; }
+.partner-intake-detail .help-copy { color: var(--muted, inherit); font-size: .88rem; }
+.partner-simulation { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--line, GrayText); }
+.partner-simulation h3 { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin: 0 0 .5rem; }

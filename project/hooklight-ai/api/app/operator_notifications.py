@@ -34,6 +34,7 @@ def list_notifications(principal,limit=20,offset=0):
         count=unread_count(cur,principal.user_id)
         cur.execute('''SELECT n.id::text,n.title,n.kind,n.created_at,n.request_id::text,
             CASE WHEN n.kind IN ('campaign_started','campaign_completed') THEN 'simulator'
+                 WHEN n.kind IN ('partner_request_approved','partner_campaign_launched') THEN 'partner'
                  WHEN i.payload ? '_partner_campaign' THEN 'simulator'
                  WHEN i.payload ? '_partner_plan' AND i.payload->>'product' IN ('simulator','guard','verify','academy')
                      THEN i.payload->>'product'

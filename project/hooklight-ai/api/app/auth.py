@@ -58,6 +58,8 @@ class AuthPrincipal:
     analysis_enabled: bool
     token_kind: str = 'user'
     support: bool = False
+    # Solo la pone el servidor en los endpoints de campañas de Partner (090); nunca viene del token.
+    partner_delegation: bool = False
 
 
 def configured_extension_origins() -> list[str]:
@@ -204,6 +206,10 @@ def require_authenticated_user(authorization: str | None = Header(default=None))
 
 def resolve_session_membership(principal: AuthPrincipal) -> Membership | None:
     """Read current membership on every request, including entitlement revocations."""
+    if principal.partner_delegation:
+        # Admin o gestor de un partner actuando en una empresa de su cartera: la base confirma la regla de la 090.
+        from .partner_campaigns import delegated_membership
+        return delegated_membership(principal)
     if is_internal(principal.organization_id):
         from .internal_workspace import resolve
         return resolve(principal.user_id,principal.email) if principal.token_kind=='user' and principal.role in ROLES else None

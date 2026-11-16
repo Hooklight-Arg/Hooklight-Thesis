@@ -725,11 +725,13 @@ function renderBreadcrumb(section, clientName) {
 }
 
 const companyInvitations = createCompanyInvitations({api,endpoint:'/v1/partner/company-invitations',escapeHtml:E});
+const partnerIntake = createPartnerIntake({api,escapeHtml:E,token:()=>state.token,onChanged:()=>refresh()});
 
 async function route() {
   if (!state.data) return;
   const revision = ++state.version;
   companyInvitations.reset();
+  partnerIntake.reset();
   const [view, id, tab = 'results', campaign] = location.hash.slice(2).split('?')[0].split('/');
   campaignDetail.reset();
   portfolioCampaignDirectory.reset();
@@ -766,13 +768,19 @@ async function route() {
       await directory.mount($('[data-portfolio-campaigns]',root),panel==='results'?'completed':'');
     } catch(error) { if(revision===state.version)blocked(panel,error.message); }
   }
-  if (panel === 'requests') {
+  if (panel === 'requests' && id) {
+    // B2: revisión de un formulario de la cartera (empresa invitada o renovación).
+    root.innerHTML = '';
+    await partnerIntake.detail(root, decodeURIComponent(id));
+  }
+  else if (panel === 'requests') {
     const pending = requests.filter(item=>item.state === 'pending' || item.state === 'correction_requested');
     const requestTable = items=>table(['SOLICITUD','EMPRESA','FECHA','ESTADO'],items.map(item=>[
       E(item.title),E(nameOf(clients.find(client=>client.id===item.client_id) || {})),D(item.created_at),chip(requestState(item.state))
     ]),'Solicitudes pendientes');
     const plans = pending.filter(item=>item.request_type === 'partner_plan');
-    root.innerHTML = heading('Pendientes') + '<label>Buscar solicitud<input type="search" data-request-search></label><div data-request-lists></div>';
+    root.innerHTML = heading('Pendientes') + '<div data-partner-intake></div><label>Buscar solicitud<input type="search" data-request-search></label><div data-request-lists></div>';
+    partnerIntake.list($('[data-partner-intake]',root));
     const search=$('[data-request-search]',root);
     const renderRequests=()=>{
       const filter=items=>HooklightNavigation.filterReview(items.map(item=>({...item,name:item.title,

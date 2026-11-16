@@ -49,6 +49,9 @@ class Snapshot(Contract):
     organizationLogo: str | None = Field(default=None, max_length=96000)
     customSystemName: str = Field(default='', max_length=200)
     systemSearch: str = Field(default='', max_length=200)
+    # Invitación de empresa (B2): viaja con el borrador para no perder a quien invitó
+    # si se retoma desde otro dispositivo. El código del borrador ya protege su acceso.
+    invitation: str | None = Field(default=None, pattern=r'^[A-Za-z0-9_-]{43}$')
 
     @field_validator('fields')
     @classmethod
