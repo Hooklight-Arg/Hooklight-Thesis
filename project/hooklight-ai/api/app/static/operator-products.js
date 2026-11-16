@@ -52,7 +52,7 @@
   function hub(user={role:"platform_admin"},entitlements=null){return `<div class="product-hub-grid">${Object.entries(products).filter(([key,p])=>!p.hidden&&(key!=='guard'||['platform_admin','campaign_manager'].includes(user.role))).map(([key,p])=>{const blocked=entitlements&&!entitlements.products.includes(key);return `<a class="product-tile${blocked?' product-unavailable':''}" data-product="${key}" href="${blocked?'#/products/'+key+'/'+(key==='verify'?'quota':'configuration'):p.start}"><div class="product-tile-top"><span class="product-tile-icon">${icon(p.icon)}</span><h2>${p.name}</h2><p>${p.description}</p></div><span class="product-enter"><span aria-hidden="true">↗</span>${blocked?'Ver disponibilidad':'Entrar'}</span></a>`;}).join('')}</div>`;}
   function adminLink(admin,r,navIcon){return false?`<div class="transversal-navigation"><a class="nav-item${r.view==='administration'?' active':''}" ${r.view==='administration'?'aria-current="page"':''} href="#/administration">${navIcon('administration')}<span>Administración</span></a></div>`:'';}
   const subscriberHref=product=>'#/administration/plans/subscribers?product='+encodeURIComponent(product);
-  function sidebar(product,r,admin,navIcon,role='platform_admin'){const p=products[product];return `<div class="sidebar-links"><p class="nav-group">${p.name}</p>${p.menu.filter(([key])=>!(product==='academy'&&role==='analyst'&&key==='progress')).map(([key,label])=>`<a class="nav-item${r.view==='product'&&r.section===key?' active':''}" ${r.view==='product'&&r.section===key?'aria-current="page"':''} href="#/products/${product}${key==='overview'?'':'/'+key}">${navIcon(key==='configuration'?'administration':key==='emails'?'campaign':'activity')}<span>${label}</span></a>`).join('')}${admin?`<a class="nav-item" href="${subscriberHref(product)}">${navIcon('organization')}<span>Ver suscriptores de ${p.name} →</span></a>`:''}${adminLink(admin,r,navIcon)}</div>`;}
+  function sidebar(product,r,admin,navIcon,role='platform_admin'){const p=products[product];return `<div class="sidebar-links"><p class="nav-group">${p.name}</p>${p.menu.filter(([key])=>!(product==='academy'&&role==='analyst'&&key==='progress')).map(([key,label])=>`<a class="nav-item${r.view==='product'&&r.section===key?' active':''}" ${r.view==='product'&&r.section===key?'aria-current="page"':''} href="#/products/${product}${key==='overview'?'':'/'+key}">${navIcon(key==='configuration'?'administration':key==='emails'?'campaign':'activity')}<span>${label}</span></a>`).join('')}${adminLink(admin,r,navIcon)}</div>`;}
   function openPartner(token,portfolio){
     if(!token)return;
     const url=new URL('/partner/',location.origin);
@@ -123,9 +123,7 @@ function createProductWorkspace({api,state,escapeHtml:E,context,current,allOrgan
     heading(route.section==='overview'?p.name:title,'',p.name);
     el('navigation-icon').innerHTML=P.icon(p.icon);
     el('navigation-panel').dataset.kind='product';
-    const configuration=route.product==='verify'?'quota':'configuration';
-    const hasConfiguration=p.menu.some(([key])=>key===configuration);
-    el('navigation-actions').innerHTML=`<a class="button primary" href="${P.surface(route.product)}" target="_blank" rel="noopener">Abrir ${p.name}</a>${hasConfiguration?`<a class="button secondary" href="#/products/${route.product}/${configuration}">Configuración del producto</a>`:'<button class="button secondary" type="button" disabled title="Este producto todavía no tiene configuración en el panel">Configuración del producto</button>'}`;
+    el('navigation-actions').innerHTML=`<a class="button primary" href="${P.surface(route.product)}" target="_blank" rel="noopener">Abrir ${p.name}</a>`;
     if(state.user.role==='platform_admin'&&route.section==='overview'){
       addSubscriberLink(route.product);
       const container=document.createElement('div');
@@ -209,8 +207,7 @@ function createProductWorkspace({api,state,escapeHtml:E,context,current,allOrgan
         const ranked=[...users].sort((a,b)=>b.usage[product]-a.usage[product]);
         target.innerHTML=`<div class="ent-usage-stats">${indicators.map(([label,value])=>`<article><span>${label}</span><strong>${E(value)}</strong></article>`).join('')}</div>
           <div class="ent-detail-grid"><article><h3>${title} por día</h3><div class="ent-usage-days">${charts||'<p>Sin datos diarios.</p>'}</div></article>
-          <article><h3>Quién más usa ${P.products[product].name}</h3>${list(ranked,r=>number.format(r.usage[product]))}
-          <a href="${P.subscriberHref(product)}">Ver todos →</a></article>
+          <article><h3>Quién más usa ${P.products[product].name}</h3>${list(ranked,r=>number.format(r.usage[product]))}</article>
           <article><h3>Para atender</h3>${list(attention,r=>product==='verify'&&r.near_limit?'Cerca del límite de Verify':
             product==='academy'?'Sin actividad registrada en el período':'Sin uso en el período')}</article></div>`;
       }catch(error){if(current(version)&&ticket===turn)target.textContent=error.message;}
@@ -231,16 +228,25 @@ function createProductWorkspace({api,state,escapeHtml:E,context,current,allOrgan
       if(select)select.disabled=true;
       content.textContent='Consultando actividad…';
       try{
-        if(select?.value)await context(select.value,version);
+        const selected=select?.value;
+        const options={};
+        if(selected&&selected!==state.user.organization_id){
+          const scoped=await api('/v1/auth/organization',{method:'POST',body:JSON.stringify({organization_id:selected})});
+          options.authorizationToken=scoped.access_token;
+        }
         if(!current(version))return;
-        const data=await api('/v1/operator/verify/activity');
+        const data=await api('/v1/operator/verify/activity',options);
         if(!current(version))return;
+        if(!data.consultations){
+          content.textContent='Sin consultas en los últimos 30 días';
+          return;
+        }
         const facts=section==='overview'?
           [['Consultas',data.consultations],['Riesgo alto o crítico',data.high_risk],['Plan actual',data.plan||'Sin plan de Verify']]:
           Object.entries(data.distribution);
         content.innerHTML=facts.length?'<dl class="product-facts product-overview-facts">'+facts.map(([label,value])=>
           '<div><dt>'+E(label==='Critico'?'Crítico':label)+'</dt><dd>'+E(value)+'</dd></div>').join('')+
-          '</dl>':'<p>Sin consultas en este período.</p>';
+          '</dl>':'<p>Sin consultas en los últimos 30 días</p>';
       }catch(error){if(current(version))content.textContent=error.message;}
       finally{if(select&&current(version))select.disabled=false;}
     };
@@ -253,7 +259,7 @@ function createProductWorkspace({api,state,escapeHtml:E,context,current,allOrgan
   async function guardDashboard(version){
     const host=el('navigation-results');heading('Guard','Revisá las señales y entendé cada resultado.','Guard');
     el('navigation-panel').dataset.kind='product';el('navigation-icon').innerHTML=P.icon('guard');
-    el('navigation-actions').innerHTML='<a class="button secondary" href="#/products/guard/configuration">Configuración del producto</a>';
+    el('navigation-actions').replaceChildren();
     const orgs=state.user.role==='platform_admin'?await allOrganizations(version):[{id:state.user.organization_id,name:state.user.organization_name||'Mi organización'}];
     if(!current(version))return;
     host.innerHTML='<section class="analysis-guard"><div class="analysis-pause-slot" role="status"></div><header class="analysis-hero"><div><span class="analysis-eyebrow">GUARD · ACTIVIDAD</span><h2>Una señal. Una explicación.</h2><p>Análisis de los últimos 180 días, con el motivo de cada puntaje.</p></div><label class="product-organization">Organización<select data-product-organization><option value="">Elegí una organización</option>'+orgs.map(o=>'<option value="'+E(o.id)+'">'+E(o.name)+'</option>').join('')+'</select></label></header><div data-guard-dashboard><p>Sin datos · Elegí una organización para consultar su actividad.</p></div></section>';
