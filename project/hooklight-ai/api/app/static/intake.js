@@ -694,7 +694,7 @@ function buildValidatedPayload() {
     contact_email: String(data.get("contact_email") || "").trim(), contact_phone: String(data.get("contact_phone") || "").trim() || null,
     participant_source: participantSource, participants, shared_mailboxes: mailboxes, allowed_start_date: allowedStartDate, allowed_end_date: allowedEndDate,
     campaign_goal: String(data.get("campaign_goal") || "").trim() || null,
-    campaign_difficulty: data.get("campaign_difficulty") || "media", authorization_confirmed: data.get("authorization_confirmed") === "on",
+    campaign_difficulty: data.get("campaign_difficulty") || "media", authorization_confirmed: data.get("authorization_confirmed") === "on", participants_informed: data.get("participants_informed") === "on",
     detailed_information_opened: detailedInformationOpened,
     information_acknowledged: data.get("authorization_confirmed") === "on",
     systems: allSystems.map((name) => ({ name, sector: selectedSector, declared_usage: "Herramienta declarada como utilizada habitualmente por la organización.", visibility: "commercial_internal_use" }))
@@ -744,7 +744,7 @@ function renderAuthorizationDocument(payload) {
     <h3>IV. Alcance declarado</h3><p><strong>Dificultad de la simulación:</strong> ${escapeHtml(({baja:'Baja',media:'Media',alta:'Alta'})[payload.campaign_difficulty||'media'])}</p><p><strong>Marcas, aplicaciones y sistemas:</strong> ${systems}</p><p><strong>Finalidad específica:</strong> ${escapeHtml(payload.campaign_goal || "No se indicó una finalidad adicional.")}</p>
     <h3>V. Alcance de correo autorizado</h3><p>Se autoriza la evaluación de ${escapeHtml(recipientLabels[payload.recipient_mode].toLowerCase())}. Las casillas compartidas, cuando existan, se informarán con métricas agregadas por dirección y sin atribución individual.</p>
     ${participantSection}${mailboxSection}
-    <h3>${declarationNumber}. Declaración</h3><p>La autoridad firmante declara haber abierto, leído y comprendido el Documento Informativo Previo; que los datos consignados son completos y correctos; que cuenta con facultades para proporcionar los destinatarios incluidos; y que presta su consentimiento libre, previo, expreso e informado para realizar la actividad exclusivamente dentro del período indicado.</p><p class="consent-withdrawal"><strong>Derecho a retirar la autorización</strong>Esta autorización puede retirarse antes de la fecha de inicio a través del canal de contacto informado.</p>
+    <h3>${declarationNumber}. Declaración</h3><p>La autoridad firmante declara haber abierto, leído y comprendido el Documento Informativo Previo; que los datos consignados son completos y correctos; que cuenta con facultades para proporcionar los destinatarios incluidos; y que presta su consentimiento libre, previo, expreso e informado para realizar la actividad exclusivamente dentro del período indicado.</p>${payload.participants_informed ? '<p>Declara además que las políticas internas o el aviso de privacidad de la organización informan a sus integrantes que sus datos de contacto laborales pueden utilizarse en actividades de capacitación y concientización en seguridad de la información, que pueden incluir ejercicios prácticos.</p>' : ''}<p class="consent-withdrawal"><strong>Derecho a retirar la autorización</strong>Esta autorización puede retirarse antes de la fecha de inicio a través del canal de contacto informado.</p>
     <p><strong>No podrán efectuarse envíos antes de las 07:00 de la fecha de inicio ni después de las 23:00 de la fecha de finalización autorizadas, horario de Argentina. Las aperturas y los clics podrán registrarse las 24 horas hasta el cierre de resultados, 72 horas después del último correo.</strong></p>`;
   refreshDocumentBrandMarks();
 }
@@ -938,7 +938,7 @@ function restoreDraft(draft) {
   setSelect(sectorSelect,draft.sector); sectorSelect.dispatchEvent(new Event('change'));
   document.querySelector('#other-sector').value = draft.otherSector || '';
   for (const [name,value] of Object.entries(draft.fields)) {
-    if (['organization_country','organization_province','organization_department','organization_sector','authorization_confirmed'].includes(name)) continue;
+    if (['organization_country','organization_province','organization_department','organization_sector','authorization_confirmed','participants_informed'].includes(name)) continue;
     const inputs = [...form.querySelectorAll('[name]')].filter(input => input.name === name);
     inputs.forEach(input => { if (input.type === 'radio') input.checked = input.value === value; else input.value = value; });
   }
@@ -961,7 +961,7 @@ function restoreDraft(draft) {
   document.querySelector('#xlsx-file').value = '';
   document.querySelector('#csv-summary').textContent = importedParticipants.length ? `${importedParticipants.length} persona(s) recuperadas del borrador; no es necesario volver a subir el archivo.` : '';
   activeParticipantSource = selectedValue('participant_source') || 'manual';
-  form.elements.authorization_confirmed.checked = false;
+  form.elements.authorization_confirmed.checked = false; form.elements.participants_informed.checked = false;
   detailedInformationOpened = false; sessionStorage.removeItem('hooklight_information_opened'); updateInformationStatus();
   document.querySelector('#final-signature-confirmation').checked = false; document.querySelector('#final-submit').disabled = true;
   pendingPayload = null;
@@ -1017,7 +1017,7 @@ async function inspectServerDraft(code=draftResumeCode || initialDraftReference?
       pendingPayload=null; draftVersion=null; activeDraftCode=null; showDraftBanner({exists:false}); bannerStatus.textContent='';
       sessionStorage.removeItem('hooklight_pending_intake'); sessionStorage.removeItem('hooklight_pending_form');
       detailedInformationOpened=false; sessionStorage.removeItem('hooklight_information_opened'); updateInformationStatus();
-      form.elements.authorization_confirmed.checked=false;
+      form.elements.authorization_confirmed.checked=false;form.elements.participants_informed.checked=false;
       document.querySelector('#final-signature-confirmation').checked=false; document.querySelector('#final-submit').disabled=true;
       document.querySelector('#review-screen').classList.add('hidden'); form.classList.remove('hidden');
       document.querySelector('#draft-link-error').hidden=true;

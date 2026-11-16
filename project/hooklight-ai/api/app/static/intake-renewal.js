@@ -24,7 +24,7 @@ if (renewalToken) (async () => {
     p.participants.forEach(r=>{addParticipant(r);participantsContainer.lastElementChild.dataset.participantId=r.participant_id;});
     p.shared_mailboxes.forEach(r=>{addSharedMailbox(r);sharedMailboxesContainer.lastElementChild.dataset.participantId=r.participant_id;});
     selectedBrands.clear();p.systems.forEach(s=>selectedBrands.add(s.name));renderSelectedSystems();renderBrandCatalog();
-    startDateInput.value='';endDateInput.value='';form.elements.authorization_confirmed.checked=false;
+    startDateInput.value='';endDateInput.value='';form.elements.authorization_confirmed.checked=false;form.elements.participants_informed.checked=false;
     document.querySelector('#final-signature-confirmation').checked=false;document.querySelector('#final-submit').disabled=true;
     // The renewal is a new act: opening the information and both acceptances are fresh.
     detailedInformationOpened=false;updateInformationStatus();
@@ -139,7 +139,7 @@ if (renewalToken) (async () => {
     if(decisions.organization==='update'){p.sites=siteController.sites();p.organization_locality=document.querySelector('#locality').value.trim();}
     if(!p.sites?.length)for(const recipient of [...p.participants,...p.shared_mailboxes])delete recipient.site_id;
     p.allowed_start_date=startDateInput.value;p.allowed_end_date=endDateInput.value;
-    p.authorization_confirmed=form.elements.authorization_confirmed.checked;p.detailed_information_opened=detailedInformationOpened;p.information_acknowledged=p.authorization_confirmed;
+    p.authorization_confirmed=form.elements.authorization_confirmed.checked;p.participants_informed=form.elements.participants_informed.checked;p.detailed_information_opened=detailedInformationOpened;p.information_acknowledged=p.authorization_confirmed;
     p.accepts_no_real_credentials=true;p.accepts_educational_use=true;p.accepts_aggregate_reporting=true;p.accepts_data_minimization=true;
     p.confirmations={...decisions};p.participant_source='manual';p.submission_key=crypto.randomUUID();return p;
   }

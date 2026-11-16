@@ -233,6 +233,8 @@ def build_authorization_receipt(payload: IntakeSubmissionRequest, submission_id:
     story.append(Paragraph(f"{section_number}. DECLARACIÓN REGISTRADA", heading))
     declaration = "La autoridad firmante declaró haber abierto y comprendido el Documento Informativo Previo, contar con facultades suficientes para actuar en nombre de la organización y prestar su consentimiento libre, previo, expreso e informado sobre las personas y casillas compartidas incluidas, exclusivamente dentro del período indicado."
     story.append(Paragraph(declaration, body))
+    if getattr(payload, 'participants_informed', False):
+        story.append(Paragraph('Declaró también que las políticas internas o el aviso de privacidad de la organización informan a sus integrantes que sus datos de contacto laborales pueden utilizarse en actividades de capacitación y concientización en seguridad de la información, que pueden incluir ejercicios prácticos.', body))
     withdrawal = Table([[Paragraph("<b>Derecho a retirar la autorización</b><br/>Esta autorización puede retirarse antes de la fecha de inicio a través del canal de contacto informado.", body)]], colWidths=[168 * mm])
     withdrawal.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#FFF7F2")), ("LINEBEFORE", (0, 0), (0, -1), 2, ORANGE), ("LEFTPADDING", (0, 0), (-1, -1), 10), ("TOPPADDING", (0, 0), (-1, -1), 8), ("BOTTOMPADDING", (0, 0), (-1, -1), 8)]))
     story.extend([withdrawal, Spacer(1, 9)])

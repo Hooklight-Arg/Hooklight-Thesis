@@ -678,6 +678,8 @@ class IntakeSubmissionRequest(BaseModel):
     authorization_confirmed: bool
     detailed_information_opened: bool
     information_acknowledged: bool
+    # Devolución del tribunal (C1): la autoridad declara que la organización informa previamente a sus integrantes.
+    participants_informed: bool = False
     accepts_no_real_credentials: bool = True
     accepts_educational_use: bool = True
     accepts_aggregate_reporting: bool = True
@@ -690,6 +692,7 @@ class IntakeSubmissionRequest(BaseModel):
         if not self.sites:data.pop('sites',None)
         if self.organization_locality is None:data.pop('organization_locality',None)
         if self.organization_cuit is None:data.pop('organization_cuit',None)
+        if not self.participants_informed:data.pop('participants_informed',None)
         return data
 
     @model_validator(mode='before')
@@ -742,6 +745,8 @@ class IntakeSubmissionRequest(BaseModel):
             raise ValueError("Debe abrir el Documento Informativo Previo antes de continuar.")
         if not self.information_acknowledged:
             raise ValueError("Debe declarar que leyó y comprendió el Documento Informativo Previo.")
+        if not self.participants_informed:
+            raise ValueError("Debe declarar que las políticas internas o el aviso de privacidad de la organización informan a sus integrantes el uso de sus datos de contacto laborales en actividades de capacitación y concientización.")
         if not self.authorization_confirmed:
             raise ValueError("Debe prestar su consentimiento institucional expreso.")
         declared_domains = [*self.organization_domains]
