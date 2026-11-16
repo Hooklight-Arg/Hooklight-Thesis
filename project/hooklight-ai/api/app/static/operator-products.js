@@ -206,7 +206,13 @@ function createProductWorkspace({api,state,escapeHtml:E,context,current,allOrgan
         plugins:{legend:{position:'bottom',labels:{color:palette.getPropertyValue('--text').trim()}},
           tooltip:{callbacks:{label:item=>item.formattedValue+' '+item.dataset.label.toLocaleLowerCase('es-AR')}}},
         scales:{
-          x:{stacked:true,ticks:{maxRotation:0,maxTicksLimit:12,color:palette.getPropertyValue('--muted').trim()},grid:{display:false}},
+          x:{stacked:true,ticks:{autoSkip:false,maxRotation:0,color:palette.getPropertyValue('--muted').trim(),
+            callback:function(value,index,ticks){
+              const last=ticks.length-1;
+              const step=Math.max(1,Math.ceil(last/(canvas.clientWidth<500?5:10)));
+              return index===0||index===last||index%step===0&&index+step/2<last?this.getLabelForValue(value):'';
+            }
+          },grid:{display:false}},
           y:{stacked:true,beginAtZero:true,ticks:{precision:0,color:palette.getPropertyValue('--muted').trim()},grid:{color:palette.getPropertyValue('--line').trim()}}
         }
       }
@@ -260,7 +266,7 @@ function createProductWorkspace({api,state,escapeHtml:E,context,current,allOrgan
         const empty=product==='verify'?`Sin consultas en los últimos ${data.days} días`:'Sin datos diarios.';
         const values=day=>`${number.format(day.direct)} propios · ${number.format(day.partner)} vía partners`;
         const chart=hasUsage?`<div class="ent-usage-chart"><canvas role="img" aria-label="${title} por día, por origen"></canvas></div>
-          <p class="ent-usage-caption">Último día · ${values(daily.at(-1))}</p>
+          <p class="ent-usage-caption">Último día · ${daily.at(-1).date.split('-').reverse().join('/')} · ${values(daily.at(-1))}</p>
           <details class="ent-usage-breakdown"><summary>Ver valores por día</summary>
           <table><thead><tr><th scope="col">Día</th><th scope="col">Propios</th><th scope="col">Vía partners</th></tr></thead>
           <tbody>${daily.map(day=>`<tr><th scope="row"><time datetime="${day.date}">${day.date.split('-').reverse().join('/')}</time></th><td>${number.format(day.direct)}</td><td>${number.format(day.partner)}</td></tr>`).join('')}</tbody></table></details>`:`<p>${empty}</p>`;
