@@ -189,12 +189,12 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
      };
      detail.scrollIntoView({block:'start'});
      detail.querySelector('#subscriber-title').focus({preventScroll:true});
-     const history=detail.querySelector('[data-history]');
+     const auditHistory=detail.querySelector('[data-history]');
      try{
        const events=await api(base+'/subscribers/'+row.id+'/history');
        if(seq!==selection||!active())return;
-       history.innerHTML=events.length?`<ul>${events.map(event=>`<li>${date(event.occurred_at)} · ${E(planName(event.plan))} · ${E(event.reason)}</li>`).join('')}</ul>`:'Sin cambios registrados.';
-     }catch(error){if(seq===selection&&active())history.textContent=error.message;}
+       auditHistory.innerHTML=events.length?`<ul>${events.map(event=>`<li>${date(event.occurred_at)} · ${E(planName(event.plan))} · ${E(event.reason)}</li>`).join('')}</ul>`:'Sin cambios registrados.';
+     }catch(error){if(seq===selection&&active())auditHistory.textContent=error.message;}
    }
    const headers={
      all:['Suscriptor','Origen','Plan','Uso', 'Estado'],
