@@ -10,7 +10,6 @@ from app.auth_repository import Membership
 from app.main import app
 from app.campaign_generator import generate_campaign
 from app.ai_provider import AIProviderError
-from app.final_report import CampaignFinalReportData, _observation_description
 
 
 def test_internal_capability_is_resource_bearer_bound_and_single_use(monkeypatch):

@@ -52,13 +52,21 @@ def test_every_emitted_audit_action_has_a_human_presentation():
     source=(root/'static/operator-navigation.js').read_text(encoding='utf-8')
     catalog=set(re.findall(r'^    (\w+):',source.split('const activityTypes={',1)[1].split('\n  };',1)[0],re.M))
     emitted=set()
+    partner_emitted=set()
     for path in root.glob('*.py'):
         if path.name=='partner_repository.py':
             continue  # Separate partner_audit_logs, outside this activity endpoint.
-        for call in ast.walk(ast.parse(path.read_text(encoding='utf-8-sig'))):
+        tree=ast.parse(path.read_text(encoding='utf-8-sig'))
+        calls_partner_audit=any(
+            isinstance(node,ast.ImportFrom) and node.module=='partner_repository'
+            and any(alias.name=='_audit' and not alias.asname for alias in node.names)
+            for node in tree.body
+        )
+        labels=partner_emitted if calls_partner_audit else emitted
+        for call in ast.walk(tree):
             if isinstance(call,ast.Call) and isinstance(call.func,ast.Name) and call.func.id=='_audit' and len(call.args)>2:
                 action=call.args[2]
-                if isinstance(action,ast.Constant) and isinstance(action.value,str):emitted.add(action.value)
+                if isinstance(action,ast.Constant) and isinstance(action.value,str):labels.add(action.value)
     # Dynamic commands/SQL writers: their business enums are explicitly bounded.
     emitted.update({'create_email','rename_email','rename_organization','rename_campaign','generate_revision','edit_revision',
         'approve_revision','reject_revision','request_correction','select_execution','deselect_execution',
@@ -69,6 +77,9 @@ def test_every_emitted_audit_action_has_a_human_presentation():
     assert not emitted-catalog,sorted(emitted-catalog)
     from app.audit_presentation import ACTIONS
     assert not emitted-ACTIONS.keys(),sorted(emitted-ACTIONS.keys())
+    partner_source=(root/'static/partner.js').read_text(encoding='utf-8')
+    partner_catalog=set(re.findall(r"'(partner\.[\w.]+)'\s*:",partner_source))
+    assert not partner_emitted-partner_catalog,sorted(partner_emitted-partner_catalog)
 
 
 def token(principal=ADMIN):
