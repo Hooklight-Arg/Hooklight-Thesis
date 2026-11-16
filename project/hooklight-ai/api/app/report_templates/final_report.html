@@ -135,6 +135,12 @@
     <p class="lead small-note">Alcance, duración, modalidad y precio se confirman con la empresa antes de contratar.</p>
     <div id="plan" class="next-decision"><b>La decisión ahora</b><p>Elegir la opción de continuidad y designar un referente interno. Con esa persona acordaremos el alcance y las fechas; cada nueva simulación requiere su autorización.</p></div>
     <div class="cta"><div class="ct"><b>Coordinemos la continuidad</b><p>Escribinos para acordar el próximo paso y quién lo coordinará.</p><p class="contact"><a href="mailto:{{ contact.email }}">{{ contact.email }}</a> · <a href="{{ contact.web }}">{{ contact.web_label }}</a></p></div><div class="actions"><a class="btn" href="mailto:{{ contact.email }}">Acordar el próximo paso</a></div></div>
+    <section class="product-offer"><h3>Más productos de Hooklight</h3>
+      <dl class="glossary">{% for name, description in offer.products %}
+      <div class="glossary-entry"><dt>{{ name }}</dt><dd>{{ description }}</dd></div>{% endfor %}</dl>
+      <p><a href="mailto:{{ offer.support_email }}">{{ offer.support_email }}</a>
+      {% if offer.web %} · <a href="{{ offer.web }}">{{ offer.web }}</a>{% endif %}</p>
+    </section>
   </div>
   <div class="foot" id="metodologia">
     <h2 class="block">Cómo leer el informe y glosario</h2>
@@ -149,12 +155,6 @@
       <div class="glossary-entry"><dt>Anonimizado</dt><dd>Sin datos que identifiquen a individuos.</dd></div>
     </dl></section>
     <div class="eth"><b>Uso ético.</b> Finalidad educativa y preventiva. Estos resultados no deben utilizarse con fines disciplinarios ni para exponer a personas individuales.</div>
-    <section class="glossary-section"><h3>Más productos de Hooklight</h3>
-      <dl class="glossary">{% for name, description in offer.products %}
-      <div class="glossary-entry"><dt>{{ name }}</dt><dd>{{ description }}</dd></div>{% endfor %}</dl>
-      <p><a href="mailto:{{ offer.support_email }}">{{ offer.support_email }}</a>
-      {% if offer.web %} · <a href="{{ offer.web }}">{{ offer.web }}</a>{% endif %}</p>
-    </section>
     <div class="brand-line">Documento confidencial · Uso interno de la organización{% if authorization_id %} · Autorización {{ authorization_id }}{% endif %}</div>
   </div>
 </div></div></div>

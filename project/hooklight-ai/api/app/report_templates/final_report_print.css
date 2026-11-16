@@ -38,10 +38,12 @@
  .scope>div { padding-top:10px; padding-bottom:10px; }
  .scope { margin-top:16px; }
  .glossary-entry,.reading-points li { break-inside:avoid; }
- .foot { padding-top:24px; padding-bottom:24px; break-inside:avoid; }
+ .product-offer { break-inside:avoid; margin-top:12px; }
+ .product-offer .glossary dt,.product-offer .glossary dd { padding-block:3px; }
+ .foot { padding-top:24px; padding-bottom:24px; }
  .foot .contact,.brand-line { break-before:avoid; }
  .glossary-section h3 { break-after:avoid; }
- .foot .glossary-section { margin-top:14px; }
+ .foot .glossary-section { margin-top:14px; break-inside:avoid; }
  .foot .glossary dt,.foot .glossary dd { padding-top:4px; padding-bottom:4px; }
  .foot .eth { break-before:avoid; margin-top:12px; }
  .mail .r:last-child { break-after:avoid; }

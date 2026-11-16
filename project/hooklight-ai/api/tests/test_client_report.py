@@ -401,12 +401,20 @@ def test_print_flows_without_forced_pages_and_keeps_short_blocks_whole():
     data = report(hooklight_risk_score=72, area_segments=segments, sent_emails=(mail,),
         metrics={'reaction_time':dict(individual_clickers=6, median_open_to_click_seconds=120,
             first_hour_click_percent=60, median_status='available', first_hour_status='available')})
-    document = HTML(string=build_campaign_final_report_html(data), url_fetcher=_blocked_url_fetcher).render()
-    assert len(document.pages) <= 8  # More breathing room and the final glossary kept together.
-    protected = {'score', 'scope', 'exec', 'rec', 'pack', 'prod', 'area', 'mail-coaching', 'mail', 'tstep', 'sec-head', 'chart-card'}
+    html = build_campaign_final_report_html(data)
+    offer = root(html).find('.//section[@class="product-offer"]')
+    assert [item.text for item in offer.findall('.//dt')] == ['Guard', 'Verify', 'Academy']
+    assert offer.find('.//a').get('href') == 'mailto:soporte@hooklight.org'
+    document = HTML(string=html, url_fetcher=_blocked_url_fetcher).render()
+    # The product offer adds a short block to the continuity section.
+    assert len(document.pages) <= 9
+    protected = {'score', 'scope', 'exec', 'rec', 'pack', 'prod', 'area', 'mail-coaching', 'mail', 'tstep',
+                 'sec-head', 'chart-card', 'product-offer', 'glossary-section'}
     placements = {}
     for page_index, page in enumerate(document.pages):
-        for box in page._page_box.descendants():
+        boxes = list(page._page_box.children[0].descendants())
+        assert any(getattr(box, 'text', '').strip() for box in boxes)
+        for box in boxes:
             if box.element is None:
                 continue
             if box.element.get('class') not in {'cover', 'toc pad', 'pad summary-page'}:
