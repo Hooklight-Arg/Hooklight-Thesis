@@ -10,7 +10,7 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
  const planName=code=>data.plans.find(p=>p.code===code)?.name||'Sin plan';
  const price=p=>p.price_ars===null?'A consultar':p.price_ars===0?'Gratis':'$ '+p.price_ars.toLocaleString('es-AR');
  const chip=(text,on=true)=>`<span class="ent-chip ${on?'positive':'neutral'}">${E(text)}</span>`;
- const tabs=`<nav class="ent-tabs" aria-label="Planes y productos">${[['products','Productos'],['plans','Planes'],['subscribers','Suscriptores']].map(([key,label])=>`<a href="${href}/${key}" ${route.entitlementTab===key?'aria-current="page"':''}>${label}<span>${data[key==='products'?'products':key==='plans'?'plans':'subscribers'].length}</span></a>`).join('')}</nav>`;
+ const tabs=`<nav class="ent-tabs" aria-label="Planes y productos">${[['products','Productos'],['plans','Planes'],['subscribers','Suscriptores']].map(([key,label])=>`<a href="${href}/${key}" ${route.entitlementTab===key?'aria-current="page"':''}>${label}<span>${data[key].length}</span></a>`).join('')}</nav>`;
  host.innerHTML=`<section class="entitlements">${tabs}<div class="ent-status" role="status" aria-live="polite"></div><div class="ent-content"></div></section>`;
  const content=host.querySelector('.ent-content'),status=host.querySelector('.ent-status');
  const active=()=>current(version)&&host.querySelector('.ent-content')===content;
@@ -89,14 +89,15 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
    const origins=[...new Set(rows.flatMap(row=>row.partner_names))].sort((a,b)=>a.localeCompare(b,'es'));
    const select=(key,label,options)=>`<label>${label}<select name="${key}">${options.map(([value,text])=>`<option value="${E(value)}">${E(text)}</option>`).join('')}</select></label>`;
    const flags=row=>!row.active?'Suspendido':row.near_limit?'Cerca del límite':row.unused?'Sin uso 30 días':row.plan_code?'Activo':'Sin plan';
-   const origin=row=>row.partner_names.join(' · ')||'Nuestro cliente';
+   const origin=row=>row.kind==='person'?'Nuestros clientes':row.partner_names.join(' · ')||'Nuestro cliente';
    const productTitle=key=>`<span class="ent-product-label" data-product="${key}">${names[key]}</span>`;
    const status=row=>chip(flags(row),row.active&&Boolean(row.plan_code));
    const value=(row,key)=>{
      if(!row.products.includes(key))return 'No incluido';
      if(key==='verify'&&row.quota){
-       const percent=100*row.quota.used/row.quota.limit;
-       return `<span class="ent-quota-meter ${row.near_limit?'near':''}"><span>${fmt(row.quota.used)} / ${fmt(row.quota.limit)}</span><progress aria-label="Cuota actual de Verify" max="100" value="${Math.min(100,percent)}"></progress></span><small>${fmt(row.usage.verify)} en 30 días</small>`;
+       const percent=Math.min(100,100*row.quota.used/row.quota.limit);
+       const level=percent===100?'full':percent>=80?'near':'normal';
+       return `<span class="ent-quota-meter" data-level="${level}"><span>${fmt(row.quota.used)} / ${fmt(row.quota.limit)}</span><progress aria-label="Cuota actual de Verify" max="100" value="${percent}"></progress></span><small>${fmt(row.usage.verify)} en 30 días</small>`;
      }
      if(key==='academy'&&row.kind==='company')return row.academy_percent==null?'Sin datos':fmt(row.academy_percent)+' %';
      return fmt(row.usage[key]);
@@ -107,19 +108,21 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
      ['Cerca del límite de cuota',rows.filter(row=>row.near_limit).length,'Desde el 80 % de la cuota de Verify'],
      ['Sin uso en 30 días',rows.filter(row=>row.unused).length,'Con plan activo']
    ];
-   content.innerHTML=`<div class="ent-row ent-section-heading"><div><h2>Suscriptores</h2><p>Planes, origen y uso de los últimos 30 días.</p></div><button class="button primary" type="button" data-enroll>Vincular suscriptor</button></div>
-     <div class="ent-usage-stats">${indicators.map(([label,count,hint])=>`<article><span>${label}</span><strong>${count}</strong>${hint?`<small>${hint}</small>`:''}</article>`).join('')}</div>
-     <div class="ent-subscriber-sections" role="group" aria-label="Tipo de suscriptor">${Object.entries(sectionNames).map(([type,label])=>`<button class="button secondary" type="button" data-type="${type}" aria-pressed="${type==='company'}">${label} ${rows.filter(row=>row.kind===type).length}</button>`).join('')}</div>
+   content.innerHTML=`<div data-subscriber-directory><div class="ent-row ent-section-heading"><div><h2>Suscriptores</h2><p>Planes, origen y uso de los últimos 30 días.</p></div><button class="button primary" type="button" data-enroll>Vincular suscriptor</button></div>
+     <div class="ent-usage-stats">${indicators.map(([label,count,hint],index)=>`<article${index===2&&count>0?' class="ent-usage-warning"':''}><span>${label}</span><strong>${count}</strong>${hint?`<small>${hint}</small>`:''}</article>`).join('')}</div>
+     <div class="ent-tabs" role="group" aria-label="Tipo de suscriptor">${Object.entries(sectionNames).map(([type,label])=>`<button type="button" data-type="${type}" aria-pressed="${type==='company'}">${label}<span>${rows.filter(row=>row.kind===type).length}</span></button>`).join('')}</div>
      <form class="ent-filters" aria-label="Filtrar suscriptores"><label>Buscar<input type="search" name="search" placeholder="Nombre, correo o CUIT"></label>
      ${select('origin','Origen',[['','Todos'],['direct','Nuestros clientes'],['partner','Vía partners'],...origins.map(name=>['name:'+name,name])])}
      ${select('plan','Plan',[['','Todos'],...data.plans.map(plan=>[plan.code,plan.name]),['none','Sin plan']])}
      ${select('status','Estado',[['','Todos'],['Activo','Activo'],['Cerca del límite','Cerca del límite'],['Sin uso 30 días','Sin uso 30 días'],['Suspendido','Suspendido']])}
      ${select('product','Producto',[['','Todos'],...Object.entries(names)])}</form>
-     <p data-count role="status"></p><div class="ent-subscriber-list"></div><div data-subscriber-detail hidden></div>`;
+     <p data-count role="status"></p><div class="ent-subscriber-list"></div></div><div data-subscriber-detail hidden></div>`;
    const form=content.querySelector('form.ent-filters');
    if(productKeys.includes(filterProduct))form.elements.product.value=filterProduct;
    const list=content.querySelector('.ent-subscriber-list');
+   const directory=content.querySelector('[data-subscriber-directory]');
    const detail=content.querySelector('[data-subscriber-detail]');
+   const originFilter=form.elements.origin;
    let type='company',selection=0;
    const organizationHref=row=>row.organization_id?`<a class="button secondary" href="#/organizations/${E(row.organization_id)}">Ver organización</a>`:'';
    function editSubscriber(row,suspend=false){
@@ -131,11 +134,14 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
    }
    async function showDetail(row){
      const seq=++selection;
+     content.querySelector('.ent-editor')?.remove();
+     directory.hidden=true;
      detail.hidden=false;
-     detail.innerHTML=`<article class="ent-subscriber-detail"><div class="ent-row"><div><h2>${E(row.name)}</h2><p>${chip(row.plan_name||'Sin plan')}${chip(origin(row))}${status(row)}</p></div>
+     detail.innerHTML=`<button class="button quiet ent-back" type="button" data-close-detail>← Volver a Suscriptores</button>
+       <article class="ent-subscriber-detail" aria-labelledby="subscriber-title"><div class="ent-row"><div><h2 id="subscriber-title" tabindex="-1">${E(row.name)}</h2><p>${chip(row.plan_name||'Sin plan')}${chip(origin(row))}${status(row)}</p></div>
        <div class="ent-row"><button class="button primary" type="button" data-change>Cambiar plan</button>${organizationHref(row)}
-       ${row.active?'<button class="button secondary" type="button" data-suspend>Suspender</button>':''}<button class="button quiet" type="button" data-close-detail>Cerrar</button></div></div>
-       <section><h3>Origen</h3><p>${E(origin(row))} · Cliente desde ${date(row.enrolled_at)}${row.linked_since?' · En cartera desde '+date(row.linked_since):''}</p>
+       ${row.active?'<button class="button secondary" type="button" data-suspend>Suspender</button>':''}</div></div>
+       <section><h3>Origen</h3><p>${E(origin(row))}${row.enrolled_at?' · Cliente desde '+date(row.enrolled_at):''}${row.linked_since?' · En cartera desde '+date(row.linked_since):''}</p>
        ${row.partner_names.length?'<p>Simulator lo opera el partner.</p>':''}</section>
        <h3>Uso por producto · últimos 30 días</h3><div class="ent-usage-stats">${productKeys.map(key=>`<article data-product="${key}">${productTitle(key)}<div>${value(row,key)}</div>
        ${key==='verify'&&row.quota?.renews_at?`<small>Próxima liberación de cuota · ${E(new Date(row.quota.renews_at).toLocaleString('es-AR',{timeZone:'America/Argentina/Buenos_Aires'}))}</small>`:''}</article>`).join('')}</div>
@@ -155,10 +161,14 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
        }catch(error){feedback.textContent=error.message;notice.disabled=false;}
      };
      detail.querySelector('[data-close-detail]').onclick=()=>{
-       selection++;detail.hidden=true;list.querySelector('[data-detail="'+row.id+'"]')?.focus();
+       selection++;
+       content.querySelector('.ent-editor')?.remove();
+       detail.hidden=true;
+       directory.hidden=false;
+       list.querySelector('[data-detail="'+row.id+'"]')?.focus();
      };
-     detail.scrollIntoView({block:'nearest'});
-     detail.querySelector('[data-close-detail]').focus({preventScroll:true});
+     detail.scrollIntoView({block:'start'});
+     detail.querySelector('#subscriber-title').focus({preventScroll:true});
      const history=detail.querySelector('[data-history]');
      try{
        const events=await api(base+'/subscribers/'+row.id+'/history');
@@ -168,24 +178,25 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
    }
    const headers={
      company:['Empresa','Origen','Plan',...productKeys.map(productTitle),'Estado'],
-     person:['Persona','Plan',...['verify','guard','academy'].map(productTitle),'Último uso','Estado'],
-     partner:['Partner','Plan','Empresas en cartera',productTitle('simulation')+' · 30 días','Clientes con otros productos','Estado']
+     person:['Persona','Origen','Plan',...['verify','guard','academy'].map(productTitle),'Último uso','Estado'],
+     partner:['Partner','Plan','Empresas en cartera','Simulaciones en 30 días','Referidos','Estado']
    };
    let emailSearch, lookupTimer;
    function draw(){
      const query=normalize(form.elements.search.value.trim()), plan=form.elements.plan.value,
-       stateFilter=form.elements.status.value, product=form.elements.product.value, source=form.elements.origin.value;
+       stateFilter=form.elements.status.value, product=form.elements.product.value, source=type==='person'?'direct':originFilter.value;
      const emailMatches=emailSearch?.query===form.elements.search.value.trim()?emailSearch.ids:[];
      const matches=rows.filter(row=>row.kind===type&&(!query||emailMatches.includes(row.id)||normalize([row.name,row.masked_email,row.cuit].join(' ')).includes(query))&&
        (!plan||(row.plan_code||'none')===plan)&&(!stateFilter||flags(row)===stateFilter)&&(!product||row.products.includes(product))&&
        (!source||(source==='direct'?!row.partner_names.length:source==='partner'?row.partner_names.length:row.partner_names.includes(source.slice(5)))));
      content.querySelector('[data-count]').textContent=matches.length+' suscriptores';
      list.innerHTML=matches.length?`<div class="ent-table-wrap" tabindex="0" role="region" aria-label="${sectionNames[type]}"><table><thead><tr>${headers[type].map(label=>`<th scope="col">${label}</th>`).join('')}<th scope="col">Acciones</th></tr></thead><tbody>${matches.map(row=>{
-       const nameCell=`<strong>${E(row.name)}</strong><small>${E(row.kind==='person'?row.masked_email:row.industry)}</small>`;
+       const initials=row.name.trim().split(/\s+/).slice(0,2).map(word=>Array.from(word)[0]).join('').toLocaleUpperCase('es-AR');
+       const nameCell=`<div class="pa-person"><span class="pa-avatar" aria-hidden="true">${E(initials)}</span><div><strong>${E(row.name)}</strong><small>${E(row.kind==='person'?row.masked_email:row.industry)}</small></div></div>`;
        const planCell=E(row.plan_name||'Sin plan');
        const cells=type==='company'?[chip(origin(row)),planCell,...productKeys.map(key=>value(row,key))]:
-         type==='person'?[planCell,...['verify','guard','academy'].map(key=>value(row,key)),date(row.last_use)]:
-         [planCell,fmt(row.company_count),fmt(row.simulations),fmt(row.other_products)];
+         type==='person'?[chip(origin(row)),planCell,...['verify','guard','academy'].map(key=>value(row,key)),date(row.last_use)]:
+         [planCell,fmt(row.company_count),fmt(row.simulations),'<span title="Los referidos todavía no se calculan" aria-label="Los referidos todavía no se calculan">—</span>'];
        return `<tr><th scope="row">${nameCell}</th>${[...cells,status(row)].map(cell=>`<td>${cell}</td>`).join('')}<td><button class="button quiet" type="button" data-detail="${E(row.id)}">Ver detalle</button></td></tr>`;
      }).join('')}</tbody></table></div>`:'<p>No hay suscriptores para estos filtros.</p>';
      list.querySelectorAll('[data-detail]').forEach(button=>button.onclick=()=>showDetail(matches.find(row=>row.id===button.dataset.detail)));
@@ -210,7 +221,8 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
    };
    content.querySelectorAll('[data-type]').forEach(button=>button.onclick=()=>{
      type=button.dataset.type;
-     selection++;detail.hidden=true;
+     originFilter.disabled=type==='person';
+     originFilter.closest('label').hidden=type==='person';
      content.querySelectorAll('[data-type]').forEach(option=>option.setAttribute('aria-pressed',String(option===button)));
      draw();
    });
