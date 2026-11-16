@@ -28,6 +28,8 @@
 .ent-tabs span{font-size:.8rem;font-variant-numeric:tabular-nums;color:var(--muted)}
 .ent-chip{display:inline-block;padding:.14rem .5rem;border-radius:999px;background:var(--paper);color:var(--muted);font-size:.8rem}
 .ent-chip.positive{background:var(--green-bg);color:var(--green)}
+.ent-chip[data-quota-level=near]{background:var(--yellow-bg);color:var(--yellow)}
+.ent-chip[data-quota-level=full]{background:var(--red-bg);color:var(--red)}
 .ent-status:empty{display:none}
 .ent-product-grid,.ent-plan-grid,.ent-detail-grid,.ent-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:12px}
 .ent-product-card,.ent-plan,.ent-subscriber{display:block;border:1px solid var(--line);border-radius:12px;padding:1rem;background:var(--paper);color:var(--text);text-decoration:none}

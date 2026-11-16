@@ -88,16 +88,21 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
    const activeRows=rows.filter(row=>row.active&&row.plan_code);
    const origins=[...new Set(rows.flatMap(row=>row.partner_names))].sort((a,b)=>a.localeCompare(b,'es'));
    const select=(key,label,options)=>`<label>${label}<select name="${key}">${options.map(([value,text])=>`<option value="${E(value)}">${E(text)}</option>`).join('')}</select></label>`;
-   const flags=row=>!row.active?'Suspendido':row.near_limit?'Cerca del límite':row.unused?'Sin uso 30 días':row.plan_code?'Activo':'Sin plan';
+   const flags=row=>!row.active?'Suspendido':row.quota_level==='full'?'Cuota agotada':row.near_limit?'Cerca del límite':row.unused?'Sin uso 30 días':row.plan_code?'Activo':'Sin plan';
    const origin=row=>row.kind==='person'?'Nuestros clientes':row.partner_names.join(' · ')||'Nuestro cliente';
    const productTitle=key=>`<span class="ent-product-label" data-product="${key}">${names[key]}</span>`;
-   const status=row=>chip(flags(row),row.active&&Boolean(row.plan_code));
+   const status=row=>row.active&&row.near_limit
+     ? `<span class="ent-chip" data-quota-level="${row.quota_level}">${flags(row)}</span>`
+     : chip(flags(row),row.active&&Boolean(row.plan_code));
    const value=(row,key)=>{
      if(!row.products.includes(key))return 'No incluido';
      if(key==='verify'&&row.quota){
-       const percent=Math.min(100,100*row.quota.used/row.quota.limit);
-       const level=percent===100?'full':percent>=80?'near':'normal';
-       return `<span class="ent-quota-meter" data-level="${level}"><span>${fmt(row.quota.used)} / ${fmt(row.quota.limit)}</span><progress aria-label="Cuota actual de Verify" max="100" value="${percent}"></progress></span><small>${fmt(row.usage.verify)} en 30 días</small>`;
+       const {used,limit,period_outside_window:outside}=row.quota;
+       const percent=Math.min(100,100*used/limit);
+       const notes=[fmt(row.usage.verify)+' consultas en '+projection.days+' días'];
+       if(used>limit)notes.push(fmt(used-limit)+' sobre la cuota actual');
+       if(row.quota_level==='full'&&outside>0)notes.push(fmt(outside)+' fuera de la ventana de cuota');
+       return `<span class="ent-quota-meter" data-level="${row.quota_level}"><span>${fmt(used)} / ${fmt(limit)}</span><progress aria-label="Cuota actual de Verify" max="100" value="${percent}"></progress></span><small>${notes.join(' · ')}</small>`;
      }
      if(key==='academy'&&row.kind==='company')return row.academy_percent==null?'Sin datos':fmt(row.academy_percent)+' %';
      return fmt(row.usage[key]);
@@ -105,7 +110,8 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
    const indicators=[
      ['Suscriptores activos',activeRows.length,Object.entries(sectionNames).map(([type,label])=>activeRows.filter(row=>row.kind===type).length+' '+label.toLowerCase()).join(' · ')],
      ['Empresas vía partners',rows.filter(row=>row.kind==='company'&&row.partner_names.length).length,''],
-     ['Cerca del límite de cuota',rows.filter(row=>row.near_limit).length,'Desde el 80 % de la cuota de Verify'],
+     ['Cuotas de Verify para atender',rows.filter(row=>row.near_limit).length,
+       rows.filter(row=>row.active&&row.quota_level==='near').length+' cerca del límite · '+rows.filter(row=>row.active&&row.quota_level==='full').length+' agotadas'],
      ['Sin uso en 30 días',rows.filter(row=>row.unused).length,'Con plan activo']
    ];
    content.innerHTML=`<div data-subscriber-directory><div class="ent-row ent-section-heading"><div><h2>Suscriptores</h2><p>Planes, origen y uso de los últimos 30 días.</p></div><button class="button primary" type="button" data-enroll>Vincular suscriptor</button></div>
@@ -114,7 +120,7 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
      <form class="ent-filters" aria-label="Filtrar suscriptores"><label>Buscar<input type="search" name="search" placeholder="Nombre, correo o CUIT"></label>
      ${select('origin','Origen',[['','Todos'],['direct','Nuestros clientes'],['partner','Vía partners'],...origins.map(name=>['name:'+name,name])])}
      ${select('plan','Plan',[['','Todos'],...data.plans.map(plan=>[plan.code,plan.name]),['none','Sin plan']])}
-     ${select('status','Estado',[['','Todos'],['Activo','Activo'],['Cerca del límite','Cerca del límite'],['Sin uso 30 días','Sin uso 30 días'],['Suspendido','Suspendido']])}
+     ${select('status','Estado',[['','Todos'],['Activo','Activo'],['Cerca del límite','Cerca del límite'],['Cuota agotada','Cuota agotada'],['Sin uso 30 días','Sin uso 30 días'],['Suspendido','Suspendido']])}
      ${select('product','Producto',[['','Todos'],...Object.entries(names)])}</form>
      <p data-count role="status"></p><div class="ent-subscriber-list"></div></div><div data-subscriber-detail hidden></div>`;
    const form=content.querySelector('form.ent-filters');

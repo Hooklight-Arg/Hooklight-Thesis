@@ -1,6 +1,7 @@
 """Aggregate usage for the administrative subscriber directory."""
 
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 from .academy_repository import learning_subject_hash
 from .verify_repository import content_hash
@@ -17,7 +18,8 @@ def _masked(email):
 
 def load_subscriber_usage(connection, days=30):
     now = datetime.now(timezone.utc)
-    since = now - timedelta(days=days)
+    local_now = now.astimezone(ZoneInfo('America/Argentina/Buenos_Aires'))
+    since = local_now.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=days - 1)
     rows = connection.execute("""
         SELECT s.id, s.kind, s.organization_id, s.user_id, s.plan_code, s.active,
             s.revision, s.updated_at, p.name AS plan_name, p.verify_limit, p.verify_window_hours,
@@ -106,24 +108,28 @@ def load_subscriber_usage(connection, days=30):
         SELECT v.visitor_hash,(v.created_at AT TIME ZONE 'America/Argentina/Buenos_Aires')::date AS day,
             count(*) FILTER (WHERE v.created_at >= %s) AS total,
             max(v.created_at) FILTER (WHERE v.created_at >= %s) AS latest,
+            count(*) FILTER (WHERE v.created_at >= %s AND v.created_at <= %s-make_interval(hours=>p.hours)) AS outside_window,
             count(*) FILTER (WHERE v.created_at > %s-make_interval(hours=>p.hours)) AS quota_used,
             min(v.created_at) FILTER (WHERE v.created_at > %s-make_interval(hours=>p.hours)) AS oldest
         FROM verify_consultations v JOIN unnest(%s::text[],%s::integer[]) p(hash,hours) ON p.hash=v.visitor_hash
         WHERE v.created_at >= LEAST(%s,%s-make_interval(hours=>p.hours)) GROUP BY 1,2
-    """,(since,since,now,now,list(account),[r['verify_window_hours'] or 0 for r in account.values()],since,now)).fetchall()
+    """,(since,since,since,now,now,now,list(account),[r['verify_window_hours'] or 0 for r in account.values()],since,now)).fetchall()
     for r in rows:
         if 'verify' in r['products'] and r['verify_limit']:
-            r['quota'] = {'used':0,'limit':r['verify_limit'],'renews_at':None,'window_hours':r['verify_window_hours']}
+            r['quota'] = {'used':0,'limit':r['verify_limit'],'renews_at':None,
+                          'window_hours':r['verify_window_hours'],'period_outside_window':0}
     for item in verify_rows:
         r=account[item['visitor_hash']]
         if item['total']:
             add(r,'verify',item['day'],item['total'],item['latest'])
-        if r['quota'] and item['quota_used']:
+        if r['quota']:
             q=r['quota']
+            q['period_outside_window'] += item['outside_window']
             q['used'] += item['quota_used']
-            renews=item['oldest']+timedelta(hours=q['window_hours'])
-            if q['renews_at'] is None or renews < q['renews_at']:
-                q['renews_at']=renews
+            if item['oldest']:
+                renews=item['oldest']+timedelta(hours=q['window_hours'])
+                if q['renews_at'] is None or renews < q['renews_at']:
+                    q['renews_at']=renews
 
     for item in connection.execute("""
         SELECT organization_id,count(DISTINCT learning_subject_hash) AS people,
@@ -184,8 +190,17 @@ def load_subscriber_usage(connection, days=30):
 
     for r in rows:
         usage=[r['usage'][code] for code in r['products'] if code in r['usage']]
-        r['near_limit']=bool(r['active'] and r['quota'] and r['quota']['used']*5>=r['quota']['limit']*4)
+        quota = r['quota']
+        r['quota_level'] = None
+        if quota:
+            if quota['used'] >= quota['limit']:
+                r['quota_level'] = 'full'
+            elif quota['used'] * 5 >= quota['limit'] * 4:
+                r['quota_level'] = 'near'
+            else:
+                r['quota_level'] = 'normal'
+        r['near_limit']=r['active'] and r['quota_level'] in ('near', 'full')
         r['unused']=bool(r['kind']!='partner' and days==30 and r['active'] and r['plan_code'] and usage and all(value==0 for value in usage) and not r['last_use'])
         for key in ('user_id','verify_limit','verify_window_hours'):
             r.pop(key)
-    return {'subscribers':rows,'daily':daily,'days':days}
+    return {'subscribers':rows,'daily':daily,'days':days,'period_end':local_now.date()}
