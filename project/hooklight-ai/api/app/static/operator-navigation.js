@@ -349,6 +349,8 @@ function createOperatorNavigation({api,state,setToken,invalidate,activateSection
     intake:'<path d="M4 4h16v16H4zM4 14h5l1 3h4l1-3h5M8 8h8m-8 3h8"/>',
     pending:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     activity:'<path d="M4 3v18h17M8 16l4-5 4 2 5-7"/>',
+    list:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
+    gear:'<path d="m10 3-1 3-3 1-3 1 1 4-1 4 3 1 3 1 1 3h4l1-3 3-1 3-1-1-4 1-4-3-1-3-1-1-3z"/><circle cx="12" cy="12" r="3"/>',
     search:'<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/>',
     administration:'<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/>',
     local:'<path d="M9 3h6m-5 0v6L4 19a1 1 0 0 0 1 2h14a1 1 0 0 0 1-2L14 9V3M7 15h10"/>',
@@ -384,7 +386,7 @@ function createOperatorNavigation({api,state,setToken,invalidate,activateSection
   const organizationDetail=createOrganizationDetail({api,context:()=>state,onError,onLifecycleChange:()=>updateSidebarCounts(generation),
     onNewCampaign:organization=>campaignDialog.open(organization),
     onDeleted:result=>{setToken(result.global_context.access_token);state.user=result.global_context.user;location.hash='#/global';}});
-  function clearWorkspaces(){organizationDetail.reset();campaignDetail.reset();homeReviewers.forEach(r=>r.reset());homeReviewers=[];search.reset();singleReviewer.reset();editor.reset();flow.reset();authorizedTests.reset();organizationDirectory.reset();companyInvitations.reset();campaignDirectory.reset();metricsDashboard.reset();campaignDialog.reset();activityFilters={organization:'',campaign:'',query:'',from:'',to:''};activityPageSize=15;}
+  function clearWorkspaces(){organizationDetail.reset();campaignDetail.reset();homeReviewers.forEach(r=>r.reset());homeReviewers=[];search.reset();singleReviewer.reset();editor.reset();flow.reset();authorizedTests.reset();organizationDirectory.reset();companyInvitations.reset();campaignDirectory.reset();metricsDashboard.reset();productWorkspace.resetUsageChart();campaignDialog.reset();activityFilters={organization:'',campaign:'',query:'',from:'',to:''};activityPageSize=15;}
   function closeNewMenu(focus=false){const menu=el('home-new');if(menu?.open){menu.open=false;if(focus)menu.querySelector('summary').focus();}}
   function closePopovers() {closeNewMenu();search.close();for(const name of ['notifications','account']) {el(name+'-panel').hidden=true;el(name+'-button').setAttribute('aria-expanded','false');}}
   function showShell() {
@@ -1030,7 +1032,7 @@ function createOperatorNavigation({api,state,setToken,invalidate,activateSection
   async function render(resetPage=true) {
     if(!state.user)return;
     trackReturn();
-    const version=++generation;invalidate();campaignDetail.reset();organizationDetail.reset();el('main-content').classList.remove('is-organization-detail','is-email-detail');flow.reset();metricsDashboard.reset();closePopovers();resource=null;parents=[];alerts=[];
+    const version=++generation;invalidate();campaignDetail.reset();organizationDetail.reset();el('main-content').classList.remove('is-organization-detail','is-email-detail');flow.reset();metricsDashboard.reset();productWorkspace.resetUsageChart();closePopovers();resource=null;parents=[];alerts=[];
     el('home-status-host').replaceChildren();el('home-status-host').hidden=true;el('home-filter-scope').hidden=true;
     el('workspace-tabs').replaceChildren();el('workspace-tabs').hidden=true;
     el('administration-tools').hidden=true;
@@ -1102,7 +1104,7 @@ function createOperatorNavigation({api,state,setToken,invalidate,activateSection
           else await listing(r.view,version);
         }
       }
-      if(version===generation){const heading=document.querySelector('.panel-section.active h1');heading?.setAttribute('tabindex','-1');heading?.focus({preventScroll:true});if(r.view==='search')search.focus(el('header-search-host'));}
+      if(version===generation){const heading=document.querySelector('.panel-section.active h1');heading?.setAttribute('tabindex','-1');if(document.activeElement?.id!=='subscriber-title')heading?.focus({preventScroll:true});if(r.view==='search')search.focus(el('header-search-host'));}
     }catch(error){
       if(version!==generation||error.name==='AbortError'||!state.user)return;
       parents=[];resource=null;showShell();breadcrumbs();sidebar();activateSection('navigation');el('navigation-panel').dataset.kind='error';el('navigation-icon').textContent='!';el('navigation-kind').textContent='';el('navigation-title').textContent='No se pudo abrir este recurso';el('navigation-description').textContent=[403,404,422].includes(error.status)?'El recurso no está disponible para esta cuenta o este enlace.':'Volvé a intentarlo o elegí otro destino.';

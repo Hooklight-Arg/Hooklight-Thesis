@@ -51,8 +51,20 @@
   function switcher(){return '';}
   function hub(user={role:"platform_admin"},entitlements=null){return `<div class="product-hub-grid">${Object.entries(products).filter(([key,p])=>!p.hidden&&(key!=='guard'||['platform_admin','campaign_manager'].includes(user.role))).map(([key,p])=>{const blocked=entitlements&&!entitlements.products.includes(key);return `<a class="product-tile${blocked?' product-unavailable':''}" data-product="${key}" href="${blocked?'#/products/'+key+'/'+(key==='verify'?'quota':'configuration'):p.start}"><div class="product-tile-top"><span class="product-tile-icon">${icon(p.icon)}</span><h2>${p.name}</h2><p>${p.description}</p></div><span class="product-enter"><span aria-hidden="true">↗</span>${blocked?'Ver disponibilidad':'Entrar'}</span></a>`;}).join('')}</div>`;}
   function adminLink(admin,r,navIcon){return false?`<div class="transversal-navigation"><a class="nav-item${r.view==='administration'?' active':''}" ${r.view==='administration'?'aria-current="page"':''} href="#/administration">${navIcon('administration')}<span>Administración</span></a></div>`:'';}
-  const subscriberHref=product=>'#/administration/plans/subscribers?product='+encodeURIComponent(product);
-  function sidebar(product,r,admin,navIcon,role='platform_admin'){const p=products[product];return `<div class="sidebar-links"><p class="nav-group">${p.name}</p>${p.menu.filter(([key])=>!(product==='academy'&&role==='analyst'&&key==='progress')).map(([key,label])=>`<a class="nav-item${r.view==='product'&&r.section===key?' active':''}" ${r.view==='product'&&r.section===key?'aria-current="page"':''} href="#/products/${product}${key==='overview'?'':'/'+key}">${navIcon(key==='configuration'?'administration':key==='emails'?'campaign':'activity')}<span>${label}</span></a>`).join('')}${adminLink(admin,r,navIcon)}</div>`;}
+  const subscriberHref=(product,filters={})=>'#/administration/plans/subscribers?'+new URLSearchParams({product,...filters});
+  const menuIcons={overview:'activity',consultations:'list',emails:'list',progress:'activity',configuration:'gear',quota:'gear'};
+  function sidebar(product,r,admin,navIcon,role='platform_admin'){const p=products[product];return `<div class="sidebar-links"><p class="nav-group">${p.name}</p>${p.menu.filter(([key])=>!(product==='academy'&&role==='analyst'&&key==='progress')).map(([key,label])=>`<a class="nav-item${r.view==='product'&&r.section===key?' active':''}" ${r.view==='product'&&r.section===key?'aria-current="page"':''} href="#/products/${product}${key==='overview'?'':'/'+key}">${navIcon(menuIcons[key]||'activity')}<span>${label}</span></a>`).join('')}${adminLink(admin,r,navIcon)}</div>`;}
+  function attentionRank(row,product){
+    if(!row.active||row.kind==='partner'||!row.products.includes(product))return 0;
+    if(product==='verify'&&row.quota_level==='full')return 1;
+    if(product==='verify'&&row.quota_level==='near')return 2;
+    return row.usage[product]===0&&(product!=='academy'||!row.academy_active)?3:0;
+  }
+  function attentionLabel(rank,product){
+    if(rank===1)return 'Cuota agotada';
+    if(rank===2)return 'Cerca del límite de Verify';
+    return product==='academy'?'Sin actividad registrada en el período':'Sin uso en el período';
+  }
   function openPartner(token,portfolio){
     if(!token)return;
     const url=new URL('/partner/',location.origin);
@@ -61,7 +73,7 @@
     const opened=window.open(url,'_blank');
     if(opened)opened.opener=null;
   }
-  const api={products,administration,route,productForRoute,surface,switcher,hub,sidebar,adminLink,icon,openPartner,subscriberHref};
+  const api={products,administration,route,productForRoute,surface,switcher,hub,sidebar,adminLink,icon,openPartner,subscriberHref,attentionRank,attentionLabel};
   root.HooklightProducts=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
 
@@ -169,6 +181,48 @@ function createProductWorkspace({api,state,escapeHtml:E,context,current,allOrgan
   function addSubscriberLink(product){
     el('navigation-actions').insertAdjacentHTML('beforeend',`<a class="button secondary" href="${P.subscriberHref(product)}">Ver suscriptores de ${P.products[product].name} →</a>`);
   }
+  let usageChart,chartTheme;
+  function resetUsageChart(){
+    chartTheme?.disconnect();
+    usageChart?.destroy();
+    chartTheme=usageChart=null;
+  }
+  function drawUsageChart(canvas,days){
+    if(!canvas||!window.Chart)return;
+    const color=()=>getComputedStyle(canvas);
+    const palette=color();
+    const chart=new window.Chart(canvas,{
+      type:'bar',
+      data:{
+        labels:days.map(day=>day.date.slice(5).split('-').reverse().join('/')),
+        datasets:[
+          {label:'Propios',data:days.map(day=>day.direct),backgroundColor:palette.getPropertyValue('--usage-color').trim()},
+          {label:'Vía partners',data:days.map(day=>day.partner),backgroundColor:palette.getPropertyValue('--usage-partner-color').trim()}
+        ]
+      },
+      options:{
+        locale:'es-AR',responsive:true,maintainAspectRatio:false,animation:false,
+        interaction:{mode:'index',intersect:false},
+        plugins:{legend:{position:'bottom',labels:{color:palette.getPropertyValue('--text').trim()}},
+          tooltip:{callbacks:{label:item=>item.formattedValue+' '+item.dataset.label.toLocaleLowerCase('es-AR')}}},
+        scales:{
+          x:{stacked:true,ticks:{maxRotation:0,maxTicksLimit:12,color:palette.getPropertyValue('--muted').trim()},grid:{display:false}},
+          y:{stacked:true,beginAtZero:true,ticks:{precision:0,color:palette.getPropertyValue('--muted').trim()},grid:{color:palette.getPropertyValue('--line').trim()}}
+        }
+      }
+    });
+    usageChart=chart;
+    chartTheme=new MutationObserver(()=>{
+      const theme=color();
+      chart.options.scales.x.ticks.color=theme.getPropertyValue('--muted').trim();
+      chart.options.scales.y.ticks.color=theme.getPropertyValue('--muted').trim();
+      chart.options.scales.y.grid.color=theme.getPropertyValue('--line').trim();
+      chart.options.plugins.legend.labels.color=theme.getPropertyValue('--text').trim();
+      chart.data.datasets[1].backgroundColor=theme.getPropertyValue('--usage-partner-color').trim();
+      chart.update('none');
+    });
+    chartTheme.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  }
   async function usageSummary(host,product,version){
     const title={guard:'Análisis de correos',verify:'Consultas',academy:'Ejercicios completados'}[product];
     host.innerHTML=`<section class="ent-usage-panel" data-product="${product}"><h2>Resumen de uso</h2>
@@ -180,6 +234,7 @@ function createProductWorkspace({api,state,escapeHtml:E,context,current,allOrgan
     const number=new Intl.NumberFormat('es-AR');
     const draw=async()=>{
       const turn=++ticket;
+      resetUsageChart();
       target.textContent='Cargando uso…';
       try{
         const data=await api('/v1/administration/entitlements/subscriber-usage?days='+form.elements.days.value);
@@ -190,26 +245,35 @@ function createProductWorkspace({api,state,escapeHtml:E,context,current,allOrgan
         const known=rows.filter(r=>r.usage[product]!=null);
         const total=known.reduce((sum,r)=>sum+r.usage[product],0);
         const users=known.filter(r=>r.usage[product]>0||product==='academy'&&r.academy_active>0);
-        const attention=rows.filter(r=>product==='verify'&&r.near_limit||r.usage[product]===0&&
-          (product!=='academy'||!r.academy_active));
+        const attention=rows.map(row=>({row,rank:P.attentionRank(row,product)})).filter(item=>item.rank)
+          .sort((a,b)=>a.rank-b.rank);
         const participants=rows.reduce((sum,r)=>sum+(r.academy_active||0),0);
         const indicators=[[title,known.length?number.format(total):'Sin datos'],['Suscriptores con actividad',users.length],['Para atender',attention.length]];
         if(product==='academy')indicators.push(['Personas con progreso',participants?number.format(participants):'Sin datos']);
-        const daily=Object.entries(data.daily[product]||{}).sort(([a],[b])=>a.localeCompare(b));
-        const maximum=Math.max(1,...daily.map(([,v])=>origin?v[origin]:v.direct+v.partner));
-        const charts=daily.map(([day,groups])=>{
-          const values=origin?[groups[origin]]:[groups.direct,groups.partner];
-          return `<div class="ent-usage-day"><time>${E(day.split('-').reverse().join('/'))}</time>
-            <meter min="0" max="${maximum}" value="${values.reduce((a,b)=>a+b,0)}" aria-label="Actividad total"></meter>
-            <span>${E(origin?number.format(values[0]):number.format(groups.direct)+' propios · '+number.format(groups.partner)+' vía partners')}</span></div>`;
-        }).join('');
-        const list=(items,content)=>items.length?`<ul>${items.slice(0,5).map(r=>`<li><strong>${E(r.name)}</strong> · ${E(content(r))}</li>`).join('')}</ul>`:'<p>Sin datos</p>';
+        const end=Date.parse(data.period_end+'T00:00:00Z');
+        const daily=Array.from({length:data.days},(_,index)=>{
+          const date=new Date(end-(data.days-1-index)*86400000).toISOString().slice(0,10);
+          const groups=data.daily[product]?.[date];
+          return {date,direct:origin==='partner'?0:groups?.direct||0,partner:origin==='direct'?0:groups?.partner||0};
+        });
+        const hasUsage=daily.some(day=>day.direct||day.partner);
+        const empty=product==='verify'?`Sin consultas en los últimos ${data.days} días`:'Sin datos diarios.';
+        const values=day=>`${number.format(day.direct)} propios · ${number.format(day.partner)} vía partners`;
+        const chart=hasUsage?`<div class="ent-usage-chart"><canvas role="img" aria-label="${title} por día, por origen"></canvas></div>
+          <p class="ent-usage-caption">Último día · ${values(daily.at(-1))}</p>
+          <details class="ent-usage-breakdown"><summary>Ver valores por día</summary>
+          <table><thead><tr><th scope="col">Día</th><th scope="col">Propios</th><th scope="col">Vía partners</th></tr></thead>
+          <tbody>${daily.map(day=>`<tr><th scope="row"><time datetime="${day.date}">${day.date.split('-').reverse().join('/')}</time></th><td>${number.format(day.direct)}</td><td>${number.format(day.partner)}</td></tr>`).join('')}</tbody></table></details>`:`<p>${empty}</p>`;
+        const list=items=>items.length?`<ul class="ent-usage-list">${items.slice(0,5).map(({row,detail,rank})=>`<li><a href="${E(P.subscriberHref(product,{subscriber:row.id}))}">${E(row.name)}</a><span data-attention-rank="${rank||0}">${E(detail)}</span></li>`).join('')}</ul>`:'<p>Sin datos</p>';
         const ranked=[...users].sort((a,b)=>b.usage[product]-a.usage[product]);
+        const attentionHref=P.subscriberHref(product,{attention:'1',days:data.days,origin});
         target.innerHTML=`<div class="ent-usage-stats">${indicators.map(([label,value])=>`<article><span>${label}</span><strong>${E(value)}</strong></article>`).join('')}</div>
-          <div class="ent-detail-grid"><article><h3>${title} por día</h3><div class="ent-usage-days">${charts||'<p>Sin datos diarios.</p>'}</div></article>
-          <article><h3>Quién más usa ${P.products[product].name}</h3>${list(ranked,r=>number.format(r.usage[product]))}</article>
-          <article><h3>Para atender</h3>${list(attention,r=>product==='verify'&&r.near_limit?'Cerca del límite de Verify':
-            product==='academy'?'Sin actividad registrada en el período':'Sin uso en el período')}</article></div>`;
+          <section class="ent-usage-trend"><h3>${title} por día</h3>${chart}</section>
+          <div class="ent-detail-grid ent-usage-directory">
+          <article><h3>Quién más usa ${P.products[product].name}</h3>${list(ranked.map(row=>({row,detail:number.format(row.usage[product])})))}</article>
+          <article><h3>Para atender</h3>${list(attention.map(({row,rank})=>({row,rank,detail:P.attentionLabel(rank,product)})))}
+          ${attention.length?`<a class="ent-usage-more" href="${E(attentionHref)}">${attention.length===1?'Ver el caso':`Ver los ${number.format(attention.length)}`} →</a>`:''}</article></div>`;
+        drawUsageChart(target.querySelector('canvas'),daily);
       }catch(error){if(current(version)&&ticket===turn)target.textContent=error.message;}
     };
     form.onsubmit=e=>e.preventDefault();
@@ -289,5 +353,5 @@ function createProductWorkspace({api,state,escapeHtml:E,context,current,allOrgan
     }catch(e){if(current(version))content.textContent=e.message;}finally{if(current(version))select.disabled=false;}};
     if(orgs.length===1){select.value=orgs[0].id;await select.onchange();}
   }
-  return {administration,product};
+  return {administration,product,resetUsageChart};
 }

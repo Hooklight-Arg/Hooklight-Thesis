@@ -74,13 +74,21 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
    content.innerHTML=`<div class="ent-section-heading"><h2>Planes</h2><p>Los planes de la landing, conectados a productos y suscriptores.</p></div><div class="ent-plan-grid">${data.plans.map(p=>`<article class="ent-plan ${p.code==='pro'?'featured':''}"><div class="ent-row"><h3>${E(p.name)}</h3>${chip(kind[p.audience],false)}</div><strong class="ent-price">${price(p)}</strong><p class="ent-muted">${E(p.billing_note)}</p><div class="ent-quota"><b>${p.verify_limit}</b> consultas / ${p.verify_window_hours===168?'semana':p.verify_window_hours===24?'24 horas':p.verify_window_hours+' horas'}</div><ul>${data.products.map(product=>`<li class="${p.products.includes(product.code)?'included':'excluded'}"><span aria-hidden="true">${p.products.includes(product.code)?'✓':'—'}</span>${E(product.name)}</li>`).join('')}</ul><button type="button" class="button ${p.code==='pro'?'primary':'secondary'}" data-plan="${p.code}">Editar plan</button></article>`).join('')}</div><aside class="ent-note">Cambiar los productos de un plan actualiza el acceso de sus suscriptores. El precio es una referencia comercial; esta pantalla no realiza cobros.</aside>`;
    content.querySelectorAll('[data-plan]').forEach(button=>button.onclick=()=>planEditor(data.plans.find(p=>p.code===button.dataset.plan)));
  }else{
-   const projection=await api(base+'/subscriber-usage');
+   const queryParams=new URLSearchParams(location.hash.split('?')[1]);
+   const filterProduct=queryParams.get('product');
+   const attentionPage=queryParams.get('attention')==='1'&&['guard','verify','academy'].includes(filterProduct);
+   const filterDays=Number(queryParams.get('days'));
+   const days=attentionPage&&[7,30,90].includes(filterDays)?filterDays:30;
+   const projection=await api(base+'/subscriber-usage?days='+days);
    if(!active())return;
    const rows=projection.subscribers;
    const names={simulation:'Simulator',guard:'Guard',verify:'Verify',academy:'Academy'};
    const sectionNames={company:'Empresas',person:'Personas',partner:'Partners'};
+   const directorySections=attentionPage?{all:'Todos',...sectionNames}:sectionNames;
    const productKeys=Object.keys(names);
-   const filterProduct=new URLSearchParams(location.hash.split('?')[1]).get('product');
+   const directDetail=rows.find(row=>row.id===queryParams.get('subscriber'));
+   const originQuery=['direct','partner'].includes(queryParams.get('origin'))?queryParams.get('origin'):'';
+   const P=window.HooklightProducts;
    const normalize=value=>String(value??'').normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('es');
    const number=new Intl.NumberFormat('es-AR',{maximumFractionDigits:1});
    const fmt=value=>value==null?'Sin datos':number.format(value);
@@ -112,16 +120,17 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
      ['Empresas vía partners',rows.filter(row=>row.kind==='company'&&row.partner_names.length).length,''],
      ['Cuotas de Verify para atender',rows.filter(row=>row.near_limit).length,
        rows.filter(row=>row.active&&row.quota_level==='near').length+' cerca del límite · '+rows.filter(row=>row.active&&row.quota_level==='full').length+' agotadas'],
-     ['Sin uso en 30 días',rows.filter(row=>row.unused).length,'Con plan activo']
+     ...(days===30?[['Sin uso en 30 días',rows.filter(row=>row.unused).length,'Con plan activo']]:[])
    ];
-   content.innerHTML=`<div data-subscriber-directory><div class="ent-row ent-section-heading"><div><h2>Suscriptores</h2><p>Planes, origen y uso de los últimos 30 días.</p></div><button class="button primary" type="button" data-enroll>Vincular suscriptor</button></div>
+   content.innerHTML=`<div data-subscriber-directory><div class="ent-row ent-section-heading"><div><h2>Suscriptores</h2><p>Planes, origen y uso de los últimos ${days} días.</p></div><button class="button primary" type="button" data-enroll>Vincular suscriptor</button></div>
      <div class="ent-usage-stats">${indicators.map(([label,count,hint],index)=>`<article${index===2&&count>0?' class="ent-usage-warning"':''}><span>${label}</span><strong>${count}</strong>${hint?`<small>${hint}</small>`:''}</article>`).join('')}</div>
-     <div class="ent-tabs" role="group" aria-label="Tipo de suscriptor">${Object.entries(sectionNames).map(([type,label])=>`<button type="button" data-type="${type}" aria-pressed="${type==='company'}">${label}<span>${rows.filter(row=>row.kind===type).length}</span></button>`).join('')}</div>
+     <div class="ent-tabs" role="group" aria-label="Tipo de suscriptor">${Object.entries(directorySections).map(([type,label])=>`<button type="button" data-type="${type}" aria-pressed="false">${label}${type==='all'?'':`<span>${rows.filter(row=>row.kind===type).length}</span>`}</button>`).join('')}</div>
      <form class="ent-filters" aria-label="Filtrar suscriptores"><label>Buscar<input type="search" name="search" placeholder="Nombre, correo o CUIT"></label>
      ${select('origin','Origen',[['','Todos'],['direct','Nuestros clientes'],['partner','Vía partners'],...origins.map(name=>['name:'+name,name])])}
      ${select('plan','Plan',[['','Todos'],...data.plans.map(plan=>[plan.code,plan.name]),['none','Sin plan']])}
      ${select('status','Estado',[['','Todos'],['Activo','Activo'],['Cerca del límite','Cerca del límite'],['Cuota agotada','Cuota agotada'],['Sin uso 30 días','Sin uso 30 días'],['Suspendido','Suspendido']])}
-     ${select('product','Producto',[['','Todos'],...Object.entries(names)])}</form>
+     ${select('product','Producto',[['','Todos'],...Object.entries(names)])}
+     ${attentionPage?'<label class="ent-attention-toggle"><input type="checkbox" name="attention" checked>Solo casos para atender</label>':''}</form>
      <p data-count role="status"></p><div class="ent-subscriber-list"></div></div><div data-subscriber-detail hidden></div>`;
    const form=content.querySelector('form.ent-filters');
    if(productKeys.includes(filterProduct))form.elements.product.value=filterProduct;
@@ -129,7 +138,8 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
    const directory=content.querySelector('[data-subscriber-directory]');
    const detail=content.querySelector('[data-subscriber-detail]');
    const originFilter=form.elements.origin;
-   let type='company',selection=0;
+   if(attentionPage)originFilter.value=originQuery;
+   let type,selection=0;
    const organizationHref=row=>row.organization_id?`<a class="button secondary" href="#/organizations/${E(row.organization_id)}">Ver organización</a>`:'';
    function editSubscriber(row,suspend=false){
      const choices=data.plans.filter(plan=>plan.audience===row.kind);
@@ -149,7 +159,7 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
        ${row.active?'<button class="button secondary" type="button" data-suspend>Suspender</button>':''}</div></div>
        <section><h3>Origen</h3><p>${E(origin(row))}${row.enrolled_at?' · Cliente desde '+date(row.enrolled_at):''}${row.linked_since?' · En cartera desde '+date(row.linked_since):''}</p>
        ${row.partner_names.length?'<p>Simulator lo opera el partner.</p>':''}</section>
-       <h3>Uso por producto · últimos 30 días</h3><div class="ent-usage-stats">${productKeys.map(key=>`<article data-product="${key}">${productTitle(key)}<div>${value(row,key)}</div>
+       <h3>Uso por producto · últimos ${days} días</h3><div class="ent-usage-stats">${productKeys.map(key=>`<article data-product="${key}">${productTitle(key)}<div>${value(row,key)}</div>
        ${key==='verify'&&row.quota?.renews_at?`<small>Próxima liberación de cuota · ${E(new Date(row.quota.renews_at).toLocaleString('es-AR',{timeZone:'America/Argentina/Buenos_Aires'}))}</small>`:''}</article>`).join('')}</div>
        ${row.near_limit&&row.partner_names.length===1?`<p><button class="button secondary" type="button" data-quota-notice>Avisar a ${E(row.partner_names[0])}</button> <span role="status" data-quota-status></span></p>`:''}
        <h3>Plan y productos</h3><p>${E(row.plan_name||'Sin plan')} · ${row.products.filter(key=>names[key]).map(key=>productTitle(key)).join(' ')||'Sin productos incluidos'}</p>
@@ -171,7 +181,11 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
        content.querySelector('.ent-editor')?.remove();
        detail.hidden=true;
        directory.hidden=false;
-       list.querySelector('[data-detail="'+row.id+'"]')?.focus();
+       if(queryParams.has('subscriber')){
+         queryParams.delete('subscriber');
+         history.replaceState(history.state,'','#/administration/plans/subscribers'+(queryParams.size?'?'+queryParams:''));
+       }
+       (list.querySelector('[data-detail="'+row.id+'"]')||directory.querySelector('[data-type="'+type+'"]'))?.focus();
      };
      detail.scrollIntoView({block:'start'});
      detail.querySelector('#subscriber-title').focus({preventScroll:true});
@@ -183,32 +197,45 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
      }catch(error){if(seq===selection&&active())history.textContent=error.message;}
    }
    const headers={
+     all:['Suscriptor','Origen','Plan','Uso', 'Estado'],
      company:['Empresa','Origen','Plan',...productKeys.map(productTitle),'Estado'],
      person:['Persona','Origen','Plan',...['verify','guard','academy'].map(productTitle),'Último uso','Estado'],
-     partner:['Partner','Plan','Empresas en cartera','Simulaciones en 30 días','Referidos','Estado']
+     partner:['Partner','Plan','Empresas en cartera','Simulaciones en '+days+' días','Referidos','Estado']
    };
    let emailSearch, lookupTimer;
    function draw(){
      const query=normalize(form.elements.search.value.trim()), plan=form.elements.plan.value,
-       stateFilter=form.elements.status.value, product=form.elements.product.value, source=type==='person'?'direct':originFilter.value;
+       stateFilter=form.elements.status.value, product=form.elements.product.value;
+     const onlyAttention=form.elements.attention?.checked&&['guard','verify','academy'].includes(product);
+     const source=type==='person'&&!onlyAttention?'direct':originFilter.value;
+     const priority=row=>P.attentionRank(row,product);
      const emailMatches=emailSearch?.query===form.elements.search.value.trim()?emailSearch.ids:[];
-     const matches=rows.filter(row=>row.kind===type&&(!query||emailMatches.includes(row.id)||normalize([row.name,row.masked_email,row.cuit].join(' ')).includes(query))&&
+     const matches=rows.filter(row=>(type==='all'||row.kind===type)&&(!query||emailMatches.includes(row.id)||normalize([row.name,row.masked_email,row.cuit].join(' ')).includes(query))&&
        (!plan||(row.plan_code||'none')===plan)&&(!stateFilter||flags(row)===stateFilter)&&(!product||row.products.includes(product))&&
+       (!onlyAttention||priority(row))&&
        (!source||(source==='direct'?!row.partner_names.length:source==='partner'?row.partner_names.length:row.partner_names.includes(source.slice(5)))));
+     if(onlyAttention)matches.sort((a,b)=>priority(a)-priority(b));
      content.querySelector('[data-count]').textContent=matches.length+' suscriptores';
-     list.innerHTML=matches.length?`<div class="ent-table-wrap" tabindex="0" role="region" aria-label="${sectionNames[type]}"><table><thead><tr>${headers[type].map(label=>`<th scope="col">${label}</th>`).join('')}<th scope="col">Acciones</th></tr></thead><tbody>${matches.map(row=>{
+     list.innerHTML=matches.length?`<div class="ent-table-wrap" tabindex="0" role="region" aria-label="${directorySections[type]}"><table><thead><tr>${headers[type].map(label=>`<th scope="col">${label}</th>`).join('')}<th scope="col">Acciones</th></tr></thead><tbody>${matches.map(row=>{
        const initials=row.name.trim().split(/\s+/).slice(0,2).map(word=>Array.from(word)[0]).join('').toLocaleUpperCase('es-AR');
        const nameCell=`<div class="pa-person"><span class="pa-avatar" aria-hidden="true">${E(initials)}</span><div><strong>${E(row.name)}</strong><small>${E(row.kind==='person'?row.masked_email:row.industry)}</small></div></div>`;
        const planCell=E(row.plan_name||'Sin plan');
-       const cells=type==='company'?[chip(origin(row)),planCell,...productKeys.map(key=>value(row,key))]:
+       const cells=type==='all'?[chip(origin(row)),planCell,value(row,product||filterProduct)]:
+         type==='company'?[chip(origin(row)),planCell,...productKeys.map(key=>value(row,key))]:
          type==='person'?[chip(origin(row)),planCell,...['verify','guard','academy'].map(key=>value(row,key)),date(row.last_use)]:
          [planCell,fmt(row.company_count),fmt(row.simulations),'<span title="Los referidos todavía no se calculan" aria-label="Los referidos todavía no se calculan">—</span>'];
-       return `<tr><th scope="row">${nameCell}</th>${[...cells,status(row)].map(cell=>`<td>${cell}</td>`).join('')}<td><button class="button quiet" type="button" data-detail="${E(row.id)}">Ver detalle</button></td></tr>`;
+       const alert=onlyAttention&&priority(row)===3?chip(P.attentionLabel(3,product),false):status(row);
+       return `<tr><th scope="row">${nameCell}</th>${[...cells,alert].map(cell=>`<td>${cell}</td>`).join('')}<td><button class="button quiet" type="button" data-detail="${E(row.id)}">Ver detalle</button></td></tr>`;
      }).join('')}</tbody></table></div>`:'<p>No hay suscriptores para estos filtros.</p>';
      list.querySelectorAll('[data-detail]').forEach(button=>button.onclick=()=>showDetail(matches.find(row=>row.id===button.dataset.detail)));
    }
    form.onsubmit=event=>event.preventDefault();
    form.oninput=event=>{
+     if(form.elements.attention&&event.target===form.elements.product){
+       const supported=['guard','verify','academy'].includes(form.elements.product.value);
+       if(!supported)form.elements.attention.checked=false;
+       form.elements.attention.disabled=!supported;
+     }
      draw();
      if(event.target!==form.elements.search)return;
      clearTimeout(lookupTimer);
@@ -225,14 +252,16 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
        }catch(error){if(active()&&form.elements.search.value.trim()===email)message(error.message,true);}
      },250);
    };
-   content.querySelectorAll('[data-type]').forEach(button=>button.onclick=()=>{
-     type=button.dataset.type;
+   function chooseType(nextType){
+     type=nextType;
      originFilter.disabled=type==='person';
      originFilter.closest('label').hidden=type==='person';
-     content.querySelectorAll('[data-type]').forEach(option=>option.setAttribute('aria-pressed',String(option===button)));
+     content.querySelectorAll('[data-type]').forEach(option=>option.setAttribute('aria-pressed',String(option.dataset.type===type)));
      draw();
-   });
-   draw();
+   }
+   content.querySelectorAll('[data-type]').forEach(button=>button.onclick=()=>chooseType(button.dataset.type));
+   chooseType(directDetail?.kind||(attentionPage?'all':'company'));
+   if(directDetail)await showDetail(directDetail);
    content.querySelector('[data-enroll]').onclick=()=>{
      editor('Vincular suscriptor','Elegí una identidad existente y su plan inicial.',`<div class="ent-fields"><label>Tipo<select name="kind">${Object.entries(kind).map(([key,label])=>`<option value="${key}">${label}</option>`).join('')}</select></label><label>Identidad<select name="identity" required></select></label><label>Plan<select name="plan_code"></select></label></div>`,async f=>save('/subscribers',{kind:f.get('kind'),[f.get('kind')==='person'?'user_id':'organization_id']:f.get('identity'),plan_code:f.get('plan_code')||null,reason:f.get('reason')},'POST'));
      const form=content.querySelector('.ent-editor form');
