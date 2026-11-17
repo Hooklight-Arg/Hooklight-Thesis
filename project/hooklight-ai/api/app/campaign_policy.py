@@ -21,7 +21,8 @@ def brand_policy(brand):
     if name in {'arca','afip','anses'}: return 'public'
     if name in {'banco galicia','galicia','banco nacion','santander','bbva','banco santander','banco macro','macro','banco provincia','banco patagonia'}:
         return 'bank'
-    if name in {'microsoft','microsoft 365','office 365','mercado pago','mercadopago','edemsa','google','google workspace','hooklight'}:
+    if name in {'microsoft','microsoft 365','office 365','mercado pago','mercadopago','edemsa','google','google workspace','hooklight',
+                'mesa de ayuda','gestion documental','avisos administrativos','coordinacion interna'}:
         return 'digital'
     raise ValueError('Definí la política de feriados de la marca: '+str(brand))
 
