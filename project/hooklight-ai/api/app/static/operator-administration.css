@@ -119,3 +119,6 @@
 :root[data-theme='dark'] .audit-filters input[type='date']{color-scheme:dark}
 .pa-team-table :is(.pa-person-name,.pa-person-email){white-space:normal;word-break:normal;overflow-wrap:normal;hyphens:none}
 .pa-team-table :is(.pa-person-name,.pa-person-email)>span{display:inline;white-space:nowrap}
+
+.pa-directory-filters{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.pa-directory-filters label{display:grid;gap:5px;font-size:.85rem}.pa-directory-filters input{min-width:180px}.pa-directory-filters select{min-width:120px}.pa-section-heading:has(.pa-directory-filters){flex-wrap:wrap}.pa-section-heading>[data-people-controls]{flex:1 1 100%}.pa-directory-filters input,.pa-directory-filters select{max-width:100%}
+@media(max-width:600px){.pa-directory-filters{display:grid;grid-template-columns:1fr 1fr}.pa-directory-filters label:first-child{grid-column:1/-1}.pa-directory-filters :is(input,select){min-width:0;width:100%;box-sizing:border-box}}

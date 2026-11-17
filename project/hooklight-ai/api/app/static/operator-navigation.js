@@ -1132,6 +1132,10 @@ function createOperatorNavigation({api,state,setToken,invalidate,activateSection
         else if(r.view==='live'){if(!isAdmin())throw new Error('Sección no disponible.');await liveEntry(version);}
         else if(r.view==='administration'){if(!isAdmin())throw new Error('Sección no disponible.');await productWorkspace.administration(r,version);}
         else if(r.view==='product'){await productWorkspace.product(r,version);}
+        else if(r.view==='account'){
+          el('navigation-title').textContent='Mi cuenta';el('breadcrumbs').hidden=true;
+          await HooklightOrder.account({host:el('navigation-results'),api,E,current:()=>version===generation,endpoint:'/v1/operator/account'});
+        }
         else if(r.view==='section'){
           if(!state.user.organization_id||!internal()&&r.tab!=='monitoring'||r.tab==='live'&&!isAdmin()||r.tab==='audit'&&!isAdmin())throw new Error('Sección no disponible.');
           // Preserve existing section aliases, with a real Organization breadcrumb.

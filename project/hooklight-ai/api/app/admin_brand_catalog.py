@@ -70,6 +70,8 @@ class SubmissionReview(Contract):
     scenario: str = Field(default='', max_length=800)
     technique: str = Field(default='', max_length=800)
     warning: str = Field(default='', max_length=800)
+    manual_verification: bool = False
+    manual_reason: str = Field(default='',max_length=2000)
 
     @field_validator('notes')
     @classmethod
@@ -93,12 +95,15 @@ def load_catalog(principal):
     with catalog_cursor(principal,read_only=True) as cur:
         data = coverage(cur)
         cur.execute('''SELECT s.id::text,s.brand_id::text,s.document,s.item_hash,s.created_at,
-            coalesce(r.decision,'pending_human_review') AS decision,r.reviewed_by::text,r.reviewed_at,r.notes,
+            coalesce(r.decision,'pending_human_review') AS decision,r.reviewed_by::text,r.reviewed_at,r.notes,r.manual_verification,
             coalesce(u.email,'') AS reviewer_email
             FROM brand_reference_submissions s LEFT JOIN brand_submission_reviews r ON r.submission_id=s.id
             LEFT JOIN app_users u ON u.id=r.reviewed_by ORDER BY s.created_at,s.id''')
         submissions = list(cur.fetchall())
-        cur.execute('SELECT submission_id::text,source_index,metadata FROM brand_submission_sources ORDER BY source_index')
+        cur.execute('''SELECT DISTINCT ON(submission_id,source_index) submission_id::text,source_index,metadata
+          FROM (SELECT submission_id,source_index,metadata,'epoch'::timestamptz AS checked_at FROM brand_submission_sources
+            UNION ALL SELECT submission_id,source_index,metadata,checked_at FROM brand_submission_source_checks) checks
+          ORDER BY submission_id,source_index,checked_at DESC''')
         sources = list(cur.fetchall())
         # Candidate legacy references stay visible and retain their original review protocol.
         cur.execute('''SELECT r.id::text,coalesce(e.number,0) AS review_number,e.reviewed_by::text,e.reviewed_at,e.notes
@@ -148,10 +153,28 @@ def decide_submission(principal, sid, payload):
                 raise OperatorRepositoryError('Solo documented_case del canal email se puede aprobar.',status_code=409)
             if not payload.evidence_confirmed or not all(v.strip() for v in (payload.scenario,payload.technique,payload.warning)):
                 raise OperatorRepositoryError('Confirmá la evidencia y describí escenario, técnica y señal.',status_code=422)
-            cur.execute('SELECT metadata FROM brand_submission_sources WHERE submission_id=%s AND source_index=%s',(sid,payload.source_index))
+            cur.execute('''SELECT metadata FROM (
+              SELECT metadata,'epoch'::timestamptz AS checked_at FROM brand_submission_sources WHERE submission_id=%s AND source_index=%s
+              UNION ALL SELECT metadata,checked_at FROM brand_submission_source_checks WHERE submission_id=%s AND source_index=%s
+              ) checks ORDER BY checked_at DESC LIMIT 1''',(sid,payload.source_index,sid,payload.source_index))
             source=cur.fetchone()
-            if not source or source['metadata'].get('status')!='retrieved':raise OperatorRepositoryError('La fuente no se pudo recuperar y verificar. No se habilita el caso.',status_code=409)
-            meta=source['metadata']
+            if payload.manual_verification:
+                if len(payload.manual_reason.strip())<20:
+                    raise OperatorRepositoryError('Explicá la verificación manual con al menos 20 caracteres.',status_code=422)
+                if payload.source_index>=len(doc['sources']):
+                    raise OperatorRepositoryError('Elegí una fuente de esta referencia.',status_code=422)
+                proposed=doc['sources'][payload.source_index]
+                from hashlib import sha256
+                attestation={'manual_verification':True,'user':principal.user_id,'reason':payload.manual_reason.strip(),'source':proposed,'item_hash':payload.item_hash}
+                public=PublicSource(title=proposed.get('title') or doc['title'],publisher=proposed.get('publisher') or 'Fuente revisada manualmente',
+                    url=proposed['url'],final_url=proposed['url'],published_on=None,date_status='not_stated',
+                    content_sha256=sha256(json.dumps(attestation,sort_keys=True,default=str).encode()).hexdigest(),
+                    hash_basis='human_attestation_sha256',paraphrase=payload.scenario,locator='Atestación de revisión humana; sin recuperación HTTP',
+                    manual_verification=True,verified_by=principal.user_id,verified_at=datetime.now(timezone.utc),manual_reason=payload.manual_reason.strip())
+                meta={'source':public.model_dump(mode='json')}
+            else:
+                if not source or source['metadata'].get('status')!='retrieved':raise OperatorRepositoryError('Volvé a comprobar la fuente o registrá una verificación manual.',status_code=409)
+                meta=source['metadata']
             try:
                 public=PublicSource(**meta['source'])
             except ValidationError as exc:
@@ -174,7 +197,37 @@ def decide_submission(principal, sid, payload):
             save_reference(cur,principal,approved)
             cur.execute('''INSERT INTO brand_reference_reviews(id,reference_id,reference_hash,approved_reference_id,number,decision,reviewed_by,notes,idempotency_key,request_hash)
                 VALUES(%s,%s,%s,%s,1,'approved',%s,%s,%s,%s)''',(uuid4(),candidate.reference_id,evidence_hash(candidate),approved.reference_id,principal.user_id,payload.notes,payload.idempotency_key,request_hash))
-        cur.execute('''INSERT INTO brand_submission_reviews(id,submission_id,decision,reviewed_by,notes,reference_id,idempotency_key,request_hash)
-            VALUES(%s,%s,%s,%s,%s,%s,%s,%s)''',(uuid4(),sid,payload.decision,principal.user_id,payload.notes,approved.reference_id if approved else None,payload.idempotency_key,request_hash))
-        catalog_audit(cur,principal,'brand_submission_reviewed','brand_reference_submission',str(sid),{'decision':payload.decision,'item_hash':payload.item_hash,'notes':payload.notes})
+        manual=payload.decision=='approved' and payload.manual_verification
+        cur.execute('''INSERT INTO brand_submission_reviews(id,submission_id,decision,reviewed_by,notes,reference_id,idempotency_key,request_hash,manual_verification,manual_reason)
+            VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)''',(uuid4(),sid,payload.decision,principal.user_id,payload.notes,approved.reference_id if approved else None,payload.idempotency_key,request_hash,manual,payload.manual_reason.strip() if manual else None))
+        catalog_audit(cur,principal,'brand_submission_reviewed','brand_reference_submission',str(sid),{'decision':payload.decision,'item_hash':payload.item_hash,'notes':payload.notes,'manual_verification':manual,'manual_reason':payload.manual_reason.strip() if manual else None,'reviewed_by':principal.user_id,'reviewed_at':datetime.now(timezone.utc).isoformat()})
     return {'decision':payload.decision,'replayed':False}
+
+
+def recheck_source(principal,sid,source_index):
+    """Retry only this stored publication URL, using the existing safe retriever."""
+    from hashlib import sha256
+    from .phishing_research import retrieve_publication,PUBLISHERS
+    from .research_v2 import fingerprints
+    with catalog_cursor(principal) as cur:
+        cur.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s,0))',(f'catalog-submission:{sid}',))
+        cur.execute('SELECT document FROM brand_reference_submissions WHERE id=%s',(sid,))
+        row=cur.fetchone()
+        if not row or source_index<0 or source_index>=len(row['document']['sources']):
+            raise OperatorRepositoryError('Fuente inexistente.',status_code=404)
+        cur.execute('SELECT 1 FROM brand_submission_reviews WHERE submission_id=%s',(sid,))
+        if cur.fetchone():raise OperatorRepositoryError('La referencia ya fue decidida.',status_code=409)
+        doc=row['document'];url=doc['sources'][source_index]['url']
+        try:
+            publication=retrieve_publication(url,PUBLISHERS)
+            text=publication.pop('text')
+            public=PublicSource(**publication,paraphrase=doc.get('summary') or 'Publicación pendiente de revisión humana.',
+                locator='article/main; normalized-text',date_status='published' if publication['published_on'] else 'not_stated',
+                text_sha256=sha256(normalized(text).encode()).hexdigest(),text_fingerprints=fingerprints(text))
+            metadata={'status':'retrieved','source':public.model_dump(mode='json')}
+        except (ValueError,RuntimeError,OSError) as exc:
+            metadata={'status':'unavailable','reason':'No se pudo recuperar la publicación. Podés verificarla manualmente.'}
+        cur.execute('''INSERT INTO brand_submission_source_checks(id,submission_id,source_index,metadata,checked_by)
+          VALUES(%s,%s,%s,%s::jsonb,%s)''',(uuid4(),sid,source_index,json.dumps(metadata),principal.user_id))
+        catalog_audit(cur,principal,'brand_source_rechecked','brand_reference_submission',str(sid),{'source_index':source_index,'status':metadata['status']})
+    return metadata

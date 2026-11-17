@@ -332,6 +332,8 @@ from .password_recovery import router as password_recovery_router
 app.include_router(password_recovery_router)
 from .partner_account import router as partner_account_router
 app.include_router(partner_account_router)
+from .operator_account import router as operator_account_router
+app.include_router(operator_account_router)
 from .partner_enrollment import router as partner_enrollment_router  # B4 · inscripción de partners
 app.include_router(partner_enrollment_router)
 from .organization_sites_api import router as organization_sites_router
@@ -1375,7 +1377,7 @@ from .research_service import ResearchInput, research_email, load_research
 from .research_reviews import ReferenceReviewInput,review_reference
 
 
-from .admin_brand_catalog import BrandInput, SubmissionReview, load_catalog, add_brand, decide_submission
+from .admin_brand_catalog import BrandInput, SubmissionReview, load_catalog, add_brand, decide_submission, recheck_source
 
 @app.get('/v1/operator/admin/brands')
 def admin_catalog(principal: AuthPrincipal=Depends(require_authenticated_user)):
@@ -1388,6 +1390,10 @@ def admin_catalog_add(payload: BrandInput,principal: AuthPrincipal=Depends(requi
 @app.post('/v1/operator/admin/brand-submissions/{submission_id}/review')
 def admin_submission_review(submission_id: UUID,payload: SubmissionReview,principal: AuthPrincipal=Depends(require_authenticated_user)):
     return _operator_result(lambda:decide_submission(principal,submission_id,payload))
+
+@app.post('/v1/operator/admin/brand-submissions/{submission_id}/sources/{source_index}/recheck')
+def admin_source_recheck(submission_id: UUID,source_index:int,principal: AuthPrincipal=Depends(require_authenticated_user)):
+    return _operator_result(lambda:recheck_source(principal,submission_id,source_index))
 
 @app.get('/operator/operator-brand-catalog.js',include_in_schema=False)
 def admin_catalog_js():

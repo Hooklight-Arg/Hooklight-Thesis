@@ -239,8 +239,16 @@ class PlanInput(Input):
         return self
 
 class ProductInput(Input):
+    reason: str=Field(min_length=10,max_length=300)
     revision: int=Field(ge=1)
     enabled: bool
+
+    @model_validator(mode='after')
+    def meaningful_reason(self):
+        self.reason=self.reason.strip()
+        if len(self.reason)<10:
+            raise ValueError('El motivo debe tener al menos 10 caracteres.')
+        return self
 
 class SubscriberInput(Input):
     kind: str=Field(pattern='^(person|company|partner)$')
@@ -300,6 +308,19 @@ def catalog(p=Depends(admin)):
         migration=c.execute("SELECT summary FROM entitlement_migrations WHERE migration_key='p2_default_plans_20261105'").fetchone()
         return dict(products=products,plans=plans,subscribers=subscribers,identities=identities,public_web_base_url=public_web_base_url,migration=migration['summary'] if migration else None)
 
+@router.get('/v1/operator/partner-summary')
+def partner_summary(principal=Depends(admin)):
+    with database() as c:
+        authority(c,principal)
+        return c.execute('''SELECT
+          (SELECT count(DISTINCT m.organization_id) FROM organization_memberships m JOIN app_users u ON u.id=m.user_id
+            WHERE m.role LIKE 'partner_%%' AND m.is_active AND u.is_active) AS partners,
+          (SELECT count(DISTINCT operational_organization_id) FROM partner_clients) AS clients,
+          (SELECT count(DISTINCT ca.id) FROM campaigns ca JOIN partner_clients pc
+            ON pc.operational_organization_id=ca.organization_id WHERE ca.status='running') AS running,
+          (SELECT count(*) FROM partner_enrollments WHERE submitted_at IS NOT NULL AND decision IS NULL) AS pending
+        ''').fetchone()
+
 @router.get('/v1/administration/entitlements/subscriber-usage')
 def subscriber_usage(days: int = 30, principal=Depends(admin)):
     if days not in {7, 30, 90}:
@@ -345,7 +366,7 @@ def notify_partner_quota(sid: UUID, principal=Depends(admin)):
     with database() as c:
         authority(c, principal)
         c.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", ('verify-quota-notice:' + str(sid),))
-        row = c.execute("""SELECT s.organization_id, p.code, p.verify_limit, p.verify_window_hours
+        row = c.execute("""SELECT s.organization_id, p.code, p.verify_limit, p.verify_window_hours, p.verify_daily_limit
             FROM entitlement_subscribers s JOIN entitlement_plans p ON p.code=s.plan_code
             JOIN entitlement_plan_products pp ON pp.plan_code=p.code AND pp.product_code='verify'
             JOIN entitlement_products ep ON ep.code=pp.product_code AND ep.enabled
@@ -500,8 +521,18 @@ def quota(c,subject,plan,*,internal=False,reason=None):
         count(*) AS used,(array_agg(created_at ORDER BY created_at DESC))[%s] AS renews_from
         FROM {} WHERE {}=%s AND created_at>now()-make_interval(hours=>%s)
         ''').format(sql.Identifier(table),sql.Identifier(column)),(limit,subject,hours)).fetchone()
-    return VerifyQuotaResponse(plan=plan['code'],limit=limit,window_hours=hours,remaining=max(0,limit-row['used']),
-        next_available_at=row['renews_from']+timedelta(hours=hours) if row['renews_from'] else None)
+    daily_limit=plan['verify_daily_limit']
+    daily=c.execute(sql.SQL('''SELECT count(*) AS used,
+        (array_agg(created_at ORDER BY created_at DESC))[%s] AS renews_from
+        FROM {} WHERE {}=%s AND created_at>now()-interval '24 hours'
+        ''').format(sql.Identifier(table),sql.Identifier(column)),(daily_limit,subject)).fetchone()
+    monthly_at=row['renews_from']+timedelta(hours=hours) if row['renews_from'] else None
+    daily_at=daily['renews_from']+timedelta(hours=24) if daily['renews_from'] else None
+    security_limited=daily['used']>=daily_limit and row['used']<limit
+    return VerifyQuotaResponse(plan=plan['code'],limit=limit,window_hours=hours,
+        remaining=max(0,limit-row['used']) if not security_limited else 0,
+        security_limited=security_limited,
+        next_available_at=max((v for v in (monthly_at,daily_at) if v),default=None))
 
 
 def verify_exemption(c,principal):
@@ -536,7 +567,8 @@ def require_available(available):
     if available.remaining==0:
         from datetime import datetime, timezone
         retry=max(1,int((available.next_available_at-datetime.now(timezone.utc)).total_seconds())+1)
-        raise HTTPException(429,'Ya usaste todas tus consultas de Verify. Consultá el horario en que podés volver a usarlo.',
+        message='Alcanzaste el límite diario de seguridad de Verify. Consultá cuándo podés volver a usarlo.' if available.security_limited else 'Ya usaste todas tus consultas de Verify. Consultá el horario en que podés volver a usarlo.'
+        raise HTTPException(429,message,
             headers={'Retry-After':str(retry)})
 
 def subscription_verify_quota(authorization,visitor_id):

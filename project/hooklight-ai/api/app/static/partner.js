@@ -211,7 +211,7 @@ async function refresh() {
 
 const sections = {
   overview:'Inicio', clients:'Empresas', campaigns:'Campañas', results:'Resultados',
-  authorizations:'Autorizaciones', requests:'Pendientes', team:'Equipo', activity:'Actividad',
+  requests:'Pendientes', team:'Equipo', activity:'Actividad',
   account:'Mi cuenta', profile:'Datos de la empresa', metrics:'Métricas'
 };
 const allowedSections = () => Object.keys(sections).filter(section =>
@@ -232,7 +232,7 @@ function nav(current) {
       icon(key) + '<span class="nav-label">' + sections[key] + '</span>' + (Object.hasOwn(counts,key) ? '<span class="nav-count">' + N(counts[key]) + '</span>' : '') + '</a>').join('') : '';
   };
   $('#partner-navigation').innerHTML = group('', ['overview']) +
-    group('GESTIÓN', ['clients','campaigns','requests','authorizations','activity']) +
+    group('GESTIÓN', ['clients','campaigns','requests','activity']) +
     group('HERRAMIENTAS', ['metrics']) + group('ADMINISTRACIÓN', ['team']);
   $('#mobile-section').replaceChildren(...keys.map(key => new Option(sections[key],key)));
   $('#mobile-section').value = current;
@@ -297,7 +297,7 @@ function pendingGroups() {
       stamp:requests.find(item=>item.request_type!=='partner_plan')?.created_at},
     {count:plans.length, single:'Cambio de plan esperando aprobación', plural:'Cambios de plan esperando aprobación', path:'requests', icon:'requests',
       stamp:plans[0]?.created_at},
-    {count:expires.length, single:'Autorización por vencer', plural:'Autorizaciones por vencer', path:'authorizations', icon:'authorizations',
+    {count:expires.length, single:'Autorización por vencer', plural:'Autorizaciones por vencer', path:expires.length?clientPath(expires[0])+'/authorizations':'overview', icon:'authorizations',
       expiresIn:expires.length?Math.min(...expires.map(expiringDays)):null,
       detail:expires.map(client=>nameOf(client)+' · vence el '+D(client.simulator_valid_until)).join(' · ')}
   ].filter(group=>group.count);
@@ -316,7 +316,7 @@ function renderPartnerNotices(quotaNotices = []) {
       group.expiresIn===0?'Vence hoy':'Vence en '+N(group.expiresIn)+(group.expiresIn===1?' día':' días');
     return '<li><span class="attention-icon">'+icon(group.icon)+'</span><div>'+
       link(group.path,N(group.count)+' · '+(group.count === 1 ? group.single : group.plural))+
-      (group.detail ? '<small class="meta">'+E(group.detail)+'</small>' : '')+'</div>'+
+      (group.icon==='authorizations' ? state.data.clients.filter(client=>!analyst()&&expiring(client)&&client.show_reminders!==false).map(client=>'<small class="meta">'+link(clientPath(client)+'/authorizations',nameOf(client)+' · vence el '+D(client.simulator_valid_until))+'</small>').join('') : (group.detail ? '<small class="meta">'+E(group.detail)+'</small>' : ''))+'</div>'+
       (timing?'<div class="attention-timing">'+chip(timing,'warning')+'</div>':'')+'</li>';
   }).join('');
   const markup = rows ? '<ul class="attention-list">'+rows+'</ul>' : '<p class="empty">No hay asuntos para revisar.</p>';
@@ -616,7 +616,7 @@ function renderPortfolioUsage(root, clients, product) {
   draw();
 }
 
-const tabs = {results:'Resumen',campaigns:'Campañas',authorizations:'Autorizaciones',receipts:'Formularios y constancias',data:'Datos'};
+const tabs = {results:'Resumen',campaigns:'Campañas',authorizations:'Autorizaciones y constancias',data:'Datos'};
 const allowedTabs = () => Object.keys(tabs).filter(tab => !analyst() || !['authorizations','receipts','data'].includes(tab));
 function renderClient({client,requests,authorizations}, tab) {
   const latest = lastClosed(client);
@@ -653,9 +653,7 @@ function renderClient({client,requests,authorizations}, tab) {
       '<button class="button primary" type="submit">Guardar datos</button></form>' :
       (analyst() ? '' : fields.map(([field,text]) => '<p><strong>' + text + '</strong> ' + E(client[field] || '—') + '</p>').join('')));
   const body = {results:report,campaigns:card('Campañas del cliente',campaignTable([client],false,requests)),
-    authorizations:card('Autorizaciones del cliente',authorizationsTable(authorizations)),
-    receipts:card('Formularios y constancias', (authorizations.some(item=>item.receipt_available)
-      ? authorizationsTable(authorizations.filter(item=>item.receipt_available)) : '<p class="empty">Sin constancia archivada</p>')),
+    authorizations:card('Autorizaciones y constancias',authorizationsTable(authorizations)),
     data:card('Datos del cliente',clientData + (manager() ? onboardingForm(client) : '')) +
       (manager()&&client.operational_organization_id?card('Plan de Simulator',simulatorPlanForm(client)):'')};
   renderBreadcrumb('clients',nameOf(client));
@@ -728,10 +726,12 @@ const partnerIntake = createPartnerIntake({api,escapeHtml:E,token:()=>state.toke
 
 async function route() {
   if (!state.data) return;
+  if(location.hash.split('?')[0]==='#/authorizations'){location.replace('#/overview');return;}
   const revision = ++state.version;
   companyInvitations.reset();
   partnerIntake.reset();
-  const [view, id, tab = 'results', campaign] = location.hash.slice(2).split('?')[0].split('/');
+  const [view, id, requestedTab = 'results', campaign] = location.hash.slice(2).split('?')[0].split('/');
+  const tab=requestedTab==='receipts'?'authorizations':requestedTab;
   campaignDetail.reset();
   portfolioCampaignDirectory.reset();
   portfolioResultsDirectory.reset();
@@ -1041,7 +1041,10 @@ document.addEventListener('click', event => {
   if (!event.target.closest('.header-disclosure')) { setAccountMenu(false); setNotifications(false); }
   if (!event.target.closest('.header-search-field')) partnerSearch.close();
 });
+$('#partner-go').onclick=()=>$('#partner-search input')?.focus();
+document.querySelectorAll('[data-os-shortcut]').forEach(node=>{node.textContent=/Mac|iPhone|iPad/.test(navigator.userAgentData?.platform||navigator.platform)?'(⌘ K)':'(Ctrl + K)';});
 document.addEventListener('keydown', event => {
+  if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){event.preventDefault();$('#partner-go').click();return;}
   if (event.key !== 'Escape') return;
   if (!$('#account-panel').hidden) setAccountMenu(false, true);
   if (!$('#partner-notifications').hidden) { setNotifications(false); $('#partner-bell').focus(); }

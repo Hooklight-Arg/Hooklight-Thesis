@@ -8,8 +8,9 @@ from .admin_audit import connect
 from .admin_configuration import PasswordInput,password_limit
 from .passwords import verify_password,hash_password_for_request
 from .runtime_config import is_local_environment
+from .password_recovery import PrivateInputRoute
 
-router=APIRouter(prefix='/v1/operator/account',tags=['Mi cuenta'])
+router=APIRouter(prefix='/v1/operator/account',tags=['Mi cuenta'],route_class=PrivateInputRoute)
 
 def personal(p=Depends(require_operator_read_access)):
     if p.token_kind!='user':raise HTTPException(403,'Mi cuenta requiere una sesión personal.')

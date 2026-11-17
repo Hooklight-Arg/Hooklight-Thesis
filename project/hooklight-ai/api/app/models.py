@@ -348,6 +348,7 @@ class VerifyQuotaResponse(BaseModel):
     unlimited_reason: Literal['administration', 'evaluation', 'configured', 'support'] | None = None
     plus_expires_at: datetime | None = None
     next_available_at: datetime | None = None
+    security_limited: bool = False
 
 
 class VerifyConsultationResponse(BaseModel):

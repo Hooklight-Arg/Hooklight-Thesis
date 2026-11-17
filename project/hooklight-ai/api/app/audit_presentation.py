@@ -16,6 +16,8 @@ ROLES = {
     "historical": "Identidad histórica", "installation": "Instalación",
 }
 ACTIONS = {
+    "brand_source_rechecked": "Volvió a comprobar una fuente del catálogo",
+    "brand_submission_reviewed": "Revisó una referencia del catálogo",
     "activate_manifest_execution": "Activó la ejecución programada",
     "approve_revision": "Aprobó una revisión de correo",
     "brand_catalog_import": "Importó el catálogo de sistemas",
@@ -252,7 +254,12 @@ def describe(row):
     keys = [key for key in fields if (key in before or key in after) and before.get(key) != after.get(key)]
     changes = [{"field": fields[key], "before": display_change(key, before.get(key)), "after": display_change(key, after.get(key))}
                for key in keys]
+    if action=='brand_submission_reviewed':
+        changes += [{"field":"Verificación manual","before":"Sin decisión","after":"Sí" if details.get('manual_verification') else "No"},
+                    {"field":"Motivo de la revisión","before":"Sin decisión","after":details.get('manual_reason') or details.get('notes') or 'Sin motivo'}]
     summary = ACTIONS.get(action)
+    if action=='brand_submission_reviewed':
+        summary=('Aprobó un caso real' if details.get('decision')=='approved' else 'Rechazó una referencia')+(' · verificación manual' if details.get('manual_verification') else '')
     if action in {"PUT:/v1/platform/configuration", "system_config_update"}:
         if "email_transport" in keys:
             summary = f"Cambió el modo de envío: {value_label(before.get('email_transport'))} → {value_label(after.get('email_transport'))}"

@@ -1,11 +1,15 @@
 /* Product navigation is presentation only. API authorization remains authoritative. */
 (function(root){
+  if(typeof document!=='undefined'){
+    const shortcut=()=>document.querySelectorAll('[data-os-shortcut]').forEach(node=>{node.textContent=/Mac|iPhone|iPad/.test(navigator.userAgentData?.platform||navigator.platform)?'(⌘ K)':'(Ctrl + K)';});
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',shortcut,{once:true});else shortcut();
+  }
   const products={
     simulation:{name:'Simulator',icon:'simulator',start:'#/global',description:'Creá campañas y seguí quién abre, hace clic o reporta.'},
     guard:{name:'Guard',icon:'guard',start:'#/products/guard',open:'https://mail.google.com/mail/u/0/',description:'Mirá cómo la extensión de Gmail analiza y marca el riesgo.',menu:[['overview','Resumen'],['configuration','Configuración'],['emails','Correos analizados']]},
     verify:{name:'Verify',icon:'verify',start:'#/products/verify',open:'/soluciones/verify.html',description:'Revisá mensajes y enlaces sospechosos y lo que consulta el equipo.',menu:[['overview','Resumen'],['consultations','Consultas'],['quota','Configuración del producto']]},
     academy:{name:'Academy',icon:'academy',start:'#/products/academy',open:'/soluciones/academy.html',description:'Asigná ejercicios y seguí el avance de formación de cada persona.',menu:[['overview','Ejercicios'],['progress','Progreso'],['configuration','Configuración del producto']]},
-    partner:{hidden:true,name:'Partner',icon:'partner',start:'#/products/partner',open:'/partner/',description:'Gestioná revendedores y las organizaciones a cargo de cada uno.',menu:[['overview','Resumen'],['configuration','Configuración del producto']]}
+    partner:{name:'Partner',icon:'partner',start:'#/products/partner',open:'/partner/',description:'Gestioná revendedores y las organizaciones a cargo de cada uno.',menu:[['overview','Resumen'],['configuration','Configuración del producto']]}
   };
   const administration={
     partners:{name:'Partners',icon:'partner',description:'Gobierno del programa: accesos, derechos y suspensión. La operación ocurre en la plataforma partner.'},
@@ -47,7 +51,7 @@
     const target=products[product].open;
     // Same LOCAL website origin already used by local-home.html; hosted paths stay relative.
     const local=typeof location!=='undefined'&&['localhost','127.0.0.1'].includes(location.hostname);
-    return local&&['verify','academy'].includes(product)?`http://${location.hostname}:8765${target}`:target;
+    return local&&location.port==='8010'&&['verify','academy'].includes(product)?`http://${location.hostname}:8765${target}`:target;
   }
   function switcher(){return '';}
   function hub(user={role:"platform_admin"},entitlements=null){return `<div class="product-hub-grid">${Object.entries(products).filter(([key,p])=>!p.hidden&&(key!=='guard'||['platform_admin','campaign_manager'].includes(user.role))).map(([key,p])=>{const blocked=entitlements&&!entitlements.products.includes(key);return `<a class="product-tile${blocked?' product-unavailable':''}" data-product="${key}" href="${blocked?'#/products/'+key+'/'+(key==='verify'?'quota':'configuration'):p.start}"><div class="product-tile-top"><span class="product-tile-icon">${icon(p.icon)}</span><h2>${p.name}</h2><p>${p.description}</p></div><span class="product-enter"><span aria-hidden="true">↗</span>${blocked?'Ver disponibilidad':'Entrar'}</span></a>`;}).join('')}</div>`;}
@@ -128,7 +132,15 @@ function createProductWorkspace({api,state,escapeHtml:E,context,current,allOrgan
     if(section==='audit')host.insertAdjacentHTML('beforeend','<a class="button secondary" href="#/activity">Consultar actividad existente →</a>');
   }
   async function product(route,version){
-    if(route.product==='partner'){location.replace('#/administration/partners');return;}
+    if(route.product==='partner'){
+      const host=el('navigation-results');heading('Partner','Gestioná revendedores y las organizaciones a cargo de cada uno.','Partner');
+      el('navigation-icon').innerHTML=P.icon('partner');
+      el('navigation-actions').innerHTML='<button class="button primary" data-partner-open>Abrir Partner</button>';
+      el('navigation-actions').querySelector('button').onclick=()=>openPartner();
+      if(state.user.role!=='platform_admin'){host.innerHTML='<article class="product-shell-card"><p>La gestión del programa Partner está reservada a Administración.</p></article>';return;}
+      const summary=await api('/v1/operator/partner-summary');if(!current(version))return;
+      host.innerHTML=`<dl class="product-facts product-overview-facts">${[['Partners activos',summary.partners],['Empresas cliente',summary.clients],['Campañas activas',summary.running],['Inscripciones para revisar',summary.pending]].map(([label,n])=>`<div><dd>${E(n)}</dd><dt>${label}</dt></div>`).join('')}</dl>${state.user.role==='platform_admin'?'<a class="button secondary" href="#/administration/partners">Administración → Partners</a>':''}`;return;
+    }
     if(route.product==='guard'&&route.section==='overview'){await guardDashboard(version);return;}
     if (route.section==='configuration'||route.section==='quota'||route.product==='academy'&&state.user.role==='analyst'){
       await HooklightOrder.productConfiguration({host:el('navigation-results'),api,state,E,context,allOrganizations,current:()=>current(version),version,product:route.product,heading});

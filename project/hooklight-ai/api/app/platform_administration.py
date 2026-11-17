@@ -220,6 +220,11 @@ HISTORY="""WITH history AS (
  a.action,'plans','entitlement_subscribers',a.resource,a.organization_id_snapshot,a.organization_name_snapshot,
  jsonb_build_object('before',a.before_value,'after',a.after_value,'reason',a.reason,'migration_key',a.migration_key),NULL::text
  FROM entitlement_audit a LEFT JOIN app_users u ON u.id=a.actor_user_id
+ UNION ALL
+ SELECT 'catalog:'||a.id::text,a.occurred_at,a.actor_user_id,a.actor_email,
+ coalesce(nullif(u.display_name,''),a.actor_email),'platform_admin','user',a.action,'references',
+ a.resource_type,a.resource_id,NULL::uuid,NULL::text,a.details,NULL::text
+ FROM brand_catalog_events a LEFT JOIN app_users u ON u.id=a.actor_user_id
 )"""
 
 def redact(value):

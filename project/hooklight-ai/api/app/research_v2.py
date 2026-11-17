@@ -9,7 +9,7 @@ import unicodedata
 from datetime import date
 from typing import Literal
 from uuid import UUID
-from pydantic import AwareDatetime, Field, model_validator
+from pydantic import AwareDatetime, Field, model_validator, model_serializer
 from .domain_contracts import Contract, Digest
 from .research_contracts import ResearchSource, FeatureAdaptation, evidence_hash
 
@@ -35,19 +35,36 @@ class PublicSource(Contract):
     final_url: str = Field(max_length=2000)
     published_on: date | None = None
     date_status: Literal['published','not_stated']
-    retrieved_at: AwareDatetime
+    retrieved_at: AwareDatetime | None = None
     content_sha256: Digest
-    hash_basis: Literal['http_body_sha256','selected_publication_text_sha256'] = 'http_body_sha256'
+    hash_basis: Literal['http_body_sha256','selected_publication_text_sha256','human_attestation_sha256'] = 'http_body_sha256'
+    manual_verification: bool = False
+    verified_by: UUID | None = None
+    verified_at: AwareDatetime | None = None
+    manual_reason: str | None = Field(default=None,max_length=2000)
     text_sha256: Digest | None = None
     paraphrase: str = Field(min_length=1,max_length=2000)
     locator: str = Field(min_length=1,max_length=300)
     text_fingerprints: tuple[Digest,...] = Field(default=(),max_length=8192)
+
+    @model_serializer(mode='wrap')
+    def stable_existing_evidence(self,handler):
+        data=handler(self)
+        if not self.manual_verification:
+            for key in ('manual_verification','verified_by','verified_at','manual_reason'):
+                data.pop(key,None)
+        return data
 
     @model_validator(mode='after')
     def urls_and_date(self):
         ResearchSource.publication_url(self.url);ResearchSource.publication_url(self.final_url)
         if (self.published_on is None)!=(self.date_status=='not_stated'):
             raise ValueError('Estado de fecha incoherente.')
+        if self.manual_verification:
+            if not self.verified_by or not self.verified_at or len((self.manual_reason or '').strip())<20 or self.hash_basis!='human_attestation_sha256' or self.retrieved_at is not None:
+                raise ValueError('La verificación manual requiere identidad, fecha y motivo; no declara una recuperación HTTP.')
+        elif self.retrieved_at is None or self.hash_basis=='human_attestation_sha256':
+            raise ValueError('La fuente recuperada requiere fecha de recuperación.')
         return self
 
 

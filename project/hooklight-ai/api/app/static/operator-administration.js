@@ -1,17 +1,36 @@
+/* Shared directory controls for platform operators and Partner team. */
+function createPeopleDirectory({host,roles,E,onChange}){
+ host.innerHTML=`<div class="pa-directory-filters"><label>Buscar<input type="search" data-people-search placeholder="Nombre o correo"></label><label>Rol<select data-people-role><option value="">Todos</option>${Object.entries(roles).map(([key,role])=>`<option value="${E(key)}">${E(role.label)}</option>`).join('')}</select></label><label>Estado<select data-people-status><option value="">Todos</option><option value="active">Activo</option><option value="inactive">Inactivo</option></select></label><label>Alcance<select data-people-scope><option value="">Todos</option><option value="general">General</option><option value="restricted">Restringido</option></select></label></div>`;
+ const field=key=>host.querySelector('[data-people-'+key+']');
+ const normalize=v=>String(v||'').normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('es');
+ host.oninput=()=>onChange();
+ return {rows(members){
+   const query=normalize(field('search').value),role=field('role').value,status=field('status').value,scope=field('scope').value;
+   return members.filter(member=>{
+    const enabled=member.status?member.status==='active':member.is_active&&member.platform_operator_active;
+    const restricted=member.scope_restricted??true;
+    return normalize([member.display_name,member.email].join(' ')).includes(query)&&(!role||member.role===role)&&(!status||(status==='active')===enabled)&&(!scope||(scope==='restricted')===restricted);
+   }).sort((a,b)=>normalize(a.display_name||a.email).localeCompare(normalize(b.display_name||b.email),'es')||a.id.localeCompare(b.id));
+ }};
+}
+function paginatePeople(target){
+ const rows=[...target.querySelectorAll('tbody tr')],controls=document.createElement('div');target.append(controls);
+ function draw(page){rows.forEach((row,i)=>row.hidden=i<page*25||i>=(page+1)*25);controls.innerHTML=HooklightNavigation.pagination(page,25,rows.length);controls.querySelector('[data-page-previous]').onclick=()=>draw(page-1);controls.querySelector('[data-page-next]').onclick=()=>draw(page+1);}
+ draw(0);
+}
 /* Administration uses the existing shell, session and cancellation boundary. */
 function renderTeamDirectory({host,members,roles,E,onEdit,onToggle}){
  const writable=Boolean(onEdit);
  host.innerHTML=`<section class="pa-workspace"><div class="pa-card"><div class="pa-section-heading">
    <div><h2>Equipo</h2><p>Accesos a esta cartera.</p></div>
-   <label class="pa-search">Buscar <input type="search" placeholder="Nombre o correo" data-team-search></label>
+   <div data-people-controls></div>
    ${writable?'<button type="button" class="button primary" data-team-add>Agregar usuario</button>':''}</div>
    <div data-team-table></div></div><div class="pa-role-guide"><h3>Qué habilita cada rol</h3>
    ${Object.values(roles).map(role=>`<p><strong>${E(role.label)}</strong> · ${E(role.description)}</p>`).join('')}</div></section>`;
- const input=host.querySelector('[data-team-search]');
+ const controls=createPeopleDirectory({host:host.querySelector('[data-people-controls]'),roles,E,onChange:draw});
  const target=host.querySelector('[data-team-table]');
  function draw(){
-  const query=input.value.trim().toLocaleLowerCase('es-AR');
-  const filtered=members.filter(member=>[member.display_name,member.email].join(' ').toLocaleLowerCase('es-AR').includes(query));
+  const filtered=controls.rows(members);
   target.innerHTML=filtered.length?`<div class="pa-table"><table class="pa-team-table"><thead><tr><th>Persona</th><th>Rol</th><th>Estado</th>${writable?'<th>Acciones</th>':''}</tr></thead>
    <tbody>${filtered.map(member=>{
     const role=roles[member.role];
@@ -21,9 +40,9 @@ function renderTeamDirectory({host,members,roles,E,onEdit,onToggle}){
       ${writable?`<td class="pa-row-actions"><button class="button quiet" type="button" data-team-edit="${E(member.id)}">Editar acceso</button>
       <button class="button quiet" type="button" data-team-toggle="${E(member.id)}" ${member.self?'disabled':''}>${member.status==='active'?'Desactivar':'Activar'}</button></td>`:''}</tr>`;
    }).join('')}</tbody></table></div>`:'<p class="pa-empty">Sin integrantes para esta búsqueda.</p>';
-  HooklightNavigation.paginateRows(target.querySelectorAll('tbody tr'), target.firstElementChild);
+  paginatePeople(target);
  }
- input.oninput=draw;
+
  host.querySelector('[data-team-add]')?.addEventListener('click',()=>onEdit());
  target.onclick=event=>{
   const edit=event.target.closest('[data-team-edit]'),toggle=event.target.closest('[data-team-toggle]');
@@ -45,17 +64,17 @@ function createPlatformAdministration({api,state,escapeHtml:E,current}){
  function feedback(host,message,error=false){const el=host.querySelector('[data-pa-feedback]');if(el){el.textContent=message;el.classList.toggle('pa-error',error);}}
  async function users(host,version){
   const data=await api('/v1/platform/users');if(!current(version))return;
-  let group='operators',query='';
+  let group='operators',query='',controls;
   function draw(){
    if(!current(version))return;
    const active=data.operators.filter(u=>u.is_active&&u.platform_operator_active).length;
    host.innerHTML=`<section class="pa-workspace">${note(data.review_copy)}<div class="pa-intro"><div><span class="pa-eyebrow">ACCESOS PERSONALES</span><h2>Equipo Hooklight</h2><p>Cada persona tiene un puesto de plataforma y un alcance de clientes. Los cambios quedan en Auditoría.</p></div><a class="button quiet" href="#/administration/audit">Ver auditoría →</a></div>
     <div class="pa-stats"><div><strong>${active}</strong><span>Operadores activos</span></div><div><strong>${data.partners.length}</strong><span>Organizaciones partner</span></div><div><strong>4</strong><span>Puestos de plataforma</span></div></div>
     <div class="pa-toolbar"><div class="pa-tabs"><strong>Equipo Hooklight</strong><a href="#/administration/partners">Gobierno de Partners →</a></div>${group==='operators'?'<button class="button primary" data-pa-create>+ Crear operador</button>':''}</div>
-    <div class="pa-card"><div class="pa-section-heading"><div><h3>${group==='operators'?'Equipo Hooklight':'Organizaciones partner y sus miembros'}</h3><p>${group==='operators'?'Cuentas individuales. Los cambios de acceso quedan registrados con tu identidad.':'Los roles partner se aplican únicamente a su organización. No conceden acceso a Administración.'}</p></div><label class="pa-search">Buscar <input type="search" data-pa-search placeholder="Nombre o correo" value="${E(query)}"></label></div><div data-pa-list></div></div>
+    <div class="pa-card"><div class="pa-section-heading"><div><h3>${group==='operators'?'Equipo Hooklight':'Organizaciones partner y sus miembros'}</h3><p>${group==='operators'?'Cuentas individuales. Los cambios de acceso quedan registrados con tu identidad.':'Los roles partner se aplican únicamente a su organización. No conceden acceso a Administración.'}</p></div><div data-people-controls></div></div><div data-pa-list></div></div>
     ${group==='operators'?`<div class="pa-role-guide"><h3>Qué habilita cada puesto</h3><div>${Object.entries(data.roles).map(([k,r])=>`<p>${role(k,data.roles)}<span>${E(r.description)}</span></p>`).join('')}</div></div>`:''}<p class="pa-feedback" data-pa-feedback role="status" aria-live="polite"></p></section>`;
    host.querySelectorAll('[data-pa-group]').forEach(b=>b.onclick=()=>{group=b.dataset.paGroup;query='';draw();});
-   host.querySelector('[data-pa-search]').oninput=e=>{query=e.target.value;list();};
+   controls=createPeopleDirectory({host:host.querySelector('[data-people-controls]'),roles:data.roles,E,onChange:list});
    host.querySelector('[data-pa-create]')?.addEventListener('click',()=>edit());
    list();
   }
@@ -63,11 +82,12 @@ function createPlatformAdministration({api,state,escapeHtml:E,current}){
    const needle=query.trim().toLocaleLowerCase('es');const match=u=>`${u.display_name||''} ${u.email||''}`.toLocaleLowerCase('es').includes(needle);
    const target=host.querySelector('[data-pa-list]');
    if(group==='operators'){
-    const filtered=data.operators.filter(match);
+    const filtered=controls.rows(data.operators);
     target.innerHTML=filtered.length?`<div class="pa-table"><table class="pa-team-table"><thead><tr><th>Persona</th><th>Puesto</th><th>Alcance</th><th>Estado</th><th><span class="sr-only">Acciones</span></th></tr></thead><tbody>${filtered.map(u=>{
      const show=[u.role];const scopes=u.scopes;const enabled=u.is_active&&u.platform_operator_active;const self=u.id===data.current_user_id;
      return `<tr><td><div class="pa-person"><span class="pa-avatar" aria-hidden="true">${E((u.display_name||u.email).slice(0,1).toUpperCase())}</span><div><strong class="pa-person-name">${u.display_name?personName(u.display_name):personEmail(u.email)}${self?' <small>(vos)</small>':''}</strong><span class="pa-person-email">${personEmail(u.email)}</span></div></div></td><td>${show.map(k=>role(k,data.roles)).join(' ')}</td><td>${!u.scope_restricted?'<span class="pa-scope-general">Todos los clientes</span>':`<span class="pa-scope-restricted">Restringido</span><small class="pa-email">${E(scopes.map(m=>m.organization_name).join(', ')||'Sin datos · sin clientes asignados')}</small>`}</td><td>${badge(enabled?'Activo':'Inactivo',enabled)}</td><td class="pa-row-actions"><button class="button quiet" data-pa-edit="${E(u.id)}">Editar acceso</button>${enabled?`<button class="button quiet pa-danger" data-pa-deactivate="${E(u.id)}" ${self?'disabled title="No podés desactivar tu propia cuenta"':''}>Desactivar</button>`:`<button class="button quiet" data-pa-reactivate="${E(u.id)}" ${!u.is_active?'disabled title="Identidad desactivada en origen"':''}>Reactivar</button>`}<button class="button quiet pa-danger" data-pa-delete="${E(u.id)}" ${self?'disabled title="No podés eliminar tu propia cuenta"':''}>Eliminar</button></td></tr>`;
     }).join('')}</tbody></table></div>`:'<p class="pa-empty">Sin datos para esta búsqueda.</p>';
+    paginatePeople(target);
     target.querySelectorAll('[data-pa-edit]').forEach(b=>b.onclick=()=>edit(data.operators.find(u=>u.id===b.dataset.paEdit)));
     target.querySelectorAll('[data-pa-deactivate]').forEach(b=>b.onclick=()=>deactivate(data.operators.find(u=>u.id===b.dataset.paDeactivate)));
     target.querySelectorAll('[data-pa-reactivate]').forEach(b=>b.onclick=()=>deactivate(data.operators.find(u=>u.id===b.dataset.paReactivate),true));

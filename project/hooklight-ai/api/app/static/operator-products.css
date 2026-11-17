@@ -104,3 +104,14 @@
 .ent-usage-list [data-attention-rank="2"]{color:var(--yellow);font-weight:700}
 .ent-usage-more{display:inline-block;margin-top:.15rem;color:var(--orange-dark);font-weight:650}
 .ent-filters .ent-attention-toggle{display:flex;align-items:center;gap:6px}
+
+/* P1: compact, keyboard-accessible directories and explicit product control. */
+.command-trigger kbd{color:var(--muted);font-family:inherit;font-weight:400;font-size:.82em;background:none;border:0;box-shadow:none}
+.ent-stat-link{display:grid;gap:5px;text-align:left;width:100%;border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:0}
+.ent-stat-link:hover span{text-decoration:underline}.ent-stat-link[aria-pressed=true]{outline:2px solid var(--orange);outline-offset:6px;border-radius:4px}
+.ent-table-wrap th{white-space:nowrap}.ent-table-wrap thead button{border:0;background:none;color:inherit;font:inherit;font-weight:600;cursor:pointer;padding:0}
+.ent-product-icons{display:flex;gap:9px;align-items:center}.ent-product-icons span{color:var(--usage-color,var(--muted));display:inline-flex}.ent-product-icons svg{width:20px;height:20px}
+.ent-quota small{display:block;color:var(--muted);font-size:.82rem;margin-top:4px}
+.ent-product-detail form{display:grid;gap:12px;max-width:42rem}.ent-product-detail form>label:not(.ent-switch){display:grid;gap:6px}.ent-product-detail textarea{width:100%;box-sizing:border-box;min-height:90px}.ent-product-detail .ent-switch{display:flex;gap:8px;align-items:center}
+.ent-table-wrap tbody th{font-size:.9rem;text-transform:none;letter-spacing:normal;font-weight:400}.ent-table-wrap tbody th strong{color:var(--text)}
+.order-account .product-facts dd{font-size:1.05rem;font-weight:500;overflow-wrap:anywhere}.command-trigger{font-family:inherit}

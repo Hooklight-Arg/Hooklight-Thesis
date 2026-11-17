@@ -5,7 +5,7 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
  const P=window.HooklightProducts;
  const productIcon=code=>P.icon(P.products[code==='partners'?'partner':code]?.icon||'metrics');
  const planProductIcon=included=>`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="${included?'M5 12l4 4 10-10':'M6 12h12'}"/></svg>`;
- const quotaLabel=hours=>hours===168?'por semana':hours===24?'por día':`cada ${hours} ${hours===1?'hora':'horas'}`;
+ const quotaLabel=hours=>hours===720?'por mes':hours===168?'por semana':hours===24?'por día':`cada ${hours} ${hours===1?'hora':'horas'}`;
  const unlimitedLabels={administration:'cuenta de administración',evaluation:'cuenta de evaluación',configured:'uso ilimitado habilitado'};
  const renewalLabel=value=>{
    const date=new Date(value),timeZone='America/Argentina/Buenos_Aires';
@@ -48,6 +48,21 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
    content.prepend(panel);panel.querySelector('[data-close]').onclick=()=>panel.remove();
    bindForm(panel.querySelector('form'),submit);panel.scrollIntoView({block:'start',behavior:'smooth'});panel.querySelector('input,select,textarea')?.focus({preventScroll:true});
  }
+ function confirmProductDisable(name,count){
+  return new Promise(resolve=>{
+   const d=document.createElement('dialog');d.className='pa-dialog';d.setAttribute('aria-label','Desactivar producto');
+   d.innerHTML=`<h2>Desactivar ${E(name)}</h2><p>${count} suscriptores perderán acceso hasta que lo vuelvas a activar.</p><p>El motivo y tu identidad quedan en Auditoría.</p><button type="button" class="button danger pa-hold">Mantené presionado 2 s</button><button type="button" class="button quiet" data-cancel>Cancelar</button><p role="status" aria-live="polite"></p>`;
+   document.body.append(d);d.showModal();const button=d.querySelector('.pa-hold'),feedback=d.querySelector('[role=status]');let accepted=false,start=0,frame=0,holding=false;
+   const stop=()=>{holding=false;cancelAnimationFrame(frame);button.style.setProperty('--hold','0%');};
+   const tick=now=>{if(!holding||!d.open)return;const part=Math.min(1,(now-start)/2000);button.style.setProperty('--hold',part*100+'%');if(part===1){accepted=true;d.close();}else frame=requestAnimationFrame(tick);};
+   const begin=()=>{if(holding)return;holding=true;start=performance.now();feedback.textContent='Seguí presionando para confirmar';frame=requestAnimationFrame(tick);};
+   button.onpointerdown=e=>{if(e.button!==0)return;e.preventDefault();button.focus();button.setPointerCapture(e.pointerId);begin();};
+   button.onpointerup=button.onpointercancel=button.onlostpointercapture=button.onblur=stop;
+   button.onkeydown=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();if(!e.repeat)begin();}};button.onkeyup=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();stop();}};button.onclick=e=>e.preventDefault();
+   const visibility=()=>{if(document.hidden)stop();};document.addEventListener('visibilitychange',visibility);
+   d.querySelector('[data-cancel]').onclick=()=>d.close();d.addEventListener('close',()=>{stop();document.removeEventListener('visibilitychange',visibility);d.remove();resolve(accepted);},{once:true});
+  });
+ }
  function planEditor(p){
    editor('Editar '+p.name,'Se aplica a todos los suscriptores con este plan. Las autorizaciones de campaña siguen siendo obligatorias.',`
     <div class="ent-fields"><label>Precio ARS <span class="ent-muted">(vacío: a consultar)</span><input name="price_ars" type="number" min="0" max="100000000" value="${p.price_ars??''}" ${p.code==='free'?'readonly':''}></label>
@@ -63,9 +78,15 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
    const product=data.products.find(p=>p.code===route.productCode);
    if(product){
      const included=data.plans.filter(p=>p.products.includes(product.code));
-     content.innerHTML=`<a class="ent-back" href="${href}/products">← Todos los productos</a><article class="product-shell-card ent-product-detail"><div class="ent-row"><div class="ent-product-title"><span class="ent-product-icon" data-product="${product.code}">${productIcon(product.code)}</span><div><p class="ent-eyebrow">PRODUCTO</p><h2>${E(product.name)}</h2></div></div>${product.code==='guard'?'<div class="ent-product-actions"><button class="button primary" type="button" data-guard-extension>Ver extensión Gmail ↓</button><a class="button secondary" href="#/products/guard">Ver estado de Guard →</a></div>':product.code==='partners'?'<button class="button primary" type="button" data-open-partner-product>Abrir producto →</button>':`<a class="button primary" href="${E(destinations[product.code])}" ${['verify','academy'].includes(product.code)?'target="_blank" rel="noopener"':''}>Abrir producto →</a>`}</div><p>${E(product.description)}</p><div class="ent-detail-grid"><div><h3>Disponibilidad</h3>${chip(product.enabled?'Activo':'Desactivado',product.enabled)}<p>Se combina con el plan de cada suscriptor.</p></div><div><h3>Incluido en</h3><div class="ent-pills">${included.map(p=>chip(p.name)).join('')||'Ningún plan'}</div><p>${data.subscribers.filter(s=>s.products.includes(product.code)).length} suscriptores habilitados</p></div></div><h3>Configuración del producto</h3><p>${({guard:'Guard analiza solo el correo que la persona elige. Se bloquea mientras existe una campaña activa en la misma organización.',verify:'El plan define cuántas consultas podés hacer y cada cuánto se renuevan. Las cuentas de administración y evaluación tienen consultas sin límite. Un administrador puede habilitar el uso ilimitado a otros operadores. Las visitas sin sesión usan el plan Gratis.',simulation:'El plan habilita el producto. Cada campaña conserva sus aprobaciones, calendario y controles de envío.',academy:'El acceso requiere sesión y plan. El progreso personal queda vinculado a la identidad autenticada.',metrics:'El plan habilita resultados e informes; se mantienen los permisos de lectura de la organización.',partners:'El plan Clientes habilita la operación. Los permisos y vínculos de clientes siguen limitando el alcance.'})[product.code]}</p><form><label class="ent-switch"><input type="checkbox" name="enabled" ${product.enabled?'checked':''}>Producto disponible globalmente</label><p class="ent-muted">Desactivarlo revoca el acceso para todos los planes que lo incluyen.</p>${reason}<button class="button primary" type="submit">Guardar configuración</button></form></article>`;
-     if(product.code==='guard'){content.querySelector('form').outerHTML='<p>La disponibilidad de Guard se administra desde el plan de cada empresa.</p><a class="button secondary" href="#/administration/plans/plans">Gestionar planes →</a>';}
-     else bindForm(content.querySelector('form'),f=>save('/products/'+product.code,{revision:product.revision,enabled:f.has('enabled'),reason:f.get('reason')}));
+     content.innerHTML=`<a class="ent-back" href="${href}/products">← Todos los productos</a><article class="product-shell-card ent-product-detail"><div class="ent-row"><div class="ent-product-title"><span class="ent-product-icon" data-product="${product.code}">${productIcon(product.code)}</span><div><p class="ent-eyebrow">PRODUCTO</p><h2>${E(product.name)}</h2></div></div>${product.code==='guard'?'<div class="ent-product-actions"><button class="button primary" type="button" data-guard-extension>Ver extensión Gmail ↓</button><a class="button secondary" href="#/products/guard">Ver estado de Guard →</a></div>':product.code==='partners'?'<button class="button primary" type="button" data-open-partner-product>Abrir producto →</button>':`<a class="button primary" href="${E(destinations[product.code])}" ${['verify','academy'].includes(product.code)?'target="_blank" rel="noopener"':''}>Abrir producto →</a>`}</div><p>${E(product.description)}</p><div class="ent-detail-grid"><div><h3>Disponibilidad</h3>${chip(product.enabled?'Activo':'Desactivado',product.enabled)}<p>Se combina con el plan de cada suscriptor.</p></div><div><h3>Incluido en</h3><div class="ent-pills">${included.map(p=>chip(p.name)).join('')||'Ningún plan'}</div><p>${data.subscribers.filter(s=>s.products.includes(product.code)).length} suscriptores habilitados</p></div></div><h3>Configuración del producto</h3><p>${({guard:'Guard analiza solo el correo que la persona elige. Se bloquea mientras existe una campaña activa en la misma organización.',verify:'El plan define cuántas consultas podés hacer y cada cuánto se renuevan. Las cuentas de administración y evaluación tienen consultas sin límite. Un administrador puede habilitar el uso ilimitado a otros operadores. Las visitas sin sesión usan el plan Gratis.',simulation:'El plan habilita el producto. Cada campaña conserva sus aprobaciones, calendario y controles de envío.',academy:'El acceso requiere sesión y plan. El progreso personal queda vinculado a la identidad autenticada.',metrics:'El plan habilita resultados e informes; se mantienen los permisos de lectura de la organización.',partners:'El plan Clientes habilita la operación. Los permisos y vínculos de clientes siguen limitando el alcance.'})[product.code]}</p><form><label class="ent-switch"><input type="checkbox" name="enabled" ${product.enabled?'checked':''}>Producto activo en toda la plataforma</label><p class="ent-muted">Si lo desactivás, ningún suscriptor puede usarlo hasta que lo vuelvas a activar.</p>${reason.replace('minlength="3"','minlength="10"')}<button class="button primary" type="submit">Guardar configuración</button></form></article>`;
+     content.querySelector('form').insertAdjacentHTML('beforebegin',`<h3>Cuota por plan · solo lectura</h3><ul>${data.plans.map(plan=>`<li><strong>${E(plan.name)}</strong>: ${!plan.products.includes(product.code)?'No incluido':product.code==='verify'?plan.verify_limit.toLocaleString('es-AR')+' consultas por mes · '+(plan.audience==='person'?'por persona':plan.audience==='partner'?'por cada empresa cliente':'para toda la empresa'):'Incluido · sin cuota comercial de consultas'}</li>`).join('')}</ul><a href="#/administration/plans/plans">Ver Planes →</a>`);
+     bindForm(content.querySelector('form'),async f=>{
+       if(product.enabled&&!f.has('enabled')){
+         const affected=data.subscribers.filter(row=>row.active&&row.products.includes(product.code)).length;
+         if(!await confirmProductDisable(product.name,affected))throw new Error('Desactivación cancelada.');
+       }
+       return save('/products/'+product.code,{revision:product.revision,enabled:f.has('enabled'),reason:f.get('reason')});
+     });
      const partner=content.querySelector('[data-open-partner-product]');
      if(partner)partner.onclick=()=>openPartner();
      const extension=content.querySelector('[data-guard-extension]');
@@ -83,7 +104,7 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
      content.innerHTML=`<div class="ent-row ent-section-heading"><div><h2>Productos</h2><p>Lo que ofrece Hooklight. Abrí una ficha para configurar su disponibilidad.</p></div><span class="ent-muted">6 productos independientes</span></div><div class="ent-product-grid">${data.products.map(p=>`<a class="ent-product-card" data-product="${p.code}" href="${href}/products/${p.code}"><div class="ent-row"><span class="ent-product-icon">${productIcon(p.code)}</span>${chip(p.enabled?'Activo':'Desactivado',p.enabled)}</div><h3>${E(p.name)}</h3><p>${E(p.description)}</p><div class="ent-card-footer"><span>${data.plans.filter(plan=>plan.products.includes(p.code)).map(plan=>E(plan.name)).join(' · ')||'Sin planes'}</span><b>Abrir ficha →</b></div></a>`).join('')}</div><p class="ent-footnote">Verify y Guard son productos distintos. El plan determina quién puede usar cada uno.</p>`;
    }
  }else if(route.entitlementTab==='plans'){
-   content.innerHTML=`<div class="ent-section-heading"><h2>Planes</h2><p>Los planes de la landing, conectados a productos y suscriptores.</p></div><div class="ent-plan-grid">${data.plans.map(p=>`<article class="ent-plan ${p.code==='pro'?'featured':''}"><div class="ent-row"><h3>${E(p.name)}</h3>${chip(kind[p.audience],false)}</div><strong class="ent-price">${price(p)}</strong><p class="ent-muted">${E(p.billing_note)}</p><div class="ent-quota"><b>${p.verify_limit}</b> ${p.verify_limit===1?'consulta':'consultas'} ${quotaLabel(p.verify_window_hours)}</div><ul>${data.products.map(product=>`<li class="${p.products.includes(product.code)?'included':'excluded'}">${planProductIcon(p.products.includes(product.code))}<span class="sr-only">${p.products.includes(product.code)?'Incluido':'No incluido'} · </span>${E(product.name)}</li>`).join('')}</ul><button type="button" class="button secondary" data-plan="${p.code}">Editar plan</button></article>`).join('')}</div><aside class="ent-note">Cambiar los productos de un plan actualiza el acceso de sus suscriptores. El precio es una referencia comercial; esta pantalla no realiza cobros.</aside>`;
+   content.innerHTML=`<div class="ent-section-heading"><h2>Planes</h2><p>Los planes de la landing, conectados a productos y suscriptores.</p></div><div class="ent-plan-grid">${data.plans.map(p=>`<article class="ent-plan ${p.code==='pro'?'featured':''}"><div class="ent-row"><h3>${E(p.name)}</h3>${chip(kind[p.audience],false)}</div><strong class="ent-price">${price(p)}</strong><p class="ent-muted">${E(p.billing_note)}</p><div class="ent-quota">Verify: <b>${p.verify_limit.toLocaleString('es-AR')}</b> ${p.verify_limit===1?'consulta':'consultas'} ${quotaLabel(p.verify_window_hours)}<small>${p.audience==='person'?'por persona':p.audience==='partner'?'por cada empresa cliente':'para toda la empresa'} · 30 días corridos</small></div><ul>${data.products.map(product=>`<li class="${p.products.includes(product.code)?'included':'excluded'}">${planProductIcon(p.products.includes(product.code))}<span class="sr-only">${p.products.includes(product.code)?'Incluido':'No incluido'} · </span>${E(product.name)}</li>`).join('')}</ul><button type="button" class="button secondary" data-plan="${p.code}">Editar plan</button></article>`).join('')}</div><aside class="ent-note">Cambiar los productos de un plan actualiza el acceso de sus suscriptores. El precio es una referencia comercial; esta pantalla no realiza cobros.</aside>`;
    content.querySelectorAll('[data-plan]').forEach(button=>button.onclick=()=>planEditor(data.plans.find(p=>p.code===button.dataset.plan)));
  }else{
    const queryParams=new URLSearchParams(location.hash.split('?')[1]);
@@ -96,7 +117,7 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
    const rows=projection.subscribers;
    const names={simulation:'Simulator',guard:'Guard',verify:'Verify',academy:'Academy'};
    const sectionNames={company:'Empresas',person:'Personas',partner:'Partners'};
-   const directorySections=attentionPage?{all:'Todos',...sectionNames}:sectionNames;
+   const directorySections={all:'Todos',...sectionNames};
    const productKeys=Object.keys(names);
    const directDetail=rows.find(row=>row.id===queryParams.get('subscriber'));
    const originQuery=['direct','partner'].includes(queryParams.get('origin'))?queryParams.get('origin'):'';
@@ -107,7 +128,7 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
    const activeRows=rows.filter(row=>row.active&&row.plan_code);
    const origins=[...new Set(rows.flatMap(row=>row.partner_names))].sort((a,b)=>a.localeCompare(b,'es'));
    const select=(key,label,options)=>`<label>${label}<select name="${key}">${options.map(([value,text])=>`<option value="${E(value)}">${E(text)}</option>`).join('')}</select></label>`;
-   const flags=row=>!row.active?'Suspendido':row.quota_level==='full'?'Sin consultas':row.near_limit?'Cerca del límite':row.unused?'Sin uso 30 días':row.plan_code?'Activo':'Sin plan';
+   const flags=row=>!row.active?'Suspendido':row.quota_level==='full'?'Cuota agotada':row.near_limit?'Cerca del límite':row.unused?'Sin uso 30 días':row.plan_code?'Activo':'Sin plan';
    const origin=row=>row.kind==='person'?'Nuestros clientes':row.partner_names.join(' · ')||'Nuestro cliente';
    const productTitle=key=>`<span class="ent-product-label" data-product="${key}">${names[key]}</span>`;
    const status=row=>row.active&&row.near_limit
@@ -121,7 +142,7 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
        if(!row.quota)return count;
        const {used,limit,window_hours:windowHours,period_outside_window:outside}=row.quota;
        const percent=Math.min(100,100*used/limit);
-       const label=windowHours===168?'Esta semana':windowHours===24?'Hoy':'Consultas del período';
+       const label=windowHours===720?'Últimos 30 días':windowHours===168?'Esta semana':windowHours===24?'Hoy':'Consultas del período';
        const notes=[];
        if(used>limit)notes.push(fmt(used-limit)+' sobre la cuota actual');
        if(row.quota_level==='full'&&outside>0)notes.push(fmt(outside)+' fuera de la ventana de cuota');
@@ -150,7 +171,7 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
      ...(days===30?[['Sin uso en 30 días',rows.filter(row=>row.unused).length,'Con plan activo']]:[])
    ];
    content.innerHTML=`<div data-subscriber-directory><div class="ent-row ent-section-heading"><div><h2>Suscriptores</h2><p>Planes, origen y uso de los últimos ${days} días.</p></div><button class="button primary" type="button" data-enroll>Vincular suscriptor</button></div>
-     <div class="ent-usage-stats">${indicators.map(([label,count,hint],index)=>`<article${index===2&&count>0?' class="ent-usage-warning"':''}><span>${label}</span><strong>${count}</strong>${hint?`<small>${hint}</small>`:''}</article>`).join('')}</div>
+     <div class="ent-usage-stats">${indicators.map(([label,count,hint],index)=>`<article${index===2&&count>0?' class="ent-usage-warning"':''}><button class="ent-stat-link" type="button" data-indicator="${index}"><span>${label}</span><strong>${count}</strong>${hint?`<small>${hint}</small>`:''}</button></article>`).join('')}</div>
      <div class="ent-tabs" role="group" aria-label="Tipo de suscriptor">${Object.entries(directorySections).map(([type,label])=>`<button type="button" data-type="${type}" aria-pressed="false">${label}${type==='all'?'':`<span>${rows.filter(row=>row.kind===type).length}</span>`}</button>`).join('')}</div>
      <form class="ent-filters" aria-label="Filtrar suscriptores"><label>Buscar<input type="search" name="search" placeholder="Nombre, correo, CUIT"></label>
      ${select('origin','Origen',[['','Todos'],['direct','Nuestros clientes'],['partner','Vía partners'],...origins.map(name=>['name:'+name,name])])}
@@ -223,13 +244,7 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
        auditHistory.innerHTML=events.length?`<ul>${events.map(event=>`<li>${date(event.occurred_at)} · ${E(planName(event.plan))} · ${E(event.reason)}</li>`).join('')}</ul>`:'Sin cambios registrados.';
      }catch(error){if(seq===selection&&active())auditHistory.textContent=error.message;}
    }
-   const headers={
-     all:['Suscriptor','Origen','Plan','Uso', 'Estado'],
-     company:['Empresa','Origen','Plan',...productKeys.map(productTitle),'Estado'],
-     person:['Persona','Origen','Plan',...['verify','guard','academy'].map(productTitle),'Último uso','Estado'],
-     partner:['Partner','Plan','Empresas en cartera','Simulaciones en '+days+' días','Referidos','Estado']
-   };
-   let emailSearch, lookupTimer;
+   let emailSearch, lookupTimer, page=0,sort='name',direction=1,indicator=null;
    function draw(){
      const query=normalize(form.elements.search.value.trim()), plan=form.elements.plan.value,
        stateFilter=form.elements.status.value, product=form.elements.product.value;
@@ -241,19 +256,25 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
        (!plan||(row.plan_code||'none')===plan)&&(!stateFilter||flags(row)===stateFilter)&&(!product||row.products.includes(product))&&
        (!onlyAttention||priority(row))&&
        (!source||(source==='direct'?!row.partner_names.length:source==='partner'?row.partner_names.length:row.partner_names.includes(source.slice(5)))));
-     if(onlyAttention)matches.sort((a,b)=>priority(a)-priority(b));
+     const selected=indicator===null?matches:matches.filter(row=>indicator===0?row.active&&row.plan_code:indicator===1?row.kind==='company'&&row.partner_names.length:indicator===2?row.near_limit:row.unused);
+     matches.splice(0,matches.length,...selected);
+     const column=row=>({name:row.name,origin:origin(row),plan:row.plan_name,products:row.products.join(' '),status:flags(row)})[sort]||'';
+     matches.sort((a,b)=>(onlyAttention?priority(a)-priority(b):0)||direction*String(column(a)).localeCompare(String(column(b)),'es',{numeric:true})||a.id.localeCompare(b.id));
+     page=Math.min(page,Math.max(0,Math.ceil(matches.length/25)-1));
+     const visible=matches.slice(page*25,(page+1)*25);
      content.querySelector('[data-count]').textContent=matches.length+' suscriptores';
-     list.innerHTML=matches.length?`<div class="ent-table-wrap" tabindex="0" role="region" aria-label="${directorySections[type]}"><table><thead><tr>${headers[type].map(label=>`<th scope="col">${label}</th>`).join('')}<th scope="col">Acciones</th></tr></thead><tbody>${matches.map(row=>{
+     list.innerHTML=matches.length?`<div class="ent-table-wrap" tabindex="0" role="region" aria-label="${directorySections[type]}"><table><thead><tr>${[['name','Suscriptor'],['origin','Origen'],['plan','Plan'],['products','Productos'],['status','Estado']].map(([key,label])=>`<th scope="col" aria-sort="${sort===key?(direction===1?'ascending':'descending'):'none'}"><button type="button" data-sort="${key}">${label}${sort===key?(direction===1?' ↑':' ↓'):''}</button></th>`).join('')}<th scope="col">Acción</th></tr></thead><tbody>${visible.map(row=>{
        const initials=row.name.trim().split(/\s+/).slice(0,2).map(word=>Array.from(word)[0]).join('').toLocaleUpperCase('es-AR');
        const nameCell=`<div class="pa-person"><span class="pa-avatar" aria-hidden="true">${E(initials)}</span><div><strong>${E(row.name)}</strong><small>${E(row.kind==='person'?row.masked_email:row.industry)}</small></div></div>`;
        const planCell=E(row.plan_name||'Sin plan');
-       const cells=type==='all'?[chip(origin(row)),planCell,value(row,product||filterProduct)]:
-         type==='company'?[chip(origin(row)),planCell,...productKeys.map(key=>value(row,key))]:
-         type==='person'?[chip(origin(row)),planCell,...['verify','guard','academy'].map(key=>value(row,key)),date(row.last_use)]:
-         [planCell,fmt(row.company_count),fmt(row.simulations),'<span title="Los referidos todavía no se calculan" aria-label="Los referidos todavía no se calculan">—</span>'];
+       const cells=[chip(origin(row)),planCell,`<div class="ent-product-icons">${row.products.map(key=>`<span tabindex="0" data-product="${E(key)}" title="${E((names[key]||key)+': '+fmt(row.usage[key]??0)+' en 30 días')}" aria-label="${E((names[key]||key)+': '+fmt(row.usage[key]??0)+' en 30 días')}">${productIcon(key)}</span>`).join('')||'—'}</div>`];
        const alert=onlyAttention&&priority(row)===3?chip(P.attentionLabel(3,product),false):status(row);
        return `<tr><th scope="row">${nameCell}</th>${[...cells,alert].map(cell=>`<td>${cell}</td>`).join('')}<td><button class="ent-detail-action" type="button" data-detail="${E(row.id)}">Ver detalle <span aria-hidden="true">→</span></button></td></tr>`;
      }).join('')}</tbody></table></div>`:'<p>No hay suscriptores para estos filtros.</p>';
+     list.insertAdjacentHTML('beforeend',HooklightNavigation.pagination(page,25,matches.length));
+     list.querySelector('[data-page-previous]').onclick=()=>{page--;draw();};
+     list.querySelector('[data-page-next]').onclick=()=>{page++;draw();};
+     list.querySelectorAll('[data-sort]').forEach(button=>button.onclick=()=>{direction=sort===button.dataset.sort?-direction:1;sort=button.dataset.sort;page=0;draw();});
      content.querySelector('[data-academy-legend]').hidden=!matches.length||type==='partner'||(type==='all'&&(product||filterProduct)!=='academy');
      list.querySelectorAll('[data-detail]').forEach(button=>button.onclick=()=>showDetail(matches.find(row=>row.id===button.dataset.detail)));
    }
@@ -264,7 +285,7 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
        if(!supported)form.elements.attention.checked=false;
        form.elements.attention.disabled=!supported;
      }
-     draw();
+     page=0;indicator=null;draw();
      if(event.target!==form.elements.search)return;
      clearTimeout(lookupTimer);
      const email=form.elements.search.value.trim();
@@ -280,15 +301,25 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
        }catch(error){if(active()&&form.elements.search.value.trim()===email)message(error.message,true);}
      },250);
    };
-   function chooseType(nextType){
-     type=nextType;
+   function chooseType(nextType,initial=false){
+     type=nextType;page=0;sort='name';direction=1;indicator=null;emailSearch=null;clearTimeout(lookupTimer);
+     form.reset();
+     content.querySelectorAll('[data-indicator]').forEach(button=>button.setAttribute('aria-pressed','false'));
+     const applicable=type==='person'?['verify','guard']:type==='partner'?data.products.filter(p=>data.plans.some(plan=>plan.audience==='partner'&&plan.products.includes(p.code))).map(p=>p.code):Object.keys(names);
+     form.elements.product.innerHTML='<option value="">Todos</option>'+applicable.map(code=>`<option value="${E(code)}">${E(names[code]||data.products.find(p=>p.code===code)?.name||code)}</option>`).join('');
+     form.elements.plan.innerHTML='<option value="">Todos</option>'+data.plans.filter(p=>type==='all'||p.audience===type).map(p=>`<option value="${E(p.code)}">${E(p.name)}</option>`).join('')+'<option value="none">Sin plan</option>';
+     if(initial){form.elements.product.value=applicable.includes(filterProduct)?filterProduct:'';originFilter.value=originQuery;if(attentionPage)form.elements.attention.checked=true;}
      originFilter.disabled=type==='person';
      originFilter.closest('label').hidden=type==='person';
      content.querySelectorAll('[data-type]').forEach(option=>option.setAttribute('aria-pressed',String(option.dataset.type===type)));
      draw();
    }
    content.querySelectorAll('[data-type]').forEach(button=>button.onclick=()=>chooseType(button.dataset.type));
-   chooseType(directDetail?.kind||(attentionPage?'all':'company'));
+   chooseType(directDetail?.kind||(attentionPage?'all':'company'),true);
+   content.querySelectorAll('[data-indicator]').forEach(button=>button.onclick=()=>{
+     chooseType('all');indicator=Number(button.dataset.indicator);page=0;draw();
+     content.querySelectorAll('[data-indicator]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+   });
    if(directDetail)await showDetail(directDetail);
    content.querySelector('[data-enroll]').onclick=()=>{
      editor('Vincular suscriptor','Elegí una identidad existente y su plan inicial.',`<div class="ent-fields"><label>Tipo<select name="kind">${Object.entries(kind).map(([key,label])=>`<option value="${key}">${label}</option>`).join('')}</select></label><label>Identidad<select name="identity" required></select></label><label>Plan<select name="plan_code"></select></label></div>`,async f=>save('/subscribers',{kind:f.get('kind'),[f.get('kind')==='person'?'user_id':'organization_id']:f.get('identity'),plan_code:f.get('plan_code')||null,reason:f.get('reason')},'POST'));
