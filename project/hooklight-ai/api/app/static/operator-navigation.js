@@ -295,7 +295,62 @@
       return (!from||key&&key>=from)&&(!to||key&&key<=to);
     });
   }
-  const model = {route,href,human,campaignTab,activity,activityDate,filterActivity,activityGroup,activityGroups,reviewType,reviewPriority,compareReview,groupReview,filterReview,pendingHref,reviewLabels,activityActions:Object.keys(activityTypes),homeAlert};
+  function activityRow(item, {history=false, E, presentation, icon, link='', extra=''}) {
+    const message=presentation.parts.map(part=>part.type==='action'? `<strong class="activity-action ${presentation.tone}">${E(part.text)}</strong>`:part.type==='subject'? `<strong class="activity-subject">${E(part.text)}</strong>`:E(part.text)).join('');
+    const date=activityDate(item.occurred_at);
+    const time=`<time ${date.key?`datetime="${E(item.occurred_at)}"`:''} title="${E(date.exact)}">${E(history?date.exact||date.label:relativeTime(item.occurred_at))}</time>`;
+    const content=`<span class="activity-icon ${presentation.tone}" aria-hidden="true">${icon}</span><span class="activity-copy"><span>${message}</span><small>${E(presentation.detail)}</small>${history?time:''}</span>${history?'':time}${extra}`;
+    const className=history?'home-activity-row resource-row activity-event':'home-activity-row';
+    return link?`<a class="${className}" href="${E(link)}">${content}</a>`:`<div class="${className}">${content}</div>`;
+  }
+  function activityTimeline(items, render, E) {
+    const groupByDate=new Map(), now=new Date();
+    for(const item of items){
+      const date=activityDate(item.occurred_at,now);
+      if(!groupByDate.has(date.key))groupByDate.set(date.key,{date,items:[]});
+      groupByDate.get(date.key).items.push(item);
+    }
+    return [...groupByDate.values()].map(({date,items},index)=>`<section class="activity-day" aria-labelledby="activity-day-${index}">
+      <h2 id="activity-day-${index}">${date.key?`<time datetime="${date.key}" title="${E(date.full)}">${E(date.label)}</time>`:E(date.label)}</h2>
+      <ul class="activity-day-list">${items.map(item=>`<li>${render(item)}</li>`).join('')}</ul></section>`).join('');
+  }
+  function relativeTime(value) {
+    const seconds=Math.round((new Date(value)-Date.now())/1000);
+    if(!Number.isFinite(seconds))return '';
+    const formatter=new Intl.RelativeTimeFormat('es',{numeric:'auto'});
+    const [unit,amount]=Math.abs(seconds)<60?['second',seconds]:Math.abs(seconds)<3600?['minute',Math.round(seconds/60)]:Math.abs(seconds)<86400?['hour',Math.round(seconds/3600)]:['day',Math.round(seconds/86400)];
+    return formatter.format(amount,unit);
+  }
+  function pagination(page, size, total) {
+    const start = page * size;
+    const pages = Math.max(1, Math.ceil(total / size));
+    return `<nav class="org-pagination activity-pagination" aria-label="Paginación">
+      <p role="status">${total ? `${start+1}–${Math.min(start+size,total)} de ${total}` : '0 resultados'}</p>
+      <button type="button" class="button quiet" data-page-previous ${page===0?'disabled':''}>Anterior</button>
+      <span>Página ${page+1} de ${pages}</span>
+      <button type="button" class="button quiet" data-page-next ${page+1>=pages?'disabled':''}>Siguiente</button>
+    </nav>`;
+  }
+  function paginateRows(rows, anchor, size=15) {
+    if (rows.length <= size) return;
+    const controls = document.createElement('div');
+    anchor.after(controls);
+    function paint(page, focus) {
+      const start = page * size;
+      rows.forEach((row, index) => { row.hidden = index < start || index >= start + size; });
+      controls.innerHTML = pagination(page, size, rows.length);
+      const previous = controls.querySelector('[data-page-previous]');
+      const next = controls.querySelector('[data-page-next]');
+      previous.onclick = () => paint(page-1, 'previous');
+      next.onclick = () => paint(page+1, 'next');
+      if (focus) {
+        const action = focus === 'next' ? next : previous;
+        (action.disabled ? (focus === 'next' ? previous : next) : action).focus();
+      }
+    }
+    paint(0);
+  }
+  const model = {route,href,human,campaignTab,activity,activityDate,filterActivity,activityGroup,activityGroups,reviewType,reviewPriority,compareReview,groupReview,filterReview,pendingHref,reviewLabels,activityActions:Object.keys(activityTypes),homeAlert,activityRow,activityTimeline,pagination,paginateRows};
   if (typeof module !== 'undefined' && module.exports) module.exports = model;
   else root.HooklightNavigation = model;
 })(typeof window === 'undefined' ? globalThis : window);
@@ -519,21 +574,11 @@ function createOperatorNavigation({api,state,setToken,invalidate,activateSection
     play:'<path d="m8 4 12 8-12 8z"/>',pause:'<path d="M8 4v16M16 4v16"/>',report:'<path d="M5 3h14v18H5zM8 16v-3m4 3V8m4 8v-5"/>',
     flask:navIcons.local,search:navIcons.search,
   };
-  function relativeTime(value) {
-    const seconds=Math.round((new Date(value)-Date.now())/1000);
-    if(!Number.isFinite(seconds))return '';
-    const formatter=new Intl.RelativeTimeFormat('es',{numeric:'auto'});
-    const [unit,amount]=Math.abs(seconds)<60?['second',seconds]:Math.abs(seconds)<3600?['minute',Math.round(seconds/60)]:Math.abs(seconds)<86400?['hour',Math.round(seconds/3600)]:['day',Math.round(seconds/86400)];
-    return formatter.format(amount,unit);
-  }
   function recentActivity(item,{history=false}={}) {
-    const r=item.resource,presentation=N.activity(item);
-    const message=presentation.parts.map(part=>part.type==='action'?`<strong class="activity-action ${presentation.tone}">${E(part.text)}</strong>`:part.type==='subject'?`<strong class="activity-subject">${E(part.text)}</strong>`:E(part.text)).join('');
-    const date=N.activityDate(item.occurred_at);
-    const time=`<time ${date.key?`datetime="${E(item.occurred_at)}"`:''} title="${E(date.exact)}">${E(history?date.exact||date.label:relativeTime(item.occurred_at))}</time>`;
-    const content=`<span class="activity-icon ${presentation.tone}" aria-hidden="true"><svg data-activity-icon="${E(presentation.icon)}" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${activityIcons[presentation.icon]||activityIcons.document}</svg></span><span class="activity-copy"><span>${message}</span><small>${E(presentation.detail)}</small>${history?time:''}</span>${history?'':time}`;
-    const className=history?'home-activity-row resource-row activity-event':'home-activity-row';
-    return r?`<a class="${className}" href="${E(N.href(r))}">${content}</a>`:`<div class="${className}">${content}</div>`;
+    const presentation=N.activity(item);
+    const icon=`<svg data-activity-icon="${E(presentation.icon)}" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${activityIcons[presentation.icon]||activityIcons.document}</svg>`;
+    const link=item.resource?N.href(item.resource):'';
+    return N.activityRow(item,{history,E,presentation,icon,link});
   }
   async function activityHistory(version) {
     const host=el('navigation-results'),summary=el('navigation-summary'),items=[],ids=new Set(),seenCursors=new Set(),visibleFilters={include_tests:true,include_archived:true};
@@ -568,12 +613,11 @@ function createOperatorNavigation({api,state,setToken,invalidate,activateSection
       const matches=N.filterActivity(items,activityFilters),total=matches.length;
       page=Math.min(page,Math.max(0,Math.ceil(total/activityPageSize)-1));
       const stateParams=new URLSearchParams();for(const [key,value] of Object.entries(activityFilters))if(value)stateParams.set(key==='query'?'q':key,value);if(page)stateParams.set('page',page+1);if(activityPageSize!==15)stateParams.set('per_page',activityPageSize);history.replaceState(history.state||{},'','#/activity'+(stateParams.size?'?'+stateParams:''));el('navigation-panel').dataset.route=location.hash;
-      const start=page*activityPageSize,visible=matches.slice(start,start+activityPageSize),groups=new Map(),now=new Date();
-      for(const item of visible){const date=N.activityDate(item.occurred_at,now);if(!groups.has(date.key))groups.set(date.key,{date,items:[]});groups.get(date.key).items.push(item);}
+      const start=page*activityPageSize,visible=matches.slice(start,start+activityPageSize);
       summary.querySelector('[data-activity-count]').textContent=`${total} ${total===1?'resultado':'resultados'}`;
-      host.innerHTML=(total?[...groups.values()].map(({date,items},index)=>`<section class="activity-day" aria-labelledby="activity-day-${index}"><h2 id="activity-day-${index}">${date.key?`<time datetime="${date.key}" title="${E(date.full)}">${E(date.label)}</time>`:E(date.label)}</h2><ul class="activity-day-list">${items.map(item=>`<li>${recentActivity(item,{history:true})}</li>`).join('')}</ul></section>`).join(''):empty('activity'))+`<div class="org-pagination activity-pagination" aria-label="Paginación de actividad"><p>${total?`${start+1}–${Math.min(start+activityPageSize,total)} de ${total}`:'0 resultados'}</p><button type="button" class="button quiet" data-activity-previous ${page===0?'disabled':''}>Anterior</button><span>Página ${page+1} de ${Math.max(1,Math.ceil(total/activityPageSize))}</span><button type="button" class="button quiet" data-activity-next ${start+activityPageSize>=total?'disabled':''}>Siguiente</button></div>`;
-      host.querySelector('[data-activity-previous]').onclick=()=>{page--;paint(true);};
-      host.querySelector('[data-activity-next]').onclick=()=>{page++;paint(true);};
+      host.innerHTML=(total?N.activityTimeline(visible,item=>recentActivity(item,{history:true}),E):empty('activity'))+N.pagination(page,activityPageSize,total);
+      host.querySelector('[data-page-previous]').onclick=()=>{page--;paint(true);};
+      host.querySelector('[data-page-next]').onclick=()=>{page++;paint(true);};
       if(focus){const heading=host.querySelector('h2');heading?.setAttribute('tabindex','-1');heading?.focus({preventScroll:true});host.scrollIntoView({block:'start'});}
     }
     form.onsubmit=event=>{

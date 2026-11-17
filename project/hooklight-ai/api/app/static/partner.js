@@ -354,17 +354,14 @@ function overview() {
   if (analyst()) return;
   api('/v1/partner/activity'+query()).then(({items})=>{
     if (owner !== state.portfolio || revision !== state.version) return;
-    $('#recent-activity').innerHTML = items.length ? '<ul class="attention-list">'+items.slice(0,5).map(item=>
-      '<li><span class="attention-icon">'+icon('activity')+'</span><div><strong>'+E([item.actor_name||label(item.actor_role),partnerActivityTitle(item)].filter(Boolean).join(' · '))+
-      '</strong><small class="meta">'+E(item.client_name || 'Cartera Partner')+'</small></div><time datetime="'+E(item.occurred_at)+
-      '">'+E(activityTime.format(new Date(item.occurred_at)))+'</time></li>').join('')+
+    $('#recent-activity').innerHTML = items.length ? '<ul class="activity-day-list">'+items.slice(0,5).map(item=>
+      '<li>'+partnerActivityRow(item)+'</li>').join('')+
       '</ul><p class="home-feed-more">'+link('activity','Ver actividad')+'</p>' : '<p class="empty">Todavía no hay actividad.</p>';
   }).catch(()=>{
     if (revision === state.version) $('#recent-activity').textContent = 'No se pudo cargar la actividad.';
   });
 }
 
-const activityTime = new Intl.DateTimeFormat('es-AR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Argentina/Buenos_Aires'});
 const partnerActivityTitle = ({action}) => ({
   'partner.client.created':'Cliente registrado','partner.client.updated':'Datos actualizados',
   'partner.onboarding.updated':'Estado de cliente actualizado','partner.product.updated':'Producto actualizado',
@@ -377,6 +374,14 @@ const partnerActivityTitle = ({action}) => ({
   campaign_created:'Campaña creada',campaign_activated:'Campaña activada',campaign_deactivated:'Campaña detenida',
     campaign_results_closed_successfully:'Resultados cerrados'
 }[action] || 'Cambio registrado');
+
+function partnerActivityRow(item, history=false) {
+  const detail=[item.client_name||'Cartera Partner',item.actor_name||label(item.actor_role)].filter(Boolean).join(' · ');
+  const presentation={parts:[{type:'action',text:partnerActivityTitle(item)}],detail,tone:'info'};
+  const extra=history&&item.action==='partner.authorization.linked'
+    ? authorizationReceipt(state.data.authorizations.find(row=>row.id===item.resource_id)) : '';
+  return HooklightNavigation.activityRow(item,{history,E,presentation,icon:icon('activity'),extra});
+}
 
 function campaignTable(clients, onlyCompleted = false, requests = []) {
   requests = requests.filter(item=>item.request_type !== 'partner_plan');
@@ -613,7 +618,7 @@ function renderPortfolioUsage(root, clients, product) {
 
 const tabs = {results:'Resumen',campaigns:'Campañas',authorizations:'Autorizaciones',receipts:'Formularios y constancias',data:'Datos'};
 const allowedTabs = () => Object.keys(tabs).filter(tab => !analyst() || !['authorizations','receipts','data'].includes(tab));
-function renderClient({client,requests,authorizations,offer}, tab) {
+function renderClient({client,requests,authorizations}, tab) {
   const latest = lastClosed(client);
   const completed=client.campaigns.filter(c=>c.state==='completed').length;
   const preparing=client.campaigns.filter(c=>preparationStates.includes(c.state)).length;
@@ -647,13 +652,7 @@ function renderClient({client,requests,authorizations,offer}, tab) {
       fields.map(([field,text]) => '<label>' + text + '<input name="' + field + '" value="' + E(client[field]) + '" ' + (field==='contact_name'||field==='contact_email'?'required':'') + '></label>').join('') +
       '<button class="button primary" type="submit">Guardar datos</button></form>' :
       (analyst() ? '' : fields.map(([field,text]) => '<p><strong>' + text + '</strong> ' + E(client[field] || '—') + '</p>').join('')));
-  const offerMarkup = offer ? card('Más productos de Hooklight',
-    '<dl class="details-grid">'+offer.products.map(([name,description])=>'<div><dt><strong>'+E(name)+
-      '</strong></dt><dd>'+E(description)+'</dd></div>').join('')+'</dl><p>Pedilo a <strong>'+E(offer.partner_name)+
-    '</strong> o directamente a Hooklight.</p><p>'+
-    [offer.partner_email,offer.support_email].filter(Boolean).map(email=>'<a href="mailto:'+E(email)+'">'+E(email)+'</a>').join(' · ')+
-    (offer.web?' · <a href="'+E(offer.web)+'">'+E(offer.web)+'</a>':'')+'</p>') : '';
-  const body = {results:report+offerMarkup,campaigns:card('Campañas del cliente',campaignTable([client],false,requests)),
+  const body = {results:report,campaigns:card('Campañas del cliente',campaignTable([client],false,requests)),
     authorizations:card('Autorizaciones del cliente',authorizationsTable(authorizations)),
     receipts:card('Formularios y constancias', (authorizations.some(item=>item.receipt_available)
       ? authorizationsTable(authorizations.filter(item=>item.receipt_available)) : '<p class="empty">Sin constancia archivada</p>')),
@@ -780,13 +779,22 @@ async function route() {
     ]),'Solicitudes pendientes');
     const plans = pending.filter(item=>item.request_type === 'partner_plan');
     root.innerHTML = heading('Pendientes') + '<div data-partner-intake></div><label>Buscar solicitud<input type="search" data-request-search></label><div data-request-lists></div>';
-    partnerIntake.list($('[data-partner-intake]',root));
+    const forms=$('[data-partner-intake]',root);
+    partnerIntake.list(forms).then(()=>{
+      if(revision!==state.version)return;
+      const rows=forms.querySelector('.partner-intake-list');
+      if(rows)HooklightNavigation.paginateRows([...rows.children],rows);
+    });
     const search=$('[data-request-search]',root);
     const renderRequests=()=>{
       const filter=items=>HooklightNavigation.filterReview(items.map(item=>({...item,name:item.title,
         organization_name:nameOf(clients.find(client=>client.id===item.client_id)||{})})),{query:search.value.trim()});
-      $('[data-request-lists]',root).innerHTML=card('Solicitudes de campaña',requestTable(filter(pending.filter(item=>item.request_type !== 'partner_plan')))) +
+      const lists=$('[data-request-lists]',root);
+      lists.innerHTML=card('Solicitudes de campaña',requestTable(filter(pending.filter(item=>item.request_type !== 'partner_plan')))) +
         card('Cambios de plan esperando aprobación',requestTable(filter(plans)));
+      for(const table of lists.querySelectorAll('table')){
+        HooklightNavigation.paginateRows(table.querySelectorAll('tbody tr'),table.closest('.table-wrap')||table);
+      }
     };
     search.oninput=renderRequests;
     renderRequests();
@@ -813,31 +821,49 @@ async function route() {
       } else {
         const {items} = await api('/v1/partner/activity'+query());
         if (revision !== state.version) return;
-        root.innerHTML=heading('Actividad')+'<form class="activity-filters"><label>Buscar en la actividad<input name="query" type="search"></label><label>Desde<input name="from" type="date"></label><label>Hasta<input name="to" type="date"></label></form><div data-activity-list></div>';
-        const form=$('form',root),pageSize=15;
+        const options=clients.map(client=>`<option value="${E(client.id)}">${E(nameOf(client))}</option>`).join('');
+        root.innerHTML=heading('Actividad')+`<form class="activity-filters" aria-label="Filtrar actividad">
+          <label>Organización<select name="organization"><option value="">Todas las organizaciones</option>${options}</select></label>
+          <label>Desde<input name="from" type="date"></label><label>Hasta<input name="to" type="date"></label>
+          <label class="activity-search">Buscador<input name="query" type="search" placeholder="Buscar en la actividad"></label>
+          <div class="activity-filter-actions"><button class="button quiet" type="reset">Limpiar</button></div></form>
+          <div class="activity-summary"><p data-activity-count role="status"></p>
+          <label>Por página <select data-activity-size><option>15</option><option>30</option><option>50</option></select></label></div>
+          <div data-activity-list></div>`;
+        const form=$('form',root), size=$('[data-activity-size]',root);
         let page=0;
         const draw=()=>{
-          const {query,from,to}=Object.fromEntries(new FormData(form));
+          const filters=Object.fromEntries(new FormData(form)),pageSize=Number(size.value);
           const filtered=HooklightNavigation.filterActivity(items.map(item=>({...item,
-            organization_name:[item.client_name,partnerActivityTitle(item),label(item.actor_role)].filter(Boolean).join(' ')
-          })),{query,from,to});
+            organization_id:item.client_id,
+            organization_name:[item.client_name,partnerActivityTitle(item),item.actor_name||label(item.actor_role)].filter(Boolean).join(' ')
+          })),filters);
           const pages=Math.max(1,Math.ceil(filtered.length/pageSize));
           page=Math.min(page,pages-1);
-          const rows=filtered.slice(page*pageSize,(page+1)*pageSize).map(item=>[
-            E(partnerActivityTitle(item)),E(item.client_name||'—'),E(label(item.actor_role)),E(activityTime.format(new Date(item.occurred_at))),
-            item.action==='partner.authorization.linked'?
-              authorizationReceipt(state.data.authorizations.find(row=>row.id===item.resource_id)):'—'
-          ]);
           const list=$('[data-activity-list]',root);
-          list.innerHTML=card('Actividad de la cartera',table(['ACCIÓN','CLIENTE','ROL','FECHA','DOCUMENTO'],rows,'Actividad de la cartera'))+
-            '<div class="org-pagination"><p role="status">'+N(filtered.length)+' resultados</p>'+
-            '<button class="button quiet" type="button" data-previous '+(page?'':'disabled')+'>Anterior</button>'+
-            '<span>Página '+(page+1)+' de '+pages+'</span><button class="button quiet" type="button" data-next '+
-            (page+1>=pages?'disabled':'')+'>Siguiente</button></div>';
-          for(const [attribute,change] of [['previous',-1],['next',1]])$('[data-'+attribute+']',list).onclick=()=>{page+=change;draw();};
+          $('[data-activity-count]',root).textContent=filtered.length+(filtered.length===1?' resultado':' resultados');
+          const rows=filtered.slice(page*pageSize,(page+1)*pageSize);
+          list.innerHTML=(rows.length?HooklightNavigation.activityTimeline(rows,item=>partnerActivityRow(item,true),E):
+            '<p class="empty">No hay actividad para estos filtros.</p>')+
+            HooklightNavigation.pagination(page,pageSize,filtered.length);
+          for(const [attribute,change] of [['previous',-1],['next',1]])$('[data-page-'+attribute+']',list).onclick=()=>{
+            page+=change;
+            draw();
+            const target=$('[data-page-'+attribute+']:not(:disabled)',list)||$('[data-page-'+(change===1?'previous':'next')+']',list);
+            target.focus();
+          };
         };
-        form.onsubmit=event=>event.preventDefault();
-        form.oninput=()=>{page=0;draw();};
+        const filter=()=>{
+          const {from,to}=form.elements;
+          to.setCustomValidity(from.value&&to.value&&from.value>to.value?'La fecha Hasta debe ser igual o posterior a Desde.':'');
+          if(!form.checkValidity())return;
+          page=0;
+          draw();
+        };
+        form.onsubmit=event=>{event.preventDefault();filter();form.reportValidity();};
+        form.oninput=filter;
+        form.onreset=()=>queueMicrotask(filter);
+        size.onchange=()=>{page=0;draw();};
         draw();
       }
     } catch (error) { if (revision === state.version) blocked(panel,error.message); }
@@ -925,7 +951,7 @@ form.onsubmit = async event => {
   finally { button.disabled = false; }
 };
 
-async function downloadReport(client, campaign, brand = 'hooklight') {
+async function downloadReport(client, campaign, brand = 'partner') {
   const params = new URLSearchParams({campaign_id:campaign,portfolio_id:state.portfolio,brand});
   return downloadFile('/v1/partner/organizations/'+encodeURIComponent(client)+'/report?'+params,brand+'-informe.pdf');
 }

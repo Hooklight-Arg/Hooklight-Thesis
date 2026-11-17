@@ -17,6 +17,7 @@
     audit:{name:'Auditoría',icon:'history',description:'Trazabilidad de las operaciones: quién hizo qué y cuándo.'}
   };
   const paths={pause:'M9 5v14M15 5v14',simulator:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M12 12h.01',guard:'m12 3 7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6l7-3 M9 12l2 2 4-4',verify:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14 M16 16l5 5',academy:'m3 8 9-4 9 4-9 4-9-4 M7 10v5c0 3 10 3 10 0v-5',partner:'M8 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6 M2 20c0-7 12-7 12 0 M16 6a3 3 0 0 1 0 6 M16 15c4 0 6 2 6 5',tag:'M3 3h7l11 11-7 7L3 10Z M7 7h.01',database:'M4 6c0-5 16-5 16 0s-16 5-16 0v12c0 5 16 5 16 0V6 M4 12c0 5 16 5 16 0',users:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M18 4a4 4 0 0 1 0 7 M22 21v-2a4 4 0 0 0-3-4',settings:'M4 6h16 M4 12h16 M4 18h16 M8 3v6 M16 9v6 M10 15v6',package:'m3 7 9-5 9 5v10l-9 5-9-5V7 m0 0 9 5 9-5 M12 12v10 M7 4l10 6',history:'M3 11a9 9 0 1 1 2 7 M3 3v8h8 M12 7v5l3 2'};
+  paths.metrics='M3 19h18M6 15v-4m6 4V7m6 8V4';
   const icon=name=>`<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]||paths.settings}"/></svg>`;
   function route(hash){
     if(!hash||hash==='#'||hash==='#/'||hash==='#/home')return {view:'hub'};

@@ -34,10 +34,21 @@
 .ent-product-grid,.ent-plan-grid,.ent-detail-grid,.ent-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:12px}
 .ent-product-card,.ent-plan,.ent-subscriber{display:block;border:1px solid var(--line);border-radius:12px;padding:1rem;background:var(--paper);color:var(--text);text-decoration:none}
 .ent-product-card:hover{border-color:currentColor}
+.ent-product-card{display:grid;grid-template-rows:auto auto 1fr auto;gap:.5rem}
+.ent-product-card :is(h3,p){margin:0}
+.ent-product-card .ent-card-footer{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end}
+.ent-card-footer b{white-space:nowrap}
+.ent-product-icon{display:inline-grid;place-items:center;color:var(--usage-color,var(--muted));width:2.5rem;height:2.5rem;border-radius:.65rem;background:color-mix(in srgb,currentColor 12%,var(--paper))}
+.ent-plan ul{list-style:none;margin:.8rem 0;padding:0;display:grid;gap:.35rem}
+.ent-plan li{display:flex;align-items:center;gap:.5rem}
+.ent-plan li.included svg{color:var(--green)}
+.ent-plan li.excluded{color:var(--muted)}
+.ent-note{margin-top:1rem}
 .ent-subscriber-list{display:grid;gap:8px}
 .ent-row,.ent-card-footer,.ent-product-title,.ent-product-actions,.ent-form-actions,.ent-filters,.ent-checks{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
 .ent-row,.ent-card-footer,.ent-section-heading{justify-content:space-between}
 .ent-filters{margin:0 0 12px}
+.ent-filters label:has([type=search]){flex:1 1 14rem;max-width:22rem}
 .ent-editor label,.ent-filters label{display:grid;gap:4px}
 .ent-filters label[hidden]{display:none}
 .ent-checks label{display:flex;align-items:center}
@@ -60,6 +71,11 @@
 .entitlements [data-product=guard],.ent-usage-panel[data-product=guard]{--usage-color:#2fbf98}
 .entitlements [data-product=verify],.ent-usage-panel[data-product=verify]{--usage-color:#4f9bff}
 .entitlements [data-product=academy],.ent-usage-panel[data-product=academy]{--usage-color:#b088f9}
+.entitlements [data-product=partners]{--usage-color:#08786c}
+:root[data-theme=dark] .entitlements [data-product=partners]{--usage-color:#66d9c0}
+.entitlements [data-product=metrics]{--usage-color:var(--muted)}
+.ent-detail-action{background:none;border:0;padding:.25rem;color:var(--text);text-decoration:underline;text-underline-offset:.19em;white-space:nowrap;cursor:pointer;font-weight:600}
+.ent-period-total{white-space:nowrap}
 .ent-quota-meter{display:grid;gap:4px;--quota-fill:#4f9bff}
 .ent-quota-meter[data-level=near]{--quota-fill:#e79b23}
 .ent-quota-meter[data-level=full]{--quota-fill:var(--red)}

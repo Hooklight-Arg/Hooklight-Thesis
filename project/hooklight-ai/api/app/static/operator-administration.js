@@ -21,6 +21,7 @@ function renderTeamDirectory({host,members,roles,E,onEdit,onToggle}){
       ${writable?`<td class="pa-row-actions"><button class="button quiet" type="button" data-team-edit="${E(member.id)}">Editar acceso</button>
       <button class="button quiet" type="button" data-team-toggle="${E(member.id)}" ${member.self?'disabled':''}>${member.status==='active'?'Desactivar':'Activar'}</button></td>`:''}</tr>`;
    }).join('')}</tbody></table></div>`:'<p class="pa-empty">Sin integrantes para esta búsqueda.</p>';
+  HooklightNavigation.paginateRows(target.querySelectorAll('tbody tr'), target.firstElementChild);
  }
  input.oninput=draw;
  host.querySelector('[data-team-add]')?.addEventListener('click',()=>onEdit());
