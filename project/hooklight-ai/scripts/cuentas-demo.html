@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Usuarios de prueba · Hooklight</title>
+  <style>
+    :root{color-scheme:light;--bg:#f0f5f8;--panel:#fff;--ink:#132934;--sub:#455a66;--line:#ccdbe3;--accent:#075f55;--tint:#e1f4ee;--shadow:0 10px 32px #172f4010}
+    @media(prefers-color-scheme:dark){:root:not([data-theme]){color-scheme:dark;--bg:#101a21;--panel:#16252e;--ink:#edf6fb;--sub:#b5cbd6;--line:#385462;--accent:#8fe4c6;--tint:#193b38;--shadow:0 10px 32px #0003}}
+    :root[data-theme=dark]{color-scheme:dark;--bg:#101a21;--panel:#16252e;--ink:#edf6fb;--sub:#b5cbd6;--line:#385462;--accent:#8fe4c6;--tint:#193b38;--shadow:0 10px 32px #0003}
+    *{box-sizing:border-box} [hidden]{display:none!important}
+    body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.5 system-ui,"Segoe UI",sans-serif}
+    header{position:sticky;top:0;z-index:2;background:var(--panel);border-bottom:1px solid var(--line)}
+    .bar,main{max-width:1440px;margin:auto;padding-inline:clamp(16px,3vw,44px)}
+    .bar{min-height:64px;display:flex;gap:12px 24px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding-block:10px}
+    .brand{font-weight:800;letter-spacing:-.03em;font-size:1.25rem;color:var(--accent)}
+    nav{display:flex;flex-wrap:wrap;gap:6px}
+    nav a,.actions a{padding:5px 9px;text-decoration:none}nav a{background:var(--tint);border-radius:999px;font-size:.9rem;font-weight:700}
+    .actions{display:flex;align-items:center;gap:5px}
+    main{padding-block:24px 100px}
+    section{scroll-margin-top:108px}
+    h1,h2{line-height:1.15;letter-spacing:-.035em}
+    h1{font-size:clamp(2rem,5vw,3.4rem);margin:0 0 10px}h2{font-size:clamp(1.35rem,3vw,1.8rem);margin:0 0 16px}
+    p,ol,ul,dl{margin:0}
+    .intro,.card{border:1px solid var(--line);border-radius:18px;background:var(--panel);padding:clamp(17px,3vw,34px);box-shadow:var(--shadow);margin-bottom:20px}
+    .intro p,small{color:var(--sub)}
+    ol,ul{padding-left:1.4rem}li+li{margin-top:4px}
+    .objectives{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:8px 18px}
+    .objectives div{border-left:3px solid var(--line);padding:4px 10px}.objectives dd{margin:3px 0 0;font-weight:700}
+    a{color:var(--accent);text-underline-offset:.2em}
+    button,.top{font:inherit;font-size:.88rem;font-weight:650;border:1px solid var(--line);background:var(--panel);color:var(--accent);padding:5px 9px;border-radius:8px;cursor:pointer}
+    button:hover,.top:hover{background:var(--tint)}
+    :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+    .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px}
+    table{border-collapse:collapse;width:100%;min-width:880px;text-align:left;font-size:.91rem}
+    thead{background:var(--tint);color:var(--accent)}
+    td,th{padding:12px;vertical-align:top;border-bottom:1px solid var(--line)}
+    tbody tr:last-child>*{border-bottom:0}
+    small{display:block;margin:3px 0;overflow-wrap:anywhere;font-size:.82rem}
+    .copy{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+    code{color:var(--ink);font-size:.84rem;overflow-wrap:anywhere}
+    .top{position:fixed;bottom:18px;right:18px;box-shadow:var(--shadow);text-decoration:none}
+    .status{position:fixed;left:16px;bottom:16px;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+    @media(max-width:660px){.bar{gap:4px 8px}.actions{order:1}nav{order:2;width:100%}section{scroll-margin-top:135px}}
+  </style>
+</head>
+<body id="inicio" tabindex="-1">
+  <header>
+    <div class="bar">
+      <span class="brand">Hooklight</span>
+      <nav aria-label="Índice de cuentas">@@NAV@@</nav>
+      <div class="actions">@@GUIDE@@<button type="button" id="theme" aria-pressed="false">Modo oscuro</button></div>
+    </div>
+  </header>
+  <main>
+    <div class="intro">
+      <h1>Usuarios de prueba</h1>
+      <p>Cuentas de uso local para la demostración de la tesis. Guardá esta guía en la computadora donde instalaste Hooklight.</p>
+    </div>
+    <section class="card">
+      <h2>Por dónde empezar</h2>
+      <ol>@@START@@</ol>
+    </section>
+    <section class="card">
+      <h2>Quiero probar…</h2>
+      <dl class="objectives">@@OBJECTIVES@@</dl>
+    </section>
+    @@ACCOUNTS@@
+    <section class="card"><h2>Qué probar y qué esperar</h2><ul>@@CHECKS@@</ul></section>
+  </main>
+  <a class="top" href="#inicio" hidden>↑ Volver al inicio</a>
+  <div class="status" role="status"></div>
+  <script>
+    const system = matchMedia("(prefers-color-scheme: dark)");
+    const root = document.documentElement;
+    const theme = document.querySelector("#theme");
+    const status = document.querySelector(".status");
+    try {
+      const saved = localStorage.getItem("hooklight-demo-theme");
+      if (saved === "light" || saved === "dark") root.dataset.theme = saved;
+    } catch {}
+    function updateThemeLabel() {
+      const dark = root.dataset.theme ? root.dataset.theme === "dark" : system.matches;
+      theme.textContent = dark ? "Modo claro" : "Modo oscuro";
+      theme.setAttribute("aria-pressed", String(dark));
+    }
+    theme.addEventListener("click", () => {
+      root.dataset.theme = theme.getAttribute("aria-pressed") === "true" ? "light" : "dark";
+      try { localStorage.setItem("hooklight-demo-theme", root.dataset.theme); } catch {}
+      updateThemeLabel();
+    });
+    system.addEventListener("change", updateThemeLabel);
+    updateThemeLabel();
+    document.addEventListener("click", async event => {
+      const button = event.target.closest("[data-copy]");
+      if (!button) return;
+      const code = button.previousElementSibling;
+      const selection = window.getSelection();
+      let copied = false;
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+        copied = true;
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        selection.removeAllRanges();
+        selection.addRange(range);
+        try { copied = document.execCommand("copy"); } catch {}
+        if (copied) selection.removeAllRanges();
+      }
+      status.textContent = copied ? "Copiado" : "Texto seleccionado para copiar";
+      button.textContent = copied ? "Copiado" : "Seleccionado";
+      setTimeout(() => { button.textContent = "Copiar"; }, 1600);
+    });
+    const topLink = document.querySelector(".top");
+    function updateTopLink() { topLink.hidden = window.scrollY < 300; }
+    window.addEventListener("scroll", updateTopLink, { passive: true });
+    updateTopLink();
+  </script>
+</body>
+</html>

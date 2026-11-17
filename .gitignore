@@ -64,6 +64,9 @@ __pycache__/
 # Generated validation and document artifacts
 output/
 outputs/
+USUARIOS-DE-PRUEBA.html
+USUARIOS-DE-PRUEBA.txt
+.hooklight-demo-*
 tmp/
 /prototypes/
 captures/
