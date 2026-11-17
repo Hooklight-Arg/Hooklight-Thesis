@@ -42,7 +42,7 @@
     }
     var plan = quota.plan_name || ({ free: "Gratis", plus: "Plus", pro: "Pro", clients: "Clientes" })[quota.plan] || quota.plan;
     var label = quota.plan === "internal" ? "Equipo Hooklight" : "Plan " + plan;
-    if(quota.security_limited) return label + ' · Alcanzaste el límite diario de seguridad de Verify.' + (quota.next_available_at ? ' Podés volver a consultar el '+renewalLabel(quota.next_available_at)+'.' : '');
+    if(quota.security_limited) return label + ' · Alcanzaste un límite de seguridad de Verify.' + (quota.next_available_at ? ' Podés volver a consultar el '+renewalLabel(quota.next_available_at)+'.' : '');
     var period = quota.window_hours === 720 ? " en los últimos 30 días" : quota.window_hours === 168 ? " esta semana" : quota.window_hours === 24 ? " hoy" : "";
     if (quota.remaining > 0) {
       return label + " · " + (quota.remaining === 1 ? "Te queda 1 consulta" : "Te quedan " + quota.remaining + " consultas") + period + ".";

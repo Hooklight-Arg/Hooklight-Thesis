@@ -1888,7 +1888,6 @@ def operator_verify_plan(
 @app.post(
     "/v1/verify/consultations",
     response_model=VerifyConsultationResponse,
-    dependencies=[Depends(limit_verify_consultation)],
 )
 def public_verify_consultation(
     payload: VerifyConsultationRequest,

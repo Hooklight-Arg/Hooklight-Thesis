@@ -9,15 +9,16 @@ from .research_v2 import CuratedReference,parse_reference,eligible,POLICY
 from .research_repository import research_cursor,read_reference,save_reference
 from .operator_repository import OperatorRepositoryError,_audit
 from . import auth
-from .admin_brand_catalog import catalog_cursor,catalog_audit
+from .admin_brand_catalog import catalog_cursor,catalog_audit,ProposedFeature
 
 
 class ReferenceReviewInput(Contract):
     reference_hash: str = Field(pattern=r'^[a-f0-9]{64}$')
     decision: Literal['approved','rejected','withdrawn']
-    notes: str = Field(min_length=1,max_length=2000)
+    notes: str = Field(default='',max_length=2000)
     idempotency_key: UUID
     expected_review_number: int = Field(default=0,ge=0,strict=True)
+    proposed_features: list[ProposedFeature] = Field(default_factory=list,max_length=40)
 
 
 def require_reviewer(principal):
@@ -54,6 +55,10 @@ def review_reference(principal,reference_id,payload):
             cursor.execute('SELECT canonical_name,origin,scope FROM brand_catalog WHERE id=%s',(ref.brand_id,))
             brand=cursor.fetchone()
             data=ref.model_dump(mode='json')
+            if payload.proposed_features:
+                edits={feature.kind:feature.description.strip() for feature in payload.proposed_features}
+                data['features']=[{**feature,'description':edits.get(feature['kind'],feature['description'])} for feature in data['features']]
+                data['case_fingerprint']=None
             data.update(reference_id=str(uuid5(ref.reference_id,str(payload.idempotency_key))),supersedes=str(ref.reference_id),
                 verification='human_reviewed',reviewed_by=principal.user_id,reviewed_at=datetime.now(timezone.utc).isoformat(),review_notes=payload.notes)
             approved=CuratedReference.model_validate(data)

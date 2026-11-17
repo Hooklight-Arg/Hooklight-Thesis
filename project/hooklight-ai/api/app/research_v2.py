@@ -61,7 +61,7 @@ class PublicSource(Contract):
         if (self.published_on is None)!=(self.date_status=='not_stated'):
             raise ValueError('Estado de fecha incoherente.')
         if self.manual_verification:
-            if not self.verified_by or not self.verified_at or len((self.manual_reason or '').strip())<20 or self.hash_basis!='human_attestation_sha256' or self.retrieved_at is not None:
+            if not self.verified_by or not self.verified_at or len((self.manual_reason or '').strip())<10 or self.hash_basis!='human_attestation_sha256' or self.retrieved_at is not None:
                 raise ValueError('La verificación manual requiere identidad, fecha y motivo; no declara una recuperación HTTP.')
         elif self.retrieved_at is None or self.hash_basis=='human_attestation_sha256':
             raise ValueError('La fuente recuperada requiere fecha de recuperación.')
@@ -114,8 +114,8 @@ class CuratedReference(Contract):
         if self.case_type=='documented_case' and self.verification!='insufficient':
             if not {'scenario','technique','warning'}<={f.kind for f in self.features if f.observation=='observed'}:
                 raise ValueError('Falta respaldo de escenario, técnica o señal.')
-        if self.verification=='human_reviewed' and not (self.reviewed_by and self.reviewed_at and self.review_notes):
-            raise ValueError('La revisión requiere persona, fecha y observaciones.')
+        if self.verification=='human_reviewed' and not (self.reviewed_by and self.reviewed_at and self.review_notes is not None):
+            raise ValueError('La revisión requiere persona, fecha y campo de observaciones (puede estar vacío).')
         if self.verification!='human_reviewed' and (self.reviewed_by or self.reviewed_at):
             raise ValueError('Una referencia pendiente no tiene aprobación.')
         for value in [self.summary,*[f.description for f in self.features],*[s.paraphrase for s in self.sources]]:

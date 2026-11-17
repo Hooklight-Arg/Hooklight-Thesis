@@ -69,6 +69,7 @@ def coverage(cursor):
                   'historical_brand':ref.documented_brand,'country':ref.country_code,'channel':ref.channel,
                   'case_type':ref.case_type,'decision':row['decision'] or 'pending_human_review',
                   'case_date':stamp.isoformat() if stamp else None,'date_basis':basis,
+                  'summary':ref.summary,'features':[f.model_dump(mode='json') for f in ref.features],
                   'sources':[{'url':s.final_url,'publisher':s.publisher,'published_on':s.published_on.isoformat() if s.published_on else None,
                               'source_hash':s.content_sha256,'locator':s.locator} for s in ref.sources]}
             if row['decision']=='approved' and row['approved_reference_id']:

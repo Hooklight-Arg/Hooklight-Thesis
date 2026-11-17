@@ -9,7 +9,7 @@ from uuid import UUID, uuid4, uuid5
 
 import psycopg
 from psycopg.rows import dict_row
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from . import auth
 from .domain_contracts import Contract
 from .operator_repository import OperatorRepositoryError
@@ -60,10 +60,15 @@ class BrandInput(Contract):
         return value
 
 
+class ProposedFeature(Contract):
+    kind: str = Field(min_length=1,max_length=80)
+    description: str = Field(max_length=800)
+
+
 class SubmissionReview(Contract):
     item_hash: str = Field(pattern=r'^[a-f0-9]{64}$')
     decision: Literal['approved','rejected']
-    notes: str = Field(min_length=1, max_length=2000)
+    notes: str = Field(default='', max_length=2000)
     idempotency_key: UUID
     evidence_confirmed: bool = False
     source_index: int = Field(default=0, ge=0, le=4)
@@ -72,12 +77,18 @@ class SubmissionReview(Contract):
     warning: str = Field(default='', max_length=800)
     manual_verification: bool = False
     manual_reason: str = Field(default='',max_length=2000)
+    proposed_features: list[ProposedFeature] = Field(default_factory=list,max_length=40)
 
     @field_validator('notes')
     @classmethod
     def nonblank(cls, value):
-        if not value.strip(): raise ValueError('Escribí el motivo de la decisión.')
         return value.strip()
+
+    @model_validator(mode='after')
+    def manual_motive(self):
+        if self.manual_verification and len(self.notes)<10:
+            raise ValueError('La verificación manual requiere un motivo de al menos 10 caracteres.')
+        return self
 
 
 def add_brand(principal, payload):
@@ -120,7 +131,7 @@ def load_catalog(principal):
             if s['decision']=='pending_human_review':pending.append({**s,'brand_name':b['canonical_name']})
         for r in b['references']:
             r.update(legacy.get(r['reference_id'],{}))
-            if r['decision']=='pending_human_review':pending.append({**r,'id':r['reference_id'],'item_hash':r['hash'],'kind':'reference','brand_name':b['canonical_name'],'document':{'title':r['title'],'case_type':r['case_type'],'channel':r['channel'],'country':r['country'],'sources':r['sources']}})
+            if r['decision']=='pending_human_review':pending.append({**r,'id':r['reference_id'],'item_hash':r['hash'],'kind':'reference','brand_name':b['canonical_name'],'document':{'title':r['title'],'summary':r.get('summary',''),'features':r.get('features',[]),'case_type':r['case_type'],'channel':r['channel'],'country':r['country'],'sources':r['sources']}})
         b['submissions']=items
         b['status']='with_case' if b['approved_eligible'] else 'pending' if any(s['decision']=='pending_human_review' and s['document']['case_type']=='documented_case' for s in items) or any(r['decision']=='pending_human_review' and r['case_type']=='documented_case' and r['channel']=='email' for r in b['references']) else 'no_case'
         logo=manifest.get(normalized(b['canonical_name']))
@@ -159,18 +170,16 @@ def decide_submission(principal, sid, payload):
               ) checks ORDER BY checked_at DESC LIMIT 1''',(sid,payload.source_index,sid,payload.source_index))
             source=cur.fetchone()
             if payload.manual_verification:
-                if len(payload.manual_reason.strip())<20:
-                    raise OperatorRepositoryError('Explicá la verificación manual con al menos 20 caracteres.',status_code=422)
                 if payload.source_index>=len(doc['sources']):
                     raise OperatorRepositoryError('Elegí una fuente de esta referencia.',status_code=422)
                 proposed=doc['sources'][payload.source_index]
                 from hashlib import sha256
-                attestation={'manual_verification':True,'user':principal.user_id,'reason':payload.manual_reason.strip(),'source':proposed,'item_hash':payload.item_hash}
+                attestation={'manual_verification':True,'user':principal.user_id,'reason':payload.notes,'source':proposed,'item_hash':payload.item_hash}
                 public=PublicSource(title=proposed.get('title') or doc['title'],publisher=proposed.get('publisher') or 'Fuente revisada manualmente',
                     url=proposed['url'],final_url=proposed['url'],published_on=None,date_status='not_stated',
                     content_sha256=sha256(json.dumps(attestation,sort_keys=True,default=str).encode()).hexdigest(),
                     hash_basis='human_attestation_sha256',paraphrase=payload.scenario,locator='Atestación de revisión humana; sin recuperación HTTP',
-                    manual_verification=True,verified_by=principal.user_id,verified_at=datetime.now(timezone.utc),manual_reason=payload.manual_reason.strip())
+                    manual_verification=True,verified_by=principal.user_id,verified_at=datetime.now(timezone.utc),manual_reason=payload.notes)
                 meta={'source':public.model_dump(mode='json')}
             else:
                 if not source or source['metadata'].get('status')!='retrieved':raise OperatorRepositoryError('Volvé a comprobar la fuente o registrá una verificación manual.',status_code=409)
@@ -180,6 +189,13 @@ def decide_submission(principal, sid, payload):
             except ValidationError as exc:
                 raise OperatorRepositoryError('La fuente necesita completar sus metadatos verificados.',status_code=422) from exc
             features=[PatternFeature(key=kind,kind=kind,description=value.strip(),source_index=0,locator='Revisión humana de la publicación',witness_sha256=public.content_sha256) for kind,value in [('scenario',payload.scenario),('technique',payload.technique),('warning',payload.warning)]]
+            aliases={'logo':'visual','urgencia':'urgency','dominio':'sender'}
+            kinds=set(PatternFeature.model_fields['kind'].annotation.__args__)
+            for index,feature in enumerate(payload.proposed_features):
+                kind=aliases.get(feature.kind,feature.kind)
+                if feature.description.strip() and kind in kinds and kind not in {'scenario','technique','warning'}:
+                    features.append(PatternFeature(key=f'proposed_{index}',kind=kind,description=feature.description.strip(),source_index=0,
+                        locator='Rasgo propuesto revisado por la persona',witness_sha256=public.content_sha256))
             try:
                 candidate=CuratedReference(reference_id=uuid5(sid,'human-curation'),brand_id=row['brand_id'],documented_brand=doc['documented_brand'],country=doc['country'],country_code=doc['country'],channel='email',case_type='documented_case',title=doc['title'],summary=payload.scenario,verification='documented',analysis_method='curated_paraphrase',sources=(public,),features=features)
             except ValidationError as exc:
@@ -197,10 +213,10 @@ def decide_submission(principal, sid, payload):
             save_reference(cur,principal,approved)
             cur.execute('''INSERT INTO brand_reference_reviews(id,reference_id,reference_hash,approved_reference_id,number,decision,reviewed_by,notes,idempotency_key,request_hash)
                 VALUES(%s,%s,%s,%s,1,'approved',%s,%s,%s,%s)''',(uuid4(),candidate.reference_id,evidence_hash(candidate),approved.reference_id,principal.user_id,payload.notes,payload.idempotency_key,request_hash))
-        manual=payload.decision=='approved' and payload.manual_verification
+        manual=payload.manual_verification
         cur.execute('''INSERT INTO brand_submission_reviews(id,submission_id,decision,reviewed_by,notes,reference_id,idempotency_key,request_hash,manual_verification,manual_reason)
-            VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)''',(uuid4(),sid,payload.decision,principal.user_id,payload.notes,approved.reference_id if approved else None,payload.idempotency_key,request_hash,manual,payload.manual_reason.strip() if manual else None))
-        catalog_audit(cur,principal,'brand_submission_reviewed','brand_reference_submission',str(sid),{'decision':payload.decision,'item_hash':payload.item_hash,'notes':payload.notes,'manual_verification':manual,'manual_reason':payload.manual_reason.strip() if manual else None,'reviewed_by':principal.user_id,'reviewed_at':datetime.now(timezone.utc).isoformat()})
+            VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)''',(uuid4(),sid,payload.decision,principal.user_id,payload.notes,approved.reference_id if approved else None,payload.idempotency_key,request_hash,manual,payload.notes if manual else None))
+        catalog_audit(cur,principal,'brand_submission_reviewed','brand_reference_submission',str(sid),{'decision':payload.decision,'item_hash':payload.item_hash,'notes':payload.notes,'manual_verification':manual,'manual_reason':payload.notes if manual else None,'reviewed_by':principal.user_id,'reviewed_at':datetime.now(timezone.utc).isoformat(),'proposed_features':[feature.model_dump() for feature in payload.proposed_features]})
     return {'decision':payload.decision,'replayed':False}
 
 

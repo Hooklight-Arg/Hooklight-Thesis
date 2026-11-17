@@ -4,6 +4,7 @@ import os
 from contextlib import contextmanager
 from datetime import timedelta
 from uuid import UUID, uuid4
+from zoneinfo import ZoneInfo
 
 import psycopg
 from psycopg.rows import dict_row
@@ -525,14 +526,37 @@ def quota(c,subject,plan,*,internal=False,reason=None):
     daily=c.execute(sql.SQL('''SELECT count(*) AS used,
         (array_agg(created_at ORDER BY created_at DESC))[%s] AS renews_from
         FROM {} WHERE {}=%s AND created_at>now()-interval '24 hours'
-        ''').format(sql.Identifier(table),sql.Identifier(column)),(daily_limit,subject)).fetchone()
+        ''').format(sql.Identifier(table),sql.Identifier(column)),(daily_limit,subject)).fetchone() if daily_limit else {'used':0,'renews_from':None}
     monthly_at=row['renews_from']+timedelta(hours=hours) if row['renews_from'] else None
     daily_at=daily['renews_from']+timedelta(hours=24) if daily['renews_from'] else None
-    security_limited=daily['used']>=daily_limit and row['used']<limit
+    security_limited=bool(daily_limit and daily['used']>=daily_limit and row['used']<limit)
     return VerifyQuotaResponse(plan=plan['code'],limit=limit,window_hours=hours,
         remaining=max(0,limit-row['used']) if not security_limited else 0,
         security_limited=security_limited,
         next_available_at=max((v for v in (monthly_at,daily_at) if v),default=None))
+
+
+def verify_security_actor(principal,visitor_id):
+    from .verify_repository import content_hash
+    return content_hash('verify-security-user' if principal else 'verify-security-visitor',
+                        str(principal.user_id if principal else visitor_id))
+
+
+def minute_quota(c,available,actor):
+    if available.remaining is None:
+        return available
+    row=c.execute('''SELECT count(*) AS used,(array_agg(created_at ORDER BY created_at DESC))[10] AS renews_from
+      FROM verify_security_consultations WHERE actor_hash=%s AND created_at>clock_timestamp()-interval '1 minute' ''',(actor,)).fetchone()
+    if row['used']<10:
+        return available
+    renews=row['renews_from']+timedelta(minutes=1)
+    return available.model_copy(update={'remaining':0,'security_limited':True,
+        'next_available_at':max(renews,available.next_available_at) if available.next_available_at else renews})
+
+
+def record_verify_security(c,actor,cid,reason):
+    if not reason:
+        c.execute('INSERT INTO verify_security_consultations(consultation_id,actor_hash) VALUES(%s,%s)',(cid,actor))
 
 
 def verify_exemption(c,principal):
@@ -567,7 +591,9 @@ def require_available(available):
     if available.remaining==0:
         from datetime import datetime, timezone
         retry=max(1,int((available.next_available_at-datetime.now(timezone.utc)).total_seconds())+1)
-        message='Alcanzaste el límite diario de seguridad de Verify. Consultá cuándo podés volver a usarlo.' if available.security_limited else 'Ya usaste todas tus consultas de Verify. Consultá el horario en que podés volver a usarlo.'
+        when=available.next_available_at.astimezone(ZoneInfo('America/Argentina/Buenos_Aires')).strftime('%d/%m/%Y a las %H:%M:%S')
+        message=(f'Alcanzaste un límite de seguridad de Verify. Podés volver a consultar el {when} (hora de Argentina).'
+                 if available.security_limited else 'Ya usaste todas tus consultas de Verify. Consultá el horario en que podés volver a usarlo.')
         raise HTTPException(429,message,
             headers={'Retry-After':str(retry)})
 
@@ -578,9 +604,10 @@ def subscription_verify_quota(authorization,visitor_id):
         if principal and workspace.is_internal(principal.organization_id):
             plan=internal_verify_plan(c)
             with workspace.verify_cursor(c,principal) as cur:
-                return quota(cur,principal.user_id,plan,internal=True,reason=reason)
+                available=quota(cur,principal.user_id,plan,internal=True,reason=reason)
+            return minute_quota(c,available,verify_security_actor(principal,visitor_id))
         subject,plan=verify_subject(c,principal,visitor_id)
-        return quota(c,subject,plan,reason=reason)
+        return minute_quota(c,quota(c,subject,plan,reason=reason),verify_security_actor(principal,visitor_id))
 
 def subscription_verify_consultation(authorization,visitor_id,payload):
     from .models import EmailAnalysisRequest,VerifyConsultationResponse
@@ -603,6 +630,8 @@ def subscription_verify_consultation(authorization,visitor_id,payload):
             lock_catalog(c)
             plan=internal_verify_plan(c)
             reason=verify_exemption(c,principal)
+            actor=verify_security_actor(principal,visitor_id)
+            require_available(minute_quota(c,VerifyQuotaResponse(plan=plan['code'],remaining=None if reason else 1),actor))
             with workspace.verify_cursor(c,principal) as cur:
                 require_available(quota(cur,principal.user_id,plan,internal=True,reason=reason))
                 analysis=analyze_email_risk(EmailAnalysisRequest(sender=payload.sender,subject=payload.subject,body=payload.content,
@@ -614,6 +643,8 @@ def subscription_verify_consultation(authorization,visitor_id,payload):
                    (cid,principal.organization_id,principal.user_id,fingerprint,analysis.risk_level,analysis.risk_score,
                     json.dumps([r.code for r in analysis.reasons])))
                 available=quota(cur,principal.user_id,plan,internal=True,reason=reason)
+            record_verify_security(c,actor,cid,reason)
+            available=minute_quota(c,available,actor)
             workspace.audit(c,principal,'operator_used_product','Verify')
         return VerifyConsultationResponse(consultation_id=cid,analysis=analysis,quota=available)
     with database() as c:
@@ -621,11 +652,12 @@ def subscription_verify_consultation(authorization,visitor_id,payload):
         lock_catalog(c)
         subject,plan=verify_subject(c,principal,visitor_id)
         reason=verify_exemption(c,principal)
+        actor=verify_security_actor(principal,visitor_id)
         if reason and principal.organization_id:
             subject=content_hash('exempt-operator',principal.user_id,subject)
         c.execute('INSERT INTO verify_accounts(visitor_hash) VALUES(%s) ON CONFLICT DO NOTHING',(subject,))
         c.execute('SELECT visitor_hash FROM verify_accounts WHERE visitor_hash=%s FOR UPDATE',(subject,))
-        require_available(quota(c,subject,plan,reason=reason))
+        require_available(minute_quota(c,quota(c,subject,plan,reason=reason),actor))
         analysis=analyze_email_risk(EmailAnalysisRequest(sender=payload.sender,subject=payload.subject,body=payload.content,
             links=payload.links,attachments=payload.attachment_names))
         analysis=analysis.model_copy(update={'suggested_action':VERIFY_ACTIONS[analysis.risk_level]})
@@ -637,7 +669,9 @@ def subscription_verify_consultation(authorization,visitor_id,payload):
         c.execute('''INSERT INTO verify_consultations(id,visitor_hash,consultation_type,risk_level,risk_score,signal_codes,content_hash,analysis_details,learning_subject_hash)
             VALUES(%s,%s,%s,%s,%s,%s::jsonb,%s,%s::jsonb,%s)''',(cid,subject,payload.consultation_type,analysis.risk_level,analysis.risk_score,
             json.dumps([r.code for r in analysis.reasons]),content_hash(payload.sender,payload.subject,payload.content,*payload.links,*payload.attachment_names),analysis.model_dump_json(),learning_hash))
-        return VerifyConsultationResponse(consultation_id=cid,analysis=analysis,quota=quota(c,subject,plan,reason=reason))
+        record_verify_security(c,actor,cid,reason)
+        return VerifyConsultationResponse(consultation_id=cid,analysis=analysis,
+            quota=minute_quota(c,quota(c,subject,plan,reason=reason),actor))
 
 def guard_permission(principal):
     return 'guard' in effective(principal)['products']
