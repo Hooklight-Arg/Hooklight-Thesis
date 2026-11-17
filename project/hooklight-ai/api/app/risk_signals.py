@@ -29,6 +29,26 @@ def normalized(value):
                    if not unicodedata.combining(c))
 
 
+def google_family(brand, domains):
+    return normalized(brand['canonical_name']).strip() in {
+        'google', 'google cloud', 'google gemini', 'google workspace'} and any(
+            official(domain, {'google.com', 'google.com.ar'}) for domain in domains)
+
+
+def brand_domains(brand):
+    domains = {host(brand.get('official_website') or '').removeprefix('www.'),
+               mailbox_domain(brand.get('official_email') or '')} - {''}
+    # A regional site or a product host is not the company's complete mail/link
+    # identity. Explicitly relate this verified family; never guess a registrable
+    # parent, strip country suffixes, or trust every tenant of a shared provider.
+    # Google documents @google.com for Cloud service announcements:
+    # https://docs.cloud.google.com/docs/cloud-msa
+    google_roots = {'google.com', 'google.com.ar'}
+    if google_family(brand, domains):
+        domains.update(google_roots)
+    return sorted(domains)
+
+
 def catalog():
     if not os.getenv('HOOKLIGHT_DATABASE_URL'):
         return [], 'unavailable'
@@ -101,7 +121,7 @@ def brand_reasons(payload, urls, brands):
             evidence={'observed_domain':sender,'claimed_name':candidate[:120], 'inference':True,'catalog_match':False,
                       'limitation':'No se conoce el dominio oficial; requiere verificación por un canal independiente.'}))
     for brand in brands:
-        domains = sorted({host(brand.get('official_website') or '').removeprefix('www.'), mailbox_domain(brand.get('official_email') or '')} - {''})
+        domains = brand_domains(brand)
         if not domains:
             continue
         names = [brand['canonical_name'], *(brand.get('aliases') or [])]
@@ -120,7 +140,11 @@ def brand_reasons(payload, urls, brands):
             if mentions(normalized(display)):
                 add('display_brand_mismatch', f'El nombre mostrado invoca a {brand["canonical_name"]}; el dominio real del remitente no coincide.', 15, sender)
         sender_official=official(sender,domains)
-        delegated_tracking=[h for h in hosts if sender_official and tracking_host(h,domains)]
+        # Google's published newsletters use c.gle. Treat it as tracking only
+        # for this family and an aligned sender, never as an official mail root.
+        # https://developer.android.com/newsletter/play-monthly/2026/content/october
+        delegated_tracking=[h for h in hosts if sender_official and (
+            tracking_host(h,domains) or (h=='c.gle' and google_family(brand,domains)))]
         if delegated_tracking:
             result.append(RiskReason(code='marketing_tracking',weight=0,
                 description='El remitente usa el dominio oficial de la marca y hay enlaces de un proveedor de seguimiento reconocido; no se consideran por sí solos enlaces ajenos a la marca.',
