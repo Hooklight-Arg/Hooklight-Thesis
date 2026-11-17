@@ -11,6 +11,18 @@
     links_present: "Incluye enlaces que conviene revisar",
     action_link: "Te pide hacer algo desde un enlace",
     credential_action: "Solicita datos sensibles mediante un enlace de acción",
+    link_text_mismatch: "El texto del enlace no coincide con su destino real",
+    reply_to_mismatch: "Las respuestas irían a otro dominio",
+    reply_to_alignment: "Reply-To alineado con el remitente",
+    sender_link_alignment: "Remitente y destinos alineados",
+    mixed_script_domain: "Un dominio mezcla alfabetos para parecer otro",
+    internationalized_domain: "Dominio internacionalizado (no implica fraude)",
+    deceptive_subdomain: "Un subdominio aparenta ser el sitio oficial",
+    url_userinfo: "La identidad antes de @ oculta el destino del enlace",
+    redirector_unwrapped: "Se evaluó el destino del redireccionador",
+    active_attachment: "Adjunto ejecutable o con contenido activo",
+    double_extension_attachment: "Un adjunto oculta su tipo con una doble extensión",
+    bidi_attachment: "El nombre de un adjunto puede ocultar su extensión",
     trusted_identity: "Se presenta como alguien interno o de confianza",
     short_url: "Un enlace oculta su destino con un acortador",
     no_https: "Un enlace usa una conexión sin HTTPS",
@@ -35,8 +47,8 @@
   const LEVELS = {
     bajo: {label: "Bajo", action: "No se detectaron señales de riesgo relevantes. Puede continuar con normalidad."},
     medio: {label: "Medio", action: "Se detectaron algunas señales. Se recomienda verificar el remitente antes de abrir enlaces o adjuntos."},
-    alto: {label: "Alto", action: "Se recomienda no interactuar con este correo (no abrir enlaces ni adjuntos, no responder) y reportarlo al área de seguridad."},
-    critico: {label: "Crítico", action: "No interactúe con este correo. Repórtelo de inmediato al área de seguridad."},
+    alto: {label: "Alto", action: "Se recomienda no interactuar con este correo."},
+    critico: {label: "Crítico", action: "Se recomienda no interactuar con este correo: no abra sus enlaces ni adjuntos y no responda."},
   };
   const ACTIONS = {
     "Permitir con monitoreo normal.": LEVELS.bajo.action,
@@ -75,14 +87,23 @@
     const senderEmail = sender?.getAttribute("email") || "";
     const senderName = sender?.innerText?.trim() || "";
     const subject = visible("h2.hP").at(-1);
-    const links = [...body.querySelectorAll("a[href]")].filter((node) => node.href).slice(0, 25);
+    const links = [...body.querySelectorAll("a[href]")].filter((node) => node.href).slice(0, 100);
     const attachments = [...container.querySelectorAll(".aQH .aV3, .aZo")]
       .filter((node) => node.innerText.trim()).slice(0, 15);
+    // Only metadata already visible for this selected message. Never open Gmail
+    // details, parse the body as headers, or infer Reply-To from a reply button.
+    const replyRows = visible('[data-hooklight-header="reply-to"], tr', container)
+      .filter(node => !body.contains(node) && (node.matches('[data-hooklight-header="reply-to"]') ||
+        /^(?:reply-to|responder a|responder-a)\s*:?$/i.test(node.querySelector('td,th')?.innerText.trim() || '')));
+    const replyTo = replyRows.length === 1 ? (replyRows[0].querySelector('[email]')?.getAttribute('email') ||
+      replyRows[0].querySelector('td:last-child')?.innerText.match(/[\w.+-]+@[\w.-]+/)?.[0] || '') : '';
     return {body, sender, subject, links, attachments, url: location.href, payload: {
       sender: senderName && senderEmail ? senderName + " <" + senderEmail + ">" : senderEmail || senderName,
       subject: subject?.innerText?.trim() || "",
       body: body.innerText.trim(),
       links: [...new Set(links.map((node) => node.href))],
+      link_details: links.map(node => ({href: node.href, text: node.innerText.trim().slice(0, 2000)})),
+      reply_to: replyTo,
       attachments: attachments.map((node) => node.innerText.trim()),
     }};
   }
@@ -104,8 +125,20 @@
   }
 
   function destination(url) {
-    if (["www.google.com", "mail.google.com"].includes(url.hostname) && url.pathname === "/url") {
-      return webUrl(url.searchParams.get("q") || url.searchParams.get("url")) || url;
+    const seen = new Set();
+    for (let hop = 0; hop < 5 && !seen.has(url.href); hop++) {
+      seen.add(url.href);
+      let target;
+      if (["google.com", "www.google.com", "mail.google.com"].includes(url.hostname) && url.pathname === "/url") {
+        target = url.searchParams.get("q") || url.searchParams.get("url");
+      } else if (url.hostname === 'safelinks.protection.outlook.com' || url.hostname.endsWith('.safelinks.protection.outlook.com')) {
+        target = url.searchParams.get('url');
+      } else if (url.hostname === 'urldefense.proofpoint.com' && url.pathname === '/v2/url') {
+        target = (url.searchParams.get('u') || '').replaceAll('_', '/').replace(/-([\da-f]{2})/gi, (_, code) => String.fromCharCode(parseInt(code, 16)));
+      }
+      const next = webUrl(target);
+      if (!next) break;
+      url = next;
     }
     return url;
   }
@@ -136,7 +169,8 @@
   function signalTargets(reason) {
     if (Array.isArray(reason.evidence?.domains)) {
       return message.links.filter((link) => {
-        const url = webUrl(link.href);
+        const raw = webUrl(link.href);
+        const url = raw && destination(raw);
         const host = url?.hostname.replace(/^\[|\]$/g, "").replace(/\.$/, "");
         return reason.evidence.domains.includes(host) && (reason.code !== "no_https" || url?.protocol === "http:");
       });
@@ -149,13 +183,14 @@
       "sender_domain_social_engineering", "trusted_identity"].includes(reason.code)) {
       return message.sender && (!domain || domain.toLowerCase() === senderDomain) ? [message.sender] : [];
     }
-    if (["brand_link_mismatch", "lookalike_domain", "short_url", "no_https", "ip_url"].includes(reason.code) && domain) {
+    if (["brand_link_mismatch", "lookalike_domain", "short_url", "no_https", "ip_url", "link_text_mismatch",
+      "mixed_script_domain", "deceptive_subdomain", "url_userinfo"].includes(reason.code) && domain) {
       const exact = domain.toLowerCase();
-      const links = message.links.filter((link) => webUrl(link.href)?.hostname === exact);
+      const links = message.links.filter((link) => { const url=webUrl(link.href); return url && destination(url).hostname === exact; });
       if (reason.code === "lookalike_domain" && senderDomain === exact && message.sender) links.push(message.sender);
       return links;
     }
-    if (reason.code === "dangerous_attachment") {
+    if (["dangerous_attachment", "active_attachment", "double_extension_attachment", "bidi_attachment"].includes(reason.code)) {
       const extensions = reason.description?.match(/\.[a-z0-9]+/gi) || [];
       return message.attachments.filter((node) => extensions.some((ext) => fold(node.innerText).endsWith(ext.toLowerCase())));
     }
@@ -209,7 +244,7 @@
     const level = fold(result.risk_level);
     const label = LEVELS[level]?.label || "Sin nivel";
     const rawReasons = Array.isArray(result.reasons) ? result.reasons : [];
-    analysis = {level, label, targets: rawReasons.flatMap(signalTargets)};
+    analysis = {level, label, targets: rawReasons.filter(reason => Number(reason.weight) > 0).flatMap(signalTargets)};
     const grouped = new Map();
     for (const reason of rawReasons) {
       const entry = grouped.get(reason.code);
@@ -224,11 +259,11 @@
     ui.panel.dataset.level = level;
     ui.panel.style.setProperty("--hooklight-score", score / 100);
     const cards = reasons.map((reason, index) => `
-      <details class="hooklight-signal" style="--hooklight-delay:${Math.min(index, 8) * 55}ms">
-        <summary><span class="hooklight-signal-icon" aria-hidden="true">!</span>
+      <details class="hooklight-signal ${reason.evidence?.polarity === 'favorable' ? 'hooklight-favorable' : ''}" style="--hooklight-delay:${Math.min(index, 8) * 55}ms">
+        <summary><span class="hooklight-signal-icon" aria-hidden="true">${reason.evidence?.polarity === 'favorable' ? '✓' : '!'}</span>
           <span>${escapeHtml(reason.evidence?.domains ? reason.description :
             (reason.count > 1 ? reason.count + " señales: " : "") + (SIGNAL_LABELS[reason.code] || reason.description || "Señal detectada"))}</span>
-          <strong class="hooklight-points">${Number(reason.weight) >= 0 ? "+" : ""}${escapeHtml(reason.weight ?? 0)}</strong>
+          <strong class="hooklight-points">${reason.evidence?.polarity === 'favorable' ? 'A favor' : (Number(reason.weight) >= 0 ? "+" : "") + escapeHtml(reason.weight ?? 0)}</strong>
         </summary>
         <p>${escapeHtml([...new Set(reason.details)].filter(Boolean).join(" ") || "Detalle no disponible.")}</p>
       </details>`).join("");

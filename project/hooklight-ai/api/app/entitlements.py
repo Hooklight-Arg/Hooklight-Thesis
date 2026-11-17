@@ -613,19 +613,21 @@ def subscription_verify_consultation(authorization,visitor_id,payload):
     from .models import EmailAnalysisRequest,VerifyConsultationResponse
     from .risk_engine import analyze_email_risk
     from .verify_repository import content_hash
+    from .email_evidence import fingerprint_metadata
     from .verify_service import VERIFY_ACTIONS
     principal=require_authenticated_user(authorization) if authorization else None
     if principal and principal.support:
         require_product(principal,'verify')
         analysis=analyze_email_risk(EmailAnalysisRequest(sender=payload.sender,subject=payload.subject,body=payload.content,
-            links=payload.links,attachments=payload.attachment_names))
+            links=payload.links,attachments=payload.attachment_names,
+            link_details=payload.link_details,reply_to=payload.reply_to))
         analysis=analysis.model_copy(update={'suggested_action':VERIFY_ACTIONS[analysis.risk_level]})
         workspace.support_event(principal,'Verify',{'risk_level':analysis.risk_level,'risk_score':analysis.risk_score,
             'consultation_type':payload.consultation_type})
         return VerifyConsultationResponse(consultation_id=uuid4(),analysis=analysis,quota=subscription_verify_quota(authorization,visitor_id))
     if principal and workspace.is_internal(principal.organization_id):
         cid=uuid4()
-        fingerprint=content_hash(payload.sender,payload.subject,payload.content,*payload.links,*payload.attachment_names)
+        fingerprint=content_hash(payload.sender,payload.subject,payload.content,*payload.links,*payload.attachment_names,*fingerprint_metadata(payload))
         with database() as c:
             lock_catalog(c)
             plan=internal_verify_plan(c)
@@ -635,7 +637,8 @@ def subscription_verify_consultation(authorization,visitor_id,payload):
             with workspace.verify_cursor(c,principal) as cur:
                 require_available(quota(cur,principal.user_id,plan,internal=True,reason=reason))
                 analysis=analyze_email_risk(EmailAnalysisRequest(sender=payload.sender,subject=payload.subject,body=payload.content,
-                    links=payload.links,attachments=payload.attachment_names))
+                    links=payload.links,attachments=payload.attachment_names,
+                    link_details=payload.link_details,reply_to=payload.reply_to))
                 analysis=analysis.model_copy(update={'suggested_action':VERIFY_ACTIONS[analysis.risk_level]})
                 cur.execute('''INSERT INTO internal_verify_consultations
                    (id,organization_id,user_id,content_hash,risk_level,risk_score,signal_codes)
@@ -659,7 +662,8 @@ def subscription_verify_consultation(authorization,visitor_id,payload):
         c.execute('SELECT visitor_hash FROM verify_accounts WHERE visitor_hash=%s FOR UPDATE',(subject,))
         require_available(minute_quota(c,quota(c,subject,plan,reason=reason),actor))
         analysis=analyze_email_risk(EmailAnalysisRequest(sender=payload.sender,subject=payload.subject,body=payload.content,
-            links=payload.links,attachments=payload.attachment_names))
+            links=payload.links,attachments=payload.attachment_names,
+            link_details=payload.link_details,reply_to=payload.reply_to))
         analysis=analysis.model_copy(update={'suggested_action':VERIFY_ACTIONS[analysis.risk_level]})
         cid=uuid4()
         learning_hash=None
@@ -668,7 +672,7 @@ def subscription_verify_consultation(authorization,visitor_id,payload):
             learning_hash=learning_subject_hash(principal.user_id)
         c.execute('''INSERT INTO verify_consultations(id,visitor_hash,consultation_type,risk_level,risk_score,signal_codes,content_hash,analysis_details,learning_subject_hash)
             VALUES(%s,%s,%s,%s,%s,%s::jsonb,%s,%s::jsonb,%s)''',(cid,subject,payload.consultation_type,analysis.risk_level,analysis.risk_score,
-            json.dumps([r.code for r in analysis.reasons]),content_hash(payload.sender,payload.subject,payload.content,*payload.links,*payload.attachment_names),analysis.model_dump_json(),learning_hash))
+            json.dumps([r.code for r in analysis.reasons]),content_hash(payload.sender,payload.subject,payload.content,*payload.links,*payload.attachment_names,*fingerprint_metadata(payload)),analysis.model_dump_json(),learning_hash))
         record_verify_security(c,actor,cid,reason)
         return VerifyConsultationResponse(consultation_id=cid,analysis=analysis,
             quota=minute_quota(c,quota(c,subject,plan,reason=reason),actor))

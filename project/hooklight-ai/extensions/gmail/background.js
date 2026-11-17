@@ -2,6 +2,7 @@ importScripts("guard_config.js");
 
 const API_BASE_URL = self.HOOKLIGHT_GUARD_CONFIG.apiBaseUrl;
 const SESSION_KEY = "hooklightSession";
+const RESULT_KEY = "hooklightLastAnalysis";
 
 // session storage is private to trusted extension contexts. Notify already-open
 // Gmail tabs explicitly after login/logout instead of relying on content access.
@@ -51,6 +52,7 @@ async function localLogin(payload) {
   });
   const exchange = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(exchange.detail || "No se pudo ingresar.");
+  await chrome.storage.session.remove(RESULT_KEY);
   await chrome.storage.session.set({[SESSION_KEY]: {
     access_token: exchange.access_token, expires_at: Date.now() + exchange.expires_in * 1000, user: exchange.user,
   }});
@@ -69,6 +71,7 @@ async function authStatus() {
     ...guard,
     user: session.user,
     contexts,
+    last_analysis: guard.available ? (await chrome.storage.session.get(RESULT_KEY))[RESULT_KEY] || null : null,
   };
 }
 
@@ -82,6 +85,7 @@ async function productContext(value) {
   });
   const exchange = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(exchange.detail || "No se pudo cambiar de cuenta.");
+  await chrome.storage.session.remove(RESULT_KEY);
   await chrome.storage.session.set({[SESSION_KEY]: {
     access_token: exchange.access_token, expires_at: Date.now() + exchange.expires_in * 1000, user: exchange.user,
   }});
@@ -131,12 +135,14 @@ async function login() {
     expires_at: Date.now() + Number(exchange.expires_in || 0) * 1000,
     user: exchange.user,
   };
+  await chrome.storage.session.remove(RESULT_KEY);
   await chrome.storage.session.set({ [SESSION_KEY]: session });
   return authStatus();
 }
 
 async function logout() {
   await chrome.storage.session.remove(SESSION_KEY);
+  await chrome.storage.session.remove(RESULT_KEY);
   return { authenticated: false, available: false, permission_enabled: false, campaign_active: false };
 }
 
@@ -156,10 +162,17 @@ async function analyzeEmail(payload) {
   });
   if (response.status === 401) {
     await chrome.storage.session.remove(SESSION_KEY);
+    await chrome.storage.session.remove(RESULT_KEY);
     throw new Error("La sesión venció. Volvé a iniciar sesión en Hooklight.");
   }
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(body.detail || `Hooklight respondió HTTP ${response.status}.`);
+  if ((await readSession())?.access_token !== session.access_token) throw new Error('La cuenta cambió durante el análisis. Vuelva a analizar el correo.');
+  // The popup retains only this in-memory session summary, never message text,
+  // sender, subject, URLs, attachments or detailed evidence.
+  await chrome.storage.session.set({[RESULT_KEY]: {
+    risk_level: body.risk_level, risk_score: body.risk_score, suggested_action: body.suggested_action,
+  }});
   return body;
 }
 
@@ -170,6 +183,7 @@ async function fetchGuardStatus(session) {
   });
   if (response.status === 401) {
     await chrome.storage.session.remove(SESSION_KEY);
+    await chrome.storage.session.remove(RESULT_KEY);
     throw new Error("La sesión venció. Volvé a iniciar sesión en Hooklight.");
   }
   const body = await response.json().catch(() => ({}));
@@ -182,6 +196,7 @@ async function readSession() {
   const session = stored[SESSION_KEY];
   if (!session?.access_token || Number(session.expires_at || 0) <= Date.now() + 10000) {
     await chrome.storage.session.remove(SESSION_KEY);
+    await chrome.storage.session.remove(RESULT_KEY);
     return null;
   }
   return session;

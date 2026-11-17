@@ -142,6 +142,9 @@
 .hooklight-signal summary:hover { text-decoration: underline; }
 .hooklight-signal-icon { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--hooklight-level); color: #102233; font-weight: 800; }
 .hooklight-points { color: #ffb294; white-space: nowrap; }
+.hooklight-favorable { border-color: #32c9a0; }
+.hooklight-favorable .hooklight-signal-icon { background: #32c9a0; color: #06231b; }
+.hooklight-favorable .hooklight-points { color: #63e1b8; }
 .hooklight-signal p { margin: 0 9px 8px 35px; color: var(--hooklight-muted); font-size: 12px; overflow-wrap: anywhere; }
 .hooklight-no-signals { margin: 8px 0; color: var(--hooklight-muted); }
 .hooklight-advice { margin-top: 9px; padding: 9px 11px; border-radius: 10px; background: var(--hooklight-green); color: #06231b; font-size: 13px; line-height: 1.35; }

@@ -2,11 +2,21 @@
 
 La dirección de API se define en `guard_config.js`. La configuración de este checkout apunta a `http://127.0.0.1:8010/v1` (LOCAL). La extensión no contiene claves privadas. Una copia de QA debe apuntar a su propia API y declarar únicamente los destinos de prueba necesarios en su manifiesto.
 
-## Versión 0.4.1 (P4)
+## Versión 0.4.2 (P4 ampliado)
 
 El botón se vuelve a montar después del arranque de Gmail y los cambios de vista sin recarga. Un observador de cambios estructurales acotado, eventos de navegación y avisos de sesión del background mantienen una única instancia; los errores de conexión tienen hasta seis reintentos. El contenido del correo se recoge únicamente cuando la persona pulsa «Analizar con Hooklight».
 
 El panel agrupa las señales por código, muestra primero las de mayor peso y presenta un solo consejo formal según el nivel final. El motor considera únicamente enlaces HTTP/HTTPS, deduplica cada tipo de señal por host y aplica topes de +15 por HTTP, +20 por acortadores y +25 por IP. La solicitud explícita de datos sensibles mediante un enlace de acción suma +15 adicionales por el contexto del pedido.
+
+La API acepta `link_details` (texto visible y href) y `reply_to`, ambos opcionales y compatibles con clientes anteriores. La extensión recoge hasta 100 enlaces del único mensaje seleccionado y Reply-To únicamente si ya existe una fila de cabecera visible dentro de ese mensaje. No abre detalles de Gmail ni toma cabeceras del cuerpo. Un dato ausente se devuelve como no disponible.
+
+Se decodifican localmente hasta cinco redireccionadores reconocidos (Google, Safe Links y Proofpoint v2), sin visitar destinos. Se evalúan texto/destino, homoglifos con mezcla de alfabetos, dominios parecidos y subdominios engañosos, identidad antes de @, contenido activo, doble extensión y controles bidi de nombres de adjuntos. Un dominio internacionalizado por sí solo no se considera fraude.
+
+Los topes por categoría son contenido 75, identidad 70, destinos 70, transporte 15, adjuntos 65, metadatos 15 y presencia de enlaces 5; la segunda opinión IA conserva un máximo de 20. El score total queda limitado a 100. La API explica contribuciones aplicadas y topes en `category_scores`, `category_limits` y la evidencia de cada señal.
+
+La alineación remitente/destinos y Reply-To coherente se muestran en verde con peso cero: no autentican al remitente ni restan riesgo a un adjunto o enlace malicioso. El popup conserva sólo nivel, puntaje y mensaje del último análisis en memoria de sesión, sin texto del correo, dominios, remitente ni asunto. Se elimina al cerrar sesión o cambiar de cuenta.
+
+SPF/DKIM/DMARC quedan como futura integración: no se leen de forma estable desde el DOM del mensaje y no se infiere autenticación a partir de texto, imágenes ni cabeceras pegadas en el cuerpo. Esta versión no añade permisos de Gmail API ni OAuth de lectura de correo.
 
 ## Momento de distribución
 

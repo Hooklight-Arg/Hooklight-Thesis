@@ -12,6 +12,7 @@ const internalId = "5241b34f-8cf7-5b66-8066-86ea741e0280";
 document.querySelector("#environment").textContent = self.HOOKLIGHT_GUARD_CONFIG.environment;
 
 async function refresh() {
+  document.querySelector('#last-analysis').hidden = true;
   setBusy(true);
   retryConnection.hidden = true;
   const response = await chrome.runtime.sendMessage({ type: "HOOKLIGHT_AUTH_STATUS" }).catch(() => null);
@@ -60,7 +61,17 @@ async function refresh() {
   loginButton.hidden = true;
   localForm.hidden = true;
   logoutButton.hidden = false;
+  const result = response.data.last_analysis;
+  if (result && available) {
+    document.querySelector('#last-analysis').hidden = false;
+    document.querySelector('#last-analysis-level').textContent = `Último análisis · ${result.risk_level === 'Critico' ? 'Crítico' : result.risk_level} · ${result.risk_score}/100`;
+    document.querySelector('#last-analysis-action').textContent = result.suggested_action;
+  }
 }
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'session' && (changes.hooklightLastAnalysis || changes.hooklightSession)) refresh();
+});
 
 retryConnection.addEventListener('click', refresh);
 

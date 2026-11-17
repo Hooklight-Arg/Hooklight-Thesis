@@ -62,10 +62,10 @@ def near_domain(observed, expected):
         decoded=a.encode('ascii').decode('idna')
     except UnicodeError:
         decoded=a
-    folded = decoded.translate(str.maketrans({'0':'o','1':'l','3':'e','5':'s',
+    folded = normalized(decoded).translate(str.maketrans({'0':'o','1':'l','3':'e','5':'s',
         'а':'a','е':'e','о':'o','р':'p','с':'c','х':'x','у':'y','і':'i','ӏ':'l'}))
     return (folded == b or (abs(len(a)-len(b)) <= 2 and
-            SequenceMatcher(None, a, b).ratio() >= .84))
+            SequenceMatcher(None, folded, b).ratio() >= .84))
 
 
 def brand_reasons(payload, urls, brands):
@@ -90,18 +90,21 @@ def brand_reasons(payload, urls, brands):
         def mentions(value):
             return any(len(n.strip()) >= 3 and re.search(r'(?<!\w)' + re.escape(normalized(n)) + r'(?!\w)', value) for n in names)
         mentioned = mentions(text)
+        # A newsletter can mention other brands without claiming to be them.
+        claims_identity = mentions(normalized(display)) or (
+            mentions(normalized(payload.subject)) and any(near_domain(sender, d) for d in domains))
         evidence = {'brand_id':str(brand['id']), 'brand_name':brand['canonical_name'], 'official_domains':domains}
         def add(code, description, weight, observed):
             result.append(RiskReason(code=code, description=description, weight=weight,
                                      evidence={**evidence, 'observed_domain':observed}))
-        if mentioned and sender and not official(sender, domains):
+        if claims_identity and sender and not official(sender, domains):
             add('brand_sender_mismatch', f'Posible suplantación de {brand["canonical_name"]}: {sender} no coincide con su dominio oficial ({", ".join(domains)}).', 25, sender)
             if mentions(normalized(display)):
                 add('display_brand_mismatch', f'El nombre mostrado invoca a {brand["canonical_name"]}; el dominio real del remitente no coincide.', 15, sender)
-        bad_links = [h for h in hosts if mentioned and not official(h, domains)]
+        bad_links = [h for h in hosts if (claims_identity or (mentioned and official(sender, domains))) and not official(h, domains)]
         if bad_links:
             add('brand_link_mismatch', f'El mensaje invoca a {brand["canonical_name"]}, pero contiene un enlace a {bad_links[0]}, fuera de sus dominios oficiales.', 25, bad_links[0])
         for observed in sorted(set(hosts + ([sender] if sender else []))):
             if not official(observed, domains) and any(near_domain(observed, d) for d in domains):
-                add('lookalike_domain', f'El dominio {observed} se parece al oficial de {brand["canonical_name"]}; podría ser typosquatting.', 20, observed)
+                add('lookalike_domain', f'El dominio {observed} se parece al oficial de {brand["canonical_name"]}; podría ser typosquatting.', 50, observed)
     return result

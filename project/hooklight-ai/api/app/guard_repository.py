@@ -67,7 +67,9 @@ def save_guard_analysis(
         from .internal_workspace import support_event
         support_event(principal,'Guard',{'risk_level':analysis.risk_level,'risk_score':analysis.risk_score})
         return
-    fingerprint = content_hash(payload.sender, payload.subject, payload.body, *payload.links, *payload.attachments)
+    from .email_evidence import fingerprint_metadata
+    fingerprint = content_hash(payload.sender, payload.subject, payload.body, *payload.links, *payload.attachments,
+                               *fingerprint_metadata(payload))
     if principal.organization_id is None:
         subscriber=effective(principal)['subscriber']
         with database() as c:

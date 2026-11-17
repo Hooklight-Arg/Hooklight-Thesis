@@ -5,17 +5,17 @@ from app.models import EmailAnalysisRequest, RiskReason
 from app import risk_engine as engine
 
 LABELED_CASES = json.loads((Path(__file__).parent / 'fixtures/guard_p4_cases.json').read_text(encoding='utf-8'))
+LABELED_CASES += json.loads((Path(__file__).parent / 'fixtures/guard_p4_difficult_cases.json').read_text(encoding='utf-8'))
+CATALOG = json.loads((Path(__file__).parent / 'fixtures/guard_p4_catalog.json').read_text(encoding='utf-8'))
 
 
 @pytest.mark.parametrize('case', LABELED_CASES, ids=lambda case: case['id']+'-'+case['scenario'])
 def test_labeled_synthetic_email_corpus(monkeypatch, case):
-    monkeypatch.setattr('app.risk_signals.catalog', lambda: ([{
-        'id': '00000000-0000-4000-8000-000000000001', 'canonical_name': 'Banco QA',
-        'official_website': 'https://bancoqa.test', 'official_email': 'avisos@bancoqa.test', 'aliases': [],
-    }], 'available'))
+    monkeypatch.setattr('app.risk_signals.catalog', lambda: (CATALOG, 'available'))
     monkeypatch.setattr('app.analysis_reinforcement.reinforce', lambda result, payload: result)
     result = engine.analyze_email_risk(EmailAnalysisRequest(**case['payload']))
     assert (result.risk_score >= 50) is (case['label'] == 'sospechoso')
+    assert all(value <= result.category_limits[name] for name, value in result.category_scores.items())
 
 
 @pytest.mark.parametrize('links', [
@@ -111,6 +111,8 @@ def test_verify_and_academy_keep_aggregated_signal_contract(monkeypatch):
     assert reasons['short_url'].evidence['link_count'] == 2
     assert reasons['no_https'].weight == 10
     assert result.analysis.risk_level == 'Critico'
+    assert result.analysis.suggested_action == engine.level_to_action('Critico')
+    assert result.analysis.preventive_advice == [result.analysis.suggested_action]
     assert result.content_retained is False
     assert set(captured) == {'database_url', 'consultation_id', 'hashed_visitor', 'consultation_type', 'hashed_content', 'analysis'}
     path = build_personal_path({'verify': {'signal_codes': list(reasons), 'maximum_risk_score': result.analysis.risk_score}, 'progress': []})

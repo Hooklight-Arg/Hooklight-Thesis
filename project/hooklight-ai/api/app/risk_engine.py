@@ -83,6 +83,33 @@ DANGEROUS_EXTENSIONS = (
 
 URL_RE = re.compile(r"https?://[^\s<>'\"]+", re.IGNORECASE)
 
+CATEGORY_LIMITS = {'content': 75, 'identity': 70, 'destination': 70,
+                   'transport': 15, 'attachments': 65, 'metadata': 15, 'general': 5, 'ai': 20}
+CATEGORY_CODES = {
+    'content': {'urgent_language', 'sensitive_request', 'action_link', 'credential_action', 'trusted_identity'},
+    'identity': {'sender_domain_social_engineering', 'display_domain_mismatch', 'brand_sender_mismatch',
+                 'display_brand_mismatch', 'lookalike_domain', 'mixed_script_domain', 'deceptive_subdomain', 'internationalized_domain'},
+    'destination': {'short_url', 'ip_url', 'brand_link_mismatch', 'link_text_mismatch', 'url_userinfo', 'redirector_unwrapped'},
+    'transport': {'no_https'},
+    'attachments': {'dangerous_attachment', 'active_attachment', 'double_extension_attachment', 'bidi_attachment'},
+    'metadata': {'reply_to_mismatch', 'reply_to_alignment', 'sender_link_alignment'},
+    'general': {'links_present'}, 'ai': {'ai_reinforcement'},
+}
+
+
+def cap_categories(reasons):
+    totals = {category: 0 for category in CATEGORY_LIMITS}
+    output = []
+    for reason in sorted(reasons, key=lambda item: -item.weight):
+        category = next((name for name, codes in CATEGORY_CODES.items() if reason.code in codes), 'content')
+        weight = max(0, min(reason.weight, CATEGORY_LIMITS[category] - totals[category]))
+        totals[category] += weight
+        output.append(reason.model_copy(update={'weight': weight, 'evidence': {
+            **reason.evidence, 'category': category, 'original_weight': reason.weight,
+            'category_maximum': CATEGORY_LIMITS[category],
+        }}))
+    return output, totals
+
 
 def normalized_text(value: str) -> str:
     decomposed = unicodedata.normalize("NFD", value or "")
@@ -122,15 +149,17 @@ def level_to_action(level: str) -> str:
     return {
         "Bajo": "No se detectaron señales de riesgo relevantes. Puede continuar con normalidad.",
         "Medio": "Se detectaron algunas señales. Se recomienda verificar el remitente antes de abrir enlaces o adjuntos.",
-        "Alto": "Se recomienda no interactuar con este correo (no abrir enlaces ni adjuntos, no responder) y reportarlo al área de seguridad.",
-        "Critico": "No interactúe con este correo. Repórtelo de inmediato al área de seguridad.",
+        "Alto": "Se recomienda no interactuar con este correo.",
+        "Critico": "Se recomienda no interactuar con este correo: no abra sus enlaces ni adjuntos y no responda.",
     }[level]
 
 
 def _rules_email_risk(payload: EmailAnalysisRequest) -> EmailAnalysisResponse:
     text = normalized_text(f"{payload.subject} {payload.body}")
     sender_text = normalized_text(payload.sender)
-    urls = extract_urls(payload.body, payload.links)
+    from .email_evidence import unwrap_url
+    urls = sorted({unwrap_url(url)[0] for url in extract_urls(
+        payload.body, [*payload.links, *(link.href for link in payload.link_details)])})
     reasons: list[RiskReason] = []
 
     def add(code: str, description: str, weight: int) -> None:
@@ -221,18 +250,29 @@ def _rules_email_risk(payload: EmailAnalysisRequest) -> EmailAnalysisResponse:
 def analyze_email_risk(payload):
     from .risk_signals import catalog, brand_reasons
     from .analysis_reinforcement import reinforce
+    from .email_evidence import metadata_reasons, unwrap_url
     result = _rules_email_risk(payload)
     brands, status = catalog()
-    reasons = [*result.reasons, *brand_reasons(payload, extract_urls(payload.body, payload.links), brands)]
+    urls = extract_urls(payload.body, [*payload.links, *(link.href for link in payload.link_details)])
+    destinations = sorted({unwrap_url(url)[0] for url in urls})
+    reasons, categories = cap_categories([
+        *result.reasons, *brand_reasons(payload, destinations, brands), *metadata_reasons(payload, urls, brands)])
     score = min(100, sum(r.weight for r in reasons))
     level = score_to_level(score)
     result = result.model_copy(update={'reasons':reasons,'risk_score':score,'rules_score':score,
-        'risk_level':level,'suggested_action':level_to_action(level),'catalog_status':status})
+        'risk_level':level,'suggested_action':level_to_action(level),'catalog_status':status,
+        'category_scores': categories, 'category_limits': CATEGORY_LIMITS})
     result = reinforce(result, payload)
     # Brand checks and AI can raise the final level. Advice follows that final level.
     action = level_to_action(result.risk_level)
     return result.model_copy(update={
-        'engine_version': 'rules-20261117', 'suggested_action': action,
+        'engine_version': 'rules-20261117-p4.2', 'suggested_action': action,
         'preventive_advice': [action],
         'reasons': sorted(result.reasons, key=lambda reason: -reason.weight),
+        'category_scores': {**categories, 'ai': min(20, max(0, result.risk_score - score))},
+        'metadata_status': {
+            'link_text': 'provided' if payload.link_details else 'unavailable',
+            'reply_to': 'provided' if payload.reply_to else 'unavailable',
+            'spf_dkim_dmarc': 'unavailable_from_gmail_dom',
+        },
     })

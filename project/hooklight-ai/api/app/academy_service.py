@@ -128,6 +128,16 @@ SIGNAL_LESSONS = {
     "ip_url": "verificar-enlaces",
     "sensitive_request": "proteger-datos",
     "dangerous_attachment": "adjuntos-seguros",
+    "credential_action": "proteger-datos",
+    "link_text_mismatch": "verificar-enlaces",
+    "url_userinfo": "verificar-enlaces",
+    "mixed_script_domain": "verificar-remitente",
+    "lookalike_domain": "verificar-remitente",
+    "deceptive_subdomain": "verificar-remitente",
+    "reply_to_mismatch": "verificar-remitente",
+    "active_attachment": "adjuntos-seguros",
+    "double_extension_attachment": "adjuntos-seguros",
+    "bidi_attachment": "adjuntos-seguros",
 }
 
 

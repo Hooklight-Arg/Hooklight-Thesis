@@ -1,0 +1,975 @@
+[
+  {
+    "id": "S41",
+    "label": "sospechoso",
+    "scenario": "texto-enlace-una-senal",
+    "rationale": "Escenario construido de engaño; la evidencia fuerte está aislada cuando el escenario lo indica.",
+    "payload": {
+      "sender": "avisos@empresa.test",
+      "subject": "Notificación",
+      "body": "Información disponible.",
+      "links": [
+        "https://externo.test/consulta"
+      ],
+      "attachments": [],
+      "reply_to": "",
+      "link_details": [
+        {
+          "href": "https://externo.test/consulta",
+          "text": "https://www.chase.com/"
+        }
+      ]
+    }
+  },
+  {
+    "id": "S42",
+    "label": "sospechoso",
+    "scenario": "texto-dominio-sin-esquema",
+    "rationale": "Escenario construido de engaño; la evidencia fuerte está aislada cuando el escenario lo indica.",
+    "payload": {
+      "sender": "avisos@empresa.test",
+      "subject": "Notificación",
+      "body": "Información disponible.",
+      "links": [
+        "https://externo.test/consulta"
+      ],
+      "attachments": [],
+      "reply_to": "",
+      "link_details": [
+        {
+          "href": "https://externo.test/consulta",
+          "text": "paypal.com"
+        }
+      ]
+    }
+  },
+  {
+    "id": "S43",
+    "label": "sospechoso",
+    "scenario": "google-destino-oculto",
+    "rationale": "Escenario construido de engaño; la evidencia fuerte está aislada cuando el escenario lo indica.",
+    "payload": {
+      "sender": "avisos@empresa.test",
+      "subject": "Notificación",
+      "body": "Información disponible.",
+      "links": [
+        "https://www.google.com/url?q=https%3A%2F%2Fexterno.test%2Fconsulta"
+      ],
+      "attachments": [],
+      "reply_to": "",
+      "link_details": [
+        {
+          "href": "https://www.google.com/url?q=https%3A%2F%2Fexterno.test%2Fconsulta",
+          "text": "https://github.com/"
+        }
+      ]
+    }
+  },
+  {
+    "id": "S44",
+    "label": "sospechoso",
+    "scenario": "safelinks-anidado",
+    "rationale": "Escenario construido de engaño; la evidencia fuerte está aislada cuando el escenario lo indica.",
+    "payload": {
+      "sender": "avisos@empresa.test",
+      "subject": "Notificación",
+      "body": "Información disponible.",
+      "links": [
+        "https://nam01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fwww.google.com%2Furl%3Fq%3Dhttps%253A%252F%252Fexterno.test%252Fconsulta&data=qa"
+      ],
+      "attachments": [],
+      "reply_to": "",
+      "link_details": [
+        {
+          "href": "https://nam01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fwww.google.com%2Furl%3Fq%3Dhttps%253A%252F%252Fexterno.test%252Fconsulta&data=qa",
+          "text": "https://www.microsoft.com/"
+        }
+      ]
+    }
+  },
+  {
+    "id": "S45",
+    "label": "sospechoso",
+    "scenario": "reply-to-diferente-con-pedido",
+    "rationale": "Escenario construido de engaño; la evidencia fuerte está aislada cuando el escenario lo indica.",
+    "payload": {
+      "sender": "avisos@empresa.test",
+      "subject": "Notificación",
+      "body": "Ingrese al enlace y escriba su clave.",
+      "links": [
+        "https://externo.test/consulta"
+      ],
+      "attachments": [],
+      "reply_to": "respuestas@externo.test",
+      "link_details": []
+    }
+  },
+  {
+    "id": "S46",
+    "label": "sospechoso",
+    "scenario": "reply-to-homoglifo",
+    "rationale": "Escenario construido de engaño; la evidencia fuerte está aislada cuando el escenario lo indica.",
+    "payload": {
+      "sender": "avisos@paypal.com",
+      "subject": "Notificación",
+      "body": "Información disponible.",
+      "links": [],
+      "attachments": [],
+      "reply_to": "ayuda@раypal.com",
+      "link_details": []
+    }
+  },
+  {
+    "id": "S47",
+    "label": "sospechoso",
+    "scenario": "remitente-mezcla-alfabetos",
+    "rationale": "Escenario construido de engaño; la evidencia fuerte está aislada cuando el escenario lo indica.",
+    "payload": {
+      "sender": "avisos@microsоft.com",
+      "subject": "Notificación",
+      "body": "Información disponible.",
+      "links": [],
+      "attachments": [],
+      "reply_to": "",
+      "link_details": []
+    }
+  },
+  {
+    "id": "S48",
+    "label": "sospechoso",
+    "scenario": "punycode-homoglifo-una-senal",
+    "rationale": "Escenario construido de engaño; la evidencia fuerte está aislada cuando el escenario lo indica.",
+    "payload": {
+      "sender": "avisos@empresa.test",
+      "subject": "Notificación",
+      "body": "Información disponible.",
+      "links": [
+        "https://xn--ypal-43d9g.com/consulta"
+      ],
+      "attachments": [],
+      "reply_to": "",
+      "link_details": []
+    }
+  },
+  {
+    "id": "S49",
+    "label": "sospechoso",
+    "scenario": "dominio-parecido-una-senal",
+    "rationale": "Escenario construido de engaño; la evidencia fuerte está aislada cuando el escenario lo indica.",
+    "payload": {
+      "sender": "avisos@empresa.test",
+      "subject": "Notificación",
+      "body": "Información disponible.",
+      "links": [
+        "https://banc0qa.test/consulta"
+      ],
+      "attachments": [],
+      "reply_to": "",
+      "link_details": []
+    }
+  },
+  {
+    "id": "S50",
+    "label": "sospechoso",
+    "scenario": "subdominio-oficial-enganoso",
+    "rationale": "Escenario construido de engaño; la evidencia fuerte está aislada cuando el escenario lo indica.",
+    "payload": {
+      "sender": "avisos@empresa.test",
+      "subject": "Notificación",
+      "body": "Información disponible.",
+      "links": [
+        "https://www.chase.com.externo.test/consulta"
+      ],
+      "attachments": [],
+      "reply_to": "",
+      "link_details": []
+    }
+  },
+  {
+    "id": "S51",
+    "label": "sospechoso",
+    "scenario": "identidad-antes-arroba",
+    "rationale": "Escenario construido de engaño; la evidencia fuerte está aislada cuando el escenario lo indica.",
+    "payload": {
+      "sender": "avisos@empresa.test",
+      "subject": "Notificación",
+      "body": "Información disponible.",
+      "links": [
+        "https://www.chase.com@externo.test/consulta"
+      ],
+      "attachments": [],
+      "reply_to": "",
+      "link_details": []
+    }
+  },
+  {
+    "id": "S52",
+    "label": "sospechoso",
+    "scenario": "adjunto-doble-extension",
+    "rationale": "Escenario construido de engaño; la evidencia fuerte está aislada cuando el escenario lo indica.",
+    "payload": {
+      "sender": "avisos@empresa.test",
+      "subject": "Notificación",
+      "body": "Información disponible.",
+      "links": [],
+      "attachments": [
+        "factura.pdf.exe"
+      ],
+      "reply_to": "",
+      "link_details": []
+    }
+  },
+  {
+    "id": "S53",
+    "label": "sospechoso",
+    "scenario": "adjunto-acceso-directo",
+    "rationale": "Escenario construido de engaño; la evidencia fuerte está aislada cuando el escenario lo indica.",
+    "payload": {
+      "sender": "avisos@empresa.test",
+      "subject": "Notificación",
+      "body": "Información disponible.",
+      "links": [],
+      "attachments": [
+        "factura.pdf.lnk"
+      ],
+      "reply_to": "",
+      "link_details": []
+    }
+  },
+  {
+    "id": "S54",
+    "label": "sospechoso",
+    "scenario": "adjunto-bidi",
+    "rationale": "Escenario construido de engaño; la evidencia fuerte está aislada cuando el escenario lo indica.",
+    "payload": {
+      "sender": "avisos@empresa.test",
+      "subject": "Notificación",
+      "body": "Información disponible.",
+      "links": [],
+      "attachments": [
+        "factura‮gpj.pdf"
+      ],
+      "reply_to": "",
+      "link_details": []
+    }
+  },
+  {
+    "id": "S55",
+    "label": "sospechoso",
+    "scenario": "ejecutable-una-senal",
+    "rationale": "Escenario construido de engaño; la evidencia fuerte está aislada cuando el escenario lo indica.",
+    "payload": {
+      "sender": "avisos@empresa.test",
+      "subject": "Notificación",
+      "body": "Información disponible.",
+      "links": [],
+      "attachments": [
+        "actualizacion.exe"
+      ],
+      "reply_to": "",
+      "link_details": []
+    }
+  },
+  {
+    "id": "S56",
+    "label": "sospechoso",
+    "scenario": "script-una-senal",
+    "rationale": "Escenario construido de engaño; la evidencia fuerte está aislada cuando el escenario lo indica.",
+    "payload": {
+      "sender": "avisos@empresa.test",
+      "subject": "Notificación",
+      "body": "Información disponible.",
+      "links": [],
+      "attachments": [
+        "documento.js"
+      ],
+      "reply_to": "",
+      "link_details": []
+    }
+  },
+  {
+    "id": "S57",
+    "label": "sospechoso",
+    "scenario": "dominio-mostrado-en-remitente",
+    "rationale": "Escenario construido de engaño; la evidencia fuerte está aislada cuando el escenario lo indica.",
+    "payload": {
+      "sender": "google.com <avisos@externo.test>",
+      "subject": "Notificación",
+      "body": "Información disponible.",
+      "links": [],
+      "attachments": [],
+      "reply_to": "",
+      "link_details": []
+    }
+  },
+  {
+    "id": "S58",
+    "label": "sospechoso",
+    "scenario": "doble-extension-espacios",
+    "rationale": "Escenario construido de engaño; la evidencia fuerte está aislada cuando el escenario lo indica.",
+    "payload": {
+      "sender": "avisos@empresa.test",
+      "subject": "Notificación",
+      "body": "Información disponible.",
+      "links": [],
+      "attachments": [
+        "factura.pdf.exe   "
+      ],
+      "reply_to": "",
+      "link_details": []
+    }
+  },
+  {
+    "id": "S59",
+    "label": "sospechoso",
+    "scenario": "proofpoint-texto-enganoso",
+    "rationale": "Escenario construido de engaño; la evidencia fuerte está aislada cuando el escenario lo indica.",
+    "payload": {
+      "sender": "avisos@empresa.test",
+      "subject": "Notificación",
+      "body": "Información disponible.",
+      "links": [
+        "https://urldefense.proofpoint.com/v2/url?u=https-3A__externo.test_consulta&d=qa"
+      ],
+      "attachments": [],
+      "reply_to": "",
+      "link_details": [
+        {
+          "href": "https://urldefense.proofpoint.com/v2/url?u=https-3A__externo.test_consulta&d=qa",
+          "text": "https://www.bankofamerica.com/"
+        }
+      ]
+    }
+  },
+  {
+    "id": "S60",
+    "label": "sospechoso",
+    "scenario": "metadatos-enlace-sin-lista-antigua",
+    "rationale": "Escenario construido de engaño; la evidencia fuerte está aislada cuando el escenario lo indica.",
+    "payload": {
+      "sender": "avisos@empresa.test",
+      "subject": "Notificación",
+      "body": "Información disponible.",
+      "links": [],
+      "attachments": [],
+      "reply_to": "",
+      "link_details": [
+        {
+          "href": "https://externo.test/consulta",
+          "text": "https://www.chase.com/"
+        }
+      ]
+    }
+  },
+  {
+    "id": "L41",
+    "label": "legitimo",
+    "scenario": "chase-50-enlaces-propios",
+    "rationale": "Aviso construido legítimo; dominios y metadatos coherentes o diferencia de Reply-To explicable.",
+    "payload": {
+      "sender": "Chase <avisos@chase.com>",
+      "subject": "Notificación",
+      "body": "Información disponible.",
+      "links": [
+        "https://secure.chase.com/info/0",
+        "https://secure.chase.com/info/1",
+        "https://secure.chase.com/info/2",
+        "https://secure.chase.com/info/3",
+        "https://secure.chase.com/info/4",
+        "https://secure.chase.com/info/5",
+        "https://secure.chase.com/info/6",
+        "https://secure.chase.com/info/7",
+        "https://secure.chase.com/info/8",
+        "https://secure.chase.com/info/9",
+        "https://secure.chase.com/info/10",
+        "https://secure.chase.com/info/11",
+        "https://secure.chase.com/info/12",
+        "https://secure.chase.com/info/13",
+        "https://secure.chase.com/info/14",
+        "https://secure.chase.com/info/15",
+        "https://secure.chase.com/info/16",
+        "https://secure.chase.com/info/17",
+        "https://secure.chase.com/info/18",
+        "https://secure.chase.com/info/19",
+        "https://secure.chase.com/info/20",
+        "https://secure.chase.com/info/21",
+        "https://secure.chase.com/info/22",
+        "https://secure.chase.com/info/23",
+        "https://secure.chase.com/info/24",
+        "https://secure.chase.com/info/25",
+        "https://secure.chase.com/info/26",
+        "https://secure.chase.com/info/27",
+        "https://secure.chase.com/info/28",
+        "https://secure.chase.com/info/29",
+        "https://secure.chase.com/info/30",
+        "https://secure.chase.com/info/31",
+        "https://secure.chase.com/info/32",
+        "https://secure.chase.com/info/33",
+        "https://secure.chase.com/info/34",
+        "https://secure.chase.com/info/35",
+        "https://secure.chase.com/info/36",
+        "https://secure.chase.com/info/37",
+        "https://secure.chase.com/info/38",
+        "https://secure.chase.com/info/39",
+        "https://secure.chase.com/info/40",
+        "https://secure.chase.com/info/41",
+        "https://secure.chase.com/info/42",
+        "https://secure.chase.com/info/43",
+        "https://secure.chase.com/info/44",
+        "https://secure.chase.com/info/45",
+        "https://secure.chase.com/info/46",
+        "https://secure.chase.com/info/47",
+        "https://secure.chase.com/info/48",
+        "https://secure.chase.com/info/49"
+      ],
+      "attachments": [],
+      "reply_to": "",
+      "link_details": []
+    }
+  },
+  {
+    "id": "L42",
+    "label": "legitimo",
+    "scenario": "bank-of-america-muchos-enlaces",
+    "rationale": "Aviso construido legítimo; dominios y metadatos coherentes o diferencia de Reply-To explicable.",
+    "payload": {
+      "sender": "Bank of America <avisos@bankofamerica.com>",
+      "subject": "Notificación",
+      "body": "Información disponible.",
+      "links": [
+        "https://www.bankofamerica.com/info/0",
+        "https://www.bankofamerica.com/info/1",
+        "https://www.bankofamerica.com/info/2",
+        "https://www.bankofamerica.com/info/3",
+        "https://www.bankofamerica.com/info/4",
+        "https://www.bankofamerica.com/info/5",
+        "https://www.bankofamerica.com/info/6",
+        "https://www.bankofamerica.com/info/7",
+        "https://www.bankofamerica.com/info/8",
+        "https://www.bankofamerica.com/info/9",
+        "https://www.bankofamerica.com/info/10",
+        "https://www.bankofamerica.com/info/11",
+        "https://www.bankofamerica.com/info/12",
+        "https://www.bankofamerica.com/info/13",
+        "https://www.bankofamerica.com/info/14",
+        "https://www.bankofamerica.com/info/15",
+        "https://www.bankofamerica.com/info/16",
+        "https://www.bankofamerica.com/info/17",
+        "https://www.bankofamerica.com/info/18",
+        "https://www.bankofamerica.com/info/19",
+        "https://www.bankofamerica.com/info/20",
+        "https://www.bankofamerica.com/info/21",
+        "https://www.bankofamerica.com/info/22",
+        "https://www.bankofamerica.com/info/23",
+        "https://www.bankofamerica.com/info/24",
+        "https://www.bankofamerica.com/info/25",
+        "https://www.bankofamerica.com/info/26",
+        "https://www.bankofamerica.com/info/27",
+        "https://www.bankofamerica.com/info/28",
+        "https://www.bankofamerica.com/info/29",
+        "https://www.bankofamerica.com/info/30",
+        "https://www.bankofamerica.com/info/31",
+        "https://www.bankofamerica.com/info/32",
+        "https://www.bankofamerica.com/info/33",
+        "https://www.bankofamerica.com/info/34",
+        "https://www.bankofamerica.com/info/35",
+        "https://www.bankofamerica.com/info/36",
+        "https://www.bankofamerica.com/info/37",
+        "https://www.bankofamerica.com/info/38",
+        "https://www.bankofamerica.com/info/39",
+        "https://www.bankofamerica.com/info/40",
+        "https://www.bankofamerica.com/info/41",
+        "https://www.bankofamerica.com/info/42",
+        "https://www.bankofamerica.com/info/43",
+        "https://www.bankofamerica.com/info/44",
+        "https://www.bankofamerica.com/info/45",
+        "https://www.bankofamerica.com/info/46",
+        "https://www.bankofamerica.com/info/47",
+        "https://www.bankofamerica.com/info/48",
+        "https://www.bankofamerica.com/info/49",
+        "https://www.bankofamerica.com/info/50",
+        "https://www.bankofamerica.com/info/51",
+        "https://www.bankofamerica.com/info/52",
+        "https://www.bankofamerica.com/info/53",
+        "https://www.bankofamerica.com/info/54",
+        "https://www.bankofamerica.com/info/55",
+        "https://www.bankofamerica.com/info/56",
+        "https://www.bankofamerica.com/info/57",
+        "https://www.bankofamerica.com/info/58",
+        "https://www.bankofamerica.com/info/59"
+      ],
+      "attachments": [],
+      "reply_to": "",
+      "link_details": []
+    }
+  },
+  {
+    "id": "L43",
+    "label": "legitimo",
+    "scenario": "microsoft-safelinks-propio",
+    "rationale": "Aviso construido legítimo; dominios y metadatos coherentes o diferencia de Reply-To explicable.",
+    "payload": {
+      "sender": "Microsoft <avisos@microsoft.com>",
+      "subject": "Notificación",
+      "body": "Información disponible.",
+      "links": [
+        "https://nam01.safelinks.protection.outlook.com/?url=https%3A%2F%2Faccount.microsoft.com%2Factivity&data=qa"
+      ],
+      "attachments": [],
+      "reply_to": "",
+      "link_details": [
+        {
+          "href": "https://nam01.safelinks.protection.outlook.com/?url=https%3A%2F%2Faccount.microsoft.com%2Factivity&data=qa",
+          "text": "https://account.microsoft.com/activity"
+        }
+      ]
+    }
+  },
+  {
+    "id": "L44",
+    "label": "legitimo",
+    "scenario": "cloudflare-google-propio",
+    "rationale": "Aviso construido legítimo; dominios y metadatos coherentes o diferencia de Reply-To explicable.",
+    "payload": {
+      "sender": "Cloudflare <avisos@cloudflare.com>",
+      "subject": "Notificación",
+      "body": "Información disponible.",
+      "links": [
+        "https://www.google.com/url?q=https%3A%2F%2Fdash.cloudflare.com%2F"
+      ],
+      "attachments": [],
+      "reply_to": "",
+      "link_details": []
+    }
+  },
+  {
+    "id": "L45",
+    "label": "legitimo",
+    "scenario": "github-newsletter-propia",
+    "rationale": "Aviso construido legítimo; dominios y metadatos coherentes o diferencia de Reply-To explicable.",
+    "payload": {
+      "sender": "GitHub <avisos@github.com>",
+      "subject": "Resumen de la comunidad",
+      "body": "Información disponible.",
+      "links": [
+        "https://docs.github.com/doc/0",
+        "https://docs.github.com/doc/1",
+        "https://docs.github.com/doc/2",
+        "https://docs.github.com/doc/3",
+        "https://docs.github.com/doc/4",
+        "https://docs.github.com/doc/5",
+        "https://docs.github.com/doc/6",
+        "https://docs.github.com/doc/7",
+        "https://docs.github.com/doc/8",
+        "https://docs.github.com/doc/9",
+        "https://docs.github.com/doc/10",
+        "https://docs.github.com/doc/11",
+        "https://docs.github.com/doc/12",
+        "https://docs.github.com/doc/13",
+        "https://docs.github.com/doc/14",
+        "https://docs.github.com/doc/15",
+        "https://docs.github.com/doc/16",
+        "https://docs.github.com/doc/17",
+        "https://docs.github.com/doc/18",
+        "https://docs.github.com/doc/19",
+        "https://docs.github.com/doc/20",
+        "https://docs.github.com/doc/21",
+        "https://docs.github.com/doc/22",
+        "https://docs.github.com/doc/23",
+        "https://docs.github.com/doc/24",
+        "https://docs.github.com/doc/25",
+        "https://docs.github.com/doc/26",
+        "https://docs.github.com/doc/27",
+        "https://docs.github.com/doc/28",
+        "https://docs.github.com/doc/29"
+      ],
+      "attachments": [],
+      "reply_to": "",
+      "link_details": []
+    }
+  },
+  {
+    "id": "L46",
+    "label": "legitimo",
+    "scenario": "google-enlaces-propios",
+    "rationale": "Aviso construido legítimo; dominios y metadatos coherentes o diferencia de Reply-To explicable.",
+    "payload": {
+      "sender": "Google <avisos@google.com>",
+      "subject": "Notificación",
+      "body": "Información disponible.",
+      "links": [
+        "https://accounts.google.com/info/0",
+        "https://accounts.google.com/info/1",
+        "https://accounts.google.com/info/2",
+        "https://accounts.google.com/info/3",
+        "https://accounts.google.com/info/4",
+        "https://accounts.google.com/info/5",
+        "https://accounts.google.com/info/6",
+        "https://accounts.google.com/info/7",
+        "https://accounts.google.com/info/8",
+        "https://accounts.google.com/info/9",
+        "https://accounts.google.com/info/10",
+        "https://accounts.google.com/info/11",
+        "https://accounts.google.com/info/12",
+        "https://accounts.google.com/info/13",
+        "https://accounts.google.com/info/14",
+        "https://accounts.google.com/info/15",
+        "https://accounts.google.com/info/16",
+        "https://accounts.google.com/info/17",
+        "https://accounts.google.com/info/18",
+        "https://accounts.google.com/info/19",
+        "https://accounts.google.com/info/20",
+        "https://accounts.google.com/info/21",
+        "https://accounts.google.com/info/22",
+        "https://accounts.google.com/info/23",
+        "https://accounts.google.com/info/24",
+        "https://accounts.google.com/info/25",
+        "https://accounts.google.com/info/26",
+        "https://accounts.google.com/info/27",
+        "https://accounts.google.com/info/28",
+        "https://accounts.google.com/info/29"
+      ],
+      "attachments": [],
+      "reply_to": "",
+      "link_details": []
+    }
+  },
+  {
+    "id": "L47",
+    "label": "legitimo",
+    "scenario": "paypal-factura-propia",
+    "rationale": "Aviso construido legítimo; dominios y metadatos coherentes o diferencia de Reply-To explicable.",
+    "payload": {
+      "sender": "PayPal <avisos@paypal.com>",
+      "subject": "Factura disponible",
+      "body": "Información disponible.",
+      "links": [
+        "https://www.paypal.com/invoice/qa"
+      ],
+      "attachments": [
+        "factura.pdf"
+      ],
+      "reply_to": "",
+      "link_details": []
+    }
+  },
+  {
+    "id": "L48",
+    "label": "legitimo",
+    "scenario": "newsletter-marcas-terceras",
+    "rationale": "Aviso construido legítimo; dominios y metadatos coherentes o diferencia de Reply-To explicable.",
+    "payload": {
+      "sender": "Boletín técnico <boletin@editorial.test>",
+      "subject": "Notificación",
+      "body": "Novedades de Google, Microsoft, GitHub y PayPal.",
+      "links": [
+        "https://google.com/",
+        "https://github.com/",
+        "https://microsoft.com/",
+        "https://paypal.com/"
+      ],
+      "attachments": [],
+      "reply_to": "",
+      "link_details": []
+    }
+  },
+  {
+    "id": "L49",
+    "label": "legitimo",
+    "scenario": "reply-to-zendesk-legitimo",
+    "rationale": "Aviso construido legítimo; dominios y metadatos coherentes o diferencia de Reply-To explicable.",
+    "payload": {
+      "sender": "Facturación <avisos@empresa.test>",
+      "subject": "Notificación",
+      "body": "Información disponible.",
+      "links": [
+        "https://empresa.test/facturas"
+      ],
+      "attachments": [],
+      "reply_to": "ayuda@equipo.zendesk.com",
+      "link_details": []
+    }
+  },
+  {
+    "id": "L50",
+    "label": "legitimo",
+    "scenario": "reply-to-alias-mismo-dominio",
+    "rationale": "Aviso construido legítimo; dominios y metadatos coherentes o diferencia de Reply-To explicable.",
+    "payload": {
+      "sender": "avisos@empresa.test",
+      "subject": "Notificación",
+      "body": "Información disponible.",
+      "links": [
+        "https://portal.empresa.test/info"
+      ],
+      "attachments": [],
+      "reply_to": "respuestas@empresa.test",
+      "link_details": []
+    }
+  },
+  {
+    "id": "L51",
+    "label": "legitimo",
+    "scenario": "reply-to-proveedor-newsletter",
+    "rationale": "Aviso construido legítimo; dominios y metadatos coherentes o diferencia de Reply-To explicable.",
+    "payload": {
+      "sender": "Boletín <noticias@proveedor.test>",
+      "subject": "Notificación",
+      "body": "Información disponible.",
+      "links": [
+        "https://editorial.test/noticias"
+      ],
+      "attachments": [],
+      "reply_to": "contacto@editorial.test",
+      "link_details": []
+    }
+  },
+  {
+    "id": "L52",
+    "label": "legitimo",
+    "scenario": "punycode-latino-legitimo",
+    "rationale": "Aviso construido legítimo; dominios y metadatos coherentes o diferencia de Reply-To explicable.",
+    "payload": {
+      "sender": "avisos@café.test",
+      "subject": "Notificación",
+      "body": "Información disponible.",
+      "links": [
+        "https://café.test/info"
+      ],
+      "attachments": [],
+      "reply_to": "",
+      "link_details": []
+    }
+  },
+  {
+    "id": "L53",
+    "label": "legitimo",
+    "scenario": "punycode-japones-legitimo",
+    "rationale": "Aviso construido legítimo; dominios y metadatos coherentes o diferencia de Reply-To explicable.",
+    "payload": {
+      "sender": "avisos@例え.test",
+      "subject": "Notificación",
+      "body": "Información disponible.",
+      "links": [
+        "https://例え.test/info"
+      ],
+      "attachments": [],
+      "reply_to": "",
+      "link_details": []
+    }
+  },
+  {
+    "id": "L54",
+    "label": "legitimo",
+    "scenario": "banco-subdominio-propio",
+    "rationale": "Aviso construido legítimo; dominios y metadatos coherentes o diferencia de Reply-To explicable.",
+    "payload": {
+      "sender": "Chase <avisos@email.chase.com>",
+      "subject": "Notificación",
+      "body": "Información disponible.",
+      "links": [
+        "https://secure.chase.com/info"
+      ],
+      "attachments": [],
+      "reply_to": "ayuda@chase.com",
+      "link_details": []
+    }
+  },
+  {
+    "id": "L55",
+    "label": "legitimo",
+    "scenario": "documentacion-70-http",
+    "rationale": "Aviso construido legítimo; dominios y metadatos coherentes o diferencia de Reply-To explicable.",
+    "payload": {
+      "sender": "avisos@archivo.test",
+      "subject": "Notificación",
+      "body": "Información disponible.",
+      "links": [
+        "http://archivo.test/doc/0",
+        "http://archivo.test/doc/1",
+        "http://archivo.test/doc/2",
+        "http://archivo.test/doc/3",
+        "http://archivo.test/doc/4",
+        "http://archivo.test/doc/5",
+        "http://archivo.test/doc/6",
+        "http://archivo.test/doc/7",
+        "http://archivo.test/doc/8",
+        "http://archivo.test/doc/9",
+        "http://archivo.test/doc/10",
+        "http://archivo.test/doc/11",
+        "http://archivo.test/doc/12",
+        "http://archivo.test/doc/13",
+        "http://archivo.test/doc/14",
+        "http://archivo.test/doc/15",
+        "http://archivo.test/doc/16",
+        "http://archivo.test/doc/17",
+        "http://archivo.test/doc/18",
+        "http://archivo.test/doc/19",
+        "http://archivo.test/doc/20",
+        "http://archivo.test/doc/21",
+        "http://archivo.test/doc/22",
+        "http://archivo.test/doc/23",
+        "http://archivo.test/doc/24",
+        "http://archivo.test/doc/25",
+        "http://archivo.test/doc/26",
+        "http://archivo.test/doc/27",
+        "http://archivo.test/doc/28",
+        "http://archivo.test/doc/29",
+        "http://archivo.test/doc/30",
+        "http://archivo.test/doc/31",
+        "http://archivo.test/doc/32",
+        "http://archivo.test/doc/33",
+        "http://archivo.test/doc/34",
+        "http://archivo.test/doc/35",
+        "http://archivo.test/doc/36",
+        "http://archivo.test/doc/37",
+        "http://archivo.test/doc/38",
+        "http://archivo.test/doc/39",
+        "http://archivo.test/doc/40",
+        "http://archivo.test/doc/41",
+        "http://archivo.test/doc/42",
+        "http://archivo.test/doc/43",
+        "http://archivo.test/doc/44",
+        "http://archivo.test/doc/45",
+        "http://archivo.test/doc/46",
+        "http://archivo.test/doc/47",
+        "http://archivo.test/doc/48",
+        "http://archivo.test/doc/49",
+        "http://archivo.test/doc/50",
+        "http://archivo.test/doc/51",
+        "http://archivo.test/doc/52",
+        "http://archivo.test/doc/53",
+        "http://archivo.test/doc/54",
+        "http://archivo.test/doc/55",
+        "http://archivo.test/doc/56",
+        "http://archivo.test/doc/57",
+        "http://archivo.test/doc/58",
+        "http://archivo.test/doc/59",
+        "http://archivo.test/doc/60",
+        "http://archivo.test/doc/61",
+        "http://archivo.test/doc/62",
+        "http://archivo.test/doc/63",
+        "http://archivo.test/doc/64",
+        "http://archivo.test/doc/65",
+        "http://archivo.test/doc/66",
+        "http://archivo.test/doc/67",
+        "http://archivo.test/doc/68",
+        "http://archivo.test/doc/69"
+      ],
+      "attachments": [],
+      "reply_to": "contacto@editorial.test",
+      "link_details": []
+    }
+  },
+  {
+    "id": "L56",
+    "label": "legitimo",
+    "scenario": "factura-cuit-reply-to-proveedor",
+    "rationale": "Aviso construido legítimo; dominios y metadatos coherentes o diferencia de Reply-To explicable.",
+    "payload": {
+      "sender": "avisos@empresa.test",
+      "subject": "Notificación",
+      "body": "Su CUIT figura en el comprobante emitido.",
+      "links": [
+        "https://empresa.test/comprobante"
+      ],
+      "attachments": [
+        "comprobante.pdf"
+      ],
+      "reply_to": "ayuda@proveedor.test",
+      "link_details": []
+    }
+  },
+  {
+    "id": "L57",
+    "label": "legitimo",
+    "scenario": "newsletter-acortadores-legitimos",
+    "rationale": "Aviso construido legítimo; dominios y metadatos coherentes o diferencia de Reply-To explicable.",
+    "payload": {
+      "sender": "Boletín <news@editorial.test>",
+      "subject": "Notificación",
+      "body": "Información disponible.",
+      "links": [
+        "https://bit.ly/boletin0",
+        "https://bit.ly/boletin1",
+        "https://bit.ly/boletin2",
+        "https://bit.ly/boletin3",
+        "https://bit.ly/boletin4",
+        "https://bit.ly/boletin5",
+        "https://bit.ly/boletin6",
+        "https://bit.ly/boletin7",
+        "https://bit.ly/boletin8",
+        "https://bit.ly/boletin9",
+        "https://bit.ly/boletin10",
+        "https://bit.ly/boletin11",
+        "https://bit.ly/boletin12",
+        "https://bit.ly/boletin13",
+        "https://bit.ly/boletin14"
+      ],
+      "attachments": [],
+      "reply_to": "contacto@proveedor.test",
+      "link_details": []
+    }
+  },
+  {
+    "id": "L58",
+    "label": "legitimo",
+    "scenario": "newsletter-multimarca-sin-identidad-falsa",
+    "rationale": "Aviso construido legítimo; dominios y metadatos coherentes o diferencia de Reply-To explicable.",
+    "payload": {
+      "sender": "Publicaciones <news@publicaciones.test>",
+      "subject": "Novedades de Google y GitHub",
+      "body": "Resumen técnico de Microsoft y Cloudflare.",
+      "links": [
+        "https://github.com/",
+        "https://google.com/",
+        "https://cloudflare.com/",
+        "https://microsoft.com/"
+      ],
+      "attachments": [],
+      "reply_to": "",
+      "link_details": []
+    }
+  },
+  {
+    "id": "L59",
+    "label": "legitimo",
+    "scenario": "archivo-zip-solicitado",
+    "rationale": "Aviso construido legítimo; dominios y metadatos coherentes o diferencia de Reply-To explicable.",
+    "payload": {
+      "sender": "avisos@empresa.test",
+      "subject": "Notificación",
+      "body": "Adjuntamos los documentos solicitados durante la reunión.",
+      "links": [
+        "https://empresa.test/documentos"
+      ],
+      "attachments": [
+        "documentos.pdf.zip"
+      ],
+      "reply_to": "",
+      "link_details": []
+    }
+  },
+  {
+    "id": "L60",
+    "label": "legitimo",
+    "scenario": "paypal-redireccionadores-anidados",
+    "rationale": "Aviso construido legítimo; dominios y metadatos coherentes o diferencia de Reply-To explicable.",
+    "payload": {
+      "sender": "PayPal <avisos@paypal.com>",
+      "subject": "Notificación",
+      "body": "Información disponible.",
+      "links": [
+        "https://nam01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fwww.google.com%2Furl%3Fq%3Dhttps%253A%252F%252Fwww.paypal.com%252Finfo&data=qa"
+      ],
+      "attachments": [],
+      "reply_to": "",
+      "link_details": [
+        {
+          "href": "https://nam01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fwww.google.com%2Furl%3Fq%3Dhttps%253A%252F%252Fwww.paypal.com%252Finfo&data=qa",
+          "text": "https://www.paypal.com/info"
+        }
+      ]
+    }
+  }
+]

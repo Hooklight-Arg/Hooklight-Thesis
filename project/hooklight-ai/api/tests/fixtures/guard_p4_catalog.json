@@ -1,0 +1,58 @@
+[
+  {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "canonical_name": "Banco QA",
+    "official_website": "https://bancoqa.test",
+    "official_email": "avisos@bancoqa.test",
+    "aliases": []
+  },
+  {
+    "id": "00000000-0000-4000-8000-000000000002",
+    "canonical_name": "Chase",
+    "official_website": "https://chase.com",
+    "official_email": "avisos@chase.com",
+    "aliases": []
+  },
+  {
+    "id": "00000000-0000-4000-8000-000000000003",
+    "canonical_name": "Bank of America",
+    "official_website": "https://bankofamerica.com",
+    "official_email": "avisos@bankofamerica.com",
+    "aliases": []
+  },
+  {
+    "id": "00000000-0000-4000-8000-000000000004",
+    "canonical_name": "Microsoft",
+    "official_website": "https://microsoft.com",
+    "official_email": "avisos@microsoft.com",
+    "aliases": []
+  },
+  {
+    "id": "00000000-0000-4000-8000-000000000005",
+    "canonical_name": "Google",
+    "official_website": "https://google.com",
+    "official_email": "avisos@google.com",
+    "aliases": []
+  },
+  {
+    "id": "00000000-0000-4000-8000-000000000006",
+    "canonical_name": "GitHub",
+    "official_website": "https://github.com",
+    "official_email": "avisos@github.com",
+    "aliases": []
+  },
+  {
+    "id": "00000000-0000-4000-8000-000000000007",
+    "canonical_name": "Cloudflare",
+    "official_website": "https://cloudflare.com",
+    "official_email": "avisos@cloudflare.com",
+    "aliases": []
+  },
+  {
+    "id": "00000000-0000-4000-8000-000000000008",
+    "canonical_name": "PayPal",
+    "official_website": "https://paypal.com",
+    "official_email": "avisos@paypal.com",
+    "aliases": []
+  }
+]

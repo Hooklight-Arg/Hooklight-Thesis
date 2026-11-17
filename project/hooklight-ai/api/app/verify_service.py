@@ -9,7 +9,8 @@ from .models import (
     VerifyPlanChangeResponse,
     VerifyQuotaResponse,
 )
-from .risk_engine import analyze_email_risk
+from .risk_engine import analyze_email_risk, level_to_action
+from .email_evidence import fingerprint_metadata
 from .verify_repository import (
     VerifyUsage,
     content_hash,
@@ -20,12 +21,7 @@ from .verify_repository import (
 )
 
 
-VERIFY_ACTIONS = {
-    "Bajo": "Confirmá igualmente el pedido desde el sitio o canal oficial antes de actuar.",
-    "Medio": "No interactúes todavía; verificá remitente y pedido por un canal oficial alternativo.",
-    "Alto": "No abras enlaces ni adjuntos y reportá la situación a la entidad o a seguridad.",
-    "Critico": "Cortá la interacción, no transfieras ni compartas datos y contactá a la entidad por un canal oficial.",
-}
+VERIFY_ACTIONS = {level: level_to_action(level) for level in ("Bajo", "Medio", "Alto", "Critico")}
 
 
 def verify_quota(visitor_id: UUID) -> VerifyQuotaResponse:
@@ -41,6 +37,8 @@ def create_verify_consultation(visitor_id: UUID, payload: VerifyConsultationRequ
             body=payload.content,
             links=payload.links,
             attachments=payload.attachment_names,
+            link_details=payload.link_details,
+            reply_to=payload.reply_to,
         )
     )
     analysis = analysis.model_copy(update={"suggested_action": VERIFY_ACTIONS[analysis.risk_level]})
@@ -50,7 +48,8 @@ def create_verify_consultation(visitor_id: UUID, payload: VerifyConsultationRequ
         consultation_id=consultation_id,
         hashed_visitor=visitor_hash(visitor_id),
         consultation_type=payload.consultation_type,
-        hashed_content=content_hash(payload.sender, payload.subject, payload.content, *payload.links, *payload.attachment_names),
+        hashed_content=content_hash(payload.sender, payload.subject, payload.content, *payload.links, *payload.attachment_names,
+                                   *fingerprint_metadata(payload)),
         analysis=analysis,
     )
     return VerifyConsultationResponse(

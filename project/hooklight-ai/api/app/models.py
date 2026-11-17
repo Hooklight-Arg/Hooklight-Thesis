@@ -297,12 +297,19 @@ class LocalEmailCaptureResponse(BaseModel):
     external_delivery: bool = False
 
 
+class EmailLinkEvidence(BaseModel):
+    href: str = Field(max_length=8192)
+    text: str = Field(default="", max_length=2000)
+
+
 class EmailAnalysisRequest(BaseModel):
     sender: str = ""
     subject: str = ""
     body: str = ""
     links: list[str] = Field(default_factory=list)
     attachments: list[str] = Field(default_factory=list)
+    link_details: list[EmailLinkEvidence] = Field(default_factory=list, max_length=100)
+    reply_to: str = Field(default="", max_length=320)
 
 
 class RiskReason(BaseModel):
@@ -322,6 +329,9 @@ class EmailAnalysisResponse(BaseModel):
     reasons: list[RiskReason]
     suggested_action: str
     preventive_advice: list[str]
+    category_scores: dict[str, int] = Field(default_factory=dict)
+    category_limits: dict[str, int] = Field(default_factory=dict)
+    metadata_status: dict[str, str] = Field(default_factory=dict)
 
 
 class VerifyConsultationRequest(BaseModel):
@@ -331,6 +341,8 @@ class VerifyConsultationRequest(BaseModel):
     content: str = Field(..., min_length=4, max_length=12000)
     links: list[str] = Field(default_factory=list, max_length=10)
     attachment_names: list[str] = Field(default_factory=list, max_length=10)
+    link_details: list[EmailLinkEvidence] = Field(default_factory=list, max_length=10)
+    reply_to: str = Field(default="", max_length=320)
     voluntary_submission: bool
 
     @model_validator(mode="after")
