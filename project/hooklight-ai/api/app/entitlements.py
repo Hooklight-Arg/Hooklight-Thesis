@@ -18,6 +18,7 @@ from .auth import (AuthPrincipal, require_authenticated_user, require_operator_r
 from .auth_repository import Membership
 from .models import AcademyAttemptRequest, OperatorOrganizationSwitchRequest, VerifyQuotaResponse
 from . import internal_workspace as workspace
+from .verify_anonymous_limits import anonymous_ip_actor,anonymous_ip_quota,record_anonymous_ip
 
 PRODUCTS={'verify','guard','simulation','academy','metrics','partners'}
 router=APIRouter()
@@ -597,8 +598,9 @@ def require_available(available):
         raise HTTPException(429,message,
             headers={'Retry-After':str(retry)})
 
-def subscription_verify_quota(authorization,visitor_id):
+def subscription_verify_quota(authorization,visitor_id,*,anonymous_ip=None):
     principal=require_authenticated_user(authorization) if authorization else None
+    ip_actor=anonymous_ip_actor(anonymous_ip) if principal is None else None
     with database() as c:
         reason=verify_exemption(c,principal)
         if principal and workspace.is_internal(principal.organization_id):
@@ -607,15 +609,16 @@ def subscription_verify_quota(authorization,visitor_id):
                 available=quota(cur,principal.user_id,plan,internal=True,reason=reason)
             return minute_quota(c,available,verify_security_actor(principal,visitor_id))
         subject,plan=verify_subject(c,principal,visitor_id)
-        return minute_quota(c,quota(c,subject,plan,reason=reason),verify_security_actor(principal,visitor_id))
+        return anonymous_ip_quota(c,minute_quota(c,quota(c,subject,plan,reason=reason),verify_security_actor(principal,visitor_id)),ip_actor)
 
-def subscription_verify_consultation(authorization,visitor_id,payload):
+def subscription_verify_consultation(authorization,visitor_id,payload,*,anonymous_ip=None):
     from .models import EmailAnalysisRequest,VerifyConsultationResponse
     from .risk_engine import analyze_email_risk
     from .verify_repository import content_hash
     from .email_evidence import fingerprint_metadata
     from .verify_service import VERIFY_ACTIONS
     principal=require_authenticated_user(authorization) if authorization else None
+    ip_actor=anonymous_ip_actor(anonymous_ip) if principal is None else None
     if principal and principal.support:
         require_product(principal,'verify')
         analysis=analyze_email_risk(EmailAnalysisRequest(sender=payload.sender,subject=payload.subject,body=payload.content,
@@ -660,7 +663,7 @@ def subscription_verify_consultation(authorization,visitor_id,payload):
             subject=content_hash('exempt-operator',principal.user_id,subject)
         c.execute('INSERT INTO verify_accounts(visitor_hash) VALUES(%s) ON CONFLICT DO NOTHING',(subject,))
         c.execute('SELECT visitor_hash FROM verify_accounts WHERE visitor_hash=%s FOR UPDATE',(subject,))
-        require_available(minute_quota(c,quota(c,subject,plan,reason=reason),actor))
+        require_available(anonymous_ip_quota(c,minute_quota(c,quota(c,subject,plan,reason=reason),actor),ip_actor))
         analysis=analyze_email_risk(EmailAnalysisRequest(sender=payload.sender,subject=payload.subject,body=payload.content,
             links=payload.links,attachments=payload.attachment_names,
             link_details=payload.link_details,reply_to=payload.reply_to))
@@ -674,8 +677,9 @@ def subscription_verify_consultation(authorization,visitor_id,payload):
             VALUES(%s,%s,%s,%s,%s,%s::jsonb,%s,%s::jsonb,%s)''',(cid,subject,payload.consultation_type,analysis.risk_level,analysis.risk_score,
             json.dumps([r.code for r in analysis.reasons]),content_hash(payload.sender,payload.subject,payload.content,*payload.links,*payload.attachment_names,*fingerprint_metadata(payload)),analysis.model_dump_json(),learning_hash))
         record_verify_security(c,actor,cid,reason)
+        record_anonymous_ip(c,ip_actor,cid)
         return VerifyConsultationResponse(consultation_id=cid,analysis=analysis,
-            quota=minute_quota(c,quota(c,subject,plan,reason=reason),actor))
+            quota=anonymous_ip_quota(c,minute_quota(c,quota(c,subject,plan,reason=reason),actor),ip_actor))
 
 def guard_permission(principal):
     return 'guard' in effective(principal)['products']

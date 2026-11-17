@@ -1867,11 +1867,13 @@ def emails_analyze(
 
 @app.get("/v1/verify/quota", response_model=VerifyQuotaResponse)
 def public_verify_quota(
+    request: Request,
     authorization: str | None = Header(default=None),
     visitor_id: UUID | None = Header(default=None,alias="X-Hooklight-Verify-Visitor"),
 ) -> VerifyQuotaResponse:
     from .entitlements import subscription_verify_quota
-    return subscription_verify_quota(authorization,visitor_id)
+    from .rate_limit import client_identifier
+    return subscription_verify_quota(authorization,visitor_id,anonymous_ip=client_identifier(request))
 
 
 @app.post("/v1/operator/verify/plan", response_model=VerifyPlanChangeResponse)
@@ -1890,13 +1892,15 @@ def operator_verify_plan(
     response_model=VerifyConsultationResponse,
 )
 def public_verify_consultation(
+    request: Request,
     payload: VerifyConsultationRequest,
     authorization: str | None = Header(default=None),
     visitor_id: UUID | None = Header(default=None,alias="X-Hooklight-Verify-Visitor"),
 ) -> VerifyConsultationResponse:
     try:
         from .entitlements import subscription_verify_consultation
-        return subscription_verify_consultation(authorization,visitor_id,payload)
+        from .rate_limit import client_identifier
+        return subscription_verify_consultation(authorization,visitor_id,payload,anonymous_ip=client_identifier(request))
     except VerifyQuotaExceededError as exc:
         raise HTTPException(
             status_code=429,
