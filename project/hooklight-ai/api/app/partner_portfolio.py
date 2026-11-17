@@ -1,10 +1,8 @@
 """Allowlisted Partner projections over the existing tenant and metrics contracts."""
 from contextlib import ExitStack, contextmanager
-from base64 import b64decode
 from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from io import BytesIO
 from functools import cache
 import re
 from typing import Literal
@@ -16,14 +14,8 @@ from pydantic import Field, model_validator
 from .campaign_metrics import metric_percent
 from . import campaign_detail_reads
 from .canonical_reads import CAMPAIGN_METADATA
-from .client_report import BANDS, report_logo
+from .client_report import BANDS
 from .entitlements import quota, snapshot
-from reportlab.lib import colors
-from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import ParagraphStyle
-from reportlab.lib.utils import ImageReader
-from reportlab.platypus import Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
-from xml.sax.saxutils import escape
 from .domain_contracts import Contract
 from .metric_cohort import cohort_sql, parameters
 from .operator_metrics import EPOCH, load_dashboard
@@ -408,86 +400,33 @@ def campaign_detail(principal, client_id, campaign_id, portfolio_id=None):
 
 
 def aggregate_report(principal, client_id, campaign_id, portfolio_id=None, *, brand='hooklight'):
-    info = detail(principal, client_id, portfolio_id)['client']
-    campaign = next((c for c in info['campaigns'] if c['id'] == campaign_id and c['report_ready']), None)
-    if not campaign:
-        raise PartnerRepositoryError('Informe no disponible.', 404)
-    brand_name = 'Hooklight'
-    _, hooklight_logo = report_logo()
-    logos = [hooklight_logo]
+    from .final_report import FinalReportError, build_campaign_final_report_pdf, load_campaign_final_report
+    from .organization_logos import normalize_logo
     from .partner_settings import profile
 
-    details = profile(principal, portfolio_id)['details']
-    brand_name = details.get('legal_name') or principal.organization_name or brand_name
-    if details.get('logo'):
-        logos.append(b64decode(details['logo'].split(',', 1)[1]))
-    offer = product_offer({**details, 'legal_name': brand_name})
+    portfolio = resolve_portfolio(principal, portfolio_id)
+    info = detail(portfolio, client_id)['client']
+    owner = info['operational_organization_id']
+    if not owner or not any(c['id'] == campaign_id and c['report_ready'] for c in info['campaigns']):
+        raise PartnerRepositoryError('Informe no disponible.', 404)
 
-    def public_text(value):
-        return escape(REPORT_EMAIL.sub('[correo omitido]', value))
-
-    brand_name = public_text(brand_name)
-
-    output = BytesIO()
-    document = SimpleDocTemplate(output, pagesize=A4, title=f'{brand_name} · Resultados agregados',
-                                 leftMargin=44, rightMargin=44, topMargin=46)
-    ink = colors.HexColor('#1d2433')
-    teal = colors.HexColor('#086e61')
-    muted = colors.HexColor('#506078')
-    line = colors.HexColor('#dce3ed')
-    heading = ParagraphStyle('heading', fontName='Helvetica-Bold', fontSize=23, leading=27, textColor=ink)
-    section = ParagraphStyle('section', fontName='Helvetica-Bold', fontSize=13, leading=17, textColor=ink)
-    body = ParagraphStyle('body', fontSize=11, leading=16, textColor=ink)
-    caption = ParagraphStyle('caption', fontName='Helvetica-Bold', fontSize=9, leading=12, textColor=teal)
-    small = ParagraphStyle('small', fontSize=10, leading=14, textColor=muted)
-    story = []
-    for logo in filter(None, logos):
-        image_width, image_height = ImageReader(BytesIO(logo)).getSize()
-        scale = min(126 / image_width, 38 / image_height)
-        image = Image(BytesIO(logo), image_width * scale, image_height * scale, hAlign='LEFT')
-        story += [image, Spacer(1, 12)]
-    story += [
-        Paragraph(brand_name, caption), Paragraph('Plataforma Hooklight', small), Spacer(1, 8),
-        Paragraph('Resultados agregados de campaña', heading), Spacer(1, 22),
-        Paragraph('ORGANIZACIÓN', caption), Spacer(1, 5),
-        Paragraph(public_text(info['legal_name']), section),
-    ]
-    if info.get('trade_name') and info['trade_name'] != info['legal_name']:
-        story.append(Paragraph(public_text(info['trade_name']), small))
-    if info.get('cuit'):
-        story.append(Paragraph('CUIT ' + escape(info['cuit']), small))
-    story += [Spacer(1, 22), Paragraph('CAMPAÑA', caption), Spacer(1, 5),
-              Paragraph(public_text(campaign['name']), section)]
-    if campaign['start_date'] and campaign['end_date']:
-        story.append(Paragraph(f"{campaign['start_date']:%d/%m/%Y} - {campaign['end_date']:%d/%m/%Y}", small))
-    values = (
-        ('Participantes únicos', campaign['participants'], '{}'),
-        ('Destinatarios únicos con clic', campaign['click_rate'], '{:g} %'),
-        ('Mediana de apertura a clic', float(campaign['median']) / 60 if campaign['median'] is not None else None, '{:.1f} min'),
-    )
-    rows = [[Paragraph(label, body), Paragraph(pattern.format(value).replace('.', ','), section)]
-            for label, value, pattern in values if value is not None]
-    if rows:
-        metrics = Table(rows, colWidths=(document.width * .73, document.width * .27), hAlign='LEFT')
-        metrics.setStyle(TableStyle([
-            ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#f4f8f8')),
-            ('LINEBELOW', (0, 0), (-1, -1), .5, line),
-            ('LEFTPADDING', (0, 0), (-1, -1), 14),
-            ('TOPPADDING', (0, 0), (-1, -1), 11),
-            ('BOTTOMPADDING', (0, 0), (-1, -1), 11),
-        ]))
-        story += [Spacer(1, 24), metrics]
-    story += [Spacer(1, 18), Paragraph('Más productos de Hooklight', section)]
-    story += [Paragraph(f'<b>{escape(name)}</b> · {escape(description)}', body)
-              for name, description in offer['products']]
-    story.append(Paragraph(f"Pedilo a <b>{public_text(offer['partner_name'])}</b> o directamente a Hooklight.", body))
-    if offer['partner_email']:
-        story.append(Paragraph(escape(offer['partner_email']), small))
-    story.append(Paragraph(escape(offer['support_email']), small))
-    if offer['web']:
-        story.append(Paragraph(escape(offer['web']), small))
-    document.build(story)
-    return output.getvalue()
+    partner_brand = None
+    if brand == 'partner':
+        details = profile(portfolio)['details']
+        try:
+            logo = normalize_logo(details.get('logo'))
+        except ValueError:
+            logo = None
+        partner_brand = {
+            'legal_name': REPORT_EMAIL.sub('[correo omitido]', details.get('legal_name') or portfolio.organization_name),
+            'support_email': details.get('support_email'),
+            'logo': logo,
+        }
+    try:
+        data = load_campaign_final_report(campaign_id, portfolio, partner_client_id=client_id)
+        return build_campaign_final_report_pdf(data, partner_brand=partner_brand)
+    except FinalReportError as exc:
+        raise PartnerRepositoryError(str(exc), exc.status_code) from exc
 
 
 def activity(principal, portfolio_id=None):
@@ -496,7 +435,7 @@ def activity(principal, portfolio_id=None):
     principal = resolve_portfolio(principal, portfolio_id)
     with _partner_cursor(principal) as cur:
         cur.execute("""
-          SELECT a.action,a.actor_role,a.occurred_at,a.resource_id,coalesce(c.trade_name,c.legal_name) AS client_name,
+          SELECT a.action,a.actor_role,a.occurred_at,a.resource_id,c.id AS client_id,coalesce(c.trade_name,c.legal_name) AS client_name,
             (SELECT m.display_name FROM partner_team_members m WHERE m.app_user_id=a.actor_user_id LIMIT 1) AS actor_name
           FROM partner_audit_logs a LEFT JOIN partner_clients c
           ON c.partner_organization_id=a.partner_organization_id
@@ -514,12 +453,12 @@ def activity(principal, portfolio_id=None):
                 continue
             with _client_metrics_scope(cur, principal.organization_id, str(scope['organization_id'])):
                 cur.execute("""
-                  SELECT action,actor_role,occurred_at,NULL::uuid AS resource_id,%s::text AS client_name
+                  SELECT action,actor_role,occurred_at,NULL::uuid AS resource_id,%s::uuid AS client_id,%s::text AS client_name
                   FROM security_audit_logs
                   WHERE organization_id=%s AND action IN ('campaign_created','campaign_activated',
                     'campaign_deactivated','campaign_results_closed_successfully')
                   ORDER BY occurred_at DESC,id DESC LIMIT 100
-                """, (client['name'], scope['organization_id']))
+                """, (client['id'], client['name'], scope['organization_id']))
                 items.extend(cur.fetchall())
         items.sort(key=lambda item: item['occurred_at'], reverse=True)
         return {'items': items[:100]}

@@ -222,7 +222,7 @@ def report_context(organization_name, start, end, closed_at, summary):
         source='KnowBe4, 2025 Phishing by Industry Benchmarking Report',
         url='https://www.knowbe4.com/press/knowbe4-report-reveals-security-training-reduces-global-phishing-click-rates-by-86')
     segments = [dict(title=title, rows=clean_segments(summary.get(key))) for key, title in
-                [('area_segments', 'Por área'), ('age_segments', 'Por rango de edad')]]
+                [('area_segments', 'Por área'), ('site_segments', 'Por sede'), ('age_segments', 'Por rango de edad')]]
     segments = [g for g in segments if g['rows']]
     comparable_groups = [group for group in segments
                          if len({round(row['percent'], 2) for row in group['rows']}) > 1]
@@ -361,7 +361,7 @@ def report_context(organization_name, start, end, closed_at, summary):
                          'En resumen, los datos disponibles no permiten concluir sobre la tasa de click. '
                          'Conviene revisar la evidencia antes de definir la capacitación y otra medición autorizada.'),
         funnel=funnel, reaction=reaction, reaction_status=reaction_status, segments=segments, accepted_summary=accepted_summary,
-        long_segments=any(len(group['rows']) > 10 for group in segments),
+        long_segments=len(segments) > 2 or any(len(group['rows']) > 10 for group in segments),
         positive_segments=positive_segments,
         emails=emails, recommendations=recommendations, plans=PLANS,
         educational_guarantee=educational_guarantee(summary.get('research_references')),
@@ -377,11 +377,12 @@ def _environment():
     return environment
 
 
-def build_client_report_html(organization_name, start, end, closed_at, summary):
+def build_client_report_html(organization_name, start, end, closed_at, summary, *, partner_brand=None):
     from .product_offer import product_offer
 
     return _environment().get_template('final_report.html').render(
-        **report_context(organization_name, start, end, closed_at, summary), offer=product_offer())
+        **report_context(organization_name, start, end, closed_at, summary),
+        offer=product_offer(partner_brand), partner_brand=partner_brand)
 
 
 def _blocked_url_fetcher(url, *args, **kwargs):
@@ -392,6 +393,15 @@ def _blocked_url_fetcher(url, *args, **kwargs):
     raise ValueError('El informe no admite recursos de red ni archivos externos.')
 
 
-def render_client_report_pdf(html):
+def render_client_report_pdf(html, *, partner_logo=None):
     from weasyprint import HTML
-    return HTML(string=html, url_fetcher=_blocked_url_fetcher).write_pdf()
+    from weasyprint.urls import URLFetcherResponse
+
+    def fetch(url, *args, **kwargs):
+        if partner_logo and url == partner_logo and url.startswith('data:image/png;base64,'):
+            from base64 import b64decode
+            return URLFetcherResponse(url, body=b64decode(url.split(',', 1)[1], validate=True),
+                                      headers={'Content-Type': 'image/png'})
+        return _blocked_url_fetcher(url, *args, **kwargs)
+
+    return HTML(string=html, url_fetcher=fetch).write_pdf()

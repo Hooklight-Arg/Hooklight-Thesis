@@ -29,6 +29,13 @@ h3 { font-size:15px; line-height:1.35; margin:0 0 14px; }
 .cover { position:relative; overflow:hidden; height:1123px; color:white; background:linear-gradient(160deg,#1b3350,#223f63); text-align:center; }
 .cover::before { content:''; position:absolute; top:0; left:0; bottom:0; width:18px; background:var(--orange); z-index:2; }
 .cover-watermark { position:absolute; top:24%; left:56%; height:86%; width:auto; max-width:none; transform:translateX(-50%); opacity:.05; z-index:0; }
+.report-partner .cover { background:linear-gradient(160deg,#0d453d,#173c47); }
+.cover-partner { position:absolute; top:40px; left:52px; right:40px; display:flex; align-items:center; gap:14px; text-align:left; }
+.cover-partner img { width:58px; height:58px; object-fit:contain; }
+.cover-partner strong { font-size:19px; }
+.cover-partner a,.cover-partner small { display:block; color:#fff; overflow-wrap:anywhere; }
+.cover-partner small { opacity:.76; }
+.partner-product-offer { border-top:1px solid var(--line); }
 .cover .mid { position:relative; z-index:1; padding:185px 60px 0 78px; }
 .cover .kicker { color:var(--orange); font-size:14px; font-weight:700; letter-spacing:3.2px; text-transform:uppercase; }
 .cover-accent { width:66px; height:3px; background:var(--orange); margin:17px auto 28px; }

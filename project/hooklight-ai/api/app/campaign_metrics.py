@@ -41,6 +41,12 @@ def load_metrics(cursor, principal, campaign_id, *, email_id=None, revision_id=N
     from .operator_repository import OperatorRepositoryError
     if principal.role not in READ_ROLES:
         raise OperatorRepositoryError('No tiene permiso para leer resultados.', status_code=403)
+    return _load_scoped_metrics(cursor, principal, campaign_id, email_id=email_id, revision_id=revision_id)
+
+
+def _load_scoped_metrics(cursor, principal, campaign_id, *, email_id=None, revision_id=None, include_research=True):
+    from .operator_repository import OperatorRepositoryError
+
     scope = (campaign_id, principal.organization_id)
     campaigns = _rows(cursor, '''SELECT id,name,start_date,end_date,
         COALESCE(results_closed_at,LEAST(results_close_at,clock_timestamp()),clock_timestamp()) AS observed_until
@@ -71,9 +77,10 @@ def load_metrics(cursor, principal, campaign_id, *, email_id=None, revision_id=N
     for key in ('median_open_to_click_seconds', 'first_hour_click_percent'):
         reaction[key] = float(reaction[key]) if reaction[key] is not None else None
     result['reaction_time'] = {**reaction, 'scope': 'campaign', 'event_scope': 'all_recorded_events'}
-    from .research_reporting import report_references
-    references=report_references(cursor,principal,campaign_id)
-    if references:result['research_references']=references
+    if include_research:
+        from .research_reporting import report_references
+        references=report_references(cursor,principal,campaign_id)
+        if references:result['research_references']=references
     result['focus'] = None
     if email_id:
         focus = next((e for e in result['emails'] if e['email_id'] == str(email_id)), None)

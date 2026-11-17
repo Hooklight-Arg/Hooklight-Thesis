@@ -6,10 +6,19 @@
 <title>Informe de resultados Hooklight — {{ organization }}</title>
 <style>{% include 'final_report.css' %}{% include 'final_report_print.css' %}</style>
 </head>
-<body>
+<body{% if partner_brand %} class="report-partner"{% endif %}>
 <div class="wrap"><div class="paper">
   <div class="cover">
+    {% if partner_brand %}
+    <div class="cover-partner">
+      {% if partner_brand.logo %}<img src="{{ partner_brand.logo }}" alt="">{% endif %}
+      <div><strong>{{ partner_brand.legal_name }}</strong>
+      {% if partner_brand.support_email %}<a href="mailto:{{ partner_brand.support_email }}">{{ partner_brand.support_email }}</a>{% endif %}
+      <small>Plataforma Hooklight</small></div>
+    </div>
+    {% else %}
     <img class="cover-watermark" src="{{ watermark_uri }}" alt="" aria-hidden="true">
+    {% endif %}
     <div class="mid">
       <div class="kicker">Informe de resultados</div>
       <div class="cover-accent"></div>
@@ -17,12 +26,12 @@
       {% if organization_cuit %}<p>CUIT {{ organization_cuit }}</p>{% endif %}
       <p class="report-title">Simulación de phishing: cómo respondió tu equipo</p>
     </div>
-    <div class="cover-bottom"><div class="cover-metadata">{% for item in cover_meta %}<div class="meta-item"><div class="k">{{ item.label }}</div><div class="v">{{ item.value }}</div></div>{% endfor %}</div><div class="cover-signoff">Elaborado por Hooklight · Documento confidencial</div></div>
+    <div class="cover-bottom"><div class="cover-metadata">{% for item in cover_meta %}<div class="meta-item"><div class="k">{{ item.label }}</div><div class="v">{{ item.value }}</div></div>{% endfor %}</div><div class="cover-signoff">Elaborado por {{ partner_brand.legal_name if partner_brand else 'Hooklight' }} · Documento confidencial</div></div>
   </div>
   <nav class="toc pad" id="indice" aria-label="Índice del informe"><p class="sec-label">Guía de lectura</p><h2 class="block">Índice del informe</h2><p class="lead">Resultados, interpretación y opciones para continuar.</p><div class="toc-links">
     <a href="#resumen"><span class="toc-entry">Resumen ejecutivo</span><span class="toc-destination" data-target="#resumen"></span></a><a href="#alcance"><span class="toc-entry">{{ section_numbers.alcance }} · Alcance y metodología</span><span class="toc-destination" data-target="#alcance"></span></a>
     {% if section_numbers.resultados is defined %}<a href="#resultados"><span class="toc-entry">{{ section_numbers.resultados }} · Resultados</span><span class="toc-destination" data-target="#resultados"></span></a>{% endif %}
-    {% if segments or emails %}<a href="#detalle"><span class="toc-entry">{{ section_numbers.detalle }} · Segmentos y correo de ejemplo</span><span class="toc-destination" data-target="#detalle"></span></a>{% endif %}
+    {% if segments or emails %}<a href="#detalle"><span class="toc-entry">{{ section_numbers.detalle }} · Segmentos{% if emails %} y correo de ejemplo{% endif %}</span><span class="toc-destination" data-target="#detalle"></span></a>{% endif %}
     <a href="#recomendaciones"><span class="toc-entry">{{ section_numbers.recomendaciones }} · Recomendaciones</span><span class="toc-destination" data-target="#recomendaciones"></span></a><a href="#propuesta"><span class="toc-entry">{{ section_numbers.propuesta }} · Cómo seguimos</span><span class="toc-destination" data-target="#propuesta"></span></a>
     <a href="#metodologia"><span class="toc-entry">Cómo leer el informe y glosario</span><span class="toc-destination" data-target="#metodologia"></span></a>
   </div><div class="quick-reading"><b>Para una lectura rápida</b><p>Empezá por el <a href="#resumen">resumen ejecutivo</a> y las <a href="#recomendaciones">recomendaciones</a>.</p></div><p class="toc-note">Los títulos son enlaces. También podés usar los marcadores del lector PDF.</p></nav>
@@ -134,13 +143,14 @@
     <div class="packs">{% for plan in plans %}<div class="pack-slot"><div class="pack{% if plan.featured %} feat{% endif %}"><div class="plan-label{% if not plan.featured %} plan-label-spacer{% endif %}"{% if not plan.featured %} aria-hidden="true"{% endif %}>{% if plan.featured %}Continuidad sugerida{% else %}&nbsp;{% endif %}</div><div class="pname">{{ plan.name }}</div><div class="pdesc">{{ plan.description }}</div><ul>{% for feature in plan.features %}<li><span class="ck">✓</span>{{ feature }}</li>{% endfor %}</ul></div></div>{% endfor %}</div>
     <p class="lead small-note">Alcance, duración, modalidad y precio se confirman con la empresa antes de contratar.</p>
     <div id="plan" class="next-decision"><b>La decisión ahora</b><p>Elegir la opción de continuidad y designar un referente interno. Con esa persona acordaremos el alcance y las fechas; cada nueva simulación requiere su autorización.</p></div>
-    <div class="cta"><div class="ct"><b>Coordinemos la continuidad</b><p>Escribinos para acordar el próximo paso y quién lo coordinará.</p><p class="contact"><a href="mailto:{{ contact.email }}">{{ contact.email }}</a> · <a href="{{ contact.web }}">{{ contact.web_label }}</a></p></div><div class="actions"><a class="btn" href="mailto:{{ contact.email }}">Acordar el próximo paso</a></div></div>
-    <section class="product-offer"><h3>Más productos de Hooklight</h3>
+    {% set continuation_email = (partner_brand.support_email or offer.support_email) if partner_brand else contact.email %}
+    <div class="cta"><div class="ct"><b>Coordinemos la continuidad</b><p>Escribinos para acordar el próximo paso y quién lo coordinará.</p><p class="contact"><a href="mailto:{{ continuation_email }}">{{ continuation_email }}</a>{% if not partner_brand %} · <a href="{{ contact.web }}">{{ contact.web_label }}</a>{% endif %}</p></div><div class="actions"><a class="btn" href="mailto:{{ continuation_email }}">Acordar el próximo paso</a></div></div>
+    {% if not partner_brand %}<section class="product-offer"><h3>Más productos de Hooklight</h3>
       <dl class="glossary">{% for name, description in offer.products %}
       <div class="glossary-entry"><dt>{{ name }}</dt><dd>{{ description }}</dd></div>{% endfor %}</dl>
       <p><a href="mailto:{{ offer.support_email }}">{{ offer.support_email }}</a>
       {% if offer.web %} · <a href="{{ offer.web }}">{{ offer.web }}</a>{% endif %}</p>
-    </section>
+    </section>{% endif %}
   </div>
   <div class="foot" id="metodologia">
     <h2 class="block">Cómo leer el informe y glosario</h2>
@@ -157,5 +167,15 @@
     <div class="eth"><b>Uso ético.</b> Finalidad educativa y preventiva. Estos resultados no deben utilizarse con fines disciplinarios ni para exponer a personas individuales.</div>
     <div class="brand-line">Documento confidencial · Uso interno de la organización{% if authorization_id %} · Autorización {{ authorization_id }}{% endif %}</div>
   </div>
+  {% if partner_brand %}
+  <section class="pad product-offer partner-product-offer">
+    <h2 class="block">Más productos de Hooklight</h2>
+    <dl class="glossary">{% for name, description in offer.products %}
+      <div class="glossary-entry"><dt>{{ name }}</dt><dd>{{ description }}</dd></div>{% endfor %}</dl>
+    <p>Pedilo a <strong>{{ offer.partner_name }}</strong> o directamente a Hooklight.</p>
+    <p>{% if offer.partner_email %}<a href="mailto:{{ offer.partner_email }}">{{ offer.partner_email }}</a> · {% endif %}<a href="mailto:{{ offer.support_email }}">{{ offer.support_email }}</a>
+      {% if offer.web %} · <a href="{{ offer.web }}">{{ offer.web }}</a>{% endif %}</p>
+  </section>
+  {% endif %}
 </div></div></div>
 </body></html>

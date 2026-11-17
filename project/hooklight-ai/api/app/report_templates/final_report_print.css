@@ -5,7 +5,11 @@
  @bottom-right { content:'Página ' counter(page); font:10.667px 'DejaVu Sans',sans-serif; color:#475b70; padding-right:52px; }
 }
 @page cover { margin:0; counter-increment:page 0; @bottom-left { content:none; } @bottom-right { content:none; } }
+@page partner-report {
+ @bottom-left { content:'Plataforma Hooklight'; }
+}
 @media print {
+ .report-partner { page:partner-report; }
  html { font-family:'DejaVu Sans',sans-serif; font-size:13.5px; }
  body { background:white; }
  .wrap { margin:0; padding:0; max-width:none; }

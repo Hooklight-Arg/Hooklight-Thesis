@@ -1,7 +1,7 @@
 from .admin_audit import connect as audited_connect
 import os
 from pathlib import Path
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 
 from .auth import AuthPrincipal
@@ -48,9 +48,11 @@ class CampaignFinalReportData:
     sent_emails: tuple[dict, ...] = ()
     click_timeline: tuple[dict, ...] = ()
     organization_cuit: str | None = None
+    site_segments: tuple[dict, ...] = ()
 
 
-def load_campaign_final_report(campaign_id: str, principal: AuthPrincipal) -> CampaignFinalReportData:
+def load_campaign_final_report(campaign_id: str, principal: AuthPrincipal, *, partner_client_id=None) -> CampaignFinalReportData:
+    aggregate_only = partner_client_id is not None
     database_url = os.getenv("HOOKLIGHT_DATABASE_URL", "").strip()
     if not database_url:
         raise FinalReportError("La base de datos del informe no esta configurada.", status_code=503)
@@ -65,6 +67,18 @@ def load_campaign_final_report(campaign_id: str, principal: AuthPrincipal) -> Ca
             connection.read_only = True
             with connection.cursor() as cursor:
                 cursor.execute("SET LOCAL ROLE hooklight_rls_runtime")
+                if aggregate_only:
+                    if principal.role not in {'platform_admin', 'partner_admin', 'partner_manager', 'partner_analyst'}:
+                        raise FinalReportError('No tiene permiso para leer el informe de la cartera.', status_code=403)
+                    cursor.execute("""SELECT set_config('hooklight.organization_id', %s, true),
+                        set_config('hooklight.actor_user_id', %s, true),
+                        set_config('hooklight.token_kind', %s, true)""",
+                        (principal.organization_id, principal.user_id, principal.token_kind))
+                    cursor.execute('SELECT organization_id FROM hooklight_partner_client_scope(%s)', (partner_client_id,))
+                    client = cursor.fetchone()
+                    if not client:
+                        raise FinalReportError('Informe no disponible.', status_code=404)
+                    principal = replace(principal, organization_id=str(client[0]))
                 cursor.execute("SELECT set_config('hooklight.organization_id', %s, TRUE)", (principal.organization_id,))
                 cursor.execute(
                     """
@@ -78,9 +92,9 @@ def load_campaign_final_report(campaign_id: str, principal: AuthPrincipal) -> Ca
                     JOIN organizations o ON o.id = c.organization_id
                     LEFT JOIN organization_authorizations consent_record
                       ON consent_record.id=c.authorization_id AND consent_record.organization_id=c.organization_id
-                    WHERE c.id = %s AND c.organization_id = %s::uuid
+                    WHERE c.id = %s AND c.organization_id = %s::uuid AND (NOT %s OR c.status <> 'archived')
                     """,
-                    (campaign_id, principal.organization_id),
+                    (campaign_id, principal.organization_id, aggregate_only),
                 )
                 campaign = cursor.fetchone()
                 if campaign is None:
@@ -130,11 +144,14 @@ def load_campaign_final_report(campaign_id: str, principal: AuthPrincipal) -> Ca
                     (campaign_id,),
                 )
                 generation_modes = tuple(row[0] for row in cursor.fetchall())
-                from .campaign_metrics import load_metrics
-                metrics = load_metrics(cursor, principal, campaign_id)
+                from .campaign_metrics import _load_scoped_metrics, load_metrics
+                metrics = (_load_scoped_metrics(cursor, principal, campaign_id, include_research=False) if aggregate_only
+                           else load_metrics(cursor, principal, campaign_id))
                 risk_score, area_segments, age_segments = _load_client_metrics(cursor, principal, campaign_id)
                 from .report_email_projection import load_sent_report_emails
-                sent_emails = load_sent_report_emails(cursor, principal, campaign_id)
+                sent_emails = () if aggregate_only else load_sent_report_emails(cursor, principal, campaign_id)
+                site_segments = _load_site_segments(cursor, campaign_id, principal.organization_id,
+                                                    campaign[3], campaign[5]) if aggregate_only else ()
                 from .report_charts import load_click_timeline
                 click_timeline = load_click_timeline(cursor, principal, campaign_id, campaign[5])
                 if metrics['emails']:
@@ -164,7 +181,7 @@ def load_campaign_final_report(campaign_id: str, principal: AuthPrincipal) -> Ca
         metrics=metrics,
         hooklight_risk_score=risk_score, area_segments=area_segments, age_segments=age_segments,
         authorization_id=campaign[12], retention_days=campaign[13], sent_emails=sent_emails,
-        click_timeline=click_timeline, organization_cuit=campaign[14],
+        click_timeline=click_timeline, organization_cuit=campaign[14], site_segments=site_segments,
     )
 
 
@@ -193,12 +210,29 @@ def _load_client_metrics(cursor, principal, campaign_id):
     return score, *segments
 
 
+def _load_site_segments(cursor, campaign_id, organization_id, start, closed_at):
+    from .metric_cohort import cohort_sql, parameters
+
+    cursor.execute(cohort_sql() + """
+        SELECT COALESCE(NULLIF(site_name, ''), 'Sede sin informar') AS label,
+               count(DISTINCT participant_id) AS sent_users,
+               count(DISTINCT participant_id) FILTER (WHERE clicked) AS click_users
+        FROM flags
+        WHERE recipient_type = 'individual'
+        GROUP BY site_id, label
+        HAVING count(DISTINCT participant_id) >= 5
+        ORDER BY label, site_id
+    """, parameters(start, closed_at, campaign=campaign_id, organization=organization_id))
+    return tuple(dict(label=label, sent_users=sent, click_users=clicks)
+                 for label, sent, clicks in cursor.fetchall())
+
+
 def client_report_summary(data: CampaignFinalReportData) -> dict:
     """Whitelist aggregate values, with canonical accepted-cohort rates first."""
     total = (data.metrics or {}).get('total')
     summary = {
         'hooklight_risk_score': data.hooklight_risk_score,
-        'area_segments': data.area_segments, 'age_segments': data.age_segments,
+        'area_segments': data.area_segments, 'age_segments': data.age_segments, 'site_segments': data.site_segments,
         'reaction_time': (data.metrics or {}).get('reaction_time'),
         'organization_cuit': data.organization_cuit,
         'authorization_id': data.authorization_id, 'retention_days': data.retention_days,
@@ -238,19 +272,22 @@ def client_report_summary(data: CampaignFinalReportData) -> dict:
     return summary
 
 
-def build_campaign_final_report_html(data: CampaignFinalReportData) -> str:
+def build_campaign_final_report_html(data: CampaignFinalReportData, *, partner_brand=None) -> str:
     from .client_report import build_client_report_html
     summary = client_report_summary(data)
     summary['research_references'] = (data.metrics or {}).get('research_references', ())
     summary['dimension_metrics'] = data.metrics
     return build_client_report_html(data.organization_name, data.authorized_start_at, data.authorized_end_at,
-                                    data.results_close_at, summary)
+                                    data.results_close_at, summary, partner_brand=partner_brand)
 
 
-def build_campaign_final_report_pdf(data: CampaignFinalReportData) -> bytes:
+def build_campaign_final_report_pdf(data: CampaignFinalReportData, *, partner_brand=None) -> bytes:
     from .client_report import render_client_report_pdf
     try:
-        return render_client_report_pdf(build_campaign_final_report_html(data))
+        html = build_campaign_final_report_html(data, partner_brand=partner_brand)
+        if partner_brand and partner_brand.get('logo'):
+            return render_client_report_pdf(html, partner_logo=partner_brand['logo'])
+        return render_client_report_pdf(html)
     except (ImportError, OSError) as exc:
         raise FinalReportError('El motor del informe PDF no está disponible. Revisá la instalación de WeasyPrint y sus bibliotecas.', status_code=503) from exc
 
