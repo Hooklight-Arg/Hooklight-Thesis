@@ -8,7 +8,7 @@
     simulation:{name:'Simulator',icon:'simulator',start:'#/global',description:'Creá campañas y seguí quién abre, hace clic o reporta.'},
     guard:{name:'Guard',icon:'guard',start:'#/products/guard',open:'https://mail.google.com/mail/u/0/',description:'Mirá cómo la extensión de Gmail analiza y marca el riesgo.',menu:[['overview','Resumen'],['configuration','Configuración'],['emails','Correos analizados']]},
     verify:{name:'Verify',icon:'verify',start:'#/products/verify',open:'/soluciones/verify.html',description:'Revisá mensajes y enlaces sospechosos y lo que consulta el equipo.',menu:[['overview','Resumen'],['consultations','Consultas'],['quota','Configuración del producto']]},
-    academy:{name:'Academy',icon:'academy',start:'#/products/academy',open:'/soluciones/academy.html',description:'Asigná ejercicios y seguí el avance de formación de cada persona.',menu:[['overview','Ejercicios'],['progress','Progreso'],['configuration','Configuración del producto']]},
+    academy:{name:'Academy',icon:'academy',start:'#/products/academy',open:'/soluciones/academy.html',description:'Seguí la práctica y el avance de formación de cada persona.',menu:[['overview','Resumen'],['progress','Progreso'],['configuration','Configuración del producto']]},
     partner:{name:'Partner',icon:'partner',start:'#/products/partner',open:'/partner/',description:'Gestioná revendedores y las organizaciones a cargo de cada uno.',menu:[['overview','Resumen'],['configuration','Configuración del producto']]}
   };
   const administration={
@@ -61,6 +61,7 @@
   function sidebar(product,r,admin,navIcon,role='platform_admin'){const p=products[product];return `<div class="sidebar-links"><p class="nav-group">${p.name}</p>${p.menu.filter(([key])=>!(product==='academy'&&role==='analyst'&&key==='progress')).map(([key,label])=>`<a class="nav-item${r.view==='product'&&r.section===key?' active':''}" ${r.view==='product'&&r.section===key?'aria-current="page"':''} href="#/products/${product}${key==='overview'?'':'/'+key}">${navIcon(menuIcons[key]||'activity')}<span>${label}</span></a>`).join('')}${adminLink(admin,r,navIcon)}</div>`;}
   function attentionRank(row,product){
     if(!row.active||row.kind==='partner'||!row.products.includes(product))return 0;
+    if(row.product_attention!=null)return row.product_attention;
     if(product==='verify'&&row.quota_level==='full')return 1;
     if(product==='verify'&&row.quota_level==='near')return 2;
     return row.usage[product]===0&&(product!=='academy'||!row.academy_active)?3:0;
@@ -68,6 +69,7 @@
   function attentionLabel(rank,product){
     if(rank===1)return 'Cuota agotada';
     if(rank===2)return 'Cerca del límite de Verify';
+    if(rank===4)return 'Baja tasa de finalización';
     return product==='academy'?'Sin actividad registrada en el período':'Sin uso en el período';
   }
   function openPartner(token,portfolio){
@@ -132,6 +134,17 @@ function createProductWorkspace({api,state,escapeHtml:E,context,current,allOrgan
     if(section==='audit')host.insertAdjacentHTML('beforeend','<a class="button secondary" href="#/activity">Consultar actividad existente →</a>');
   }
   async function product(route,version){
+    if(state.user.role==='platform_admin'&&['guard','verify','academy'].includes(route.product)&&
+       ['overview','emails','consultations','progress'].includes(route.section)){
+      const p=P.products[route.product];
+      heading(p.name,`Uso de ${p.name} en todas las organizaciones.`,p.name);
+      el('navigation-icon').innerHTML=P.icon(p.icon);
+      el('navigation-panel').dataset.kind='product';
+      addSubscriberLink(route.product);
+      el('navigation-actions').insertAdjacentHTML('beforeend',`<a class="button primary" href="${P.surface(route.product)}" target="_blank" rel="noopener">Abrir ${p.name} ↗</a>`);
+      await HooklightProductSummary.mount({host:el('navigation-results'),api,E,product:route.product,section:route.section,current:()=>current(version)});
+      return;
+    }
     if(route.product==='partner'){
       const host=el('navigation-results');heading('Partner','Gestioná revendedores y las organizaciones a cargo de cada uno.','Partner');
       el('navigation-icon').innerHTML=P.icon('partner');
@@ -198,6 +211,7 @@ function createProductWorkspace({api,state,escapeHtml:E,context,current,allOrgan
   }
   let usageChart,chartTheme;
   function resetUsageChart(){
+    window.HooklightProductSummary?.destroy();
     chartTheme?.disconnect();
     usageChart?.destroy();
     chartTheme=usageChart=null;

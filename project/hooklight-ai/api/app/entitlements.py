@@ -338,6 +338,26 @@ class SubscriberEmailSearch(BaseModel):
     email: str = Field(min_length=3, max_length=254)
 
 
+@router.get('/v1/administration/entitlements/product-summary/{product}')
+def product_summary(product: str, period: str = '30', start: str | None = None, end: str | None = None,
+                    origin: str = '', organization: UUID | None = None, view: str = '', page: int = 0,
+                    principal=Depends(admin)):
+    if page < 0 or page > 10000:
+        raise HTTPException(422, 'Página inválida.')
+    from .product_summary import load_summary
+    with database() as c:
+        c.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY')
+        authority(c, principal)
+        return load_summary(c, product, period=period, start=start, end=end, origin=origin,
+                            organization=organization, view=view, page=page)
+
+
+@router.get('/operator/product-summary.js', include_in_schema=False)
+def product_summary_script():
+    from pathlib import Path
+    return FileResponse(Path(__file__).parent / 'static' / 'product-summary.js', media_type='text/javascript')
+
+
 @router.post('/v1/administration/entitlements/subscriber-email-search')
 def subscriber_email_search(body: SubscriberEmailSearch, principal=Depends(admin)):
     with database() as c:

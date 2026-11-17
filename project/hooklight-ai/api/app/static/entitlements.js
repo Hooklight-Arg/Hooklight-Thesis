@@ -109,10 +109,14 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
  }else{
    const queryParams=new URLSearchParams(location.hash.split('?')[1]);
    const filterProduct=queryParams.get('product');
+   const summaryPage=queryParams.get('summary')==='1'&&['guard','verify','academy'].includes(filterProduct);
    const attentionPage=queryParams.get('attention')==='1'&&['guard','verify','academy'].includes(filterProduct);
    const filterDays=Number(queryParams.get('days'));
-   const days=attentionPage&&[7,30,90].includes(filterDays)?filterDays:30;
-   const projection=await api(base+'/subscriber-usage?days='+days);
+   let days=attentionPage&&[7,30,90].includes(filterDays)?filterDays:30;
+   const summaryFilters=new URLSearchParams();
+   for(const key of ['period','start','end','origin','organization'])if(queryParams.has(key))summaryFilters.set(key,queryParams.get(key));
+   const projection=await api(summaryPage?base+'/product-summary/'+filterProduct+'?'+summaryFilters:base+'/subscriber-usage?days='+days);
+   days=projection.days;
    if(!active())return;
    const rows=projection.subscribers;
    const names={simulation:'Simulator',guard:'Guard',verify:'Verify',academy:'Academy'};
@@ -120,7 +124,7 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
    const directorySections={all:'Todos',...sectionNames};
    const productKeys=Object.keys(names);
    const directDetail=rows.find(row=>row.id===queryParams.get('subscriber'));
-   const originQuery=['direct','partner'].includes(queryParams.get('origin'))?queryParams.get('origin'):'';
+   const originQuery=['direct','partner'].includes(queryParams.get('origin'))||queryParams.get('origin')?.startsWith('name:')?queryParams.get('origin'):'';
    const normalize=value=>String(value??'').normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('es');
    const number=new Intl.NumberFormat('es-AR',{maximumFractionDigits:1});
    const fmt=value=>value==null?'Sin datos':number.format(value);
@@ -170,7 +174,7 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
        rows.filter(row=>row.active&&row.quota_level==='near').length+' cerca del límite · '+rows.filter(row=>row.active&&row.quota_level==='full').length+' agotadas'],
      ...(days===30?[['Sin uso en 30 días',rows.filter(row=>row.unused).length,'Con plan activo']]:[])
    ];
-   content.innerHTML=`<div data-subscriber-directory><div class="ent-row ent-section-heading"><div><h2>Suscriptores</h2><p>Planes, origen y uso de los últimos ${days} días.</p></div><button class="button primary" type="button" data-enroll>Vincular suscriptor</button></div>
+   content.innerHTML=`<div data-subscriber-directory><div class="ent-row ent-section-heading"><div><h2>Suscriptores</h2><p>${summaryPage?`Uso del ${date(projection.start+'T12:00:00-03:00')} al ${date(projection.end+'T12:00:00-03:00')}`:`Planes, origen y uso de los últimos ${days} días.`}</p></div><button class="button primary" type="button" data-enroll>Vincular suscriptor</button></div>
      <div class="ent-usage-stats">${indicators.map(([label,count,hint],index)=>`<article${index===2&&count>0?' class="ent-usage-warning"':''}><button class="ent-stat-link" type="button" data-indicator="${index}"><span>${label}</span><strong>${count}</strong>${hint?`<small>${hint}</small>`:''}</button></article>`).join('')}</div>
      <div class="ent-tabs" role="group" aria-label="Tipo de suscriptor">${Object.entries(directorySections).map(([type,label])=>`<button type="button" data-type="${type}" aria-pressed="false">${label}${type==='all'?'':`<span>${rows.filter(row=>row.kind===type).length}</span>`}</button>`).join('')}</div>
      <form class="ent-filters" aria-label="Filtrar suscriptores"><label>Buscar<input type="search" name="search" placeholder="Nombre, correo, CUIT"></label>
@@ -207,7 +211,7 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
        ${row.active?'<button class="button secondary" type="button" data-suspend>Suspender</button>':''}</div></div>
        <section><h3>Origen</h3><p>${E(origin(row))}${row.enrolled_at?' · Cliente desde '+date(row.enrolled_at):''}${row.linked_since?' · En cartera desde '+date(row.linked_since):''}</p>
        ${row.partner_names.length?'<p>Simulator lo opera el partner.</p>':''}</section>
-       <h3>Uso por producto · últimos ${days} días</h3><div class="ent-usage-stats">${productKeys.map(key=>`<article data-product="${key}">${productTitle(key)}<div>${value(row,key,true)}</div>
+       <h3>${summaryPage?`Uso de ${names[filterProduct]} · ${date(projection.start+'T12:00:00-03:00')} al ${date(projection.end+'T12:00:00-03:00')}`:`Uso por producto · últimos ${days} días`}</h3><div class="ent-usage-stats">${(summaryPage?[filterProduct]:productKeys).map(key=>`<article data-product="${key}">${productTitle(key)}<div>${value(row,key,true)}</div>
        ${key==='verify'&&row.quota?.renews_at?`<small>Podés hacer otra el ${E(renewalLabel(row.quota.renews_at))}.</small>`:''}</article>`).join('')}</div>
        ${row.near_limit&&row.partner_names.length===1?`<p><button class="button secondary" type="button" data-quota-notice>Avisar a ${E(row.partner_names[0])}</button> <span role="status" data-quota-status></span></p>`:''}
        <h3>Plan y productos</h3><p>${E(row.plan_name||'Sin plan')} · ${row.products.filter(key=>names[key]).map(key=>productTitle(key)).join(' ')||'Sin productos incluidos'}</p>
@@ -254,7 +258,7 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
      const emailMatches=emailSearch?.query===form.elements.search.value.trim()?emailSearch.ids:[];
      const matches=rows.filter(row=>(type==='all'||row.kind===type)&&(!query||emailMatches.includes(row.id)||normalize([row.name,row.masked_email,row.cuit].join(' ')).includes(query))&&
        (!plan||(row.plan_code||'none')===plan)&&(!stateFilter||flags(row)===stateFilter)&&(!product||row.products.includes(product))&&
-       (!onlyAttention||priority(row))&&
+       (!onlyAttention||priority(row))&&(!summaryPage||queryParams.get('activity')!=='1'||row.product_total>0||row.product_people>0)&&
        (!source||(source==='direct'?!row.partner_names.length:source==='partner'?row.partner_names.length:row.partner_names.includes(source.slice(5)))));
      const selected=indicator===null?matches:matches.filter(row=>indicator===0?row.active&&row.plan_code:indicator===1?row.kind==='company'&&row.partner_names.length:indicator===2?row.near_limit:row.unused);
      matches.splice(0,matches.length,...selected);
@@ -267,7 +271,8 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
        const initials=row.name.trim().split(/\s+/).slice(0,2).map(word=>Array.from(word)[0]).join('').toLocaleUpperCase('es-AR');
        const nameCell=`<div class="pa-person"><span class="pa-avatar" aria-hidden="true">${E(initials)}</span><div><strong>${E(row.name)}</strong><small>${E(row.kind==='person'?row.masked_email:row.industry)}</small></div></div>`;
        const planCell=E(row.plan_name||'Sin plan');
-       const cells=[chip(origin(row)),planCell,`<div class="ent-product-icons">${row.products.map(key=>`<span tabindex="0" data-product="${E(key)}" title="${E((names[key]||key)+': '+fmt(row.usage[key]??0)+' en 30 días')}" aria-label="${E((names[key]||key)+': '+fmt(row.usage[key]??0)+' en 30 días')}">${productIcon(key)}</span>`).join('')||'—'}</div>`];
+       const usageHint=key=>(names[key]||key)+(summaryPage&&key!==filterProduct?'':': '+fmt(row.usage[key])+' en '+days+' días');
+       const cells=[chip(origin(row)),planCell,`<div class="ent-product-icons">${row.products.map(key=>`<span tabindex="0" data-product="${E(key)}" title="${E(usageHint(key))}" aria-label="${E(usageHint(key))}">${productIcon(key)}</span>`).join('')||'—'}</div>`];
        const alert=onlyAttention&&priority(row)===3?chip(P.attentionLabel(3,product),false):status(row);
        return `<tr><th scope="row">${nameCell}</th>${[...cells,alert].map(cell=>`<td>${cell}</td>`).join('')}<td><button class="ent-detail-action" type="button" data-detail="${E(row.id)}">Ver detalle <span aria-hidden="true">→</span></button></td></tr>`;
      }).join('')}</tbody></table></div>`:'<p>No hay suscriptores para estos filtros.</p>';
@@ -315,7 +320,7 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
      draw();
    }
    content.querySelectorAll('[data-type]').forEach(button=>button.onclick=()=>chooseType(button.dataset.type));
-   chooseType(directDetail?.kind||(attentionPage?'all':'company'),true);
+   chooseType(directDetail?.kind||(attentionPage||summaryPage?'all':'company'),true);
    content.querySelectorAll('[data-indicator]').forEach(button=>button.onclick=()=>{
      chooseType('all');indicator=Number(button.dataset.indicator);page=0;draw();
      content.querySelectorAll('[data-indicator]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
