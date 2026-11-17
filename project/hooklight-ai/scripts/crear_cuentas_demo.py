@@ -74,8 +74,8 @@ ACCOUNTS = (
               'Iniciá sesión en Academy. Debe aparecer únicamente tu organización y su recorrido de aprendizaje.', key)
       for key, name in ORGANIZATIONS.items() if key != 'partner'),
     Account('productos', 'verify', 'member', 'Verify Gratis', 'Verify',
-            'Llegar al límite del plan Gratis', 'Hacer una consulta por semana en Verify',
-            'Hacer otra consulta cuando se agota el cupo', 'Hacé una consulta con texto ficticio. Aparece «Sin consultas» y se deshabilita el botón.'),
+            'Llegar al límite del plan Gratis', 'Hacer tres consultas por semana en Verify',
+            'Hacer otra consulta cuando se agota el cupo', 'Hacé tres consultas con texto ficticio. Después aparece «Sin consultas» y se deshabilita el botón.'),
     Account('productos', 'guard', 'member', 'Guard Gratis', 'Guard',
             'Comprobar el acceso de Guard', 'Consultar el estado de Guard y entrar a la extensión de Gmail',
             'Acceder a Academy con esta cuenta', 'Iniciá sesión. Guard debe figurar habilitado para la cuenta.'),

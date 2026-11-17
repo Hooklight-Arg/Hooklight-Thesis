@@ -42,14 +42,16 @@
     }
     var plan = quota.plan_name || ({ free: "Gratis", plus: "Plus", pro: "Pro", clients: "Clientes" })[quota.plan] || quota.plan;
     var label = quota.plan === "internal" ? "Equipo Hooklight" : "Plan " + plan;
+    var frequency=quota.window_hours===168?"por semana":quota.window_hours===720?"por mes":quota.window_hours===24?"por día":"cada "+quota.window_hours+" horas";
+    if(quota.limit!=null)label+=" · "+quota.limit+" "+(quota.limit===1?"consulta":"consultas")+" "+frequency;
     if(quota.security_limited) return label + ' · Alcanzaste un límite de seguridad de Verify.' + (quota.next_available_at ? ' Podés volver a consultar el '+renewalLabel(quota.next_available_at)+'.' : '');
-    var period = quota.window_hours === 720 ? " en los últimos 30 días" : quota.window_hours === 168 ? " esta semana" : quota.window_hours === 24 ? " hoy" : "";
+    var period = quota.window_hours === 720 ? " en los últimos 30 días" : quota.window_hours === 168 ? " en los últimos 7 días" : quota.window_hours === 24 ? " hoy" : "";
     if (quota.remaining > 0) {
       return label + " · " + (quota.remaining === 1 ? "Te queda 1 consulta" : "Te quedan " + quota.remaining + " consultas") + period + ".";
     }
     var used = quota.limit === 1 ? "Ya usaste tu consulta" : "Ya usaste todas tus consultas";
-    return label + " · " + used + (quota.window_hours===720 ? " de los últimos 30 días" : period ? " de" + period : " del plan") + "."
-      + (quota.next_available_at ? " Podés hacer otra el " + renewalLabel(quota.next_available_at) + "." : "");
+    return label + " · " + used + (quota.window_hours===720 ? " de los últimos 30 días" : quota.window_hours===168 ? " de los últimos 7 días" : period ? " de" + period : " del plan") + "."
+      + (quota.next_available_at ? " Se libera una consulta el " + renewalLabel(quota.next_available_at) + "." : "");
   }
 
   function renderQuota(quota) {

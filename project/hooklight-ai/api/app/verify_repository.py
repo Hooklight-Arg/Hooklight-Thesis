@@ -12,7 +12,8 @@ from .runtime_config import privacy_hash_secret
 from .models import EmailAnalysisResponse, VerifyPlanChangeRequest, VerifyPlanChangeResponse, VerifyQuotaResponse
 
 
-FREE_WINDOW_DAYS = 7
+# Legacy service helpers are not the HTTP quota authority (entitlements.quota is).
+# Read the live Free plan here too, so direct legacy callers honor migrations.
 PLUS_DAILY_ABUSE_LIMIT = 120
 
 
@@ -174,19 +175,20 @@ def _usage_for_update(cursor, hashed_visitor: str, *, lock: bool) -> VerifyUsage
         next_available = oldest + timedelta(hours=24) if used >= PLUS_DAILY_ABUSE_LIMIT else None
         return VerifyUsage("plus", plus_expires_at, None, next_available)
 
-    cursor.execute(
-        "SELECT MAX(created_at) FROM verify_consultations WHERE visitor_hash = %s",
-        (hashed_visitor,),
-    )
-    latest = cursor.fetchone()[0]
-    next_available = latest + timedelta(days=FREE_WINDOW_DAYS) if latest else None
-    return VerifyUsage("free", None, 1 if next_available is None or next_available <= now else 0, next_available)
+    cursor.execute("SELECT verify_limit,verify_window_hours FROM entitlement_plans WHERE code='free'")
+    limit,hours=cursor.fetchone()
+    cursor.execute('''SELECT count(*),(array_agg(created_at ORDER BY created_at DESC))[%s]
+        FROM verify_consultations WHERE visitor_hash=%s AND created_at>now()-make_interval(hours=>%s)''',
+        (limit,hashed_visitor,hours))
+    used,renews_from=cursor.fetchone()
+    next_available=renews_from+timedelta(hours=hours) if renews_from else None
+    return VerifyUsage("free",None,max(0,limit-used),next_available)
 
 
 def _enforce_quota(usage: VerifyUsage) -> None:
     now = datetime.now(timezone.utc)
     if usage.plan == "free" and usage.remaining == 0 and usage.next_available_at:
         retry = max(1, int((usage.next_available_at - now).total_seconds()))
-        raise VerifyQuotaExceededError("La consulta Gratis ya fue utilizada esta semana.", retry)
+        raise VerifyQuotaExceededError("Ya usaste las consultas de tu plan Gratis. Consultá cuándo se libera otra.", retry)
     if usage.plan == "plus" and usage.next_available_at is not None:
         raise VerifyQuotaExceededError("Se alcanzó el control antiabuso diario de Plus.", 86400)

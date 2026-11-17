@@ -55,9 +55,9 @@ def test_verify_analyzes_without_persisting_raw_content(monkeypatch):
     assert saved["hashed_visitor"] != str(VISITOR_ID)
 
 
-def test_free_plan_allows_one_consultation_each_seven_days():
+def test_legacy_free_plan_enforces_exhausted_quota():
     now = datetime.now(timezone.utc)
-    available = verify_repository.VerifyUsage("free", None, 1, None)
+    available = verify_repository.VerifyUsage("free", None, 3, None)
     verify_repository._enforce_quota(available)
 
     exhausted = verify_repository.VerifyUsage("free", None, 0, now + timedelta(days=6))

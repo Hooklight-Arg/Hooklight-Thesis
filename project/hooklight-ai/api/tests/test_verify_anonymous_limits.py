@@ -27,7 +27,7 @@ def test_ip_identity_is_keyed_and_normalizes_mapped_ipv4(monkeypatch):
 def test_both_windows_choose_the_real_next_available_time(minute,daily,seconds):
     now=datetime.now(timezone.utc);c=Mock()
     c.execute.return_value.fetchone.return_value=dict(minute_used=minute,minute_from=now,daily_used=daily,daily_from=now)
-    result=anonymous_ip_quota(c,VerifyQuotaResponse(plan='free',remaining=4),'ip-hash')
+    result=anonymous_ip_quota(c,VerifyQuotaResponse(plan='free',remaining=3),'ip-hash')
     assert result.security_limited and result.remaining==0
     assert result.next_available_at==now+timedelta(seconds=seconds)
 
@@ -41,5 +41,5 @@ def test_signed_in_requests_skip_ip_counters():
 
 def test_below_both_limits_preserves_free_quota():
     c=Mock();c.execute.return_value.fetchone.return_value=dict(minute_used=9,daily_used=19,minute_from=None,daily_from=None)
-    q=VerifyQuotaResponse(plan='free',remaining=3)
+    q=VerifyQuotaResponse(plan='free',remaining=2)
     assert anonymous_ip_quota(c,q,'ip-hash') is q

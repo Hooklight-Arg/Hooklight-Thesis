@@ -323,6 +323,17 @@ def partner_summary(principal=Depends(admin)):
           (SELECT count(*) FROM partner_enrollments WHERE submitted_at IS NOT NULL AND decision IS NULL) AS pending
         ''').fetchone()
 
+
+@router.get('/v1/verify/plans')
+def public_verify_plans():
+    """Public commercial copy comes from the same plan windows as enforcement."""
+    with database() as c:
+        c.read_only=True
+        return c.execute('''SELECT p.code,p.name,p.audience,p.verify_limit,p.verify_window_hours
+          FROM entitlement_plans p JOIN entitlement_plan_products pp ON pp.plan_code=p.code
+          WHERE pp.product_code='verify' AND p.code IN ('free','plus','pro','clients')
+          ORDER BY p.code''').fetchall()
+
 @router.get('/v1/administration/entitlements/subscriber-usage')
 def subscriber_usage(days: int = 30, principal=Depends(admin)):
     if days not in {7, 30, 90}:

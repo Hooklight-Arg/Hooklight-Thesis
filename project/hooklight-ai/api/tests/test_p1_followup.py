@@ -15,8 +15,8 @@ def test_reason_optional_normally_and_ten_characters_when_manual(decision):
     assert SubmissionReview(**payload,manual_verification=True,notes='1234567890').notes=='1234567890'
 
 def test_free_has_no_daily_query():
-    c=Mock();c.execute.return_value.fetchone.return_value={'used':3,'renews_from':None}
-    result=quota(c,'subject',dict(code='free',verify_limit=4,verify_window_hours=720,verify_daily_limit=None))
+    c=Mock();c.execute.return_value.fetchone.return_value={'used':2,'renews_from':None}
+    result=quota(c,'subject',dict(code='free',verify_limit=3,verify_window_hours=168,verify_daily_limit=None))
     assert result.remaining==1 and not result.security_limited
     assert c.execute.call_count==1
 
