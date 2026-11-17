@@ -310,6 +310,7 @@ class EmailAnalysisRequest(BaseModel):
     attachments: list[str] = Field(default_factory=list)
     link_details: list[EmailLinkEvidence] = Field(default_factory=list, max_length=100)
     reply_to: str = Field(default="", max_length=320)
+    sender_verification: Literal['unavailable', 'gmail_verified'] = 'unavailable'
 
 
 class RiskReason(BaseModel):

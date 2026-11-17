@@ -43,6 +43,7 @@
 }
 
 .hooklight-trigger:disabled { cursor: wait !important; }
+.hooklight-reload { padding:9px 15px; border:0; border-radius:8px; background:#32c9a0; color:#06231b; font-weight:700 !important; }
 
 .hooklight-shield {
   display: inline-grid;

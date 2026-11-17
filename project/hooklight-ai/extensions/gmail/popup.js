@@ -11,6 +11,15 @@ const retryConnection = document.querySelector("#retry-connection");
 const internalId = "5241b34f-8cf7-5b66-8066-86ea741e0280";
 document.querySelector("#environment").textContent = self.HOOKLIGHT_GUARD_CONFIG.environment;
 
+function popupError(value) {
+  const text=String(value || '');
+  if (/extension context invalidated|context invalidated/i.test(text)) return 'Guard se actualizó. Cerrá y volvé a abrir este popup.';
+  if (/contrase[nñ]a|credenciales|password|invalid credentials/i.test(text)) return 'No se pudo ingresar. Revisá el correo y la contraseña.';
+  if (/sesion|sesión|session/i.test(text)) return 'La sesión venció. Volvé a iniciar sesión en Guard.';
+  if (/plan|permiso|autorizad|forbidden/i.test(text)) return 'Guard no está disponible para esta cuenta. Revisá su acceso.';
+  return 'No se pudo conectar con Guard. Verificá la conexión y volvé a intentar.';
+}
+
 async function refresh() {
   document.querySelector('#last-analysis').hidden = true;
   setBusy(true);
@@ -24,7 +33,7 @@ async function refresh() {
     detailElement.hidden = false;
     detailElement.classList.remove("blocked");
     statusElement.textContent = "Iniciá sesión para usar Hooklight.";
-    detailElement.textContent = response?.error || "El acceso requiere una cuenta personal u organizacional autorizada.";
+    detailElement.textContent = response?.error ? popupError(response.error) : "El acceso requiere una cuenta personal u organizacional autorizada.";
     const capabilities = await chrome.runtime.sendMessage({type: "HOOKLIGHT_AUTH_CAPABILITIES"}).catch(() => null);
     if (!capabilities || capabilities.network_error || response?.network_error) {
       statusElement.textContent = "No se pudo conectar con Hooklight. ¿Está encendido?";
@@ -56,7 +65,7 @@ async function refresh() {
     ? `Listo para analizar un correo elegido en ${user.organization_name}.`
     : !permission_enabled
       ? "Guard no está disponible con tu plan."
-      : blocked_reason || "Guard no está disponible para esta cuenta.";
+      : blocked_reason ? popupError(blocked_reason) : "Guard no está disponible para esta cuenta.";
   detailElement.classList.toggle("blocked", !response.data.available);
   loginButton.hidden = true;
   localForm.hidden = true;
@@ -83,7 +92,7 @@ async function changeContext(value) {
     await refresh();
     if (!result?.ok) {
       detailElement.hidden = false;
-      detailElement.textContent = result?.error || "No se pudo cambiar de cuenta.";
+      detailElement.textContent = result?.error ? popupError(result.error) : "No se pudo cambiar de cuenta.";
     }
   } catch {
     detailElement.hidden = false;
@@ -102,7 +111,7 @@ loginButton.addEventListener("click", async () => {
   if (!response?.ok) {
     setBusy(false);
     statusElement.textContent = "No se pudo iniciar sesión.";
-    detailElement.textContent = response?.error || "Intentá nuevamente.";
+    detailElement.textContent = response?.error ? popupError(response.error) : "Intentá nuevamente.";
     loginButton.hidden = false;
     return;
   }
@@ -127,7 +136,7 @@ localForm.addEventListener("submit", async (event) => {
   password.value = "";
   const response = await chrome.runtime.sendMessage({type: "HOOKLIGHT_LOCAL_LOGIN", payload}).catch(() => null);
   payload.password = "";
-  if (!response?.ok) { setBusy(false); detailElement.textContent = response?.error || "No se pudo ingresar."; return; }
+  if (!response?.ok) { setBusy(false); detailElement.textContent = response?.error ? popupError(response.error) : "No se pudo ingresar."; return; }
   await refresh();
 });
 

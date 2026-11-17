@@ -6,7 +6,11 @@
   const BODY_SELECTOR = ".a3s.aiL, .a3s";
   const SIGNAL_LABELS = {
     urgent_language: "Te apura o presiona",
-    sensitive_request: "Menciona contraseñas o datos sensibles",
+    sensitive_request: "Solicita contraseñas o datos sensibles",
+    uncatalogued_brand_claim: "La empresa del nombre visible no coincide con el dominio remitente",
+    temporary_hosting: "Un enlace usa un túnel o alojamiento temporal",
+    marketing_tracking: "Seguimiento de clics compatible con el remitente de la marca",
+    gmail_verified_sender: "Gmail muestra al remitente como verificado",
     sender_domain_social_engineering: "El dominio del remitente intenta parecer confiable",
     links_present: "Incluye enlaces que conviene revisar",
     action_link: "Te pide hacer algo desde un enlace",
@@ -62,6 +66,31 @@
   let lifecycleTimer, retryTimer, retryCount = 0;
   let statusInFlight = false, authorized = false;
   let lastUrl = location.href;
+  let contextInvalidated = false;
+
+  function isInvalidated(error) {
+    return /extension context invalidated|context invalidated|extension has been (?:updated|reloaded)/i.test(String(error?.message || error || ''));
+  }
+
+  function updatedNotice() {
+    contextInvalidated = true;
+    clearTimeout(retryTimer);
+    clearAnalysis();
+    if (!ui?.root.isConnected) mount();
+    if (!ui) return;
+    showPanel('<p role="status">Guard se actualizó. Recargá Gmail para seguir analizando.</p>' +
+      '<button class="hooklight-reload" type="button">Recargar</button>');
+    ui.panel.querySelector('.hooklight-reload').onclick = () => location.reload();
+    ui.trigger.disabled = false;
+  }
+
+  function friendlyError(error) {
+    const text = String(error?.message || '');
+    if (/sesion|sesión|session|inici[áa] sesi/i.test(text)) return 'La sesión venció. Volvé a iniciar sesión en Guard.';
+    if (/campaña activa|campaña en curso|campaign active/i.test(text)) return 'Guard está en pausa mientras hay una campaña en curso.';
+    if (/plan|permiso|autorizad|no est[aá] disponible|forbidden/i.test(text)) return 'Guard no está disponible para esta cuenta. Revisá su acceso desde el popup.';
+    return 'No se pudo conectar con Guard. Verificá la conexión y volvé a intentar.';
+  }
 
   const fold = (value) => String(value ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
   const escapeHtml = (value) => String(value ?? "").replace(/[&<>'"]/g, (char) => ({
@@ -97,6 +126,11 @@
         /^(?:reply-to|responder a|responder-a)\s*:?$/i.test(node.querySelector('td,th')?.innerText.trim() || '')));
     const replyTo = replyRows.length === 1 ? (replyRows[0].querySelector('[email]')?.getAttribute('email') ||
       replyRows[0].querySelector('td:last-child')?.innerText.match(/[\w.+-]+@[\w.-]+/)?.[0] || '') : '';
+    const senderHeader = sender?.closest('.gE, .ajz, .gH') || sender?.parentElement;
+    const verified = senderHeader && [...senderHeader.querySelectorAll('[aria-label], [title]')].some(node =>
+      !body.contains(node) && node.offsetParent !== null &&
+      /^(?:verified sender|sender is verified|verified|remitente verificado|el remitente est[aá] verificado)$/i.test(
+        (node.getAttribute('aria-label') || node.getAttribute('title') || '').trim()));
     return {body, sender, subject, links, attachments, url: location.href, payload: {
       sender: senderName && senderEmail ? senderName + " <" + senderEmail + ">" : senderEmail || senderName,
       subject: subject?.innerText?.trim() || "",
@@ -104,6 +138,7 @@
       links: [...new Set(links.map((node) => node.href))],
       link_details: links.map(node => ({href: node.href, text: node.innerText.trim().slice(0, 2000)})),
       reply_to: replyTo,
+      sender_verification: verified ? 'gmail_verified' : 'unavailable',
       attachments: attachments.map((node) => node.innerText.trim()),
     }};
   }
@@ -313,6 +348,7 @@
   }
 
   async function analyze() {
+    if (contextInvalidated) return updatedNotice();
     clearAnalysis();
     const {payload, ...selected} = currentEmail();
     if (selected.error) {
@@ -331,7 +367,8 @@
       if (!response?.ok) throw new Error(response?.error || "Sin respuesta");
       render(response.data);
     } catch (error) {
-      if (request === generation) showPanel('<p role="status">No se pudo completar el análisis (' + escapeHtml(error.message) + ').</p>');
+      if (isInvalidated(error)) return updatedNotice();
+      if (request === generation) showPanel('<p role="status">' + friendlyError(error) + '</p>');
     } finally {
       if (request === generation) ui.trigger.disabled = false;
     }
@@ -408,11 +445,17 @@
   }
 
   async function refreshAvailability() {
-    if (statusInFlight) return;
+    if (statusInFlight || contextInvalidated) return;
     statusInFlight = true;
     const request = ++availability;
-    const response = await chrome.runtime.sendMessage({type: "HOOKLIGHT_AUTH_STATUS"}).catch(() => null);
-    statusInFlight = false;
+    let response;
+    try {
+      response = await chrome.runtime.sendMessage({type: "HOOKLIGHT_AUTH_STATUS"});
+      if (isInvalidated(response?.error)) return updatedNotice();
+    } catch (error) {
+      if (isInvalidated(error)) return updatedNotice();
+      response = null;
+    } finally { statusInFlight = false; }
     if (request !== availability) return;
     authorized = Boolean(response?.ok && response.data?.authenticated && response.data?.available);
     if (authorized) mount();
@@ -422,6 +465,7 @@
   }
 
   function scheduleLifecycle() {
+    if (contextInvalidated) return;
     if (lifecycleTimer !== undefined) return;
     lifecycleTimer = setTimeout(() => {
       lifecycleTimer = undefined;
@@ -431,7 +475,7 @@
     }, 250);
   }
 
-  function routeChanged() { clearAnalysis(); scheduleLifecycle(); }
+  function routeChanged() { if (contextInvalidated) return updatedNotice(); clearAnalysis(); scheduleLifecycle(); }
   // Only Gmail structure changes are relevant. Ignore Guard's own rendering/marks.
   const lifecycleObserver = new MutationObserver((records) => {
     if (records.some(({target, addedNodes, removedNodes}) =>

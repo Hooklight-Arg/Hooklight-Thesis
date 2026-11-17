@@ -6,6 +6,7 @@ from app import risk_engine as engine
 
 LABELED_CASES = json.loads((Path(__file__).parent / 'fixtures/guard_p4_cases.json').read_text(encoding='utf-8'))
 LABELED_CASES += json.loads((Path(__file__).parent / 'fixtures/guard_p4_difficult_cases.json').read_text(encoding='utf-8'))
+LABELED_CASES += json.loads((Path(__file__).parent / 'fixtures/guard_p4_formal_marketing_cases.json').read_text(encoding='utf-8'))
 CATALOG = json.loads((Path(__file__).parent / 'fixtures/guard_p4_catalog.json').read_text(encoding='utf-8'))
 
 

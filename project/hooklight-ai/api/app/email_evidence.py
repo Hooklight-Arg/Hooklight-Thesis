@@ -108,6 +108,9 @@ def metadata_reasons(payload, urls, brands):
         result.append(RiskReason(code=code, description=description, weight=weight, evidence=evidence))
 
     sender = mailbox_domain(payload.sender)
+    from .mail_infrastructure import temporary_host, tracking_host
+    official_roots = sorted({host(brand.get('official_website') or '').removeprefix('www.')
+        for brand in brands if official(sender,[host(brand.get('official_website') or '').removeprefix('www.')])} - {''})
     targets = sorted({host(unwrap_url(url)[0]) for url in urls} - {''})
     reply = mailbox_domain(payload.reply_to)
     if reply and sender and not aligned(sender, reply, brands):
@@ -123,7 +126,8 @@ def metadata_reasons(payload, urls, brands):
         target, chain = unwrap_url(link.href)
         shown = visible_host(link.text)
         actual = host(target)
-        if shown and actual and not domain_matches(actual, shown):
+        expected_tracking = (tracking_host(actual,official_roots) and any(official(shown,[root]) for root in official_roots))
+        if shown and actual and not domain_matches(actual, shown) and not expected_tracking:
             add('link_text_mismatch', f'El enlace muestra {shown}, pero su destino real es {actual}.', 55,
                 displayed_domain=shown, observed_domain=actual, redirector_domains=chain)
 
@@ -133,6 +137,14 @@ def metadata_reasons(payload, urls, brands):
         roots.update([host(brand.get('official_website') or ''), mailbox_domain(brand.get('official_email') or '')])
     roots.discard('')
     observed = sorted(set(targets + [sender, reply]) - {''})
+    temporary = sorted({target for target in targets if temporary_host(target)})
+    if temporary:
+        add('temporary_hosting', 'Un enlace apunta a un servicio de túnel o alojamiento temporal, que oculta la infraestructura final del sitio.',55,
+            domains=temporary,limitation='La infraestructura temporal también tiene usos legítimos; no prueba fraude por sí sola.')
+    if payload.sender_verification == 'gmail_verified':
+        add('gmail_verified_sender', 'Gmail mostró una marca de remitente verificado en la cabecera del mensaje seleccionado.',0,
+            polarity='favorable', source='gmail_header_dom',
+            limitation='Observación del cliente, no validación criptográfica de Hooklight; no descarta una cuenta comprometida.')
     for domain in observed:
         if mixed_script_label(domain):
             add('mixed_script_domain', f'El dominio {domain} mezcla alfabetos que pueden ocultar una suplantación.', 55,

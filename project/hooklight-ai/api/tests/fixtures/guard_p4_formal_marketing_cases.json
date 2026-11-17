@@ -1,0 +1,626 @@
+[
+  {
+    "id": "S61",
+    "label": "sospechoso",
+    "scenario": "empresa-no-catalogada-soporte-0",
+    "rationale": "Escenario sintético original construido por patrón, sin acceso a mensajes de validación ciega.",
+    "payload": {
+      "sender": "Soporte de Nébula Textiles <avisos@correo-tercero.test>",
+      "subject": "Permiso pendiente",
+      "body": "Verifique la revisión de acceso. Acceda al portal para continuar.",
+      "links": [
+        "https://externo.test/gestion"
+      ]
+    }
+  },
+  {
+    "id": "S62",
+    "label": "sospechoso",
+    "scenario": "empresa-no-catalogada-soporte-1",
+    "rationale": "Escenario sintético original construido por patrón, sin acceso a mensajes de validación ciega.",
+    "payload": {
+      "sender": "Soporte de Puerto Marea <avisos@correo-tercero.test>",
+      "subject": "Permiso pendiente",
+      "body": "Verifique la revisión de acceso. Acceda al portal para continuar.",
+      "links": [
+        "https://externo.test/gestion"
+      ]
+    }
+  },
+  {
+    "id": "S63",
+    "label": "sospechoso",
+    "scenario": "empresa-no-catalogada-soporte-2",
+    "rationale": "Escenario sintético original construido por patrón, sin acceso a mensajes de validación ciega.",
+    "payload": {
+      "sender": "Soporte de Cobalto Viajes <avisos@correo-tercero.test>",
+      "subject": "Permiso pendiente",
+      "body": "Verifique la revisión de acceso. Acceda al portal para continuar.",
+      "links": [
+        "https://externo.test/gestion"
+      ]
+    }
+  },
+  {
+    "id": "S64",
+    "label": "sospechoso",
+    "scenario": "empresa-no-catalogada-soporte-3",
+    "rationale": "Escenario sintético original construido por patrón, sin acceso a mensajes de validación ciega.",
+    "payload": {
+      "sender": "Soporte de Prisma Talleres <avisos@correo-tercero.test>",
+      "subject": "Permiso pendiente",
+      "body": "Verifique la revisión de acceso. Acceda al portal para continuar.",
+      "links": [
+        "https://externo.test/gestion"
+      ]
+    }
+  },
+  {
+    "id": "S65",
+    "label": "sospechoso",
+    "scenario": "infraestructura-temporal-0",
+    "rationale": "Escenario sintético original construido por patrón, sin acceso a mensajes de validación ciega.",
+    "payload": {
+      "sender": "Equipo de Seguridad Nébula Textiles <notificacion@correo-tercero.test>",
+      "subject": "Revisión de acceso",
+      "body": "Verifique para resolver el acceso pendiente antes de que su cuenta sea restringida.",
+      "links": [
+        "https://qa-temporal-0.ngrok-free.app/portal"
+      ]
+    }
+  },
+  {
+    "id": "S66",
+    "label": "sospechoso",
+    "scenario": "infraestructura-temporal-1",
+    "rationale": "Escenario sintético original construido por patrón, sin acceso a mensajes de validación ciega.",
+    "payload": {
+      "sender": "Equipo de Seguridad Puerto Marea <notificacion@correo-tercero.test>",
+      "subject": "Revisión de acceso",
+      "body": "Confirme para resolver el acceso pendiente antes de que su cuenta sea restringida.",
+      "links": [
+        "https://qa-temporal-1.loca.lt/portal"
+      ]
+    }
+  },
+  {
+    "id": "S67",
+    "label": "sospechoso",
+    "scenario": "infraestructura-temporal-2",
+    "rationale": "Escenario sintético original construido por patrón, sin acceso a mensajes de validación ciega.",
+    "payload": {
+      "sender": "Equipo de Seguridad Cobalto Viajes <notificacion@correo-tercero.test>",
+      "subject": "Revisión de acceso",
+      "body": "Acceda para resolver el acceso pendiente antes de que su cuenta sea restringida.",
+      "links": [
+        "https://qa-temporal-2.serveo.net/portal"
+      ]
+    }
+  },
+  {
+    "id": "S68",
+    "label": "sospechoso",
+    "scenario": "infraestructura-temporal-3",
+    "rationale": "Escenario sintético original construido por patrón, sin acceso a mensajes de validación ciega.",
+    "payload": {
+      "sender": "Equipo de Seguridad Prisma Talleres <notificacion@correo-tercero.test>",
+      "subject": "Revisión de acceso",
+      "body": "Haga clic para resolver el acceso pendiente antes de que su cuenta sea restringida.",
+      "links": [
+        "https://qa-temporal-3.trycloudflare.com/portal"
+      ]
+    }
+  },
+  {
+    "id": "S69",
+    "label": "sospechoso",
+    "scenario": "infraestructura-temporal-4",
+    "rationale": "Escenario sintético original construido por patrón, sin acceso a mensajes de validación ciega.",
+    "payload": {
+      "sender": "Equipo de Seguridad Nébula Textiles <notificacion@correo-tercero.test>",
+      "subject": "Revisión de acceso",
+      "body": "Revise para resolver el acceso pendiente antes de que su cuenta sea restringida.",
+      "links": [
+        "https://qa-temporal-4.ngrok.io/portal"
+      ]
+    }
+  },
+  {
+    "id": "S70",
+    "label": "sospechoso",
+    "scenario": "infraestructura-temporal-5",
+    "rationale": "Escenario sintético original construido por patrón, sin acceso a mensajes de validación ciega.",
+    "payload": {
+      "sender": "Equipo de Seguridad Puerto Marea <notificacion@correo-tercero.test>",
+      "subject": "Revisión de acceso",
+      "body": "Ingrese para resolver el acceso pendiente antes de que su cuenta sea restringida.",
+      "links": [
+        "https://qa-temporal-5.localhost.run/portal"
+      ]
+    }
+  },
+  {
+    "id": "S71",
+    "label": "sospechoso",
+    "scenario": "solicitud-formal-es",
+    "rationale": "Escenario sintético original construido por patrón, sin acceso a mensajes de validación ciega.",
+    "payload": {
+      "sender": "avisos@editorial.test",
+      "subject": "Aviso de servicio",
+      "body": "Ingrese su contraseña. Confirme su PIN mediante el enlace indicado.",
+      "links": [
+        "https://externo.test/gestion"
+      ]
+    }
+  },
+  {
+    "id": "S72",
+    "label": "sospechoso",
+    "scenario": "solicitud-ingles",
+    "rationale": "Escenario sintético original construido por patrón, sin acceso a mensajes de validación ciega.",
+    "payload": {
+      "sender": "avisos@editorial.test",
+      "subject": "Aviso de servicio",
+      "body": "Please enter your password and confirm your security code. Click to continue.",
+      "links": [
+        "https://externo.test/gestion"
+      ]
+    }
+  },
+  {
+    "id": "S73",
+    "label": "sospechoso",
+    "scenario": "marca-verificada-no-cancela-tunel",
+    "rationale": "Escenario sintético original construido por patrón, sin acceso a mensajes de validación ciega.",
+    "payload": {
+      "sender": "Microsoft <avisos@microsoft.com>",
+      "subject": "Aviso de servicio",
+      "body": "Acceda al sitio de revisión.",
+      "sender_verification": "gmail_verified",
+      "links": [
+        "https://portal-sintetico.loca.lt/check"
+      ]
+    }
+  },
+  {
+    "id": "S74",
+    "label": "sospechoso",
+    "scenario": "proveedor-no-excusa-remitente-ajeno",
+    "rationale": "Escenario sintético original construido por patrón, sin acceso a mensajes de validación ciega.",
+    "payload": {
+      "sender": "PayPal <alertas@tercero.test>",
+      "subject": "Aviso de servicio",
+      "body": "Informe su token y confirme ahora.",
+      "links": [
+        "https://click.sendgrid.net/gestion"
+      ]
+    }
+  },
+  {
+    "id": "S75",
+    "label": "sospechoso",
+    "scenario": "prefijo-click-no-excusa-host-ajeno",
+    "rationale": "Escenario sintético original construido por patrón, sin acceso a mensajes de validación ciega.",
+    "payload": {
+      "sender": "PayPal <avisos@paypal.com>",
+      "subject": "Aviso de servicio",
+      "body": "Confirme su contraseña y haga clic.",
+      "links": [
+        "https://click.paypal.com.externo.test/gestion"
+      ]
+    }
+  },
+  {
+    "id": "S76",
+    "label": "sospechoso",
+    "scenario": "proveedor-mas-adjunto-activo",
+    "rationale": "Escenario sintético original construido por patrón, sin acceso a mensajes de validación ciega.",
+    "payload": {
+      "sender": "GitHub <avisos@github.com>",
+      "subject": "Aviso de servicio",
+      "body": "Información del servicio.",
+      "links": [
+        "https://click.mailchi.mp/campaign"
+      ],
+      "attachments": [
+        "documento.pdf.exe"
+      ]
+    }
+  },
+  {
+    "id": "S77",
+    "label": "sospechoso",
+    "scenario": "tunel-envuelto-google",
+    "rationale": "Escenario sintético original construido por patrón, sin acceso a mensajes de validación ciega.",
+    "payload": {
+      "sender": "avisos@editorial.test",
+      "subject": "Aviso de servicio",
+      "body": "Información del servicio.",
+      "links": [
+        "https://www.google.com/url?q=https%3A%2F%2Fvista-local.ngrok-free.app%2Fportal"
+      ]
+    }
+  },
+  {
+    "id": "S78",
+    "label": "sospechoso",
+    "scenario": "request-pin-usted",
+    "rationale": "Escenario sintético original construido por patrón, sin acceso a mensajes de validación ciega.",
+    "payload": {
+      "sender": "avisos@editorial.test",
+      "subject": "Aviso de servicio",
+      "body": "Confirme su PIN para habilitar el permiso. Acceda mediante el enlace.",
+      "links": [
+        "https://externo.test/gestion"
+      ]
+    }
+  },
+  {
+    "id": "S79",
+    "label": "sospechoso",
+    "scenario": "request-card-english",
+    "rationale": "Escenario sintético original construido por patrón, sin acceso a mensajes de validación ciega.",
+    "payload": {
+      "sender": "avisos@editorial.test",
+      "subject": "Aviso de servicio",
+      "body": "Provide your credit card number. Click to verify the pending account.",
+      "links": [
+        "https://externo.test/gestion"
+      ]
+    }
+  },
+  {
+    "id": "S80",
+    "label": "sospechoso",
+    "scenario": "mencion-benigna-no-cancela-adjunto",
+    "rationale": "Escenario sintético original construido por patrón, sin acceso a mensajes de validación ciega.",
+    "payload": {
+      "sender": "avisos@editorial.test",
+      "subject": "Aviso de servicio",
+      "body": "La contraseña es personal. Revise la guía.",
+      "attachments": [
+        "guia.scr"
+      ]
+    }
+  },
+  {
+    "id": "L61",
+    "label": "legitimo",
+    "scenario": "boletin-proveedor-0",
+    "rationale": "Escenario sintético original construido por patrón, sin acceso a mensajes de validación ciega.",
+    "payload": {
+      "sender": "Microsoft <boletin@microsoft.com>",
+      "subject": "Novedades para equipos",
+      "body": "Conozca las funciones de seguridad y los consejos sobre contraseña, tarjeta y PIN. Información para su consulta.",
+      "links": [
+        "https://click.sendgrid.net/boletin/0",
+        "https://click.sendgrid.net/boletin/1",
+        "https://click.sendgrid.net/boletin/2",
+        "https://click.sendgrid.net/boletin/3",
+        "https://click.sendgrid.net/boletin/4",
+        "https://click.sendgrid.net/boletin/5",
+        "https://click.sendgrid.net/boletin/6",
+        "https://click.sendgrid.net/boletin/7"
+      ]
+    }
+  },
+  {
+    "id": "L62",
+    "label": "legitimo",
+    "scenario": "boletin-proveedor-1",
+    "rationale": "Escenario sintético original construido por patrón, sin acceso a mensajes de validación ciega.",
+    "payload": {
+      "sender": "Microsoft <boletin@microsoft.com>",
+      "subject": "Novedades para equipos",
+      "body": "Conozca las funciones de seguridad y los consejos sobre contraseña, tarjeta y PIN. Información para su consulta.",
+      "links": [
+        "https://pages.marketo.net/boletin/0",
+        "https://pages.marketo.net/boletin/1",
+        "https://pages.marketo.net/boletin/2",
+        "https://pages.marketo.net/boletin/3",
+        "https://pages.marketo.net/boletin/4",
+        "https://pages.marketo.net/boletin/5",
+        "https://pages.marketo.net/boletin/6",
+        "https://pages.marketo.net/boletin/7"
+      ]
+    }
+  },
+  {
+    "id": "L63",
+    "label": "legitimo",
+    "scenario": "boletin-proveedor-2",
+    "rationale": "Escenario sintético original construido por patrón, sin acceso a mensajes de validación ciega.",
+    "payload": {
+      "sender": "Microsoft <boletin@microsoft.com>",
+      "subject": "Novedades para equipos",
+      "body": "Conozca las funciones de seguridad y los consejos sobre contraseña, tarjeta y PIN. Información para su consulta.",
+      "links": [
+        "https://news.list-manage.com/boletin/0",
+        "https://news.list-manage.com/boletin/1",
+        "https://news.list-manage.com/boletin/2",
+        "https://news.list-manage.com/boletin/3",
+        "https://news.list-manage.com/boletin/4",
+        "https://news.list-manage.com/boletin/5",
+        "https://news.list-manage.com/boletin/6",
+        "https://news.list-manage.com/boletin/7"
+      ]
+    }
+  },
+  {
+    "id": "L64",
+    "label": "legitimo",
+    "scenario": "boletin-proveedor-3",
+    "rationale": "Escenario sintético original construido por patrón, sin acceso a mensajes de validación ciega.",
+    "payload": {
+      "sender": "Microsoft <boletin@microsoft.com>",
+      "subject": "Novedades para equipos",
+      "body": "Conozca las funciones de seguridad y los consejos sobre contraseña, tarjeta y PIN. Información para su consulta.",
+      "links": [
+        "https://campaign.mailchi.mp/boletin/0",
+        "https://campaign.mailchi.mp/boletin/1",
+        "https://campaign.mailchi.mp/boletin/2",
+        "https://campaign.mailchi.mp/boletin/3",
+        "https://campaign.mailchi.mp/boletin/4",
+        "https://campaign.mailchi.mp/boletin/5",
+        "https://campaign.mailchi.mp/boletin/6",
+        "https://campaign.mailchi.mp/boletin/7"
+      ]
+    }
+  },
+  {
+    "id": "L65",
+    "label": "legitimo",
+    "scenario": "boletin-proveedor-4",
+    "rationale": "Escenario sintético original construido por patrón, sin acceso a mensajes de validación ciega.",
+    "payload": {
+      "sender": "Microsoft <boletin@microsoft.com>",
+      "subject": "Novedades para equipos",
+      "body": "Conozca las funciones de seguridad y los consejos sobre contraseña, tarjeta y PIN. Información para su consulta.",
+      "links": [
+        "https://click.exacttarget.com/boletin/0",
+        "https://click.exacttarget.com/boletin/1",
+        "https://click.exacttarget.com/boletin/2",
+        "https://click.exacttarget.com/boletin/3",
+        "https://click.exacttarget.com/boletin/4",
+        "https://click.exacttarget.com/boletin/5",
+        "https://click.exacttarget.com/boletin/6",
+        "https://click.exacttarget.com/boletin/7"
+      ]
+    }
+  },
+  {
+    "id": "L66",
+    "label": "legitimo",
+    "scenario": "boletin-proveedor-5",
+    "rationale": "Escenario sintético original construido por patrón, sin acceso a mensajes de validación ciega.",
+    "payload": {
+      "sender": "Microsoft <boletin@microsoft.com>",
+      "subject": "Novedades para equipos",
+      "body": "Conozca las funciones de seguridad y los consejos sobre contraseña, tarjeta y PIN. Información para su consulta.",
+      "links": [
+        "https://click.sfdc-mktg.com/boletin/0",
+        "https://click.sfdc-mktg.com/boletin/1",
+        "https://click.sfdc-mktg.com/boletin/2",
+        "https://click.sfdc-mktg.com/boletin/3",
+        "https://click.sfdc-mktg.com/boletin/4",
+        "https://click.sfdc-mktg.com/boletin/5",
+        "https://click.sfdc-mktg.com/boletin/6",
+        "https://click.sfdc-mktg.com/boletin/7"
+      ]
+    }
+  },
+  {
+    "id": "L67",
+    "label": "legitimo",
+    "scenario": "boletin-proveedor-6",
+    "rationale": "Escenario sintético original construido por patrón, sin acceso a mensajes de validación ciega.",
+    "payload": {
+      "sender": "Microsoft <boletin@microsoft.com>",
+      "subject": "Novedades para equipos",
+      "body": "Conozca las funciones de seguridad y los consejos sobre contraseña, tarjeta y PIN. Información para su consulta.",
+      "links": [
+        "https://click.en25.com/boletin/0",
+        "https://click.en25.com/boletin/1",
+        "https://click.en25.com/boletin/2",
+        "https://click.en25.com/boletin/3",
+        "https://click.en25.com/boletin/4",
+        "https://click.en25.com/boletin/5",
+        "https://click.en25.com/boletin/6",
+        "https://click.en25.com/boletin/7"
+      ]
+    }
+  },
+  {
+    "id": "L68",
+    "label": "legitimo",
+    "scenario": "boletin-proveedor-7",
+    "rationale": "Escenario sintético original construido por patrón, sin acceso a mensajes de validación ciega.",
+    "payload": {
+      "sender": "Microsoft <boletin@microsoft.com>",
+      "subject": "Novedades para equipos",
+      "body": "Conozca las funciones de seguridad y los consejos sobre contraseña, tarjeta y PIN. Información para su consulta.",
+      "links": [
+        "https://click.eloqua.com/boletin/0",
+        "https://click.eloqua.com/boletin/1",
+        "https://click.eloqua.com/boletin/2",
+        "https://click.eloqua.com/boletin/3",
+        "https://click.eloqua.com/boletin/4",
+        "https://click.eloqua.com/boletin/5",
+        "https://click.eloqua.com/boletin/6",
+        "https://click.eloqua.com/boletin/7"
+      ]
+    }
+  },
+  {
+    "id": "L69",
+    "label": "legitimo",
+    "scenario": "seguimiento-marca-propio-em381",
+    "rationale": "Escenario sintético original construido por patrón, sin acceso a mensajes de validación ciega.",
+    "payload": {
+      "sender": "Cloudflare <noticias@cloudflare.com>",
+      "subject": "Aviso de servicio",
+      "body": "Resumen educativo sobre su cuenta y contraseña. Acceda a las novedades.",
+      "links": [
+        "https://em381.cloudflare.com/boletin/0"
+      ]
+    }
+  },
+  {
+    "id": "L70",
+    "label": "legitimo",
+    "scenario": "seguimiento-marca-propio-click",
+    "rationale": "Escenario sintético original construido por patrón, sin acceso a mensajes de validación ciega.",
+    "payload": {
+      "sender": "Cloudflare <noticias@cloudflare.com>",
+      "subject": "Aviso de servicio",
+      "body": "Resumen educativo sobre su cuenta y contraseña. Acceda a las novedades.",
+      "links": [
+        "https://click.cloudflare.com/boletin/1"
+      ]
+    }
+  },
+  {
+    "id": "L71",
+    "label": "legitimo",
+    "scenario": "seguimiento-marca-propio-links",
+    "rationale": "Escenario sintético original construido por patrón, sin acceso a mensajes de validación ciega.",
+    "payload": {
+      "sender": "Cloudflare <noticias@cloudflare.com>",
+      "subject": "Aviso de servicio",
+      "body": "Resumen educativo sobre su cuenta y contraseña. Acceda a las novedades.",
+      "links": [
+        "https://links.cloudflare.com/boletin/2"
+      ]
+    }
+  },
+  {
+    "id": "L72",
+    "label": "legitimo",
+    "scenario": "seguimiento-marca-propio-mkt2026",
+    "rationale": "Escenario sintético original construido por patrón, sin acceso a mensajes de validación ciega.",
+    "payload": {
+      "sender": "Cloudflare <noticias@cloudflare.com>",
+      "subject": "Aviso de servicio",
+      "body": "Resumen educativo sobre su cuenta y contraseña. Acceda a las novedades.",
+      "links": [
+        "https://mkt2026.cloudflare.com/boletin/3"
+      ]
+    }
+  },
+  {
+    "id": "L73",
+    "label": "legitimo",
+    "scenario": "sensitive-mentions-english",
+    "rationale": "Escenario sintético original construido por patrón, sin acceso a mensajes de validación ciega.",
+    "payload": {
+      "sender": "PayPal <news@paypal.com>",
+      "subject": "Aviso de servicio",
+      "body": "Our newsletter covers password management, credit card protection and PIN safety.",
+      "links": [
+        "https://www.paypal.com/news"
+      ]
+    }
+  },
+  {
+    "id": "L74",
+    "label": "legitimo",
+    "scenario": "negated-request-english",
+    "rationale": "Escenario sintético original construido por patrón, sin acceso a mensajes de validación ciega.",
+    "payload": {
+      "sender": "Google <news@google.com>",
+      "subject": "Aviso de servicio",
+      "body": "Never enter your password in an email. Click to read the guide.",
+      "links": [
+        "https://support.google.com/guide"
+      ]
+    }
+  },
+  {
+    "id": "L75",
+    "label": "legitimo",
+    "scenario": "negated-request-es",
+    "rationale": "Escenario sintético original construido por patrón, sin acceso a mensajes de validación ciega.",
+    "payload": {
+      "sender": "GitHub <news@github.com>",
+      "subject": "Aviso de servicio",
+      "body": "No ingrese su contraseña en formularios ajenos. Haga clic para leer la guía.",
+      "links": [
+        "https://docs.github.com/guide"
+      ]
+    }
+  },
+  {
+    "id": "L76",
+    "label": "legitimo",
+    "scenario": "verificado-marketing-es",
+    "rationale": "Escenario sintético original construido por patrón, sin acceso a mensajes de validación ciega.",
+    "payload": {
+      "sender": "Microsoft <news@microsoft.com>",
+      "subject": "Aviso de servicio",
+      "body": "Novedades de seguridad: su tarjeta y contraseña deben mantenerse protegidas.",
+      "sender_verification": "gmail_verified",
+      "links": [
+        "https://click.sendgrid.net/campaign"
+      ]
+    }
+  },
+  {
+    "id": "L77",
+    "label": "legitimo",
+    "scenario": "soporte-empresa-no-catalogada-propio",
+    "rationale": "Escenario sintético original construido por patrón, sin acceso a mensajes de validación ciega.",
+    "payload": {
+      "sender": "Soporte Nébula Textiles <soporte@nebula.test>",
+      "subject": "Aviso de servicio",
+      "body": "Informe mensual del servicio.",
+      "links": [
+        "https://nebula.test/informe"
+      ]
+    }
+  },
+  {
+    "id": "L78",
+    "label": "legitimo",
+    "scenario": "equipo-generico-sin-marca",
+    "rationale": "Escenario sintético original construido por patrón, sin acceso a mensajes de validación ciega.",
+    "payload": {
+      "sender": "Equipo de Seguridad <equipo@organizacion.test>",
+      "subject": "Aviso de servicio",
+      "body": "Recomendaciones mensuales para el personal.",
+      "links": [
+        "https://organizacion.test/guia"
+      ]
+    }
+  },
+  {
+    "id": "L79",
+    "label": "legitimo",
+    "scenario": "nombre-proveedor-sin-presion",
+    "rationale": "Escenario sintético original construido por patrón, sin acceso a mensajes de validación ciega.",
+    "payload": {
+      "sender": "Mesa de soporte Prisma <contacto@prisma.test>",
+      "subject": "Aviso de servicio",
+      "body": "Información de disponibilidad.",
+      "links": [
+        "https://prisma.test/horarios"
+      ]
+    }
+  },
+  {
+    "id": "L80",
+    "label": "legitimo",
+    "scenario": "invoice-cuit-es",
+    "rationale": "Escenario sintético original construido por patrón, sin acceso a mensajes de validación ciega.",
+    "payload": {
+      "sender": "PayPal <avisos@paypal.com>",
+      "subject": "Aviso de servicio",
+      "body": "La factura incluye el CUIT registrado y los últimos dígitos de su tarjeta.",
+      "links": [
+        "https://paypal.com/facturas"
+      ],
+      "attachments": [
+        "factura.pdf"
+      ]
+    }
+  }
+]

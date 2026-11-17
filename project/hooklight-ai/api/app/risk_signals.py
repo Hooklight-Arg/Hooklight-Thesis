@@ -82,6 +82,24 @@ def brand_reasons(payload, urls, brands):
             evidence={'display_domain':display_domain,'observed_domain':sender}))
     text = normalized(f'{display} {payload.subject} {payload.body}')
     hosts = sorted({host(u) for u in urls} - {''})
+    from .mail_infrastructure import tracking_host
+    # Service/authority name followed by a company is evidence even when the
+    # brand is absent from the catalog. This is an inference, never an invented
+    # official-domain record or a catalog insertion.
+    claim = re.match(r'^(?:(?:equipo|departamento|area|mesa)\s+(?:de\s+)?)?(?:seguridad|soporte|security|support)(?:\s+tecnic[oa])?\s*(?:de|de la|[-–—:|])?\s+(.+)$', normalized(display))
+    if not claim:
+        claim = re.match(r'^(?:equipo|team|departamento)\s+(?:de\s+)?(.+)$', normalized(display))
+    candidate = claim[1].strip() if claim else ''
+    tokens = [token for token in re.findall(r'[a-z0-9]+',candidate) if token not in
+              {'de','la','el','del','seguridad','soporte','tecnico','tecnica','equipo','team','security','support','atencion','cliente','clientes','interno','interna'}]
+    known = any(normalized(name) in normalized(display) for brand in brands
+                for name in [brand['canonical_name'],*(brand.get('aliases') or [])] if len(name.strip())>=3)
+    domain_tokens=re.findall(r'[a-z0-9]+',sender)
+    if not known and tokens and len(tokens[0])>=3 and sender and not any(token in domain_tokens for token in tokens if len(token)>=3):
+        result.append(RiskReason(code='uncatalogued_brand_claim',weight=30,
+            description='El nombre visible combina una empresa con un equipo de seguridad o soporte, pero no se puede relacionar con el dominio remitente.',
+            evidence={'observed_domain':sender,'claimed_name':candidate[:120], 'inference':True,'catalog_match':False,
+                      'limitation':'No se conoce el dominio oficial; requiere verificación por un canal independiente.'}))
     for brand in brands:
         domains = sorted({host(brand.get('official_website') or '').removeprefix('www.'), mailbox_domain(brand.get('official_email') or '')} - {''})
         if not domains:
@@ -101,7 +119,15 @@ def brand_reasons(payload, urls, brands):
             add('brand_sender_mismatch', f'Posible suplantación de {brand["canonical_name"]}: {sender} no coincide con su dominio oficial ({", ".join(domains)}).', 25, sender)
             if mentions(normalized(display)):
                 add('display_brand_mismatch', f'El nombre mostrado invoca a {brand["canonical_name"]}; el dominio real del remitente no coincide.', 15, sender)
-        bad_links = [h for h in hosts if (claims_identity or (mentioned and official(sender, domains))) and not official(h, domains)]
+        sender_official=official(sender,domains)
+        delegated_tracking=[h for h in hosts if sender_official and tracking_host(h,domains)]
+        if delegated_tracking:
+            result.append(RiskReason(code='marketing_tracking',weight=0,
+                description='El remitente usa el dominio oficial de la marca y hay enlaces de un proveedor de seguimiento reconocido; no se consideran por sí solos enlaces ajenos a la marca.',
+                evidence={**evidence,'domains':delegated_tracking,'polarity':'informational',
+                          'limitation':'Proveedor compartido: esto no garantiza que el destino final sea seguro.'}))
+        bad_links = [h for h in hosts if (claims_identity or (mentioned and sender_official)) and not official(h, domains)
+                     and h not in delegated_tracking]
         if bad_links:
             add('brand_link_mismatch', f'El mensaje invoca a {brand["canonical_name"]}, pero contiene un enlace a {bad_links[0]}, fuera de sus dominios oficiales.', 25, bad_links[0])
         for observed in sorted(set(hosts + ([sender] if sender else []))):

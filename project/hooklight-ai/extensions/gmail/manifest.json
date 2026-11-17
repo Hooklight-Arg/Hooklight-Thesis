@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Hooklight Guard para Gmail",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "description": "Análisis defensivo del correo de Gmail elegido por una persona o una organización autorizada.",
   "permissions": [
     "identity",

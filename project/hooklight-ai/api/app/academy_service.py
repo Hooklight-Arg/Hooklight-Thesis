@@ -138,6 +138,8 @@ SIGNAL_LESSONS = {
     "active_attachment": "adjuntos-seguros",
     "double_extension_attachment": "adjuntos-seguros",
     "bidi_attachment": "adjuntos-seguros",
+    "uncatalogued_brand_claim": "verificar-remitente",
+    "temporary_hosting": "verificar-enlaces",
 }
 
 

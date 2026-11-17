@@ -4,6 +4,7 @@ from ipaddress import ip_address
 from urllib.parse import urlparse
 
 from .models import EmailAnalysisRequest, EmailAnalysisResponse, RiskReason
+from .email_language import requests_sensitive_data, has_action, has_urgency
 
 SHORTENERS = {
     "bit.ly",
@@ -88,8 +89,9 @@ CATEGORY_LIMITS = {'content': 75, 'identity': 70, 'destination': 70,
 CATEGORY_CODES = {
     'content': {'urgent_language', 'sensitive_request', 'action_link', 'credential_action', 'trusted_identity'},
     'identity': {'sender_domain_social_engineering', 'display_domain_mismatch', 'brand_sender_mismatch',
-                 'display_brand_mismatch', 'lookalike_domain', 'mixed_script_domain', 'deceptive_subdomain', 'internationalized_domain'},
-    'destination': {'short_url', 'ip_url', 'brand_link_mismatch', 'link_text_mismatch', 'url_userinfo', 'redirector_unwrapped'},
+                 'display_brand_mismatch', 'lookalike_domain', 'mixed_script_domain', 'deceptive_subdomain', 'internationalized_domain',
+                 'uncatalogued_brand_claim', 'gmail_verified_sender'},
+    'destination': {'short_url', 'ip_url', 'brand_link_mismatch', 'link_text_mismatch', 'url_userinfo', 'redirector_unwrapped', 'temporary_hosting', 'marketing_tracking'},
     'transport': {'no_https'},
     'attachments': {'dangerous_attachment', 'active_attachment', 'double_extension_attachment', 'bidi_attachment'},
     'metadata': {'reply_to_mismatch', 'reply_to_alignment', 'sender_link_alignment'},
@@ -165,11 +167,11 @@ def _rules_email_risk(payload: EmailAnalysisRequest) -> EmailAnalysisResponse:
     def add(code: str, description: str, weight: int) -> None:
         reasons.append(RiskReason(code=code, description=description, weight=weight))
 
-    if any(term in text for term in URGENT_TERMS):
+    if has_urgency(text):
         add("urgent_language", "El mensaje usa lenguaje de urgencia o presion temporal.", 15)
 
-    if any(re.search(r"(?<!\w)" + re.escape(term) + r"(?!\w)", text) for term in SENSITIVE_TERMS):
-        add("sensitive_request", "El mensaje menciona datos sensibles o credenciales.", 25)
+    if requests_sensitive_data(text):
+        add("sensitive_request", "El mensaje solicita datos sensibles o credenciales.", 25)
 
     domain = sender_domain(payload.sender)
     if domain and any(word in domain for word in ["seguridad", "soporte", "validacion"]):
@@ -178,17 +180,12 @@ def _rules_email_risk(payload: EmailAnalysisRequest) -> EmailAnalysisResponse:
     if urls:
         add("links_present", "El correo contiene enlaces que deben revisarse antes de hacer clic.", 5)
 
-    if urls and any(term in text for term in ACTION_TERMS):
+    if urls and (has_action(text) or any(term in text for term in ACTION_TERMS)):
         add("action_link", "El mensaje solicita realizar una accion desde un enlace.", 20)
 
     # Preserve strong credential-collection detection when repeated URLs are
     # deduplicated. Mere mentions (including preventive warnings) do not qualify.
-    sensitive_pattern = r"(?<!\w)(?:" + "|".join(re.escape(term) for term in SENSITIVE_TERMS) + r")(?!\w)"
-    request_pattern = r"\b(?:confirmar|confirme|escriba|informe|compartir|comparta|entregue|actualice)\b.{0,80}" + sensitive_pattern
-    explicit_request = any(
-        re.search(request_pattern, clause) and not re.search(r"\b(?:no|nunca|jamas|evite)\b", clause)
-        for clause in re.split(r"[.!?;\n]", text)
-    )
+    explicit_request = requests_sensitive_data(text)
     if explicit_request and {"sensitive_request", "action_link"} <= {reason.code for reason in reasons}:
         add("credential_action", "El mensaje solicita entregar o confirmar datos sensibles mediante un enlace de acción.", 15)
 
@@ -266,7 +263,7 @@ def analyze_email_risk(payload):
     # Brand checks and AI can raise the final level. Advice follows that final level.
     action = level_to_action(result.risk_level)
     return result.model_copy(update={
-        'engine_version': 'rules-20261117-p4.2', 'suggested_action': action,
+        'engine_version': 'rules-20261117-p4.3', 'suggested_action': action,
         'preventive_advice': [action],
         'reasons': sorted(result.reasons, key=lambda reason: -reason.weight),
         'category_scores': {**categories, 'ai': min(20, max(0, result.risk_score - score))},
@@ -274,5 +271,6 @@ def analyze_email_risk(payload):
             'link_text': 'provided' if payload.link_details else 'unavailable',
             'reply_to': 'provided' if payload.reply_to else 'unavailable',
             'spf_dkim_dmarc': 'unavailable_from_gmail_dom',
+            'sender_verification': payload.sender_verification,
         },
     })

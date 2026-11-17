@@ -2,7 +2,15 @@
 
 La dirección de API se define en `guard_config.js`. La configuración de este checkout apunta a `http://127.0.0.1:8010/v1` (LOCAL). La extensión no contiene claves privadas. Una copia de QA debe apuntar a su propia API y declarar únicamente los destinos de prueba necesarios en su manifiesto.
 
-## Versión 0.4.2 (P4 ampliado)
+## Versión 0.4.3 (P4: lenguaje formal, seguimiento y recuperación)
+
+Se evalúan solicitudes explícitas de datos sensibles en español (usted/voseo) e inglés; una mención informativa o una advertencia negada no activa `sensitive_request`. La urgencia y las acciones incluyen revisión/acceso pendiente y verbos formales. Los nombres que combinan seguridad/soporte/equipo con una empresa no catalogada pueden producir `uncatalogued_brand_claim` (+30) si no guardan relación con las etiquetas del dominio remitente. Es una inferencia que requiere verificación, no un dominio oficial inventado.
+
+Los enlaces a infraestructuras de túnel/hosting temporal reconocidas suman `temporary_hosting` (+55, con tope de destinos). Los proveedores de seguimiento reconocidos no suman `brand_link_mismatch` cuando el remitente pertenece al dominio oficial de la marca. Los subdominios em/click/links/mkt personalizados sólo reciben ese tratamiento dentro de una raíz oficial; no basta un prefijo sobre un dominio ajeno. Los destinos visibles engañosos, túneles, dominios parecidos y adjuntos activos siguen evaluándose.
+
+Si la cabecera visible y acotada del mensaje expone un rótulo accesible reconocido de remitente verificado, se informa `gmail_verified_sender` como evidencia verde con peso cero. No se usa un logo, una imagen azul ni una tilde en el cuerpo. No equivale a verificar BIMI/SPF/DKIM/DMARC desde Hooklight y no cancela señales fuertes. Si Gmail no expone ese rótulo, se declara no disponible.
+
+Cuando se invalida el contexto de la extensión, el panel muestra «Guard se actualizó. Recargá Gmail para seguir analizando.» con «Recargar». El botón recarga sólo la pestaña actual. Los errores del panel y popup se traducen a mensajes predefinidos en español, sin mostrar diagnósticos técnicos del backend o del navegador.
 
 El botón se vuelve a montar después del arranque de Gmail y los cambios de vista sin recarga. Un observador de cambios estructurales acotado, eventos de navegación y avisos de sesión del background mantienen una única instancia; los errores de conexión tienen hasta seis reintentos. El contenido del correo se recoge únicamente cuando la persona pulsa «Analizar con Hooklight».
 
