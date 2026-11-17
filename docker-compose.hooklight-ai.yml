@@ -93,7 +93,7 @@ services:
         condition: service_started
     volumes:
       - ./secrets/hooklight_auth_signing_secret:/run/secrets/hooklight_auth_signing_secret:ro
-      - ./outputs/019ffbcb-b375-7c50-96e0-36a38fdd5696:/app/simulation-workbook:rw
+      - ./datos-locales/planilla-simulacion:/app/simulation-workbook:rw
     networks:
       - tesis_network
 

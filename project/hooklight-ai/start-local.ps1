@@ -3,7 +3,7 @@ param()
 
 $ErrorActionPreference = "Stop"
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
-$installedCampaign = Join-Path $repoRoot 'outputs/campaign-install-local-20261022/installation-result.json'
+$installedCampaign = Join-Path $repoRoot 'datos-locales/perfil-campanas/installation-result.json'
 if (Test-Path -LiteralPath $installedCampaign) {
     & (Join-Path $PSScriptRoot 'use-installed-campaign-profile.ps1') -Profile Mailpit
     return

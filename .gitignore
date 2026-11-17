@@ -83,3 +83,6 @@ node_modules/
 # Agent tooling (local only, not part of the deliverable)
 .codex/
 .agents/
+
+# Live LOCAL data
+/datos-locales/

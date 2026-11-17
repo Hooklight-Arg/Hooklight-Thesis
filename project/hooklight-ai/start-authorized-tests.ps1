@@ -9,7 +9,7 @@ if ($Confirmation -cne 'PREPARAR PRUEBAS AUTORIZADAS SIN ENVIAR') { throw 'Confi
 if (-not $WebhooksConfirmed) { throw 'Configurá y comprobá los callbacks Mailgun antes de preparar este perfil.' }
 if ($PublicBaseUrl -notmatch '^https://[a-z0-9-]+\.trycloudflare\.com$') { throw 'Se requiere el origen HTTPS del gateway temporal previamente autorizado.' }
 $repoRoot=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
-$installedCampaign=Join-Path $repoRoot 'outputs/campaign-install-local-20261022/installation-result.json'
+$installedCampaign=Join-Path $repoRoot 'datos-locales/perfil-campanas/installation-result.json'
 if (Test-Path -LiteralPath $installedCampaign) {
     & (Join-Path $PSScriptRoot 'use-installed-campaign-profile.ps1') -Profile Mailgun -PublicBaseUrl $PublicBaseUrl -Confirmation $Confirmation -WebhooksConfirmed:$WebhooksConfirmed
     return

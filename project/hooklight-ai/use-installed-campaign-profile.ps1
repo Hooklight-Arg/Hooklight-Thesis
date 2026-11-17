@@ -8,7 +8,7 @@ param(
 )
 $ErrorActionPreference='Stop'
 $repoRoot=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
-$installRoot=Join-Path $repoRoot 'outputs/campaign-install-local-20261022'
+$installRoot=Join-Path $repoRoot 'datos-locales/perfil-campanas'
 $activePath=Join-Path $installRoot 'compose.active.private.json'
 $profilePath=Join-Path $installRoot ('compose.'+$Profile.ToLowerInvariant()+'.private.json')
 if (-not (Test-Path -LiteralPath (Join-Path $installRoot 'installation-result.json'))) {
