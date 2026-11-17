@@ -54,7 +54,7 @@ def ins(c,table,**row):
 
 def user(c,key,name,*,org=None,role='analyst',plan=None):
  ident=uid('user:'+key); email=key+'@example.com'
- ins(c,'app_users',id=ident,oidc_issuer='hooklight-local',email=email,display_name=name,local_password_hash=hash_password(os.environ['DEFENSE_SEED_ACCOUNT_PASSWORD']))
+ ins(c,'app_users',id=ident,oidc_issuer='hooklight-local',email=email,display_name=name,local_password_hash=hash_password(os.environ['DEFENSE_SEED_ACCOUNT_PASSWORD'],enforce_policy=False))
  users[key]={'id':str(ident),'email':email,'name':name,'organization_id':str(org) if org else None,'role':role}
  if org:
   ins(c,'organization_memberships',id=uid('membership:'+key),user_id=ident,organization_id=org,role=role)

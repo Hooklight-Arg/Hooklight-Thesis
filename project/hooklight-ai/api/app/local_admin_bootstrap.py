@@ -39,7 +39,7 @@ def local_admin_exists() -> bool:
 
 def prompt_for_password() -> str:
     while True:
-        password = getpass.getpass("Contraseña LOCAL (mínimo 12 caracteres): ")
+        password = getpass.getpass("Contraseña LOCAL (mínimo 8 caracteres, con letras y números): ")
         confirmation = getpass.getpass("Repetir contraseña: ")
         if password != confirmation:
             print("Las contraseñas no coinciden. Intentá nuevamente.")

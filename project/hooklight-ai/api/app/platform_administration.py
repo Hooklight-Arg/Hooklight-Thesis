@@ -8,7 +8,7 @@ from fastapi import APIRouter,Depends,HTTPException,Query
 from pydantic import BaseModel,ConfigDict,EmailStr,Field,SecretStr
 from .auth import require_authenticated_user
 from .admin_audit import connect
-from .passwords import hash_password
+from .passwords import hash_password_for_request
 from .organization_directory import _sign,_verify
 
 router=APIRouter(prefix='/v1/platform',tags=['Administración'])
@@ -85,7 +85,7 @@ class CreateOperator(BaseModel):
     display_name:str=Field(min_length=2,max_length=120)
     email:EmailStr
     role:Role
-    password:SecretStr=Field(min_length=12,max_length=128)
+    password:SecretStr=Field(min_length=8,max_length=128)
     organization_ids:list[UUID]=Field(default_factory=list,max_length=100)
     scope_restricted:bool=False
 
@@ -107,7 +107,7 @@ def access_audit(c,p,uid,before,after,action='operator_access_changed'):
 @router.post('/users',status_code=201)
 def create_user(payload:CreateOperator,principal=Depends(admin)):
     if os.getenv('HOOKLIGHT_ENVIRONMENT','').lower()!='local':raise HTTPException(409,'El alta en servidor requiere el proveedor de identidad.')
-    uid=uuid4();email=str(payload.email).lower();password_hash=hash_password(payload.password.get_secret_value())
+    uid=uuid4();email=str(payload.email).lower();password_hash=hash_password_for_request(payload.password.get_secret_value())
     with cursor(principal,True) as c:
         if c.execute('SELECT 1 FROM app_users WHERE lower(email)=lower(%s)',(email,)).fetchone():raise HTTPException(409,'Ya existe una identidad con ese correo.')
         restricted=payload.scope_restricted if 'scope_restricted' in payload.model_fields_set else bool(payload.organization_ids)

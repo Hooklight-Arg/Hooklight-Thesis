@@ -6,7 +6,7 @@ from psycopg.rows import dict_row
 from .auth import require_operator_read_access
 from .admin_audit import connect
 from .admin_configuration import PasswordInput,password_limit
-from .passwords import verify_password,hash_password
+from .passwords import verify_password,hash_password_for_request
 from .runtime_config import is_local_environment
 
 router=APIRouter(prefix='/v1/operator/account',tags=['Mi cuenta'])
@@ -46,5 +46,5 @@ def password(payload:PasswordInput,request:Request,p=Depends(personal)):
         if not is_local_environment() or u['oidc_issuer']!='hooklight-local':raise HTTPException(409,'La contraseña se administra en tu proveedor de identidad.')
         if not u['local_password_hash'] or not verify_password(payload.current_password.get_secret_value(),u['local_password_hash']):
             raise HTTPException(403,'La contraseña actual no es correcta.')
-        c.execute('UPDATE app_users SET local_password_hash=%s,local_password_changed_at=clock_timestamp() WHERE id=%s',(hash_password(new),p.user_id))
+        c.execute('UPDATE app_users SET local_password_hash=%s,local_password_changed_at=clock_timestamp() WHERE id=%s',(hash_password_for_request(new),p.user_id))
     return dict(changed=True,reauthenticate=True)

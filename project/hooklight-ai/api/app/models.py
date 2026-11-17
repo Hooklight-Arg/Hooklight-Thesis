@@ -501,7 +501,7 @@ class PartnerTeamMemberRequest(BaseModel):
     display_name: str = Field(..., min_length=2, max_length=160)
     role: str = Field(..., pattern="^(partner_admin|partner_manager|partner_analyst)$")
     status: str = Field(default="invited", pattern="^(invited|active|suspended)$")
-    initial_password: SecretStr | None = Field(default=None, min_length=12, max_length=128)
+    initial_password: SecretStr | None = Field(default=None, min_length=8, max_length=128)
 
 
 class PartnerOrganizationLinkRequest(BaseModel):
@@ -525,7 +525,7 @@ class AuthCapabilitiesResponse(BaseModel):
 
 class LocalLoginRequest(BaseModel):
     email: EmailStr
-    password: str = Field(..., min_length=12, max_length=128)
+    password: str = Field(..., min_length=8, max_length=128)
     context: Literal['organization', 'global', 'auto', 'products'] = 'organization'
 
 

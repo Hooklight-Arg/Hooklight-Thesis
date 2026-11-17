@@ -6,6 +6,28 @@
   const themeKey = partner ? 'hooklight_partner_theme' : 'hooklight_operator_theme';
   const $ = selector => document.querySelector(selector);
 
+  // Ojito para mostrar u ocultar la contraseña (mismo ícono que el login de Partner).
+  const EYE = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path data-password-slash d="m3 3 18 18" hidden/></svg>';
+  document.querySelectorAll('input[data-reveal]').forEach(input => {
+    const wrap = document.createElement('div');
+    wrap.className = 'password-field'; wrap.style.position = 'relative';
+    input.before(wrap); wrap.append(input);
+    input.style.width = '100%'; input.style.paddingRight = '50px';
+    const button = document.createElement('button');
+    button.type = 'button'; button.className = 'password-toggle'; button.innerHTML = EYE;
+    button.style.cssText = 'position:absolute;right:3px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--muted);cursor:pointer';
+    const set = visible => {
+      input.type = visible ? 'text' : 'password';
+      const label = visible ? 'Ocultar contraseña' : 'Mostrar contraseña';
+      button.setAttribute('aria-label', label); button.title = label;
+      button.setAttribute('aria-pressed', String(visible));
+      button.querySelector('[data-password-slash]').hidden = !visible;
+    };
+    button.addEventListener('click', event => { event.preventDefault(); set(input.type === 'password'); input.focus(); });
+    set(false);
+    wrap.append(button);
+  });
+
   for (const href of partner ? ['/partner/partner.css'] : ['/operator/operator.css','/operator/operator-ui.css']) {
     const css = document.createElement('link');
     css.rel = 'stylesheet';

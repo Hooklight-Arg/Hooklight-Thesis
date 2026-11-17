@@ -7,7 +7,7 @@ from pydantic import BaseModel,ConfigDict,Field,SecretStr,model_validator
 from .platform_administration import admin,cursor
 from .platform_settings import settings
 from .runtime_config import is_local_environment,_is_temporary_https_url,mailgun_webhook_signing_key
-from .passwords import verify_password,hash_password
+from .passwords import verify_password,hash_password_for_request
 from .rate_limit import rate_limit
 
 router=APIRouter(prefix='/v1/platform/configuration',tags=['Configuración'])
@@ -101,8 +101,8 @@ def save(payload:Update,principal=Depends(admin)):
 class PasswordInput(BaseModel):
     model_config=ConfigDict(extra='forbid')
     current_password:SecretStr=Field(min_length=1,max_length=128)
-    new_password:SecretStr=Field(min_length=12,max_length=128)
-    confirmation:SecretStr=Field(min_length=12,max_length=128)
+    new_password:SecretStr=Field(min_length=8,max_length=128)
+    confirmation:SecretStr=Field(min_length=8,max_length=128)
 
 password_limit=rate_limit(namespace='configuration-password',limit=5,window_seconds=300)
 
@@ -116,5 +116,5 @@ def change_password(payload:PasswordInput,request:Request,principal=Depends(admi
         user=c.execute('SELECT oidc_issuer,local_password_hash FROM app_users WHERE id=%s FOR UPDATE',(principal.user_id,)).fetchone()
         if not is_local_environment() or user['oidc_issuer']!='hooklight-local':raise HTTPException(409,'La contraseña se administra en el proveedor de identidad del servidor.')
         if not user['local_password_hash'] or not verify_password(payload.current_password.get_secret_value(),user['local_password_hash']):raise HTTPException(403,'La contraseña actual no es correcta.')
-        c.execute('UPDATE app_users SET local_password_hash=%s,local_password_changed_at=clock_timestamp() WHERE id=%s',(hash_password(new),principal.user_id))
+        c.execute('UPDATE app_users SET local_password_hash=%s,local_password_changed_at=clock_timestamp() WHERE id=%s',(hash_password_for_request(new),principal.user_id))
     return dict(changed=True,reauthenticate=True)

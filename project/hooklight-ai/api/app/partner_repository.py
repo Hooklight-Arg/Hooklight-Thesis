@@ -7,6 +7,16 @@ from uuid import uuid4
 from .auth import AuthPrincipal
 from .runtime_config import is_local_environment
 from .passwords import hash_password
+
+
+def _initial_hash(secret):
+    """Contraseña inicial de un integrante: si no cumple la regla, vuelve un 422 con el motivo."""
+    if not secret:
+        return None
+    try:
+        return hash_password(secret.get_secret_value())
+    except ValueError as exc:
+        raise PartnerRepositoryError(str(exc), 422) from exc
 from .models import (
     PartnerClientCreateRequest,
     PartnerOnboardingUpdateRequest,
@@ -207,10 +217,10 @@ def upsert_partner_team_member(principal: AuthPrincipal, payload: PartnerTeamMem
         result["app_user_id"] = linked_user_id
         if is_local_environment():
             cursor.execute("SELECT hooklight_partner_initialize_local_password(%s::uuid,%s::uuid,%s) AS ready",
-                (principal.user_id, linked_user_id, hash_password(payload.initial_password.get_secret_value()) if payload.initial_password else None))
+                (principal.user_id, linked_user_id, _initial_hash(payload.initial_password)))
             ready = cursor.fetchone()["ready"]
             if payload.status == "active" and not ready:
-                raise PartnerRepositoryError("Para activar una cuenta LOCAL nueva, indicá su contraseña inicial de al menos 12 caracteres.", 409)
+                raise PartnerRepositoryError("Para activar una cuenta LOCAL nueva, indicá su contraseña inicial: al menos 8 caracteres, con letras y números.", 409)
         elif payload.initial_password:
             raise PartnerRepositoryError("Produccion usa OIDC; no acepta contraseñas LOCAL.", 409)
         _audit(cursor, principal, "partner.team.updated", "partner_team_member", result["id"],
