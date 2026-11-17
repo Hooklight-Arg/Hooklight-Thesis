@@ -103,9 +103,11 @@ function createProductWorkspace({api,state,escapeHtml:E,context,current,allOrgan
     if(section==='partners'){
       const portfolios=await api('/v1/partner/portfolios');
       if(!current(version))return;
-      host.innerHTML=`<article class="product-shell-card"><h2>Carteras Partner</h2>${portfolios.length?`<label>Cartera<select data-partner-portfolio>${portfolios.map(p=>`<option value="${E(p.id)}">${E(p.name)}</option>`).join('')}</select></label><button type="button" class="button primary" data-open-partner>Abrir Partner</button>`:'<p>No hay carteras disponibles.</p>'}</article><div data-partner-governance></div>`;
+      host.innerHTML=`<article class="product-shell-card"><h2>Carteras Partner</h2>${portfolios.length?`<label>Cartera<select data-partner-portfolio>${portfolios.map(p=>`<option value="${E(p.id)}">${E(p.name)}</option>`).join('')}</select></label><button type="button" class="button primary" data-open-partner>Abrir Partner</button>`:'<p>No hay carteras disponibles.</p>'}</article><div data-partner-enrollment></div><div data-partner-governance></div>`;
       const button=host.querySelector('[data-open-partner]');
       if(button)button.onclick=()=>openPartner(host.querySelector('[data-partner-portfolio]').value);
+      // B4 · inscripción de partners por invitación (invitar, revisar, aprobar).
+      if(window.HooklightPartnerEnrollment)HooklightPartnerEnrollment.mount({host:host.querySelector('[data-partner-enrollment]'),api,E,current:()=>current(version),openPartner});
       const governance=host.querySelector('[data-partner-governance]');
       try{await HooklightOrder.partners({host:governance,api,E,current:()=>current(version),openPartner});}
       catch(error){if(current(version))governance.textContent='Los controles de gobierno del programa no están disponibles.';}

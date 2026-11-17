@@ -34,13 +34,13 @@ def list_notifications(principal,limit=20,offset=0):
         count=unread_count(cur,principal.user_id)
         cur.execute('''SELECT n.id::text,n.title,n.kind,n.created_at,n.request_id::text,
             CASE WHEN n.kind IN ('campaign_started','campaign_completed') THEN 'simulator'
-                 WHEN n.kind IN ('partner_request_approved','partner_campaign_launched') THEN 'partner'
+                 WHEN n.kind IN ('partner_request_approved','partner_campaign_launched','partner_enrollment_submitted') THEN 'partner'
                  WHEN i.payload ? '_partner_campaign' THEN 'simulator'
                  WHEN i.payload ? '_partner_plan' AND i.payload->>'product' IN ('simulator','guard','verify','academy')
                      THEN i.payload->>'product'
                  ELSE 'system' END AS product,
             COALESCE(i.payload->>'organization_name',o.name) AS resource_name,r.read_at,
-            CASE WHEN n.campaign_id IS NOT NULL THEN '#/campaigns/'||n.campaign_id ELSE '#/requests/'||n.request_id::text END AS href
+            CASE WHEN n.kind='partner_enrollment_submitted' THEN '#/administration/partners' WHEN n.campaign_id IS NOT NULL THEN '#/campaigns/'||n.campaign_id ELSE '#/requests/'||n.request_id::text END AS href
             FROM operator_notifications n LEFT JOIN institutional_requests i ON i.id=n.request_id
             LEFT JOIN campaigns c ON c.id=n.campaign_id LEFT JOIN organizations o ON o.id=c.organization_id
             LEFT JOIN operator_notification_reads r ON r.notification_id=n.id AND r.user_id=%s

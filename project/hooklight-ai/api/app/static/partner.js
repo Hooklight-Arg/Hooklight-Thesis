@@ -366,7 +366,7 @@ const partnerActivityTitle = ({action}) => ({
   'partner.client.created':'Cliente registrado','partner.client.updated':'Datos actualizados',
   'partner.onboarding.updated':'Estado de cliente actualizado','partner.product.updated':'Producto actualizado',
   'partner.authorization.recorded':'Autorización registrada','partner.team.updated':'Equipo actualizado',
-  'partner.authorization.linked':'Constancia institucional archivada','partner.campaign.note_updated':'Seguimiento de campaña actualizado',
+  'partner.authorization.linked':'Constancia institucional archivada','partner.campaign.note_updated':'Seguimiento de campaña actualizado','partner.enrollment.approved':'Inscripción aprobada por Hooklight','partner.enrollment.activated':'Cuenta de administración activada',
   'partner.client.settings_updated':'Preferencias de producto actualizadas','partner.plan_change.requested':'Cambio de plan solicitado',
   'partner.profile.updated':'Datos de la empresa actualizados',
   'password_recovery_requested':'Recupero de contraseña solicitado','password_recovery_changed':'Contraseña recuperada',

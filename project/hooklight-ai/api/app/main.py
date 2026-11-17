@@ -332,6 +332,8 @@ from .password_recovery import router as password_recovery_router
 app.include_router(password_recovery_router)
 from .partner_account import router as partner_account_router
 app.include_router(partner_account_router)
+from .partner_enrollment import router as partner_enrollment_router  # B4 · inscripción de partners
+app.include_router(partner_enrollment_router)
 from .organization_sites_api import router as organization_sites_router
 app.include_router(organization_sites_router)
 from .organization_reviews import router as organization_reviews_router

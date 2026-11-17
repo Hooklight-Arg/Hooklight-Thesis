@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Inscripción al Programa de Partners | Hooklight</title>
+  <link rel="stylesheet" href="/intake/intake.css?v=20261021-sites">
+  <style>
+    /* Mismo lenguaje visual que el formulario institucional (intake.html). */
+    .grid > label { display: block; }
+    .grid > label > input, .grid > label > select { margin-top: 6px; }
+    .grid > .full { grid-column: 1 / -1; }
+    .paper { border-radius: 0; border-top: 5px solid #1e293b; }
+    .document-heading { text-align: left; }
+    .document-heading .lead { margin-left: 0; max-width: none; }
+    .form-section { display: block; padding-bottom: 34px; }
+    .section-content h2 { padding-left: 13px; border-left: 4px solid #1e293b; text-transform: uppercase; letter-spacing: .05em; }
+    .consent-section { background: #fff; border: 1px solid #9aa4b2; border-top: 5px solid #1e293b; padding: 28px; margin-bottom: 22px; }
+    .consent-section h2 { text-transform: uppercase; letter-spacing: .06em; border-bottom: 1px solid #cfd6df; padding-bottom: 12px; }
+    .consent-check { border-top: 1px solid #d9dee6; padding-top: 18px; }
+    .consent-check input:disabled + span { color: #667085; }
+    .legal-declaration { margin: 12px 0; color: #344054; font-family: Georgia, "Times New Roman", serif; text-align: justify; }
+    .document-status { margin: 10px 0 0; color: #9a3412; font-size: .88rem; font-weight: 700; }
+    .document-status.opened { color: #087f5b; }
+    .state-message { margin: 18px 0; padding: 16px 18px; border: 1px solid #cbd5e1; border-left: 4px solid #1e293b; background: #f8fafc; color: #1e293b; }
+    .state-message.error { border-left-color: #b42318; background: #fff6f5; color: #7a271a; }
+    .state-message.success { border-left-color: #087f5b; background: #f0faf6; color: #05603a; }
+    .state-message:empty, [hidden] { display: none !important; }
+    .done { margin: 26px 0 8px; padding: 26px; border: 1px solid #9ad3bd; border-top: 5px solid #087f5b; background: #f0faf6; }
+    .done h2 { margin-top: 0; color: #05603a; }
+    #status { margin-top: 12px; font-weight: 600; color: #7a271a; }
+    #status.working { color: #344054; }
+    .done-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 14px 0 10px; }
+    .done .download { display: inline-block; text-decoration: none; text-align: center; }
+    .done-note { color: #475467; font-size: .9rem; }
+    /* Sugerencias de localidad: mismo lenguaje que los campos del formulario (no la lista nativa del navegador). */
+    .locality-box { position: relative; display: block; margin-top: 6px; }
+    .locality-box > input { margin: 0; }
+    .locality-list { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none;
+      max-height: 260px; overflow-y: auto; background: #fff; border: 1px solid #aeb7c4; border-radius: 7px;
+      box-shadow: 0 12px 28px #16203322; font-weight: 400; }
+    .locality-list li { padding: 8px 10px; border-radius: 5px; color: var(--ink); cursor: pointer; }
+    .locality-list li[aria-selected="true"], .locality-list li:hover { background: var(--soft); color: #b84a00; }
+    .locality-list .empty { color: var(--muted); cursor: default; background: none; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand" aria-label="Hooklight"><strong>HOOK<span>LIGHT</span></strong></div>
+    <p>Inscripción al Programa de Partners de Hooklight.</p>
+  </header>
+
+  <main class="paper">
+    <div class="document-heading">
+      <p class="eyebrow">Programa de Partners</p>
+      <h1>Sumate como partner de Hooklight</h1>
+      <p class="lead" id="lead">Completá los datos de tu empresa y de la persona que va a administrar la cuenta. Hooklight revisa la inscripción y, si está todo bien, te llega un correo para activar tu cuenta y elegir tu contraseña.</p>
+      <div id="terms-block" hidden>
+        <a class="detail-link" id="terms-link" href="/partner/inscripcion/terminos" target="_blank" rel="noopener">Leer los Términos del Programa de Partners <span aria-hidden="true">→</span></a>
+        <p id="terms-status" class="document-status" aria-live="polite">Lectura pendiente: abrí los Términos antes de aceptarlos.</p>
+      </div>
+    </div>
+
+    <p id="state" class="state-message" role="status" aria-live="polite">Abriendo tu invitación…</p>
+
+    <form id="enroll-form" novalidate hidden>
+      <section class="form-section">
+        <div class="section-content">
+          <h2>Datos de la empresa</h2>
+          <p class="help">Los datos de la empresa que se suma como partner. Así va a aparecer en tu panel y en los informes de tus clientes.</p>
+          <div class="grid two">
+            <label class="full">Razón social <span class="required">*</span><input name="legal_name" required minlength="2" maxlength="180" autocomplete="organization"></label>
+            <label>CUIT <small>(opcional)</small><input name="cuit" maxlength="13" inputmode="numeric" placeholder="30-12345678-9"></label>
+            <label>Sitio web <small>(opcional)</small><input name="website" maxlength="200" placeholder="https://tuempresa.com" autocomplete="url"></label>
+            <label class="full">Rubro <small>(opcional)</small><input name="industry" maxlength="120" placeholder="Ej.: Consultoría tecnológica"></label>
+            <label>País <span class="required">*</span><select name="country" id="country" required><option value="" selected disabled>Pulse para seleccionar</option></select></label>
+            <label>Provincia, estado o región <span class="required">*</span><select name="province" id="province" required disabled><option value="">Primero seleccione un país</option></select></label>
+            <label>Departamento <span class="required">*</span><select name="department" id="department" required disabled><option value="">Primero seleccione una provincia</option></select></label>
+            <label>Localidad <span class="required">*</span><span class="locality-box"><input name="locality" id="locality" required maxlength="120" autocomplete="off" placeholder="Elegí de la lista o escribila" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="locality-suggestions"><ul id="locality-suggestions" class="locality-list" role="listbox" aria-label="Localidades sugeridas" hidden></ul></span><small id="locality-help" class="field-help">Elegí primero el departamento para ver las localidades.</small></label>
+            <div class="company-logo-field full">
+              <label for="organization-logo">Logo de la empresa <small>(opcional)</small></label>
+              <div class="company-logo-control"><div class="company-logo-preview" aria-hidden="true"><span data-logo-placeholder>Logo</span><img id="organization-logo-preview" alt="" hidden></div><input id="organization-logo" type="file" accept="image/png,image/jpeg,image/webp" aria-describedby="organization-logo-help organization-logo-status"><button id="remove-organization-logo" class="outline compact" type="button" hidden>Quitar</button></div>
+              <p id="organization-logo-help" class="field-help">PNG, JPG o WebP · Hasta 2 MB. Aparece en tu panel y en los informes de tus clientes.</p><p id="organization-logo-status" role="status" class="field-help"></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="form-section">
+        <div class="section-content">
+          <h2>Responsable de la cuenta</h2>
+          <p class="help">Esta persona va a administrar la cuenta de partner: con este correo entra al panel y puede sumar a su equipo después.</p>
+          <div class="grid two">
+            <label>Nombre y apellido <span class="required">*</span><input name="contact_name" required minlength="2" maxlength="160" autocomplete="name"></label>
+            <label>Cargo o función <span class="required">*</span><input name="contact_role" required minlength="2" maxlength="120" placeholder="Ej.: Socio gerente"></label>
+            <label>Correo <span class="required">*</span> <small>(será tu usuario)</small><input name="contact_email" type="email" required maxlength="254" autocomplete="email"></label>
+            <label>Teléfono <small>(opcional)</small><input name="contact_phone" type="tel" maxlength="50" autocomplete="tel"></label>
+          </div>
+        </div>
+      </section>
+
+      <section class="consent-section">
+        <h2>Aceptación</h2>
+        <p class="legal-declaration">Al enviar esta inscripción, la empresa solicita incorporarse al Programa de Partners de Hooklight en las condiciones de los Términos del Programa, incluidas la comisión por referidos, las obligaciones del partner y los límites éticos y de protección de datos que rigen toda simulación.</p>
+        <label class="consent-check"><input type="checkbox" name="accepts_terms" required disabled><span>Leí y acepto los <a href="/partner/inscripcion/terminos" target="_blank" rel="noopener" data-terms>Términos del Programa de Partners</a>.</span></label>
+        <label class="consent-check"><input type="checkbox" name="declares_authority" required><span>Declaro tener facultades para representar a la empresa en esta inscripción.</span></label>
+      </section>
+
+      <button class="primary" type="submit">Enviar inscripción</button>
+      <p id="status" role="status" aria-live="polite"></p>
+    </form>
+
+    <section id="done" class="done" hidden aria-live="polite">
+      <h2>¡Listo! Recibimos tu inscripción</h2>
+      <p>Hooklight la revisa y te escribe a <strong id="done-email"></strong>. Cuando la aprobemos, vas a recibir un correo para activar tu cuenta y elegir tu contraseña.</p>
+      <p>Guardá tu constancia y una copia de los Términos que aceptaste:</p>
+      <div class="done-actions">
+        <a id="download-receipt" class="primary download" href="#" download hidden>Descargar constancia de inscripción (PDF)</a>
+        <a class="outline download" href="/partner/inscripcion/terminos.pdf" download>Descargar los Términos (PDF)</a>
+      </div>
+      <p class="done-note">Si cerrás esta página, podés volver a descargar la constancia abriendo de nuevo el enlace de tu invitación.</p>
+    </section>
+  </main>
+
+  <script src="/partner/inscripcion/intake-locations.js?v=b4"></script>
+  <script src="/partner/inscripcion/partner-localities.js?v=b4"></script>
+  <script src="/partner/inscripcion/partner-enroll.js?v=b4-2"></script>
+</body>
+</html>

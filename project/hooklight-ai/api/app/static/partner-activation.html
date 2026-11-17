@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Activá tu cuenta · Hooklight Partner</title>
+  <link rel="stylesheet" href="/assets/password-recovery.css">
+  <script src="/partner/activar/partner-activation.js?v=b4" defer></script>
+</head>
+<body>
+  <main class="auth-shell" id="recovery">
+    <section class="auth-card recovery-card">
+      <div class="product-lockup">
+        <span class="product-emblem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6M2 20c0-7 12-7 12 0M16 6a3 3 0 1 1 0 6M16 15c4 0 6 2 6 5"/></svg></span>
+        <span class="product-wordmark"><strong>Partner</strong><span class="product-signature">Hooklight</span></span>
+      </div>
+      <h1 id="title">Activá tu cuenta</h1>
+      <p id="intro" class="lede">Elegí la contraseña con la que vas a entrar a tu panel de partner.</p>
+      <p id="account-line" class="lede" hidden>Cuenta: <strong id="account"></strong></p>
+      <p id="message" class="message" role="status"></p>
+      <form class="stack-form auth-form" id="activation-form" hidden>
+        <label>Contraseña<input name="new_password" type="password" minlength="8" maxlength="128" required autocomplete="new-password" data-reveal></label>
+        <label>Repetí la contraseña<input name="confirmation" type="password" minlength="8" maxlength="128" required autocomplete="new-password" data-reveal></label>
+        <p class="lede"><small>Al menos 8 caracteres, con letras y números. Usá una contraseña que no uses en otro lado.</small></p>
+        <button class="button primary" type="submit">Activar mi cuenta</button>
+      </form>
+      <a class="button primary" id="enter" href="/partner/" hidden>Entrar al panel</a>
+      <footer class="recovery-footer">
+        <button id="theme" type="button" class="button secondary">Cambiar tema</button>
+      </footer>
+    </section>
+  </main>
+</body>
+</html>
