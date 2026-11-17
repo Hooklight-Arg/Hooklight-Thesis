@@ -345,6 +345,7 @@ class VerifyQuotaResponse(BaseModel):
     window_hours: int | None = None
     plan: str
     remaining: int | None
+    unlimited_reason: Literal['administration', 'evaluation', 'configured', 'support'] | None = None
     plus_expires_at: datetime | None = None
     next_available_at: datetime | None = None
 

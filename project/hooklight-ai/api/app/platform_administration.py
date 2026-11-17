@@ -42,6 +42,7 @@ def cursor(principal,write=False):
 def operator(c,uid):
     if c.execute('SELECT 1 FROM platform_operator_removals WHERE user_id=%s',(uid,)).fetchone():raise HTTPException(404,'El operador fue eliminado; su historial se conserva.')
     row=c.execute('''SELECT id::text,email,display_name,is_active,platform_role,platform_operator_active,operator_scope_restricted,
+      unlimited_product_usage,
       EXISTS(SELECT 1 FROM organization_memberships m WHERE m.user_id=u.id AND m.is_active AND m.role='platform_admin') AS legacy_admin
       FROM app_users u WHERE id=%s''',(uid,)).fetchone()
     if not row or not (row['platform_role'] or row['legacy_admin']):raise HTTPException(404,'La cuenta no tiene puesto de plataforma.')
@@ -97,10 +98,11 @@ def scopes(c,role,orgs,restricted):
     return orgs
 
 def access_audit(c,p,uid,before,after,action='operator_access_changed'):
-    safe=lambda v: {k:v.get(k) for k in ('role','platform_role','platform_operator_active','scope_restricted','scopes')} if v else {}
+    safe=lambda v: {k:v.get(k) for k in ('role','platform_role','platform_operator_active','scope_restricted','scopes','unlimited_product_usage')} if v else {}
     c.execute('''INSERT INTO platform_operation_audit(actor_user_id,actor_email,actor_name,actor_role,actor_kind,action,category,resource_type,resource_id,details)
       SELECT id,email,coalesce(display_name,email),'platform_admin','user',%s,'users','platform_operator',%s,%s::jsonb FROM app_users WHERE id=%s''',
-      (action,str(uid),json.dumps(dict(before=safe(before),after=safe(after))),p.user_id))
+      (action,str(uid),json.dumps(dict(before=safe(before),after=safe(after),
+          target_name=(after or before or {}).get('display_name'),target_email=(after or before or {}).get('email'))),p.user_id))
 
 @router.post('/users',status_code=201)
 def create_user(payload:CreateOperator,principal=Depends(admin)):
@@ -124,6 +126,7 @@ class UpdateOperator(BaseModel):
     active:bool|None=None
     organization_ids:list[UUID]|None=Field(default=None,max_length=100)
     scope_restricted:bool|None=None
+    unlimited_product_usage:bool|None=None
     confirmation_token:str|None=Field(default=None,max_length=5000)
 
 class RemoveOperator(BaseModel):
@@ -159,7 +162,7 @@ def update_user(user_id:UUID,payload:UpdateOperator,principal=Depends(admin)):
     with cursor(principal,True) as c:
         old=operator(c,user_id)
         if old['version']!=payload.expected_version:raise HTTPException(409,'El acceso cambió. Actualizá antes de guardar.')
-        if all(getattr(payload,k) is None for k in ('role','active','organization_ids','scope_restricted')):raise HTTPException(422,'No hay cambios solicitados.')
+        if all(getattr(payload,k) is None for k in ('role','active','organization_ids','scope_restricted','unlimited_product_usage')):raise HTTPException(422,'No hay cambios solicitados.')
         role=payload.role or old['role'];active=payload.active if payload.active is not None else old['platform_operator_active']
         guard(c,principal,user_id,old,role,active)
         restricted=payload.scope_restricted if payload.scope_restricted is not None else old['scope_restricted']
@@ -168,7 +171,9 @@ def update_user(user_id:UUID,payload:UpdateOperator,principal=Depends(admin)):
         orgs=payload.organization_ids if payload.organization_ids is not None else [s['organization_id'] for s in old['scopes']]
         if not restricted:orgs=[]
         orgs=scopes(c,role,orgs,restricted)
-        c.execute('UPDATE app_users SET platform_role=%s,platform_operator_active=%s,operator_scope_restricted=%s WHERE id=%s',(role,active,restricted,user_id))
+        unlimited=old['unlimited_product_usage'] if payload.unlimited_product_usage is None else payload.unlimited_product_usage
+        c.execute('''UPDATE app_users SET platform_role=%s,platform_operator_active=%s,operator_scope_restricted=%s,
+            unlimited_product_usage=%s WHERE id=%s''',(role,active,restricted,unlimited and role!='platform_admin',user_id))
         if payload.organization_ids is not None or payload.scope_restricted is not None:
             c.execute('DELETE FROM operator_scopes WHERE user_id=%s',(user_id,))
             for oid in orgs:c.execute('INSERT INTO operator_scopes VALUES(%s,%s)',(user_id,oid))

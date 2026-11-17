@@ -13,6 +13,10 @@
   }
 
   var quotaNode = document.querySelector("#verify-quota");
+  var quotaChip = document.querySelector("#verify-quota-chip");
+  var button = form.querySelector('button[type=submit]');
+  var requestVersion = 0;
+  var timeZone = "America/Argentina/Buenos_Aires";
   var statusNode = document.querySelector("#verify-form-status");
   var resultNode = document.querySelector("#verify-result");
 
@@ -20,13 +24,44 @@
     return { "Content-Type": "application/json", "X-Hooklight-Verify-Visitor": visitorId };
   }
 
-  var currentQuota = null;
+  function renewalLabel(value) {
+    var date = new Date(value);
+    var year = new Intl.DateTimeFormat("es-AR", { timeZone, year: "numeric" });
+    var dateOptions = { timeZone, day: "2-digit", month: "2-digit" };
+    if (year.format(date) !== year.format(new Date())) dateOptions.year = "numeric";
+    var day = new Intl.DateTimeFormat("es-AR", dateOptions).format(date);
+    var time = new Intl.DateTimeFormat("es-AR", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(date);
+    return day + " a las " + time;
+  }
+
   function quotaText(quota) {
-    currentQuota=quota;
-    form.querySelector('button[type=submit]').disabled=quota.remaining===0&&!quota.support;
-    if(quota.plan==='internal')return `${window.HooklightProductAccess.state().user.organization_name} · Consultas sin límite de plan`;
-    var label=quota.plan==='free'?'Gratis':quota.plan.toUpperCase();
-    return label+' · '+quota.remaining+' consultas disponibles'+(quota.limit?' de '+quota.limit:'')+(quota.window_hours?' · ventana móvil de '+quota.window_hours+' h':'')+(quota.remaining===0?' · Cuota agotada. Se libera el '+new Date(quota.next_available_at).toLocaleString('es-AR')+'.':'');
+    var unlimitedLabels = { administration: "cuenta de administración", evaluation: "cuenta de evaluación", configured: "uso ilimitado habilitado", support: "modo soporte" };
+    if (quota.remaining === null || quota.support) {
+      var reason = unlimitedLabels[quota.unlimited_reason || (quota.support ? "support" : "")];
+      return "Consultas sin límite" + (reason ? " (" + reason + ")" : "");
+    }
+    var plan = quota.plan_name || ({ free: "Gratis", plus: "Plus", pro: "Pro", clients: "Clientes" })[quota.plan] || quota.plan;
+    var label = quota.plan === "internal" ? "Equipo Hooklight" : "Plan " + plan;
+    var period = quota.window_hours === 168 ? " esta semana" : quota.window_hours === 24 ? " hoy" : "";
+    if (quota.remaining > 0) {
+      return label + " · " + (quota.remaining === 1 ? "Te queda 1 consulta" : "Te quedan " + quota.remaining + " consultas") + period + ".";
+    }
+    var used = quota.limit === 1 ? "Ya usaste tu consulta" : "Ya usaste todas tus consultas";
+    return label + " · " + used + (period ? " de" + period : " del plan") + "."
+      + (quota.next_available_at ? " Podés hacer otra el " + renewalLabel(quota.next_available_at) + "." : "");
+  }
+
+  function renderQuota(quota) {
+    var unlimited = quota.remaining === null || quota.support;
+    var exhausted = !unlimited && quota.remaining === 0;
+    quotaChip.textContent = unlimited ? "Ilimitado" : exhausted ? "Sin consultas" : "Disponible";
+    quotaChip.className = "status " + (exhausted ? "status-soon" : "status-available");
+    quotaChip.hidden = false;
+    quotaNode.textContent = quotaText(quota);
+    button.disabled = exhausted;
+    button.title = exhausted ? quotaNode.textContent : "";
+    if (exhausted) button.setAttribute("aria-describedby", quotaNode.id);
+    else button.removeAttribute("aria-describedby");
   }
 
   async function request(path, options) {
@@ -37,17 +72,35 @@
     return body;
   }
 
-  function refreshQuota(){return request("/v1/verify/quota", { headers: headers() })
-    .then(function (quota) { quotaNode.textContent = quotaText(quota); })
-    .catch(function (error) { if(error.name!=="AbortError")quotaNode.textContent = error.message; });}
-  window.addEventListener("hooklight-product-context",function(){currentQuota=null;form.querySelector('button[type=submit]').disabled=true;form.reset();resultNode.hidden=true;statusNode.textContent="";refreshQuota();});
+  function refreshQuota() {
+    var version = ++requestVersion;
+    return request("/v1/verify/quota", { headers: headers() })
+      .then(function (quota) { if (version === requestVersion) renderQuota(quota); })
+      .catch(function (error) {
+        if (version !== requestVersion || error.name === "AbortError") return;
+        quotaChip.hidden = true;
+        quotaNode.textContent = error.message;
+        button.disabled = true;
+        button.title = "";
+      });
+  }
+  window.addEventListener("hooklight-product-context", function () {
+    button.disabled = true;
+    quotaChip.hidden = true;
+    quotaNode.textContent = "Consultando disponibilidad…";
+    form.reset();
+    resultNode.hidden = true;
+    statusNode.textContent = "";
+    refreshQuota();
+  });
+  button.disabled = true;
   refreshQuota();
 
   form.addEventListener("submit", async function (event) {
     event.preventDefault();
     statusNode.classList.remove("is-error");
     statusNode.textContent = "Analizando señales…";
-    var button = form.querySelector("button[type=submit]");
+    var version = requestVersion;
     button.disabled = true;
     var data = new FormData(form);
     var payload = {
@@ -61,15 +114,17 @@
     };
     try {
       var response = await request("/v1/verify/consultations", { method: "POST", headers: headers(), body: JSON.stringify(payload) });
+      if (version !== requestVersion) return;
       renderResult(response);
-      quotaNode.textContent = quotaText(response.quota);
+      renderQuota(response.quota);
+      button.disabled = true;
       statusNode.textContent = "Consulta completada.";
     } catch (error) {
+      if (version !== requestVersion) return;
       statusNode.classList.add("is-error");
       statusNode.textContent = error.message;
     } finally {
-      await refreshQuota();
-      button.disabled = currentQuota?.remaining===0&&!currentQuota?.support;
+      if (version === requestVersion) await refreshQuota();
     }
   });
 

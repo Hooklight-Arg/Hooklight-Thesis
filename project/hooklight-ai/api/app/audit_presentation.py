@@ -78,6 +78,7 @@ ACTIONS = {
     "operator_entered_client": "Ingresó al espacio de un cliente",
     "operator_entered_internal_workspace": "Ingresó a Equipo Hooklight",
     "operator_access_changed": "Actualizó el acceso de un operador",
+    "subscriber_evaluation_changed": "Cambió el acceso de evaluación",
     "operator_role_update": "Cambió el rol de un operador",
     "operator_revoked": "Revocó el acceso de un operador",
     "operator_created": "Incorporó una persona al Equipo Hooklight",
@@ -150,6 +151,7 @@ FIELDS = {
     "role": "Rol", "platform_role": "Rol de plataforma", "is_active": "Acceso activo",
     "platform_operator_active": "Acceso de operador activo", "operator_scope_restricted": "Alcance restringido",
     "scope_restricted": "Alcance restringido", "scopes": "Clientes permitidos", "email": "Correo", "display_name": "Nombre",
+    "unlimited_product_usage": "Uso ilimitado", "evaluation": "Cuenta de evaluación",
     "name": "Nombre", "canonical_name": "Nombre del catálogo", "organization_name": "Organización",
     "plan": "Plan", "plan_code": "Plan", "plan_key": "Plan", "assigned_plan": "Plan",
     "product": "Producto", "product_code": "Producto", "enabled": "Habilitado",
@@ -259,6 +261,10 @@ def describe(row):
         if role:
             subject = f"el rol de {target}" if target else "el rol de un operador"
             summary = f"Cambió {subject}: {value_label(before.get(role))} → {value_label(after.get(role))}"
+        elif "unlimited_product_usage" in keys:
+            summary = f"{'Habilitó' if after['unlimited_product_usage'] else 'Deshabilitó'} el uso ilimitado"
+            if target:
+                summary += f" para {target}"
         elif after.get("is_active") is False or after.get("platform_operator_active") is False:
             summary = "Suspendió el acceso de un operador"
         elif after.get("is_active") is True or after.get("platform_operator_active") is True:

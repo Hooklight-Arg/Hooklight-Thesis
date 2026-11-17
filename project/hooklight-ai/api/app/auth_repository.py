@@ -57,6 +57,11 @@ def find_local_membership(*,email,password,context='organization'):
               AND oidc_issuer='hooklight-local' AND lower(email)=lower(%s) FOR UPDATE""",(email,)).fetchone()
             if row is None or not row[2] or not verify_password(password,row[2]):return None
             membership=_context(c,row[0],row[1],context)
+            if membership is None and context in {'organization','products'}:
+                from psycopg.rows import dict_row
+                from .entitlements import personal_membership_in_connection
+                with c.cursor(row_factory=dict_row) as entitlements:
+                    membership=personal_membership_in_connection(entitlements,row[0],row[1])
             if membership:c.execute('UPDATE app_users SET last_login_at=now() WHERE id=%s',(row[0],))
             if membership and context=='products':
                 from .internal_workspace import audit,is_internal

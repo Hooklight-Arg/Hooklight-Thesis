@@ -22,7 +22,12 @@ def load_subscriber_usage(connection, days=30):
     since = local_now.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=days - 1)
     rows = connection.execute("""
         SELECT s.id, s.kind, s.organization_id, s.user_id, s.plan_code, s.active,
-            s.revision, s.updated_at, p.name AS plan_name, p.verify_limit, p.verify_window_hours,
+            s.revision, s.updated_at, s.evaluation, p.name AS plan_name, p.verify_limit, p.verify_window_hours,
+            CASE WHEN s.active AND s.plan_code IS NOT NULL THEN
+                CASE WHEN hooklight_platform_role(s.user_id)='platform_admin' THEN 'administration'
+                     WHEN hooklight_platform_role(s.user_id) IS NOT NULL AND u.unlimited_product_usage THEN 'configured'
+                     WHEN s.evaluation THEN 'evaluation' END
+            END AS unlimited_reason,
             COALESCE(NULLIF(NULLIF(trim(u.display_name),''),u.email),o.name) AS name, u.email, o.industry, o.cuit,
             COALESCE(products.codes,ARRAY[]::text[]) AS products,
             origins.names AS partner_names, linked.since AS linked_since,
@@ -34,8 +39,11 @@ def load_subscriber_usage(connection, days=30):
         LEFT JOIN organizations o ON o.id=s.organization_id
         LEFT JOIN LATERAL (
             SELECT array_agg(ep.code ORDER BY ep.code) AS codes
-            FROM entitlement_plan_products pp JOIN entitlement_products ep ON ep.code=pp.product_code
-            WHERE pp.plan_code=s.plan_code AND ep.enabled
+            FROM entitlement_products ep
+            WHERE ep.enabled AND (EXISTS (SELECT 1 FROM entitlement_plan_products pp
+                WHERE pp.plan_code=s.plan_code AND pp.product_code=ep.code)
+                OR (s.plan_code='free' AND ep.code=s.demo_product)
+                OR (s.plan_code IS NOT NULL AND s.evaluation AND ep.code IN ('verify','guard','academy')))
         ) products ON true
         LEFT JOIN LATERAL (
             SELECT array_agg(DISTINCT po.name ORDER BY po.name) AS names
@@ -109,13 +117,12 @@ def load_subscriber_usage(connection, days=30):
             count(*) FILTER (WHERE v.created_at >= %s) AS total,
             max(v.created_at) FILTER (WHERE v.created_at >= %s) AS latest,
             count(*) FILTER (WHERE v.created_at >= %s AND v.created_at <= %s-make_interval(hours=>p.hours)) AS outside_window,
-            count(*) FILTER (WHERE v.created_at > %s-make_interval(hours=>p.hours)) AS quota_used,
-            min(v.created_at) FILTER (WHERE v.created_at > %s-make_interval(hours=>p.hours)) AS oldest
+            count(*) FILTER (WHERE v.created_at > %s-make_interval(hours=>p.hours)) AS quota_used
         FROM verify_consultations v JOIN unnest(%s::text[],%s::integer[]) p(hash,hours) ON p.hash=v.visitor_hash
         WHERE v.created_at >= LEAST(%s,%s-make_interval(hours=>p.hours)) GROUP BY 1,2
-    """,(since,since,since,now,now,now,list(account),[r['verify_window_hours'] or 0 for r in account.values()],since,now)).fetchall()
+    """,(since,since,since,now,now,list(account),[r['verify_window_hours'] or 0 for r in account.values()],since,now)).fetchall()
     for r in rows:
-        if 'verify' in r['products'] and r['verify_limit']:
+        if 'verify' in r['products'] and r['verify_limit'] and not r['unlimited_reason']:
             r['quota'] = {'used':0,'limit':r['verify_limit'],'renews_at':None,
                           'window_hours':r['verify_window_hours'],'period_outside_window':0}
     for item in verify_rows:
@@ -126,10 +133,13 @@ def load_subscriber_usage(connection, days=30):
             q=r['quota']
             q['period_outside_window'] += item['outside_window']
             q['used'] += item['quota_used']
-            if item['oldest']:
-                renews=item['oldest']+timedelta(hours=q['window_hours'])
-                if q['renews_at'] is None or renews < q['renews_at']:
-                    q['renews_at']=renews
+    for fingerprint, row in account.items():
+        q=row['quota']
+        if q and q['used']>=q['limit']:
+            renewal=connection.execute('''SELECT created_at FROM verify_consultations WHERE visitor_hash=%s
+                ORDER BY created_at DESC OFFSET %s LIMIT 1''',(fingerprint,q['limit']-1)).fetchone()
+            if renewal:
+                q['renews_at']=renewal['created_at']+timedelta(hours=q['window_hours'])
 
     for item in connection.execute("""
         SELECT organization_id,count(DISTINCT learning_subject_hash) AS people,

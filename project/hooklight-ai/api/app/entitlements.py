@@ -60,9 +60,18 @@ def snapshot(c,*,organization_id=None,user_id=None):
         return dict(subscriber=row,plan=None,products=[])
     plan=c.execute('SELECT * FROM entitlement_plans WHERE code=%s',(row['plan_code'],)).fetchone()
     products=[r['code'] for r in c.execute('''SELECT p.code FROM entitlement_products p
-        JOIN entitlement_plan_products pp ON pp.product_code=p.code
-        WHERE pp.plan_code=%s AND p.enabled ORDER BY p.code''',(row['plan_code'],))]
+        WHERE p.enabled AND (p.code=ANY(%s) OR EXISTS (
+            SELECT 1 FROM entitlement_plan_products pp WHERE pp.product_code=p.code AND pp.plan_code=%s))
+        ORDER BY p.code''', (personal_product_grants(row),row['plan_code']))]
     return dict(subscriber=row,plan=plan,products=products)
+
+
+def personal_product_grants(subscriber):
+    if subscriber.get('evaluation'):
+        return list(workspace.PRODUCTS)
+    if subscriber['plan_code']=='free' and subscriber.get('demo_product'):
+        return [subscriber['demo_product']]
+    return []
 
 def effective(principal):
     with database() as c:
@@ -90,13 +99,15 @@ def require_campaign_product(campaign_id,product='simulation'):
 
 def personal_membership(user_id,email):
     with database() as c:
-        row=c.execute('''SELECT u.id::text,u.email FROM app_users u
-            JOIN entitlement_subscribers s ON s.user_id=u.id AND s.kind='person'
-            WHERE u.id=%s AND lower(u.email)=lower(%s) AND u.is_active''',(user_id,email)).fetchone()
-        if row:
-            allowed='guard' in snapshot(c,user_id=user_id)['products']
-            return Membership(row['id'],row['email'],None,None,'member',allowed)
-    return None
+        return personal_membership_in_connection(c,user_id,email)
+
+
+def personal_membership_in_connection(c,user_id,email):
+    if not c.execute('''SELECT 1 FROM app_users u JOIN entitlement_subscribers s ON s.user_id=u.id
+        WHERE u.id=%s AND lower(u.email)=lower(%s) AND u.is_active AND s.kind='person' ''',(user_id,email)).fetchone():
+        return None
+    allowed='guard' in snapshot(c,user_id=user_id)['products']
+    return Membership(str(user_id),email,None,None,'member',allowed)
 
 @router.post('/v1/auth/context/personal')
 def personal_context(p=Depends(require_authenticated_user)):
@@ -247,6 +258,7 @@ class ChangeInput(Input):
     revision: int=Field(ge=1)
     plan_code: str|None=Field(default=None,pattern='^(free|plus|pro|clients)$')
     active: bool=True
+    evaluation: bool|None=None
 
 def audit(c,p,action,key,before,after,reason):
     c.execute('''INSERT INTO entitlement_audit(actor_user_id,action,resource,before_value,after_value,reason)
@@ -443,9 +455,20 @@ def change_subscriber(sid:UUID,payload:ChangeInput,p=Depends(admin)):
         if not before: raise HTTPException(404,'Suscriptor inexistente.')
         if before['revision']!=payload.revision: raise HTTPException(409,'El suscriptor cambió. Recargá antes de guardar.')
         compatible(c,payload.plan_code,before['kind'])
-        c.execute('UPDATE entitlement_subscribers SET plan_code=%s,active=%s,revision=revision+1,updated_at=now() WHERE id=%s',
-            (payload.plan_code,payload.active,sid))
-        synchronize(c);audit(c,p,'subscriber_updated',str(sid),before,payload.model_dump(),payload.reason)
+        evaluation=before['evaluation'] if payload.evaluation is None else payload.evaluation
+        if evaluation and before['kind']!='person':
+            raise HTTPException(422,'La marca Evaluación se aplica a cuentas personales.')
+        after=c.execute('''UPDATE entitlement_subscribers SET plan_code=%s,active=%s,evaluation=%s,
+            revision=revision+1,updated_at=now() WHERE id=%s RETURNING *''',
+            (payload.plan_code,payload.active,evaluation,sid)).fetchone()
+        synchronize(c);audit(c,p,'subscriber_updated',str(sid),before,after,payload.reason)
+        if before['evaluation']!=evaluation:
+            c.execute('''INSERT INTO platform_operation_audit
+                (actor_user_id,actor_email,actor_name,actor_role,actor_kind,action,category,resource_type,resource_id,details)
+                SELECT id,email,coalesce(display_name,email),'platform_admin','user','subscriber_evaluation_changed',
+                    'plans','app_users',%s,%s::jsonb FROM app_users WHERE id=%s''',
+                (str(before['user_id']),json.dumps({'before':{'evaluation':before['evaluation']},
+                    'after':{'evaluation':evaluation},'reason':payload.reason}),p.user_id))
     return {'saved':True}
 
 @router.get('/v1/administration/entitlements/audit')
@@ -467,21 +490,65 @@ def verify_subject(c,principal,visitor_id):
     if not enabled: raise HTTPException(403,'Verificación Gratis no disponible.')
     return visitor_hash(visitor_id),plan
 
-def quota(c,subject,plan):
-    from .models import VerifyQuotaResponse
-    row=c.execute('''SELECT count(*) AS used,min(created_at) AS oldest FROM verify_consultations
-        WHERE visitor_hash=%s AND created_at>now()-make_interval(hours=>%s)''',(subject,plan['verify_window_hours'])).fetchone()
-    return VerifyQuotaResponse(plan=plan['code'],limit=plan['verify_limit'],window_hours=plan['verify_window_hours'],remaining=max(0,plan['verify_limit']-row['used']),
-        next_available_at=row['oldest']+timedelta(hours=plan['verify_window_hours']) if row['used']>=plan['verify_limit'] else None)
+def quota(c,subject,plan,*,internal=False,reason=None):
+    if reason:
+        return VerifyQuotaResponse(plan=plan['code'],remaining=None,unlimited_reason=reason)
+    table,column=('internal_verify_consultations','user_id') if internal else ('verify_consultations','visitor_hash')
+    limit=plan['verify_limit']
+    hours=plan['verify_window_hours']
+    row=c.execute(sql.SQL('''SELECT
+        count(*) AS used,(array_agg(created_at ORDER BY created_at DESC))[%s] AS renews_from
+        FROM {} WHERE {}=%s AND created_at>now()-make_interval(hours=>%s)
+        ''').format(sql.Identifier(table),sql.Identifier(column)),(limit,subject,hours)).fetchone()
+    return VerifyQuotaResponse(plan=plan['code'],limit=limit,window_hours=hours,remaining=max(0,limit-row['used']),
+        next_available_at=row['renews_from']+timedelta(hours=hours) if row['renews_from'] else None)
+
+
+def verify_exemption(c,principal):
+    if not principal or principal.token_kind!='user':
+        return None
+    row=c.execute('''SELECT hooklight_platform_role(u.id) AS platform_role,u.unlimited_product_usage,
+        coalesce(s.active AND s.plan_code IS NOT NULL AND s.evaluation,false) AS evaluation
+        FROM app_users u LEFT JOIN entitlement_subscribers s ON s.user_id=u.id
+        WHERE u.id=%s AND u.is_active''',(principal.user_id,)).fetchone()
+    if not row:
+        return None
+    if row['platform_role']=='platform_admin':
+        return 'administration'
+    if principal.support:
+        return 'support'
+    if row['platform_role'] in workspace.ROLES and row['unlimited_product_usage']:
+        return 'configured'
+    if principal.organization_id is None and row['evaluation']:
+        return 'evaluation'
+    return None
+
+
+def internal_verify_plan(c):
+    enabled=c.execute("SELECT 1 FROM entitlement_products WHERE code='verify' AND enabled").fetchone()
+    if not enabled:
+        raise HTTPException(403,'Verify no está disponible.')
+    plan=c.execute("SELECT * FROM entitlement_plans WHERE code='free'").fetchone()
+    return {**plan,'code':'internal'}
+
+
+def require_available(available):
+    if available.remaining==0:
+        from datetime import datetime, timezone
+        retry=max(1,int((available.next_available_at-datetime.now(timezone.utc)).total_seconds())+1)
+        raise HTTPException(429,'Ya usaste todas tus consultas de Verify. Consultá el horario en que podés volver a usarlo.',
+            headers={'Retry-After':str(retry)})
 
 def subscription_verify_quota(authorization,visitor_id):
     principal=require_authenticated_user(authorization) if authorization else None
-    if principal and workspace.is_internal(principal.organization_id):
-        require_product(principal,'verify')
-        return VerifyQuotaResponse(plan='internal',remaining=None)
     with database() as c:
+        reason=verify_exemption(c,principal)
+        if principal and workspace.is_internal(principal.organization_id):
+            plan=internal_verify_plan(c)
+            with workspace.verify_cursor(c,principal) as cur:
+                return quota(cur,principal.user_id,plan,internal=True,reason=reason)
         subject,plan=verify_subject(c,principal,visitor_id)
-        return quota(c,subject,plan)
+        return quota(c,subject,plan,reason=reason)
 
 def subscription_verify_consultation(authorization,visitor_id,payload):
     from .models import EmailAnalysisRequest,VerifyConsultationResponse
@@ -498,32 +565,35 @@ def subscription_verify_consultation(authorization,visitor_id,payload):
             'consultation_type':payload.consultation_type})
         return VerifyConsultationResponse(consultation_id=uuid4(),analysis=analysis,quota=subscription_verify_quota(authorization,visitor_id))
     if principal and workspace.is_internal(principal.organization_id):
-        require_product(principal,'verify')
-        analysis=analyze_email_risk(EmailAnalysisRequest(sender=payload.sender,subject=payload.subject,body=payload.content,
-            links=payload.links,attachments=payload.attachment_names))
-        analysis=analysis.model_copy(update={'suggested_action':VERIFY_ACTIONS[analysis.risk_level]})
         cid=uuid4()
         fingerprint=content_hash(payload.sender,payload.subject,payload.content,*payload.links,*payload.attachment_names)
         with database() as c:
+            lock_catalog(c)
+            plan=internal_verify_plan(c)
+            reason=verify_exemption(c,principal)
             with workspace.verify_cursor(c,principal) as cur:
+                require_available(quota(cur,principal.user_id,plan,internal=True,reason=reason))
+                analysis=analyze_email_risk(EmailAnalysisRequest(sender=payload.sender,subject=payload.subject,body=payload.content,
+                    links=payload.links,attachments=payload.attachment_names))
+                analysis=analysis.model_copy(update={'suggested_action':VERIFY_ACTIONS[analysis.risk_level]})
                 cur.execute('''INSERT INTO internal_verify_consultations
                    (id,organization_id,user_id,content_hash,risk_level,risk_score,signal_codes)
                    VALUES (%s,%s,%s,%s,%s,%s,%s::jsonb)''',
                    (cid,principal.organization_id,principal.user_id,fingerprint,analysis.risk_level,analysis.risk_score,
                     json.dumps([r.code for r in analysis.reasons])))
+                available=quota(cur,principal.user_id,plan,internal=True,reason=reason)
             workspace.audit(c,principal,'operator_used_product','Verify')
-        return VerifyConsultationResponse(consultation_id=cid,analysis=analysis,quota=VerifyQuotaResponse(plan='internal',remaining=None))
+        return VerifyConsultationResponse(consultation_id=cid,analysis=analysis,quota=available)
     with database() as c:
         # Serialize quota, subscriber/plan edits and consultation insert together.
         lock_catalog(c)
         subject,plan=verify_subject(c,principal,visitor_id)
+        reason=verify_exemption(c,principal)
+        if reason and principal.organization_id:
+            subject=content_hash('exempt-operator',principal.user_id,subject)
         c.execute('INSERT INTO verify_accounts(visitor_hash) VALUES(%s) ON CONFLICT DO NOTHING',(subject,))
         c.execute('SELECT visitor_hash FROM verify_accounts WHERE visitor_hash=%s FOR UPDATE',(subject,))
-        available=quota(c,subject,plan)
-        if available.remaining==0:
-            from datetime import datetime, timezone
-            retry=max(1,int((available.next_available_at-datetime.now(timezone.utc)).total_seconds())+1)
-            raise HTTPException(429,'Cuota de Verify agotada. Podés volver a consultar cuando se libere la ventana de tu plan.',headers={'Retry-After':str(retry)})
+        require_available(quota(c,subject,plan,reason=reason))
         analysis=analyze_email_risk(EmailAnalysisRequest(sender=payload.sender,subject=payload.subject,body=payload.content,
             links=payload.links,attachments=payload.attachment_names))
         analysis=analysis.model_copy(update={'suggested_action':VERIFY_ACTIONS[analysis.risk_level]})
@@ -535,7 +605,7 @@ def subscription_verify_consultation(authorization,visitor_id,payload):
         c.execute('''INSERT INTO verify_consultations(id,visitor_hash,consultation_type,risk_level,risk_score,signal_codes,content_hash,analysis_details,learning_subject_hash)
             VALUES(%s,%s,%s,%s,%s,%s::jsonb,%s,%s::jsonb,%s)''',(cid,subject,payload.consultation_type,analysis.risk_level,analysis.risk_score,
             json.dumps([r.code for r in analysis.reasons]),content_hash(payload.sender,payload.subject,payload.content,*payload.links,*payload.attachment_names),analysis.model_dump_json(),learning_hash))
-        return VerifyConsultationResponse(consultation_id=cid,analysis=analysis,quota=quota(c,subject,plan))
+        return VerifyConsultationResponse(consultation_id=cid,analysis=analysis,quota=quota(c,subject,plan,reason=reason))
 
 def guard_permission(principal):
     return 'guard' in effective(principal)['products']

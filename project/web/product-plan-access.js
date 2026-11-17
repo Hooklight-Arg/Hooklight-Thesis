@@ -1,6 +1,8 @@
 /* Account access inside existing Verify/Academy pages. No product page duplication. */
 (function(){
  const base=document.querySelector('meta[name=hooklight-api-base]')?.content||(['127.0.0.1','localhost'].includes(location.hostname)&&location.port==='8765'?'http://127.0.0.1:8010':location.origin);
+ const guardPage=document.querySelector('[data-guard-access]');
+ const guestCopy=guardPage?'Iniciá sesión para consultar si tu cuenta tiene acceso a Guard.':'Verificación Gratis está disponible sin cuenta. Para usar tu plan, iniciá sesión.';
  const key='hooklight_product_token',E=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  let token=sessionStorage.getItem(key),user=null,ent=null,epoch=0;
  const host=document.createElement('section');host.className='product-plan-access';
@@ -25,7 +27,14 @@
   const clientSupport=user?.support===true;
   support.hidden=!clientSupport;
   support.querySelector('strong').textContent=clientSupport?`Modo soporte · Estás viendo el plan de ${user.organization_name} · Tu uso no descuenta ni cuenta para el cliente`:'';
-  at('[data-product-identity]').textContent=user?(user.organization_id===internalId?user.organization_name:`${user.email} · ${user.organization_name||'Mi cuenta'} · ${ent.plan?.name||'Elegí una cuenta con plan'}`):'Verificación Gratis está disponible sin cuenta. Para usar tu plan, iniciá sesión.';
+  at('[data-product-identity]').textContent=user?(user.organization_id===internalId?user.organization_name:`${user.email} · ${user.organization_name||'Mi cuenta'} · ${ent.plan?.name||'Elegí una cuenta con plan'}`):guestCopy;
+  if(guardPage){
+   guardPage.hidden=!user;
+   if(user){
+    try{const status=await call('/v1/guard/status');guardPage.textContent=status.available?'Guard habilitado para esta cuenta. Iniciá sesión con la misma cuenta en la extensión de Gmail.':status.blocked_reason||'Guard no está disponible para esta cuenta.';}
+    catch(e){guardPage.textContent=e.message;}
+   }
+  }
   if(user){const contexts=await call('/v1/subscriber/contexts');const options=contexts.organizations;
    if(user.organization_id&&user.organization_id!==internalId&&!options.some(o=>o.organization_id===user.organization_id))options.push({organization_id:user.organization_id,organization_name:user.organization_name});
    if(contexts.internal||contexts.personal||options.length){const select=at('[data-product-context]');select.dataset.team=String(contexts.internal);at('[data-product-context-label]').hidden=false;select.innerHTML='<option value="">Elegí una cuenta</option>'+(contexts.internal?`<option value="internal" ${user.organization_id===internalId?'selected':''}>${E(contexts.team_name)}</option>`:'')+(contexts.personal&&!contexts.internal?`<option value="personal" ${!user.organization_id?'selected':''}>Mi cuenta personal</option>`:'')+options.map(o=>`<option value="${E(o.organization_id)}" ${o.organization_id===user.organization_id?'selected':''}>${E(o.organization_name)}</option>`).join('');}
