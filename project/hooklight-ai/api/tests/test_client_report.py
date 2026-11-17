@@ -391,7 +391,8 @@ def test_printed_summary_keeps_impact_recommendation_charts_and_secondary_score_
         assert boxes[b].position_y>=boxes[a].position_y+boxes[a].height
 
 
-def test_print_flows_without_forced_pages_and_keeps_short_blocks_whole():
+def test_print_flows_without_forced_pages_and_keeps_short_blocks_whole(monkeypatch):
+    monkeypatch.delenv('HOOKLIGHT_AUTHORITY_CONTACT', raising=False)
     from weasyprint import HTML
     mail = project_email(dict(sender_name='Soporte', sender_email='soporte@portal.example',
         subject='Aviso de prueba', html_body='<p>Verificá este aviso antes del cierre.</p>'),
@@ -403,10 +404,10 @@ def test_print_flows_without_forced_pages_and_keeps_short_blocks_whole():
             first_hour_click_percent=60, median_status='available', first_hour_status='available')})
     html = build_campaign_final_report_html(data)
     offer = root(html).find('.//section[@class="product-offer"]')
-    assert [item.text for item in offer.findall('.//dt')] == ['Guard', 'Verify', 'Academy']
-    assert offer.find('.//a').get('href') == 'mailto:soporte@hooklight.org'
+    assert [item.text for item in offer.findall('.//h3[@class="offer-name"]')] == ['Academy', 'Guard', 'Verify']
+    assert offer.find('.//div[@class="offer-contact"]//a').get('href') == 'mailto:hooklightar@gmail.com'
     document = HTML(string=html, url_fetcher=_blocked_url_fetcher).render()
-    # The product offer adds a short block to the continuity section.
+    # Product cards stay together while the report keeps its automatic flow.
     assert len(document.pages) <= 9
     protected = {'score', 'scope', 'exec', 'rec', 'pack', 'prod', 'area', 'mail-coaching', 'mail', 'tstep',
                  'sec-head', 'chart-card', 'product-offer', 'glossary-section'}
@@ -424,6 +425,37 @@ def test_print_flows_without_forced_pages_and_keeps_short_blocks_whole():
             if set(box.element.get('class', '').split()) & protected:
                 placements.setdefault(box.element, set()).add(page_index)
     assert placements and all(len(pages) == 1 for pages in placements.values())
+
+
+@pytest.mark.parametrize('configured,expected', [(None,'hooklightar@gmail.com'),
+    ('','hooklightar@gmail.com'), (' contacto@hooklight.example ','contacto@hooklight.example')])
+def test_product_offer_uses_authority_contact_configuration(monkeypatch, configured, expected):
+    if configured is None:
+        monkeypatch.delenv('HOOKLIGHT_AUTHORITY_CONTACT', raising=False)
+    else:
+        monkeypatch.setenv('HOOKLIGHT_AUTHORITY_CONTACT', configured)
+    offer = root(build_campaign_final_report_html(report())).find('.//section[@class="product-offer"]')
+    contact = offer.find('.//div[@class="offer-contact"]')
+    assert contact.find('.//a').get('href') == f'mailto:{expected}'
+    assert expected in ''.join(contact.itertext())
+    assert 'soporte@hooklight.org' not in ''.join(offer.itertext())
+
+
+@pytest.mark.parametrize('partner_email', ['soporte.partner@example.com', None])
+def test_partner_offer_contact_routes_only_to_the_partner(monkeypatch, partner_email):
+    monkeypatch.setenv('HOOKLIGHT_PUBLIC_WEB_BASE_URL', 'https://hooklight.org')
+    monkeypatch.setenv('HOOKLIGHT_AUTHORITY_CONTACT', 'hooklightar@gmail.com')
+    brand = dict(legal_name='Partner de prueba', support_email=partner_email, logo=None)
+    html = build_campaign_final_report_html(report(), partner_brand=brand)
+    offer = root(html).find('.//section[@class="pad product-offer partner-product-offer"]')
+    contact = offer.find('.//div[@class="offer-contact"]')
+    assert 'Consultalo con Partner de prueba.' in ''.join(contact.itertext())
+    assert 'Información:' in ''.join(contact.itertext())
+    assert [a.get('href') for a in contact.findall('.//a')] == (
+        ([f'mailto:{partner_email}'] if partner_email else []) + ['https://hooklight.org'])
+    assert 'hooklightar@gmail.com' not in ''.join(offer.itertext())
+    assert 'soporte@hooklight.org' not in ''.join(offer.itertext())
+    assert 'directamente a Hooklight' not in ''.join(offer.itertext())
 
 
 def test_cover_summary_navigation_and_contacts_in_real_pdf():
