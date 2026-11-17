@@ -84,6 +84,8 @@
 .ent-quota-meter progress::-webkit-progress-value{background:var(--quota-fill);border-radius:999px}
 .ent-quota-meter progress::-moz-progress-bar{background:var(--quota-fill);border-radius:999px}
 .ent-subscriber-detail{margin-top:12px}
+[data-subscriber-detail]{scroll-margin-top:110px}
+@media(max-width:720px){[data-subscriber-detail]{scroll-margin-top:185px}}
 .ent-subscriber-detail .ent-chip{margin:0 6px 4px 0}
 .ent-usage-panel{--usage-partner-color:#b76a29;margin-bottom:16px;border-top:3px solid var(--usage-color)}
 :root[data-theme=dark] .ent-usage-panel{--usage-partner-color:#edac6a}
