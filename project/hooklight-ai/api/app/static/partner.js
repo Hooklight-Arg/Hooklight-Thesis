@@ -1093,7 +1093,10 @@ function mountMetrics(root) {
   partnerMetrics?.mount($('[data-metrics-host]',root));
 }
 
+const partnerCampaignActions = createPartnerCampaignActions({api,escapeHtml:E});
 const campaignDetail = createCampaignDetail({partner: {
+  // Admin y gestor del partner: preparación y lanzamiento (090). El analista no ve acciones.
+  actions: (box,resource,reload) => manager() ? partnerCampaignActions.mount(box,resource,reload) : box.remove(),
   href: ({client,id}) => '#/' + clientPath(client) + '/campaigns/' + encodeURIComponent(id),
   load: ({client,id}) => api('/v1/partner/organizations/' + encodeURIComponent(client.id) + '/campaign-detail?' +
     new URLSearchParams({campaign_id:id,portfolio_id:state.portfolio})),

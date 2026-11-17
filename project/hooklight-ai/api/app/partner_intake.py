@@ -270,3 +270,8 @@ def company_invitations_styles():
 @router.get('/operator/partner-intake.js', include_in_schema=False)
 def partner_intake_script():
     return _FileResponse(_STATIC / 'partner-intake.js', media_type='text/javascript')
+
+
+@router.get('/operator/partner-campaign-actions.js', include_in_schema=False)
+def partner_campaign_actions_script():
+    return _FileResponse(_STATIC / 'partner-campaign-actions.js', media_type='text/javascript')

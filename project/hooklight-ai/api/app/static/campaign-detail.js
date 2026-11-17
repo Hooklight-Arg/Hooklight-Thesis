@@ -61,6 +61,7 @@ function createCampaignDetail({api,context,onError,onNewEmail,onEmail,ask,partne
     root.onclick=event=>{const tab=event.target.closest('[data-tab]');if(tab){navigate(tab.dataset.tab);return;}const target=event.target.closest('[data-action]');if(target&&!target.disabled)act(target.dataset.action,target).catch(error=>fail(error));};
     if (!partner) $('#campaign-more').onclick=()=>{const menu=$('#campaign-menu');menu.hidden=!menu.hidden;$('#campaign-more').setAttribute('aria-expanded',String(!menu.hidden));};
     $('.tabs').onkeydown=event=>{const items=$$('[role=tab]'),i=items.indexOf(document.activeElement);if(i<0)return;let j;if(event.key==='ArrowRight')j=(i+1)%items.length;if(event.key==='ArrowLeft')j=(i+items.length-1)%items.length;if(event.key==='Home')j=0;if(event.key==='End')j=items.length-1;if(j!==undefined){event.preventDefault();const tab=items[j].dataset.tab;navigate(tab);$('#campaign-tab-'+tab).focus();}};
+    if(partner&&activeTab==='review'&&partner.actions){const box=$('[data-partner-actions]');if(box)partner.actions(box,resource,()=>refresh());}
     if(activeTab==='schedule'&&!partner)wireCalendar();if(activeTab==='recipients'&&group)wirePeopleSearch();
   }
   function summaryView(){const c=state.campaign,n=counts(),days=c.start&&c.end?Math.round((new Date(c.end)-new Date(c.start))/864e5)+1:null;
@@ -82,7 +83,7 @@ function createCampaignDetail({api,context,onError,onNewEmail,onEmail,ask,partne
     return `<div class="card"><h2>Destinatarios</h2>${fact('Destinatarios habilitados',counts().enabled??'—')}${fact('Participantes únicos',data.aggregate.participants??'—')}</div>`;
   }
   function partnerReview(){
-    return `<div class="card"><h2>Revisión de campaña</h2>${fact('Contenido',data.content_counts.approved+' / '+data.content_counts.total+' aprobados')}${fact('Programación',data.schedule.approved?'Aprobada':'Pendiente')}</div>`;
+    return `<div class="card"><h2>Revisión de campaña</h2>${fact('Contenido',data.content_counts.approved+' / '+data.content_counts.total+' aprobados')}${fact('Programación',data.schedule.approved?'Aprobada':'Pendiente')}</div><div data-partner-actions></div>`;
   }
   function partnerResults(){
     const {participants,click_rate,median,exposure_score}=data.aggregate;

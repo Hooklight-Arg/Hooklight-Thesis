@@ -31,3 +31,17 @@
 .partner-intake-detail .help-copy { color: var(--muted, inherit); font-size: .88rem; }
 .partner-simulation { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--line, GrayText); }
 .partner-simulation h3 { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin: 0 0 .5rem; }
+
+/* Partner · preparación y lanzamiento de campañas */
+.partner-launch-steps { list-style: none; padding: 0; margin: .5rem 0 1rem; display: grid; gap: .45rem; }
+.partner-launch-steps li { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.partner-launch-steps small { color: var(--muted, inherit); }
+.partner-launch-email { border-top: 1px solid var(--line, GrayText); padding: .85rem 0; }
+.partner-launch-email header { display: flex; justify-content: space-between; align-items: start; gap: 1rem; }
+.partner-launch-email h3 { margin: 0; font-size: 1rem; }
+.partner-launch-email iframe { width: 100%; min-height: 26rem; border: 1px solid var(--line, GrayText); border-radius: 10px; background: #fff; margin-top: .5rem; }
+.partner-launch .toolbar { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .6rem; }
+.partner-launch .invitation-message:empty { display: none; }
+.partner-launch-dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .75rem; }
+.partner-launch-dates label { display: grid; gap: .3rem; }
+.partner-launch .toolbar:empty { display: none; }
