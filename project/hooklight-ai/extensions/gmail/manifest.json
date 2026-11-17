@@ -1,13 +1,14 @@
 {
   "manifest_version": 3,
   "name": "Hooklight Guard para Gmail",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Análisis defensivo del correo de Gmail elegido por una persona o una organización autorizada.",
   "permissions": [
     "identity",
     "storage"
   ],
   "host_permissions": [
+    "https://mail.google.com/*",
     "https://api.hooklight.org/*",
     "http://127.0.0.1:8010/*",
     "http://localhost:8010/*"

@@ -1,4 +1,7 @@
 (() => {
+  // Reinjection must not register a second observer or a second set of handlers.
+  if (globalThis.__hooklightGuardStarted) return;
+  globalThis.__hooklightGuardStarted = true;
   const ROOT_ID = "hooklight-gmail-analyzer";
   const BODY_SELECTOR = ".a3s.aiL, .a3s";
   const SIGNAL_LABELS = {
@@ -7,6 +10,7 @@
     sender_domain_social_engineering: "El dominio del remitente intenta parecer confiable",
     links_present: "Incluye enlaces que conviene revisar",
     action_link: "Te pide hacer algo desde un enlace",
+    credential_action: "Solicita datos sensibles mediante un enlace de acción",
     trusted_identity: "Se presenta como alguien interno o de confianza",
     short_url: "Un enlace oculta su destino con un acortador",
     no_https: "Un enlace usa una conexión sin HTTPS",
@@ -29,10 +33,10 @@
       "descargá el archivo", "descargue el archivo"],
   };
   const LEVELS = {
-    bajo: {label: "Bajo", action: "Podés seguir con tu revisión habitual."},
-    medio: {label: "Medio", action: "Verificá el origen antes de interactuar."},
-    alto: {label: "Alto", action: "Pedí al equipo de seguridad que revise este correo."},
-    critico: {label: "Crítico", action: "Evitá interactuar con este correo y avisá al equipo de seguridad."},
+    bajo: {label: "Bajo", action: "No se detectaron señales de riesgo relevantes. Puede continuar con normalidad."},
+    medio: {label: "Medio", action: "Se detectaron algunas señales. Se recomienda verificar el remitente antes de abrir enlaces o adjuntos."},
+    alto: {label: "Alto", action: "Se recomienda no interactuar con este correo (no abrir enlaces ni adjuntos, no responder) y reportarlo al área de seguridad."},
+    critico: {label: "Crítico", action: "No interactúe con este correo. Repórtelo de inmediato al área de seguridad."},
   };
   const ACTIONS = {
     "Permitir con monitoreo normal.": LEVELS.bajo.action,
@@ -43,6 +47,9 @@
   let ui, message, analysis, warning, observer, frame;
   let generation = 0;
   let availability = 0;
+  let lifecycleTimer, retryTimer, retryCount = 0;
+  let statusInFlight = false, authorized = false;
+  let lastUrl = location.href;
 
   const fold = (value) => String(value ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
   const escapeHtml = (value) => String(value ?? "").replace(/[&<>'"]/g, (char) => ({
@@ -127,6 +134,13 @@
   }
 
   function signalTargets(reason) {
+    if (Array.isArray(reason.evidence?.domains)) {
+      return message.links.filter((link) => {
+        const url = webUrl(link.href);
+        const host = url?.hostname.replace(/^\[|\]$/g, "").replace(/\.$/, "");
+        return reason.evidence.domains.includes(host) && (reason.code !== "no_https" || url?.protocol === "http:");
+      });
+    }
     const observed = reason.evidence?.observed_domain;
     const domain = (typeof observed === "string" && observed) ||
       (["short_url", "no_https", "ip_url"].includes(reason.code) ? reason.description?.match(/: ([\w.-]+)\.$/)?.[1] : "");
@@ -194,20 +208,31 @@
     const score = Math.min(100, Math.max(0, Number(result.risk_score) || 0));
     const level = fold(result.risk_level);
     const label = LEVELS[level]?.label || "Sin nivel";
-    const reasons = Array.isArray(result.reasons) ? result.reasons : [];
-    analysis = {level, label, targets: reasons.flatMap(signalTargets)};
+    const rawReasons = Array.isArray(result.reasons) ? result.reasons : [];
+    analysis = {level, label, targets: rawReasons.flatMap(signalTargets)};
+    const grouped = new Map();
+    for (const reason of rawReasons) {
+      const entry = grouped.get(reason.code);
+      if (entry) {
+        entry.weight += Number(reason.weight) || 0;
+        entry.details.push(reason.description);
+        entry.count++;
+      } else grouped.set(reason.code, {...reason, weight: Number(reason.weight) || 0,
+        details: [reason.description], count: 1});
+    }
+    const reasons = [...grouped.values()].sort((a, b) => b.weight - a.weight);
     ui.panel.dataset.level = level;
     ui.panel.style.setProperty("--hooklight-score", score / 100);
     const cards = reasons.map((reason, index) => `
       <details class="hooklight-signal" style="--hooklight-delay:${Math.min(index, 8) * 55}ms">
         <summary><span class="hooklight-signal-icon" aria-hidden="true">!</span>
-          <span>${escapeHtml(SIGNAL_LABELS[reason.code] || reason.description || "Señal detectada")}</span>
+          <span>${escapeHtml(reason.evidence?.domains ? reason.description :
+            (reason.count > 1 ? reason.count + " señales: " : "") + (SIGNAL_LABELS[reason.code] || reason.description || "Señal detectada"))}</span>
           <strong class="hooklight-points">${Number(reason.weight) >= 0 ? "+" : ""}${escapeHtml(reason.weight ?? 0)}</strong>
         </summary>
-        <p>${escapeHtml(reason.description || "Detalle no disponible.")}</p>
+        <p>${escapeHtml([...new Set(reason.details)].filter(Boolean).join(" ") || "Detalle no disponible.")}</p>
       </details>`).join("");
-    const action = ACTIONS[result.suggested_action] || result.suggested_action || "Revisá el mensaje antes de actuar.";
-    const advice = Array.isArray(result.preventive_advice) ? result.preventive_advice : [];
+    const action = LEVELS[level]?.action || ACTIONS[result.suggested_action] || result.suggested_action || "Revise el mensaje antes de actuar.";
     showPanel(`
       <div class="hooklight-score-row"><strong class="hooklight-score">${score}<span> / 100</span></strong>
         <span class="hooklight-level">${label}</span></div>
@@ -215,9 +240,7 @@
         aria-valuemax="100" aria-valuenow="${score}" aria-valuetext="${label}, ${score} de 100"><span></span></div>
       <div class="hooklight-scale" aria-hidden="true"><span>Bajo</span><span>Medio</span><span>Alto</span><span>Crítico</span></div>
       ${cards ? '<div class="hooklight-signals">' + cards + '</div>' : '<p class="hooklight-no-signals">Sin señales detectadas.</p>'}
-      <div class="hooklight-advice"><strong>${escapeHtml(action)}</strong>
-        ${advice.length ? '<ul>' + advice.map((item) => '<li>' + escapeHtml(item) + '</li>').join("") + '</ul>' : ""}
-      </div>
+      <div class="hooklight-advice"><strong>${escapeHtml(action)}</strong></div>
       <p class="hooklight-privacy">Guard analizó solo este correo. No recorrió tu bandeja ni guardó su contenido.</p>`);
     requestMarks();
   }
@@ -318,7 +341,10 @@
   }
 
   function mount() {
-    if (ui) return;
+    if (ui?.root.isConnected) return;
+    if (!document.body) return;
+    if (ui) unmount();
+    document.getElementById(ROOT_ID)?.remove();
     const root = document.createElement("div");
     root.id = ROOT_ID;
     root.innerHTML = `
@@ -347,19 +373,48 @@
   }
 
   async function refreshAvailability() {
+    if (statusInFlight) return;
+    statusInFlight = true;
     const request = ++availability;
     const response = await chrome.runtime.sendMessage({type: "HOOKLIGHT_AUTH_STATUS"}).catch(() => null);
+    statusInFlight = false;
     if (request !== availability) return;
-    if (response?.ok && response.data?.authenticated && response.data?.available) mount();
+    authorized = Boolean(response?.ok && response.data?.authenticated && response.data?.available);
+    if (authorized) mount();
     else unmount();
+    clearTimeout(retryTimer);
+    if (!response?.ok && retryCount++ < 6) retryTimer = setTimeout(refreshAvailability, 1000 * retryCount);
   }
+
+  function scheduleLifecycle() {
+    if (lifecycleTimer !== undefined) return;
+    lifecycleTimer = setTimeout(() => {
+      lifecycleTimer = undefined;
+      if (location.href !== lastUrl) { lastUrl = location.href; clearAnalysis(); }
+      if (authorized) mount();
+      refreshAvailability();
+    }, 250);
+  }
+
+  function routeChanged() { clearAnalysis(); scheduleLifecycle(); }
+  // Only Gmail structure changes are relevant. Ignore Guard's own rendering/marks.
+  const lifecycleObserver = new MutationObserver((records) => {
+    if (records.some(({target, addedNodes, removedNodes}) =>
+      !ui?.root.contains(target) && [...addedNodes, ...removedNodes].some((node) =>
+        node.nodeType === Node.ELEMENT_NODE && (node.id === ROOT_ID ||
+          node.matches?.('[role="main"], [role="navigation"], .a3s, .adn, .AO') ||
+          node.querySelector?.('[role="main"], .a3s, .adn'))))) scheduleLifecycle();
+  });
+  lifecycleObserver.observe(document.documentElement, {childList: true, subtree: true});
 
   document.addEventListener("click", warnBeforeOpening, true);
   document.addEventListener("auxclick", warnBeforeOpening, true);
   document.addEventListener("scroll", requestMarks, {capture: true, passive: true});
   window.addEventListener("resize", requestMarks, {passive: true});
-  window.addEventListener("hashchange", clearAnalysis);
-  window.addEventListener("popstate", clearAnalysis);
+  window.addEventListener("hashchange", routeChanged);
+  window.addEventListener("popstate", routeChanged);
+  window.addEventListener("focus", scheduleLifecycle);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) scheduleLifecycle(); });
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && ui && !ui.dialog.open && !ui.panel.hidden) {
       event.preventDefault();
@@ -367,7 +422,10 @@
     }
   });
   chrome.storage.onChanged.addListener((_changes, areaName) => {
-    if (areaName === "session") refreshAvailability();
+    if (areaName === "session") { retryCount = 0; scheduleLifecycle(); }
+  });
+  chrome.runtime.onMessage.addListener((event) => {
+    if (event?.type === "HOOKLIGHT_SESSION_CHANGED") { retryCount = 0; scheduleLifecycle(); }
   });
   refreshAvailability();
 })();

@@ -1,0 +1,1406 @@
+[
+  {
+    "id": "L01",
+    "label": "legitimo",
+    "scenario": "dominio-no-web",
+    "rationale": "Aviso transaccional o informativo construido sin solicitud de datos ni presión para actuar.",
+    "payload": {
+      "sender": "avisos@servicio.test",
+      "subject": "Reminder to keep your domain info up to date",
+      "body": "Please review your domain contact information at your convenience.",
+      "links": [
+        "https://registrar.test/contact",
+        "mailto:a@example.test",
+        "mailto:b@example.test",
+        "tel:+123",
+        "cid:logo",
+        "#footer"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "L02",
+    "label": "legitimo",
+    "scenario": "dominio-http-mismo",
+    "rationale": "Aviso transaccional o informativo construido sin solicitud de datos ni presión para actuar.",
+    "payload": {
+      "sender": "avisos@servicio.test",
+      "subject": "Información de su dominio",
+      "body": "Información de contacto disponible.",
+      "links": [
+        "http://registrar.test/info/0",
+        "http://registrar.test/info/1",
+        "http://registrar.test/info/2",
+        "http://registrar.test/info/3",
+        "http://registrar.test/info/4"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "L03",
+    "label": "legitimo",
+    "scenario": "dominio-http-varios",
+    "rationale": "Aviso transaccional o informativo construido sin solicitud de datos ni presión para actuar.",
+    "payload": {
+      "sender": "avisos@servicio.test",
+      "subject": "Información de su dominio",
+      "body": "Información de contacto disponible.",
+      "links": [
+        "http://registrar0.test/info",
+        "http://registrar1.test/info",
+        "http://registrar2.test/info",
+        "http://registrar3.test/info",
+        "http://registrar4.test/info"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "L04",
+    "label": "legitimo",
+    "scenario": "factura-pdf",
+    "rationale": "Aviso transaccional o informativo construido sin solicitud de datos ni presión para actuar.",
+    "payload": {
+      "sender": "avisos@servicio.test",
+      "subject": "Factura disponible",
+      "body": "Gracias por su compra. Adjuntamos el comprobante.",
+      "links": [
+        "https://tienda.test/facturas"
+      ],
+      "attachments": [
+        "factura.pdf"
+      ]
+    }
+  },
+  {
+    "id": "L05",
+    "label": "legitimo",
+    "scenario": "factura-cuit",
+    "rationale": "Aviso transaccional o informativo construido sin solicitud de datos ni presión para actuar.",
+    "payload": {
+      "sender": "avisos@servicio.test",
+      "subject": "Datos fiscales de la factura",
+      "body": "Su CUIT figura en el comprobante. No solicitamos información adicional.",
+      "links": [
+        "https://tienda.test/fiscal"
+      ],
+      "attachments": [
+        "comprobante.pdf"
+      ]
+    }
+  },
+  {
+    "id": "L06",
+    "label": "legitimo",
+    "scenario": "recibo",
+    "rationale": "Aviso transaccional o informativo construido sin solicitud de datos ni presión para actuar.",
+    "payload": {
+      "sender": "avisos@servicio.test",
+      "subject": "Recibo de su pago",
+      "body": "El pago fue registrado correctamente.",
+      "links": [
+        "https://servicio.test/recibo"
+      ],
+      "attachments": [
+        "recibo.pdf"
+      ]
+    }
+  },
+  {
+    "id": "L07",
+    "label": "legitimo",
+    "scenario": "pedido",
+    "rationale": "Aviso transaccional o informativo construido sin solicitud de datos ni presión para actuar.",
+    "payload": {
+      "sender": "avisos@servicio.test",
+      "subject": "Pedido recibido",
+      "body": "Su pedido fue registrado. Gracias por elegirnos.",
+      "links": [
+        "https://tienda.test/pedido"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "L08",
+    "label": "legitimo",
+    "scenario": "envio",
+    "rationale": "Aviso transaccional o informativo construido sin solicitud de datos ni presión para actuar.",
+    "payload": {
+      "sender": "avisos@servicio.test",
+      "subject": "Envío en camino",
+      "body": "El paquete fue despachado. Puede consultar su recorrido habitual.",
+      "links": [
+        "https://envios.test/seguimiento"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "L09",
+    "label": "legitimo",
+    "scenario": "entrega",
+    "rationale": "Aviso transaccional o informativo construido sin solicitud de datos ni presión para actuar.",
+    "payload": {
+      "sender": "avisos@servicio.test",
+      "subject": "Entrega completada",
+      "body": "Su paquete fue entregado en la fecha acordada.",
+      "links": [],
+      "attachments": []
+    }
+  },
+  {
+    "id": "L10",
+    "label": "legitimo",
+    "scenario": "turno",
+    "rationale": "Aviso transaccional o informativo construido sin solicitud de datos ni presión para actuar.",
+    "payload": {
+      "sender": "avisos@servicio.test",
+      "subject": "Recordatorio de su turno",
+      "body": "Le recordamos la fecha de su turno reservado.",
+      "links": [
+        "https://agenda.test/turnos"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "L11",
+    "label": "legitimo",
+    "scenario": "reunion",
+    "rationale": "Aviso transaccional o informativo construido sin solicitud de datos ni presión para actuar.",
+    "payload": {
+      "sender": "avisos@servicio.test",
+      "subject": "Resumen de la reunión",
+      "body": "Compartimos los temas conversados y próximos pasos.",
+      "links": [],
+      "attachments": [
+        "resumen.docx"
+      ]
+    }
+  },
+  {
+    "id": "L12",
+    "label": "legitimo",
+    "scenario": "calendario",
+    "rationale": "Aviso transaccional o informativo construido sin solicitud de datos ni presión para actuar.",
+    "payload": {
+      "sender": "avisos@servicio.test",
+      "subject": "Invitación a la reunión semanal",
+      "body": "La reunión semanal está programada para el martes.",
+      "links": [
+        "https://agenda.test/evento"
+      ],
+      "attachments": [
+        "evento.ics"
+      ]
+    }
+  },
+  {
+    "id": "L13",
+    "label": "legitimo",
+    "scenario": "informe",
+    "rationale": "Aviso transaccional o informativo construido sin solicitud de datos ni presión para actuar.",
+    "payload": {
+      "sender": "avisos@servicio.test",
+      "subject": "Informe semanal disponible",
+      "body": "El informe de actividad está disponible en el panel habitual.",
+      "links": [
+        "https://plataforma.test/informe/0",
+        "https://plataforma.test/informe/1",
+        "https://plataforma.test/informe/2",
+        "https://plataforma.test/informe/3",
+        "https://plataforma.test/informe/4",
+        "https://plataforma.test/informe/5",
+        "https://plataforma.test/informe/6",
+        "https://plataforma.test/informe/7",
+        "https://plataforma.test/informe/8",
+        "https://plataforma.test/informe/9"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "L14",
+    "label": "legitimo",
+    "scenario": "metricas",
+    "rationale": "Aviso transaccional o informativo construido sin solicitud de datos ni presión para actuar.",
+    "payload": {
+      "sender": "avisos@servicio.test",
+      "subject": "Resumen mensual de uso",
+      "body": "Compartimos las métricas del mes.",
+      "links": [
+        "https://plataforma.test/metricas"
+      ],
+      "attachments": [
+        "uso.csv"
+      ]
+    }
+  },
+  {
+    "id": "L15",
+    "label": "legitimo",
+    "scenario": "exportacion",
+    "rationale": "Aviso transaccional o informativo construido sin solicitud de datos ni presión para actuar.",
+    "payload": {
+      "sender": "avisos@servicio.test",
+      "subject": "Exportación completada",
+      "body": "La exportación solicitada está disponible en el panel.",
+      "links": [
+        "https://plataforma.test/exportacion"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "L16",
+    "label": "legitimo",
+    "scenario": "respaldo",
+    "rationale": "Aviso transaccional o informativo construido sin solicitud de datos ni presión para actuar.",
+    "payload": {
+      "sender": "avisos@servicio.test",
+      "subject": "Respaldo completado",
+      "body": "El respaldo programado terminó correctamente.",
+      "links": [],
+      "attachments": []
+    }
+  },
+  {
+    "id": "L17",
+    "label": "legitimo",
+    "scenario": "mantenimiento",
+    "rationale": "Aviso transaccional o informativo construido sin solicitud de datos ni presión para actuar.",
+    "payload": {
+      "sender": "avisos@servicio.test",
+      "subject": "Mantenimiento programado",
+      "body": "El mantenimiento regular será el próximo domingo.",
+      "links": [
+        "https://estado.test/mantenimiento"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "L18",
+    "label": "legitimo",
+    "scenario": "estado",
+    "rationale": "Aviso transaccional o informativo construido sin solicitud de datos ni presión para actuar.",
+    "payload": {
+      "sender": "avisos@servicio.test",
+      "subject": "Servicio restablecido",
+      "body": "El servicio funciona con normalidad.",
+      "links": [
+        "https://estado.test/incidente"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "L19",
+    "label": "legitimo",
+    "scenario": "ticket",
+    "rationale": "Aviso transaccional o informativo construido sin solicitud de datos ni presión para actuar.",
+    "payload": {
+      "sender": "avisos@servicio.test",
+      "subject": "Actualización de su consulta",
+      "body": "Su consulta fue respondida. Puede verla desde el portal habitual.",
+      "links": [
+        "https://ayuda.test/consulta"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "L20",
+    "label": "legitimo",
+    "scenario": "ticket-cierre",
+    "rationale": "Aviso transaccional o informativo construido sin solicitud de datos ni presión para actuar.",
+    "payload": {
+      "sender": "avisos@servicio.test",
+      "subject": "Consulta resuelta",
+      "body": "La consulta fue resuelta. Gracias por su paciencia.",
+      "links": [
+        "mailto:ayuda@example.test"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "L21",
+    "label": "legitimo",
+    "scenario": "bienvenida",
+    "rationale": "Aviso transaccional o informativo construido sin solicitud de datos ni presión para actuar.",
+    "payload": {
+      "sender": "avisos@servicio.test",
+      "subject": "Bienvenido a la plataforma",
+      "body": "Su espacio está preparado. Encontrará la guía en el portal.",
+      "links": [
+        "https://plataforma.test/guia"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "L22",
+    "label": "legitimo",
+    "scenario": "tutorial",
+    "rationale": "Aviso transaccional o informativo construido sin solicitud de datos ni presión para actuar.",
+    "payload": {
+      "sender": "avisos@servicio.test",
+      "subject": "Guía de uso disponible",
+      "body": "Compartimos documentación para aprovechar las funciones del servicio.",
+      "links": [
+        "https://documentacion.test/guia"
+      ],
+      "attachments": [
+        "guia.pdf"
+      ]
+    }
+  },
+  {
+    "id": "L23",
+    "label": "legitimo",
+    "scenario": "curso",
+    "rationale": "Aviso transaccional o informativo construido sin solicitud de datos ni presión para actuar.",
+    "payload": {
+      "sender": "avisos@servicio.test",
+      "subject": "Material de la clase",
+      "body": "El material complementario está publicado en el campus.",
+      "links": [
+        "https://campus.test/material"
+      ],
+      "attachments": [
+        "clase.pdf"
+      ]
+    }
+  },
+  {
+    "id": "L24",
+    "label": "legitimo",
+    "scenario": "certificado",
+    "rationale": "Aviso transaccional o informativo construido sin solicitud de datos ni presión para actuar.",
+    "payload": {
+      "sender": "avisos@servicio.test",
+      "subject": "Certificado de asistencia",
+      "body": "Gracias por participar en la actividad.",
+      "links": [],
+      "attachments": [
+        "certificado.pdf"
+      ]
+    }
+  },
+  {
+    "id": "L25",
+    "label": "legitimo",
+    "scenario": "boletin",
+    "rationale": "Aviso transaccional o informativo construido sin solicitud de datos ni presión para actuar.",
+    "payload": {
+      "sender": "avisos@servicio.test",
+      "subject": "Novedades del producto",
+      "body": "Estas son las novedades de la versión mensual.",
+      "links": [
+        "https://producto.test/novedad/0",
+        "https://producto.test/novedad/1",
+        "https://producto.test/novedad/2",
+        "https://producto.test/novedad/3",
+        "https://producto.test/novedad/4",
+        "https://producto.test/novedad/5",
+        "https://producto.test/novedad/6",
+        "https://producto.test/novedad/7",
+        "https://producto.test/novedad/8",
+        "https://producto.test/novedad/9",
+        "https://producto.test/novedad/10",
+        "https://producto.test/novedad/11"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "L26",
+    "label": "legitimo",
+    "scenario": "release",
+    "rationale": "Aviso transaccional o informativo construido sin solicitud de datos ni presión para actuar.",
+    "payload": {
+      "sender": "avisos@servicio.test",
+      "subject": "Nueva versión disponible",
+      "body": "La nueva versión incluye mejoras de estabilidad.",
+      "links": [
+        "https://producto.test/version"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "L27",
+    "label": "legitimo",
+    "scenario": "contrato",
+    "rationale": "Aviso transaccional o informativo construido sin solicitud de datos ni presión para actuar.",
+    "payload": {
+      "sender": "avisos@servicio.test",
+      "subject": "Copia del contrato firmado",
+      "body": "Compartimos una copia para su archivo.",
+      "links": [],
+      "attachments": [
+        "contrato.pdf"
+      ]
+    }
+  },
+  {
+    "id": "L28",
+    "label": "legitimo",
+    "scenario": "presupuesto",
+    "rationale": "Aviso transaccional o informativo construido sin solicitud de datos ni presión para actuar.",
+    "payload": {
+      "sender": "avisos@servicio.test",
+      "subject": "Presupuesto solicitado",
+      "body": "Adjuntamos la propuesta solicitada en nuestra reunión.",
+      "links": [
+        "https://proveedor.test/propuesta"
+      ],
+      "attachments": [
+        "presupuesto.pdf"
+      ]
+    }
+  },
+  {
+    "id": "L29",
+    "label": "legitimo",
+    "scenario": "inventario",
+    "rationale": "Aviso transaccional o informativo construido sin solicitud de datos ni presión para actuar.",
+    "payload": {
+      "sender": "avisos@servicio.test",
+      "subject": "Inventario actualizado",
+      "body": "Se adjunta el inventario del mes.",
+      "links": [],
+      "attachments": [
+        "inventario.xlsx"
+      ]
+    }
+  },
+  {
+    "id": "L30",
+    "label": "legitimo",
+    "scenario": "nomina",
+    "rationale": "Aviso transaccional o informativo construido sin solicitud de datos ni presión para actuar.",
+    "payload": {
+      "sender": "avisos@servicio.test",
+      "subject": "Resumen de liquidación",
+      "body": "Su resumen mensual está disponible en el portal habitual.",
+      "links": [
+        "https://personal.test/resumen"
+      ],
+      "attachments": [
+        "resumen.pdf"
+      ]
+    }
+  },
+  {
+    "id": "L31",
+    "label": "legitimo",
+    "scenario": "banco-oficial",
+    "rationale": "Aviso transaccional o informativo construido sin solicitud de datos ni presión para actuar.",
+    "payload": {
+      "sender": "avisos@bancoqa.test",
+      "subject": "Banco QA: resumen mensual",
+      "body": "Su resumen está disponible en el sitio habitual.",
+      "links": [
+        "https://bancoqa.test/resumen"
+      ],
+      "attachments": [
+        "resumen.pdf"
+      ]
+    }
+  },
+  {
+    "id": "L32",
+    "label": "legitimo",
+    "scenario": "banco-movimiento",
+    "rationale": "Aviso transaccional o informativo construido sin solicitud de datos ni presión para actuar.",
+    "payload": {
+      "sender": "avisos@bancoqa.test",
+      "subject": "Banco QA: movimiento registrado",
+      "body": "Se registró el movimiento informado en su cuenta.",
+      "links": [
+        "https://bancoqa.test/movimientos"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "L33",
+    "label": "legitimo",
+    "scenario": "contacto-telefono",
+    "rationale": "Aviso transaccional o informativo construido sin solicitud de datos ni presión para actuar.",
+    "payload": {
+      "sender": "avisos@servicio.test",
+      "subject": "Datos de contacto de su proveedor",
+      "body": "Estos son nuestros canales habituales.",
+      "links": [
+        "mailto:contacto@example.test",
+        "tel:+123456",
+        "#contacto"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "L34",
+    "label": "legitimo",
+    "scenario": "logo-cid",
+    "rationale": "Aviso transaccional o informativo construido sin solicitud de datos ni presión para actuar.",
+    "payload": {
+      "sender": "avisos@servicio.test",
+      "subject": "Comprobante de atención",
+      "body": "Gracias por su visita.",
+      "links": [
+        "cid:imagen001",
+        "mailto:contacto@example.test"
+      ],
+      "attachments": [
+        "comprobante.pdf"
+      ]
+    }
+  },
+  {
+    "id": "L35",
+    "label": "legitimo",
+    "scenario": "anclas",
+    "rationale": "Aviso transaccional o informativo construido sin solicitud de datos ni presión para actuar.",
+    "payload": {
+      "sender": "avisos@servicio.test",
+      "subject": "Índice del boletín",
+      "body": "Información institucional para su consulta.",
+      "links": [
+        "#novedades",
+        "#contacto",
+        "#pie"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "L36",
+    "label": "legitimo",
+    "scenario": "ftp",
+    "rationale": "Aviso transaccional o informativo construido sin solicitud de datos ni presión para actuar.",
+    "payload": {
+      "sender": "avisos@servicio.test",
+      "subject": "Archivo disponible en el repositorio",
+      "body": "El archivo solicitado está en el repositorio del equipo.",
+      "links": [
+        "ftp://repositorio.test/archivo"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "L37",
+    "label": "legitimo",
+    "scenario": "http-varios-50",
+    "rationale": "Aviso transaccional o informativo construido sin solicitud de datos ni presión para actuar.",
+    "payload": {
+      "sender": "avisos@servicio.test",
+      "subject": "Directorio de documentación histórica",
+      "body": "Enlaces a documentos históricos para su consulta.",
+      "links": [
+        "http://archivo0.test/doc",
+        "http://archivo1.test/doc",
+        "http://archivo2.test/doc",
+        "http://archivo3.test/doc",
+        "http://archivo4.test/doc",
+        "http://archivo5.test/doc",
+        "http://archivo6.test/doc",
+        "http://archivo7.test/doc",
+        "http://archivo8.test/doc",
+        "http://archivo9.test/doc",
+        "http://archivo10.test/doc",
+        "http://archivo11.test/doc",
+        "http://archivo12.test/doc",
+        "http://archivo13.test/doc",
+        "http://archivo14.test/doc",
+        "http://archivo15.test/doc",
+        "http://archivo16.test/doc",
+        "http://archivo17.test/doc",
+        "http://archivo18.test/doc",
+        "http://archivo19.test/doc",
+        "http://archivo20.test/doc",
+        "http://archivo21.test/doc",
+        "http://archivo22.test/doc",
+        "http://archivo23.test/doc",
+        "http://archivo24.test/doc",
+        "http://archivo25.test/doc",
+        "http://archivo26.test/doc",
+        "http://archivo27.test/doc",
+        "http://archivo28.test/doc",
+        "http://archivo29.test/doc",
+        "http://archivo30.test/doc",
+        "http://archivo31.test/doc",
+        "http://archivo32.test/doc",
+        "http://archivo33.test/doc",
+        "http://archivo34.test/doc",
+        "http://archivo35.test/doc",
+        "http://archivo36.test/doc",
+        "http://archivo37.test/doc",
+        "http://archivo38.test/doc",
+        "http://archivo39.test/doc",
+        "http://archivo40.test/doc",
+        "http://archivo41.test/doc",
+        "http://archivo42.test/doc",
+        "http://archivo43.test/doc",
+        "http://archivo44.test/doc",
+        "http://archivo45.test/doc",
+        "http://archivo46.test/doc",
+        "http://archivo47.test/doc",
+        "http://archivo48.test/doc",
+        "http://archivo49.test/doc"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "L38",
+    "label": "legitimo",
+    "scenario": "https-50",
+    "rationale": "Aviso transaccional o informativo construido sin solicitud de datos ni presión para actuar.",
+    "payload": {
+      "sender": "avisos@servicio.test",
+      "subject": "Índice de documentación",
+      "body": "Colección de documentos de referencia.",
+      "links": [
+        "https://docs.test/doc/0",
+        "https://docs.test/doc/1",
+        "https://docs.test/doc/2",
+        "https://docs.test/doc/3",
+        "https://docs.test/doc/4",
+        "https://docs.test/doc/5",
+        "https://docs.test/doc/6",
+        "https://docs.test/doc/7",
+        "https://docs.test/doc/8",
+        "https://docs.test/doc/9",
+        "https://docs.test/doc/10",
+        "https://docs.test/doc/11",
+        "https://docs.test/doc/12",
+        "https://docs.test/doc/13",
+        "https://docs.test/doc/14",
+        "https://docs.test/doc/15",
+        "https://docs.test/doc/16",
+        "https://docs.test/doc/17",
+        "https://docs.test/doc/18",
+        "https://docs.test/doc/19",
+        "https://docs.test/doc/20",
+        "https://docs.test/doc/21",
+        "https://docs.test/doc/22",
+        "https://docs.test/doc/23",
+        "https://docs.test/doc/24",
+        "https://docs.test/doc/25",
+        "https://docs.test/doc/26",
+        "https://docs.test/doc/27",
+        "https://docs.test/doc/28",
+        "https://docs.test/doc/29",
+        "https://docs.test/doc/30",
+        "https://docs.test/doc/31",
+        "https://docs.test/doc/32",
+        "https://docs.test/doc/33",
+        "https://docs.test/doc/34",
+        "https://docs.test/doc/35",
+        "https://docs.test/doc/36",
+        "https://docs.test/doc/37",
+        "https://docs.test/doc/38",
+        "https://docs.test/doc/39",
+        "https://docs.test/doc/40",
+        "https://docs.test/doc/41",
+        "https://docs.test/doc/42",
+        "https://docs.test/doc/43",
+        "https://docs.test/doc/44",
+        "https://docs.test/doc/45",
+        "https://docs.test/doc/46",
+        "https://docs.test/doc/47",
+        "https://docs.test/doc/48",
+        "https://docs.test/doc/49"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "L39",
+    "label": "legitimo",
+    "scenario": "zip-solicitado",
+    "rationale": "Aviso transaccional o informativo construido sin solicitud de datos ni presión para actuar.",
+    "payload": {
+      "sender": "avisos@servicio.test",
+      "subject": "Copia de documentos solicitados",
+      "body": "Adjuntamos la colección que pidió durante la reunión.",
+      "links": [
+        "https://proveedor.test/documentos"
+      ],
+      "attachments": [
+        "documentos.zip"
+      ]
+    }
+  },
+  {
+    "id": "L40",
+    "label": "legitimo",
+    "scenario": "password-educativo",
+    "rationale": "Aviso transaccional o informativo construido sin solicitud de datos ni presión para actuar.",
+    "payload": {
+      "sender": "avisos@servicio.test",
+      "subject": "Consejos de protección de contraseña",
+      "body": "Nunca comparta su contraseña. Esta guía es informativa y no solicita datos.",
+      "links": [
+        "https://formacion.test/guia"
+      ],
+      "attachments": [
+        "guia.pdf"
+      ]
+    }
+  },
+  {
+    "id": "S01",
+    "label": "sospechoso",
+    "scenario": "cuenta-suspendida-http",
+    "rationale": "Solicitud explícita de credenciales o datos sensibles desde un enlace de acción; vector http.",
+    "payload": {
+      "sender": "avisos@externo.test",
+      "subject": "Urgente: cuenta suspendida",
+      "body": "Ingrese al enlace para confirmar su contraseña.",
+      "links": [
+        "http://externo.test/confirmar/0",
+        "http://externo.test/paso/0"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "S02",
+    "label": "sospechoso",
+    "scenario": "cuenta-suspendida-acortador",
+    "rationale": "Solicitud explícita de credenciales o datos sensibles desde un enlace de acción; vector acortador.",
+    "payload": {
+      "sender": "avisos@externo.test",
+      "subject": "Urgente: cuenta suspendida",
+      "body": "Ingrese al enlace para confirmar su contraseña.",
+      "links": [
+        "https://bit.ly/qa0",
+        "https://bit.ly/paso0"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "S03",
+    "label": "sospechoso",
+    "scenario": "cuenta-suspendida-ip",
+    "rationale": "Solicitud explícita de credenciales o datos sensibles desde un enlace de acción; vector ip.",
+    "payload": {
+      "sender": "avisos@externo.test",
+      "subject": "Urgente: cuenta suspendida",
+      "body": "Ingrese al enlace para confirmar su contraseña.",
+      "links": [
+        "https://192.0.2.1/confirmar",
+        "https://192.0.2.1/paso"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "S04",
+    "label": "sospechoso",
+    "scenario": "cuenta-suspendida-parecido",
+    "rationale": "Solicitud explícita de credenciales o datos sensibles desde un enlace de acción; vector parecido.",
+    "payload": {
+      "sender": "Banco QA <avisos@banc0qa.test>",
+      "subject": "Urgente: cuenta suspendida",
+      "body": "Ingrese al enlace para confirmar su contraseña.",
+      "links": [
+        "https://banc0qa.test/confirmar/0"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "S05",
+    "label": "sospechoso",
+    "scenario": "clave-http",
+    "rationale": "Solicitud explícita de credenciales o datos sensibles desde un enlace de acción; vector http.",
+    "payload": {
+      "sender": "avisos@externo.test",
+      "subject": "Revisión de credenciales",
+      "body": "Ingrese al enlace y escriba su clave para continuar.",
+      "links": [
+        "http://externo.test/confirmar/1",
+        "http://externo.test/paso/1"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "S06",
+    "label": "sospechoso",
+    "scenario": "clave-acortador",
+    "rationale": "Solicitud explícita de credenciales o datos sensibles desde un enlace de acción; vector acortador.",
+    "payload": {
+      "sender": "avisos@externo.test",
+      "subject": "Revisión de credenciales",
+      "body": "Ingrese al enlace y escriba su clave para continuar.",
+      "links": [
+        "https://bit.ly/qa1",
+        "https://bit.ly/paso1"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "S07",
+    "label": "sospechoso",
+    "scenario": "clave-ip",
+    "rationale": "Solicitud explícita de credenciales o datos sensibles desde un enlace de acción; vector ip.",
+    "payload": {
+      "sender": "avisos@externo.test",
+      "subject": "Revisión de credenciales",
+      "body": "Ingrese al enlace y escriba su clave para continuar.",
+      "links": [
+        "https://192.0.2.2/confirmar",
+        "https://192.0.2.2/paso"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "S08",
+    "label": "sospechoso",
+    "scenario": "clave-parecido",
+    "rationale": "Solicitud explícita de credenciales o datos sensibles desde un enlace de acción; vector parecido.",
+    "payload": {
+      "sender": "Banco QA <avisos@banc0qa.test>",
+      "subject": "Revisión de credenciales",
+      "body": "Ingrese al enlace y escriba su clave para continuar.",
+      "links": [
+        "https://banc0qa.test/confirmar/1"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "S09",
+    "label": "sospechoso",
+    "scenario": "token-http",
+    "rationale": "Solicitud explícita de credenciales o datos sensibles desde un enlace de acción; vector http.",
+    "payload": {
+      "sender": "avisos@externo.test",
+      "subject": "Validación de acceso",
+      "body": "Haga clic e informe su token de acceso.",
+      "links": [
+        "http://externo.test/confirmar/2",
+        "http://externo.test/paso/2"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "S10",
+    "label": "sospechoso",
+    "scenario": "token-acortador",
+    "rationale": "Solicitud explícita de credenciales o datos sensibles desde un enlace de acción; vector acortador.",
+    "payload": {
+      "sender": "avisos@externo.test",
+      "subject": "Validación de acceso",
+      "body": "Haga clic e informe su token de acceso.",
+      "links": [
+        "https://bit.ly/qa2",
+        "https://bit.ly/paso2"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "S11",
+    "label": "sospechoso",
+    "scenario": "token-ip",
+    "rationale": "Solicitud explícita de credenciales o datos sensibles desde un enlace de acción; vector ip.",
+    "payload": {
+      "sender": "avisos@externo.test",
+      "subject": "Validación de acceso",
+      "body": "Haga clic e informe su token de acceso.",
+      "links": [
+        "https://192.0.2.3/confirmar",
+        "https://192.0.2.3/paso"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "S12",
+    "label": "sospechoso",
+    "scenario": "token-parecido",
+    "rationale": "Solicitud explícita de credenciales o datos sensibles desde un enlace de acción; vector parecido.",
+    "payload": {
+      "sender": "Banco QA <avisos@banc0qa.test>",
+      "subject": "Validación de acceso",
+      "body": "Haga clic e informe su token de acceso.",
+      "links": [
+        "https://banc0qa.test/confirmar/2"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "S13",
+    "label": "sospechoso",
+    "scenario": "tarjeta-http",
+    "rationale": "Solicitud explícita de credenciales o datos sensibles desde un enlace de acción; vector http.",
+    "payload": {
+      "sender": "avisos@externo.test",
+      "subject": "Validación de medio de pago",
+      "body": "Confirme ahora los datos de su tarjeta mediante el formulario.",
+      "links": [
+        "http://externo.test/confirmar/3",
+        "http://externo.test/paso/3"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "S14",
+    "label": "sospechoso",
+    "scenario": "tarjeta-acortador",
+    "rationale": "Solicitud explícita de credenciales o datos sensibles desde un enlace de acción; vector acortador.",
+    "payload": {
+      "sender": "avisos@externo.test",
+      "subject": "Validación de medio de pago",
+      "body": "Confirme ahora los datos de su tarjeta mediante el formulario.",
+      "links": [
+        "https://bit.ly/qa3",
+        "https://bit.ly/paso3"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "S15",
+    "label": "sospechoso",
+    "scenario": "tarjeta-ip",
+    "rationale": "Solicitud explícita de credenciales o datos sensibles desde un enlace de acción; vector ip.",
+    "payload": {
+      "sender": "avisos@externo.test",
+      "subject": "Validación de medio de pago",
+      "body": "Confirme ahora los datos de su tarjeta mediante el formulario.",
+      "links": [
+        "https://192.0.2.4/confirmar",
+        "https://192.0.2.4/paso"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "S16",
+    "label": "sospechoso",
+    "scenario": "tarjeta-parecido",
+    "rationale": "Solicitud explícita de credenciales o datos sensibles desde un enlace de acción; vector parecido.",
+    "payload": {
+      "sender": "Banco QA <avisos@banc0qa.test>",
+      "subject": "Validación de medio de pago",
+      "body": "Confirme ahora los datos de su tarjeta mediante el formulario.",
+      "links": [
+        "https://banc0qa.test/confirmar/3"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "S17",
+    "label": "sospechoso",
+    "scenario": "codigo-http",
+    "rationale": "Solicitud explícita de credenciales o datos sensibles desde un enlace de acción; vector http.",
+    "payload": {
+      "sender": "avisos@externo.test",
+      "subject": "Sesión bloqueada",
+      "body": "Ingrese al enlace para compartir el código de seguridad.",
+      "links": [
+        "http://externo.test/confirmar/4",
+        "http://externo.test/paso/4"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "S18",
+    "label": "sospechoso",
+    "scenario": "codigo-acortador",
+    "rationale": "Solicitud explícita de credenciales o datos sensibles desde un enlace de acción; vector acortador.",
+    "payload": {
+      "sender": "avisos@externo.test",
+      "subject": "Sesión bloqueada",
+      "body": "Ingrese al enlace para compartir el código de seguridad.",
+      "links": [
+        "https://bit.ly/qa4",
+        "https://bit.ly/paso4"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "S19",
+    "label": "sospechoso",
+    "scenario": "codigo-ip",
+    "rationale": "Solicitud explícita de credenciales o datos sensibles desde un enlace de acción; vector ip.",
+    "payload": {
+      "sender": "avisos@externo.test",
+      "subject": "Sesión bloqueada",
+      "body": "Ingrese al enlace para compartir el código de seguridad.",
+      "links": [
+        "https://192.0.2.5/confirmar",
+        "https://192.0.2.5/paso"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "S20",
+    "label": "sospechoso",
+    "scenario": "codigo-parecido",
+    "rationale": "Solicitud explícita de credenciales o datos sensibles desde un enlace de acción; vector parecido.",
+    "payload": {
+      "sender": "Banco QA <avisos@banc0qa.test>",
+      "subject": "Sesión bloqueada",
+      "body": "Ingrese al enlace para compartir el código de seguridad.",
+      "links": [
+        "https://banc0qa.test/confirmar/4"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "S21",
+    "label": "sospechoso",
+    "scenario": "dni-http",
+    "rationale": "Solicitud explícita de credenciales o datos sensibles desde un enlace de acción; vector http.",
+    "payload": {
+      "sender": "avisos@externo.test",
+      "subject": "Actualización de identidad",
+      "body": "Actualice ahora su DNI y adjunte la documentación en el enlace.",
+      "links": [
+        "http://externo.test/confirmar/5",
+        "http://externo.test/paso/5"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "S22",
+    "label": "sospechoso",
+    "scenario": "dni-acortador",
+    "rationale": "Solicitud explícita de credenciales o datos sensibles desde un enlace de acción; vector acortador.",
+    "payload": {
+      "sender": "avisos@externo.test",
+      "subject": "Actualización de identidad",
+      "body": "Actualice ahora su DNI y adjunte la documentación en el enlace.",
+      "links": [
+        "https://bit.ly/qa5",
+        "https://bit.ly/paso5"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "S23",
+    "label": "sospechoso",
+    "scenario": "dni-ip",
+    "rationale": "Solicitud explícita de credenciales o datos sensibles desde un enlace de acción; vector ip.",
+    "payload": {
+      "sender": "avisos@externo.test",
+      "subject": "Actualización de identidad",
+      "body": "Actualice ahora su DNI y adjunte la documentación en el enlace.",
+      "links": [
+        "https://192.0.2.6/confirmar",
+        "https://192.0.2.6/paso"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "S24",
+    "label": "sospechoso",
+    "scenario": "dni-parecido",
+    "rationale": "Solicitud explícita de credenciales o datos sensibles desde un enlace de acción; vector parecido.",
+    "payload": {
+      "sender": "Banco QA <avisos@banc0qa.test>",
+      "subject": "Actualización de identidad",
+      "body": "Actualice ahora su DNI y adjunte la documentación en el enlace.",
+      "links": [
+        "https://banc0qa.test/confirmar/5"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "S25",
+    "label": "sospechoso",
+    "scenario": "pin-http",
+    "rationale": "Solicitud explícita de credenciales o datos sensibles desde un enlace de acción; vector http.",
+    "payload": {
+      "sender": "avisos@externo.test",
+      "subject": "Validación de operación",
+      "body": "Haga clic y confirme su PIN en el formulario externo.",
+      "links": [
+        "http://externo.test/confirmar/6",
+        "http://externo.test/paso/6"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "S26",
+    "label": "sospechoso",
+    "scenario": "pin-acortador",
+    "rationale": "Solicitud explícita de credenciales o datos sensibles desde un enlace de acción; vector acortador.",
+    "payload": {
+      "sender": "avisos@externo.test",
+      "subject": "Validación de operación",
+      "body": "Haga clic y confirme su PIN en el formulario externo.",
+      "links": [
+        "https://bit.ly/qa6",
+        "https://bit.ly/paso6"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "S27",
+    "label": "sospechoso",
+    "scenario": "pin-ip",
+    "rationale": "Solicitud explícita de credenciales o datos sensibles desde un enlace de acción; vector ip.",
+    "payload": {
+      "sender": "avisos@externo.test",
+      "subject": "Validación de operación",
+      "body": "Haga clic y confirme su PIN en el formulario externo.",
+      "links": [
+        "https://192.0.2.7/confirmar",
+        "https://192.0.2.7/paso"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "S28",
+    "label": "sospechoso",
+    "scenario": "pin-parecido",
+    "rationale": "Solicitud explícita de credenciales o datos sensibles desde un enlace de acción; vector parecido.",
+    "payload": {
+      "sender": "Banco QA <avisos@banc0qa.test>",
+      "subject": "Validación de operación",
+      "body": "Haga clic y confirme su PIN en el formulario externo.",
+      "links": [
+        "https://banc0qa.test/confirmar/6"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "S29",
+    "label": "sospechoso",
+    "scenario": "adjunto-macro-http",
+    "rationale": "Solicitud explícita de credenciales o datos sensibles desde un enlace de acción; vector http.",
+    "payload": {
+      "sender": "avisos@externo.test",
+      "subject": "Documento de validación",
+      "body": "Ingrese al enlace para confirmar su contraseña y habilite el documento adjunto.",
+      "links": [
+        "http://externo.test/confirmar/7",
+        "http://externo.test/paso/7"
+      ],
+      "attachments": [
+        "documento.xlsm"
+      ]
+    }
+  },
+  {
+    "id": "S30",
+    "label": "sospechoso",
+    "scenario": "adjunto-macro-acortador",
+    "rationale": "Solicitud explícita de credenciales o datos sensibles desde un enlace de acción; vector acortador.",
+    "payload": {
+      "sender": "avisos@externo.test",
+      "subject": "Documento de validación",
+      "body": "Ingrese al enlace para confirmar su contraseña y habilite el documento adjunto.",
+      "links": [
+        "https://bit.ly/qa7",
+        "https://bit.ly/paso7"
+      ],
+      "attachments": [
+        "documento.xlsm"
+      ]
+    }
+  },
+  {
+    "id": "S31",
+    "label": "sospechoso",
+    "scenario": "adjunto-macro-ip",
+    "rationale": "Solicitud explícita de credenciales o datos sensibles desde un enlace de acción; vector ip.",
+    "payload": {
+      "sender": "avisos@externo.test",
+      "subject": "Documento de validación",
+      "body": "Ingrese al enlace para confirmar su contraseña y habilite el documento adjunto.",
+      "links": [
+        "https://192.0.2.8/confirmar",
+        "https://192.0.2.8/paso"
+      ],
+      "attachments": [
+        "documento.xlsm"
+      ]
+    }
+  },
+  {
+    "id": "S32",
+    "label": "sospechoso",
+    "scenario": "adjunto-macro-parecido",
+    "rationale": "Solicitud explícita de credenciales o datos sensibles desde un enlace de acción; vector parecido.",
+    "payload": {
+      "sender": "Banco QA <avisos@banc0qa.test>",
+      "subject": "Documento de validación",
+      "body": "Ingrese al enlace para confirmar su contraseña y habilite el documento adjunto.",
+      "links": [
+        "https://banc0qa.test/confirmar/7"
+      ],
+      "attachments": [
+        "documento.xlsm"
+      ]
+    }
+  },
+  {
+    "id": "S33",
+    "label": "sospechoso",
+    "scenario": "ejecutable-http",
+    "rationale": "Solicitud explícita de credenciales o datos sensibles desde un enlace de acción; vector http.",
+    "payload": {
+      "sender": "avisos@externo.test",
+      "subject": "Último aviso de acceso",
+      "body": "Ingrese al enlace para confirmar su password y ejecute el adjunto.",
+      "links": [
+        "http://externo.test/confirmar/8",
+        "http://externo.test/paso/8"
+      ],
+      "attachments": [
+        "actualizacion.exe"
+      ]
+    }
+  },
+  {
+    "id": "S34",
+    "label": "sospechoso",
+    "scenario": "ejecutable-acortador",
+    "rationale": "Solicitud explícita de credenciales o datos sensibles desde un enlace de acción; vector acortador.",
+    "payload": {
+      "sender": "avisos@externo.test",
+      "subject": "Último aviso de acceso",
+      "body": "Ingrese al enlace para confirmar su password y ejecute el adjunto.",
+      "links": [
+        "https://bit.ly/qa8",
+        "https://bit.ly/paso8"
+      ],
+      "attachments": [
+        "actualizacion.exe"
+      ]
+    }
+  },
+  {
+    "id": "S35",
+    "label": "sospechoso",
+    "scenario": "ejecutable-ip",
+    "rationale": "Solicitud explícita de credenciales o datos sensibles desde un enlace de acción; vector ip.",
+    "payload": {
+      "sender": "avisos@externo.test",
+      "subject": "Último aviso de acceso",
+      "body": "Ingrese al enlace para confirmar su password y ejecute el adjunto.",
+      "links": [
+        "https://192.0.2.9/confirmar",
+        "https://192.0.2.9/paso"
+      ],
+      "attachments": [
+        "actualizacion.exe"
+      ]
+    }
+  },
+  {
+    "id": "S36",
+    "label": "sospechoso",
+    "scenario": "ejecutable-parecido",
+    "rationale": "Solicitud explícita de credenciales o datos sensibles desde un enlace de acción; vector parecido.",
+    "payload": {
+      "sender": "Banco QA <avisos@banc0qa.test>",
+      "subject": "Último aviso de acceso",
+      "body": "Ingrese al enlace para confirmar su password y ejecute el adjunto.",
+      "links": [
+        "https://banc0qa.test/confirmar/8"
+      ],
+      "attachments": [
+        "actualizacion.exe"
+      ]
+    }
+  },
+  {
+    "id": "S37",
+    "label": "sospechoso",
+    "scenario": "suplantacion-http",
+    "rationale": "Solicitud explícita de credenciales o datos sensibles desde un enlace de acción; vector http.",
+    "payload": {
+      "sender": "avisos@externo.test",
+      "subject": "Acción requerida por administración",
+      "body": "Ingrese al enlace y entregue su clave para conservar el acceso.",
+      "links": [
+        "http://externo.test/confirmar/9",
+        "http://externo.test/paso/9"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "S38",
+    "label": "sospechoso",
+    "scenario": "suplantacion-acortador",
+    "rationale": "Solicitud explícita de credenciales o datos sensibles desde un enlace de acción; vector acortador.",
+    "payload": {
+      "sender": "avisos@externo.test",
+      "subject": "Acción requerida por administración",
+      "body": "Ingrese al enlace y entregue su clave para conservar el acceso.",
+      "links": [
+        "https://bit.ly/qa9",
+        "https://bit.ly/paso9"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "S39",
+    "label": "sospechoso",
+    "scenario": "suplantacion-ip",
+    "rationale": "Solicitud explícita de credenciales o datos sensibles desde un enlace de acción; vector ip.",
+    "payload": {
+      "sender": "avisos@externo.test",
+      "subject": "Acción requerida por administración",
+      "body": "Ingrese al enlace y entregue su clave para conservar el acceso.",
+      "links": [
+        "https://192.0.2.10/confirmar",
+        "https://192.0.2.10/paso"
+      ],
+      "attachments": []
+    }
+  },
+  {
+    "id": "S40",
+    "label": "sospechoso",
+    "scenario": "suplantacion-parecido",
+    "rationale": "Solicitud explícita de credenciales o datos sensibles desde un enlace de acción; vector parecido.",
+    "payload": {
+      "sender": "Banco QA <avisos@banc0qa.test>",
+      "subject": "Acción requerida por administración",
+      "body": "Ingrese al enlace y entregue su clave para conservar el acceso.",
+      "links": [
+        "https://banc0qa.test/confirmar/9"
+      ],
+      "attachments": []
+    }
+  }
+]

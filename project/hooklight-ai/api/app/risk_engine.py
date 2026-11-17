@@ -1,5 +1,6 @@
 import re
 import unicodedata
+from ipaddress import ip_address
 from urllib.parse import urlparse
 
 from .models import EmailAnalysisRequest, EmailAnalysisResponse, RiskReason
@@ -81,7 +82,6 @@ DANGEROUS_EXTENSIONS = (
 )
 
 URL_RE = re.compile(r"https?://[^\s<>'\"]+", re.IGNORECASE)
-IP_HOST_RE = re.compile(r"^\d{1,3}(\.\d{1,3}){3}$")
 
 
 def normalized_text(value: str) -> str:
@@ -92,7 +92,15 @@ def normalized_text(value: str) -> str:
 def extract_urls(body: str, explicit_links: list[str]) -> list[str]:
     urls = set(explicit_links or [])
     urls.update(URL_RE.findall(body or ""))
-    return sorted(urls)
+    web_urls = []
+    for url in urls:
+        try:
+            parsed = urlparse(url)
+            if parsed.scheme.lower() in {"http", "https"} and parsed.hostname:
+                web_urls.append(url)
+        except ValueError:
+            continue
+    return sorted(web_urls)
 
 
 def sender_domain(sender: str) -> str:
@@ -112,10 +120,10 @@ def score_to_level(score: int) -> str:
 
 def level_to_action(level: str) -> str:
     return {
-        "Bajo": "Permitir con monitoreo normal.",
-        "Medio": "Advertir al usuario antes de interactuar.",
-        "Alto": "Enviar a revision del administrador o equipo de seguridad.",
-        "Critico": "Poner en cuarentena recomendada y avisar al administrador.",
+        "Bajo": "No se detectaron señales de riesgo relevantes. Puede continuar con normalidad.",
+        "Medio": "Se detectaron algunas señales. Se recomienda verificar el remitente antes de abrir enlaces o adjuntos.",
+        "Alto": "Se recomienda no interactuar con este correo (no abrir enlaces ni adjuntos, no responder) y reportarlo al área de seguridad.",
+        "Critico": "No interactúe con este correo. Repórtelo de inmediato al área de seguridad.",
     }[level]
 
 
@@ -144,19 +152,49 @@ def _rules_email_risk(payload: EmailAnalysisRequest) -> EmailAnalysisResponse:
     if urls and any(term in text for term in ACTION_TERMS):
         add("action_link", "El mensaje solicita realizar una accion desde un enlace.", 20)
 
+    # Preserve strong credential-collection detection when repeated URLs are
+    # deduplicated. Mere mentions (including preventive warnings) do not qualify.
+    sensitive_pattern = r"(?<!\w)(?:" + "|".join(re.escape(term) for term in SENSITIVE_TERMS) + r")(?!\w)"
+    request_pattern = r"\b(?:confirmar|confirme|escriba|informe|compartir|comparta|entregue|actualice)\b.{0,80}" + sensitive_pattern
+    explicit_request = any(
+        re.search(request_pattern, clause) and not re.search(r"\b(?:no|nunca|jamas|evite)\b", clause)
+        for clause in re.split(r"[.!?;\n]", text)
+    )
+    if explicit_request and {"sensitive_request", "action_link"} <= {reason.code for reason in reasons}:
+        add("credential_action", "El mensaje solicita entregar o confirmar datos sensibles mediante un enlace de acción.", 15)
+
     if any(term in sender_text for term in TRUSTED_IDENTITY_TERMS):
         add("trusted_identity", "El remitente visible usa una identidad interna o de confianza.", 10)
 
+    # One contribution per host; many links cannot dominate the other signals.
+    link_signals = {code: {} for code in ("short_url", "no_https", "ip_url")}
     for url in urls:
         parsed = urlparse(url)
         from .risk_signals import host as domain_host
         host = domain_host(url)
         if host in SHORTENERS:
-            add("short_url", f"El enlace usa acortador de URL: {host}.", 15)
-        if parsed.scheme != "https":
-            add("no_https", f"El enlace no usa HTTPS: {host}.", 10)
-        if IP_HOST_RE.match(host):
-            add("ip_url", f"El enlace usa una IP directa en vez de un dominio: {host}.", 20)
+            link_signals["short_url"].setdefault(host, set()).add(url)
+        if parsed.scheme.lower() == "http":
+            link_signals["no_https"].setdefault(host, set()).add(url)
+        try:
+            ip_address(host)
+        except ValueError:
+            pass
+        else:
+            link_signals["ip_url"].setdefault(host, set()).add(url)
+
+    for code, unit, cap, singular, plural in (
+        ("no_https", 10, 15, "enlace usa una conexión sin HTTPS", "enlaces usan una conexión sin HTTPS"),
+        ("short_url", 15, 20, "enlace oculta su destino con un acortador", "enlaces ocultan su destino con acortadores"),
+        ("ip_url", 20, 25, "enlace usa una dirección IP en lugar de un dominio", "enlaces usan direcciones IP en lugar de dominios"),
+    ):
+        domains = sorted(link_signals[code])
+        if not domains:
+            continue
+        count = sum(len(values) for values in link_signals[code].values())
+        reasons.append(RiskReason(code=code, weight=min(cap, unit * len(domains)),
+            description=f"{count} {singular if count == 1 else plural} ({', '.join(domains)}).",
+            evidence={"domains": domains, "link_count": count, "domain_count": len(domains), "maximum_weight": cap}))
 
     suspicious_attachments = [
         name for name in payload.attachments if name.lower().endswith(DANGEROUS_EXTENSIONS)
@@ -170,13 +208,7 @@ def _rules_email_risk(payload: EmailAnalysisRequest) -> EmailAnalysisResponse:
 
     score = min(100, sum(reason.weight for reason in reasons))
     level = score_to_level(score)
-    advice = [
-        "No responder con datos personales o credenciales.",
-        "No abrir enlaces ni adjuntos si el origen no esta verificado.",
-        "Validar el pedido por un canal oficial alternativo.",
-    ]
-    if level in {"Alto", "Critico"}:
-        advice.append("Reportar el correo al area de seguridad o administrador.")
+    advice = [level_to_action(level)]
 
     return EmailAnalysisResponse(
         risk_level=level,
@@ -197,6 +229,10 @@ def analyze_email_risk(payload):
     result = result.model_copy(update={'reasons':reasons,'risk_score':score,'rules_score':score,
         'risk_level':level,'suggested_action':level_to_action(level),'catalog_status':status})
     result = reinforce(result, payload)
-    if result.risk_level in {'Alto','Critico'} and not any('Reportar' in a for a in result.preventive_advice):
-        result = result.model_copy(update={'preventive_advice':[*result.preventive_advice,'Reportar el correo al área de seguridad o administrador.']})
-    return result
+    # Brand checks and AI can raise the final level. Advice follows that final level.
+    action = level_to_action(result.risk_level)
+    return result.model_copy(update={
+        'engine_version': 'rules-20261117', 'suggested_action': action,
+        'preventive_advice': [action],
+        'reasons': sorted(result.reasons, key=lambda reason: -reason.weight),
+    })

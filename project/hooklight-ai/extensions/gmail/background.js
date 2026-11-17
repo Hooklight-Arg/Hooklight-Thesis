@@ -3,6 +3,15 @@ importScripts("guard_config.js");
 const API_BASE_URL = self.HOOKLIGHT_GUARD_CONFIG.apiBaseUrl;
 const SESSION_KEY = "hooklightSession";
 
+// session storage is private to trusted extension contexts. Notify already-open
+// Gmail tabs explicitly after login/logout instead of relying on content access.
+chrome.storage.onChanged?.addListener((changes, area) => {
+  if (area !== "session" || !changes[SESSION_KEY]) return;
+  chrome.tabs?.query({url: "https://mail.google.com/*"}).then(tabs => Promise.all(
+    tabs.map(tab => chrome.tabs.sendMessage(tab.id, {type: "HOOKLIGHT_SESSION_CHANGED"}).catch(() => {}))
+  )).catch(() => {});
+});
+
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (["HOOKLIGHT_LOCAL_LOGIN","HOOKLIGHT_PRODUCT_CONTEXT"].includes(message?.type) && _sender.url !== chrome.runtime.getURL("popup.html")) {
     sendResponse({ok: false, error: "El ingreso solo se permite desde el panel de Guard."});

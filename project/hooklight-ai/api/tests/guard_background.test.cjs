@@ -4,10 +4,14 @@ const vm=require('node:vm');
 const fs=require('node:fs');
 const path=require('node:path');
 function harness({available=true,expired=false}={}) {
-  let listener; const calls=[]; const storage={};
+  let listener, storageListener; const calls=[]; const storage={}, notifications=[];
   const context=vm.createContext({self:{HOOKLIGHT_GUARD_CONFIG:{apiBaseUrl:'http://127.0.0.1:8010/v1'}},importScripts(){},Date,URL,TextEncoder,
-    chrome:{runtime:{getURL:p=>'chrome-extension://qa/'+p,onMessage:{addListener:f=>listener=f}},storage:{session:{
-      async get(){return storage;},async set(v){Object.assign(storage,v);},async remove(k){delete storage[k];}}}},
+    chrome:{runtime:{getURL:p=>'chrome-extension://qa/'+p,onMessage:{addListener:f=>listener=f}},
+      tabs:{async query(filter){assert.deepEqual(JSON.parse(JSON.stringify(filter)),{url:'https://mail.google.com/*'});return [{id:1},{id:2}];},
+        async sendMessage(id,message){notifications.push({id,message});if(id===2)throw new Error('tab closed');}},
+      storage:{onChanged:{addListener:f=>storageListener=f},session:{
+      async get(){return storage;},async set(v){Object.assign(storage,v);storageListener?.({hooklightSession:{}},'session');},
+      async remove(k){delete storage[k];storageListener?.({[k]:{}},'session');}}}},
     fetch:async(url,options={})=>{calls.push({url,options});let body={};let status=200;
       if(url.endsWith('/auth/capabilities'))body={environment:'local',local_login_enabled:true};
       if(url.endsWith('/auth/local-login'))body={access_token:'temporary-test-token',expires_in:300,user:{email:'qa@example.com'}};
@@ -17,7 +21,7 @@ function harness({available=true,expired=false}={}) {
     }});
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../../extensions/gmail/background.js'),'utf8'),context);
   const send=(message,url='chrome-extension://qa/popup.html')=>new Promise(resolve=>listener(message,{url},resolve));
-  return {send,calls,storage};
+  return {send,calls,storage,notifications};
 }
 test('local credentials only accepted from own popup; never stored',async()=>{
   const h=harness();const login={type:'HOOKLIGHT_LOCAL_LOGIN',payload:{email:'qa@example.com',password:'dummy-password'}};
@@ -39,4 +43,17 @@ test('active campaign blocks analysis before content transmission',async()=>{
 test('revoked session is removed immediately',async()=>{
   const h=harness({expired:true});await h.send({type:'HOOKLIGHT_LOCAL_LOGIN',payload:{email:'qa@example.com',password:'dummy'}});
   assert.equal(h.storage.hooklightSession,undefined);
+});
+
+test('login and logout notify open Gmail tabs without exposing the session',async()=>{
+  const h=harness();
+  await h.send({type:'HOOKLIGHT_LOCAL_LOGIN',payload:{email:'qa@example.com',password:'dummy'}});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.ok(h.notifications.some(n=>n.id===1));
+  assert.ok(h.notifications.every(n=>n.message.type==='HOOKLIGHT_SESSION_CHANGED'));
+  assert.equal(JSON.stringify(h.notifications).includes('temporary-test-token'),false);
+  const before=h.notifications.length;
+  await h.send({type:'HOOKLIGHT_LOGOUT'});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.ok(h.notifications.length>before);
 });
