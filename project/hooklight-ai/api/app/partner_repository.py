@@ -265,7 +265,7 @@ def _audit(cursor, principal: AuthPrincipal, action: str, resource_type: str, re
 
 
 @contextmanager
-def _partner_cursor(principal: AuthPrincipal):
+def _partner_cursor(principal: AuthPrincipal, *, read_only=False):
     database_url = os.getenv("HOOKLIGHT_DATABASE_URL", "").strip()
     if not database_url:
         raise PartnerRepositoryError("La base de datos de Partner no está configurada.")
@@ -274,6 +274,7 @@ def _partner_cursor(principal: AuthPrincipal):
         from psycopg.rows import dict_row
 
         with audited_connect(database_url, row_factory=dict_row) as connection:
+            connection.read_only = read_only
             with connection.cursor() as cursor:
                 cursor.execute("SET LOCAL ROLE hooklight_rls_runtime")
                 cursor.execute("""SELECT set_config('hooklight.organization_id', %s, true),

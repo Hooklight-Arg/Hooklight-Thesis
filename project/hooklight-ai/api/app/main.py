@@ -2049,3 +2049,16 @@ def configuration_js():
 @app.get('/operator/operator-configuration.css',include_in_schema=False)
 def configuration_css():
     return FileResponse(STATIC_DIR/'operator-configuration.css',media_type='text/css')
+
+
+# P3: explicit search assets and authorized server projections.
+from .global_search import router as global_search_router
+app.include_router(global_search_router)
+
+@app.get('/operator/global-search.js', include_in_schema=False)
+def global_search_script():
+    return FileResponse(STATIC_DIR / 'global-search.js', media_type='text/javascript')
+
+@app.get('/operator/global-search.css', include_in_schema=False)
+def global_search_styles():
+    return FileResponse(STATIC_DIR / 'global-search.css', media_type='text/css')

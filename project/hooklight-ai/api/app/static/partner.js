@@ -135,21 +135,7 @@ function logout() {
 const query = () => state.portfolio ? '?portfolio_id=' + encodeURIComponent(state.portfolio) : '';
 const searchText = value => String(value || '').normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('es-AR');
 const partnerSearch = createHooklightSearch({
-  context:()=>state, escapeHtml:E, groups:[['organization','Empresas'],['campaign','Campañas']],
-  href:row=>row.href, human:row=>row.name, placeholder:'Buscar empresas, campañas…',
-  lookup:query=>{
-    const term = searchText(query);
-    const clients = state.data?.clients || [];
-    return {items:[
-      ...clients.filter(client=>searchText(nameOf(client)).includes(term)).slice(0,6).map(client=>({
-        kind:'organization',name:nameOf(client),href:'#/'+clientPath(client)
-      })),
-      ...clients.flatMap(client=>client.campaigns.filter(campaign=>searchText(campaign.name).includes(term)).map(campaign=>({
-        kind:'campaign',name:campaign.name,organization_name:nameOf(client),
-        href:'#/'+clientPath(client)+'/campaigns/'+encodeURIComponent(campaign.id)
-      }))).slice(0,6)
-    ]};
-  }
+  context:()=>state, escapeHtml:E, portfolio:()=>state.portfolio
 });
 
 async function loadSession() {
