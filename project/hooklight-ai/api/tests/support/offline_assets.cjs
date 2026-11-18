@@ -29,4 +29,12 @@ async function serveTestAsset(route) {
     throw error;
   }
 }
-module.exports = {serveTestAsset};
+async function toggleTestTheme(page) {
+  // Theme preferences moved into the account menu. Use the visible user flow.
+  const toggle=page.locator('#theme-toggle'),account=page.locator('#account-button');
+  const opened=!(await toggle.isVisible());
+  if(opened)await account.click();
+  await toggle.click();
+  if(opened&&await account.getAttribute('aria-expanded')==='true')await account.click();
+}
+module.exports = {serveTestAsset,toggleTestTheme};

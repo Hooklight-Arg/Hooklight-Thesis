@@ -1,4 +1,4 @@
-const {serveTestAsset}=require('./support/offline_assets.cjs');
+const {serveTestAsset,toggleTestTheme}=require('./support/offline_assets.cjs');
 /* Real frontend assets + isolated API fixtures. Never sends domain commands. */
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path');
@@ -68,7 +68,7 @@ const request=i=>({kind:'request',id:'request-'+i,name:'Solicitud de empresa '+i
   await page.locator('[data-review-type]').selectOption('requests');assert.equal(await page.locator('.review-list .resource-row').count(),1);
   await page.locator('[data-review-state]').selectOption('correction_requested');assert.equal(await page.locator('.review-list .resource-row').count(),1);
   await page.locator('[data-review-type]').selectOption('');await page.locator('[data-review-state]').selectOption('actionable');await shot('review-dark');
-  await page.locator('#theme-toggle').click();await shot('review-light');await page.locator('#theme-toggle').click();
+  await toggleTestTheme(page);await shot('review-light');await toggleTestTheme(page);
   await page.evaluate(()=>window.scrollTo(0,700));assert.equal(await page.locator('#environment-banner').evaluate(n=>Math.round(n.getBoundingClientRect().top)),0);
   mode='local_live_test';await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await page.waitForFunction(()=>document.querySelector('#environment-banner').textContent==='ENVÍO REAL — Mailgun');
   assert.equal(await page.locator('#environment-banner button,#environment-banner input').count(),0);

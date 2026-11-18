@@ -1,4 +1,4 @@
-const {serveTestAsset}=require('./support/offline_assets.cjs');
+const {serveTestAsset,toggleTestTheme}=require('./support/offline_assets.cjs');
 /* Actual product assets, isolated API responses. All domain writes are simulated. */
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path');
 const staticRoot=path.resolve(__dirname,'../app/static');
@@ -67,7 +67,7 @@ const staticRoot=path.resolve(__dirname,'../app/static');
   await page.reload();await page.locator('[data-review-type]').first().waitFor();await settled();assert.equal(await page.locator('[data-review-type][aria-pressed=true]').count(),2);assert.equal(await page.locator('.review-list .resource-row').count(),9);
   await page.locator('[data-review-type=organizations]').click();assert.equal(await page.locator('.review-list .resource-row').count(),3);await page.locator('[data-review-type=campaigns]').click();assert.equal(await page.locator('.review-list .resource-row').count(),9);
   for(const theme of ['dark','light']){
-   if(theme==='light')await page.locator('#theme-toggle').click();
+   if(theme==='light')await toggleTestTheme(page);
    for(const screen of ['review','global','activity','organizations']){await go('#/'+screen);await shot(screen+'-'+theme);}
   }
   const palette=await page.evaluate(()=>{const read=(selector,property)=>getComputedStyle(document.querySelector(selector)).getPropertyValue(property);return {content:read('.content','background-color'),sidebar:read('.sidebar','background-color'),header:read('.topbar','background-color'),paper:getComputedStyle(document.documentElement).getPropertyValue('--paper').trim(),text:getComputedStyle(document.documentElement).getPropertyValue('--text').trim()};});
