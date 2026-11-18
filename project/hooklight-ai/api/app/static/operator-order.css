@@ -28,3 +28,15 @@
   padding: .55rem;
 }
 .order-info:is(:hover, :focus) .order-tooltip { display: block; }
+
+
+    .partner-enrollments .pe-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+    .partner-enrollments .pe-heading h2{margin:0}
+    .partner-enrollments .pe-heading p{margin:.35rem 0 0;color:var(--muted,inherit)}
+    .partner-enrollments .pe-count{margin-left:.5rem;vertical-align:middle}
+    .pe-detail dl{display:grid;grid-template-columns:minmax(8rem,auto) 1fr;gap:.45rem 1rem;margin:1rem 0}
+    .pe-detail dt{color:var(--muted,inherit);font-weight:600}
+    .pe-detail dd{margin:0;overflow-wrap:anywhere}
+    .pe-detail .pe-logo{width:56px;height:56px;object-fit:contain;border:1px solid var(--line,#ccd);border-radius:10px;background:#fff;padding:4px}
+    .pe-detail .pe-title{display:flex;gap:.8rem;align-items:center}
+    .company-invitation-dialog.pe-detail{width:min(40rem,calc(100% - 2rem))}

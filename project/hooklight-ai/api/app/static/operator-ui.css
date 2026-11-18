@@ -265,3 +265,8 @@ button,input,select,textarea{font-family:var(--font-ui)}
 .auth-brand .product-wordmark strong {font-size:1.55rem}
 .auth-foot a {color:inherit;font-weight:750;text-underline-offset:3px}
 @media(max-width:490px) { .topbar .product-emblem {width:32px;height:32px} .topbar .product-wordmark strong {font-size:1rem} }
+
+/* F2: paint the canvas across the complete scrollable document. */
+html{min-height:100%;background:var(--bg)}
+body{min-height:100dvh}
+body::before{position:absolute;min-height:100%;background-attachment:fixed}

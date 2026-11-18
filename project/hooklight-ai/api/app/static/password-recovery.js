@@ -1,5 +1,6 @@
 (() => {
-  const [, panel, , token] = location.pathname.split('/');
+  const [, panel, , legacyToken] = location.pathname.split('/');
+  const token = new URLSearchParams(location.hash.slice(1)).get('token') || legacyToken;
   const partner = panel === 'partner';
   const login = '/' + panel + '/';
   const root = '/v1/password-recovery/' + panel;

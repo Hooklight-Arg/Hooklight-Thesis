@@ -403,7 +403,7 @@ def test_printed_summary_keeps_impact_recommendation_charts_and_secondary_score_
         assert boxes[b].position_y>=boxes[a].position_y+boxes[a].height
 
 
-def test_print_flows_without_forced_pages_and_keeps_short_blocks_whole(monkeypatch):
+def test_print_flows_with_requested_product_glossary_pages_and_keeps_short_blocks_whole(monkeypatch):
     monkeypatch.delenv('HOOKLIGHT_AUTHORITY_CONTACT', raising=False)
     from weasyprint import HTML
     mail = project_email(dict(sender_name='Soporte', sender_email='soporte@portal.example',
@@ -419,23 +419,28 @@ def test_print_flows_without_forced_pages_and_keeps_short_blocks_whole(monkeypat
     assert [item.text for item in offer.findall('.//h3[@class="offer-name"]')] == ['Academy', 'Guard', 'Verify']
     assert offer.find('.//div[@class="offer-contact"]//a').get('href') == 'mailto:hooklightar@gmail.com'
     document = HTML(string=html, url_fetcher=_blocked_url_fetcher).render()
-    # Product cards stay together while the report keeps its automatic flow.
+    # F2 requests standalone products before the glossary; other sections flow.
     assert len(document.pages) <= 9
     protected = {'score', 'scope', 'exec', 'rec', 'pack', 'prod', 'area', 'mail-coaching', 'mail', 'tstep',
                  'sec-head', 'chart-card', 'product-offer', 'glossary-section'}
     placements = {}
+    explicit_starts = set()
     for page_index, page in enumerate(document.pages):
         boxes = list(page._page_box.children[0].descendants())
         assert any(getattr(box, 'text', '').strip() for box in boxes)
         for box in boxes:
             if box.element is None:
                 continue
-            if box.element.get('class') not in {'cover', 'toc pad', 'pad summary-page'}:
+            if box.element.get('id') in {'productos', 'metodologia'}:
+                assert box.style.get('break_before') == 'page'
+                explicit_starts.add(box.element.get('id'))
+            elif box.element.get('class') not in {'cover', 'toc pad', 'pad summary-page'}:
                 assert box.style.get('break_before') not in {'page', 'always'}
             if box.element.get('class') not in {'cover', 'toc pad', 'pad summary-page'}:
                 assert box.style.get('break_after') not in {'page', 'always'}
             if set(box.element.get('class', '').split()) & protected:
                 placements.setdefault(box.element, set()).add(page_index)
+    assert explicit_starts == {'productos', 'metodologia'}
     assert placements and all(len(pages) == 1 for pages in placements.values())
 
 

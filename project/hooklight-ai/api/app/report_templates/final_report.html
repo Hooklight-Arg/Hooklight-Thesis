@@ -33,6 +33,7 @@
     {% if section_numbers.resultados is defined %}<a href="#resultados"><span class="toc-entry">{{ section_numbers.resultados }} · Resultados</span><span class="toc-destination" data-target="#resultados"></span></a>{% endif %}
     {% if segments or emails %}<a href="#detalle"><span class="toc-entry">{{ section_numbers.detalle }} · Segmentos{% if emails %} y correo de ejemplo{% endif %}</span><span class="toc-destination" data-target="#detalle"></span></a>{% endif %}
     <a href="#recomendaciones"><span class="toc-entry">{{ section_numbers.recomendaciones }} · Recomendaciones</span><span class="toc-destination" data-target="#recomendaciones"></span></a><a href="#propuesta"><span class="toc-entry">{{ section_numbers.propuesta }} · Cómo seguimos</span><span class="toc-destination" data-target="#propuesta"></span></a>
+    <a href="#productos"><span class="toc-entry">Productos de Hooklight</span><span class="toc-destination" data-target="#productos"></span></a>
     <a href="#metodologia"><span class="toc-entry">Cómo leer el informe y glosario</span><span class="toc-destination" data-target="#metodologia"></span></a>
   </div><div class="quick-reading"><b>Para una lectura rápida</b><p>Empezá por el <a href="#resumen">resumen ejecutivo</a> y las <a href="#recomendaciones">recomendaciones</a>.</p></div><p class="toc-note">Los títulos son enlaces. También podés usar los marcadores del lector PDF.</p></nav>
   <div class="pad summary-page" id="resumen">
@@ -145,7 +146,9 @@
     <div id="plan" class="next-decision"><b>La decisión ahora</b><p>Elegir la opción de continuidad y designar un referente interno. Con esa persona acordaremos el alcance y las fechas; cada nueva simulación requiere su autorización.</p></div>
     {% set continuation_email = (partner_brand.support_email or offer.support_email) if partner_brand else contact.email %}
     <div class="cta"><div class="ct"><b>Coordinemos la continuidad</b><p>Escribinos para acordar el próximo paso y quién lo coordinará.</p><p class="contact"><a href="mailto:{{ continuation_email }}">{{ continuation_email }}</a>{% if not partner_brand %} · <a href="{{ contact.web }}">{{ contact.web_label }}</a>{% endif %}</p></div><div class="actions"><a class="btn" href="mailto:{{ continuation_email }}">Acordar el próximo paso</a></div></div>
-    {% if not partner_brand %}<section class="product-offer">
+
+  </div>
+    {% if not partner_brand %}<section class="pad product-offer" id="productos">
       <h2 class="block">Explorá nuestros productos</h2>
       <p class="offer-lead">Lo que medimos hoy es el punto de partida. Cada uno de estos suma una capa más de protección: mirá cuál acompaña mejor el próximo paso de tu equipo.</p>
       {% include 'product_offer_cards.html' %}
@@ -154,7 +157,17 @@
       <p><a href="mailto:{{ offer.support_email }}">{{ offer.support_email }}</a>
       {% if offer.web %} · <a href="{{ offer.web }}">{{ offer.web }}</a>{% endif %}</p></div>
     </section>{% endif %}
-  </div>
+  {% if partner_brand %}
+  <section class="pad product-offer partner-product-offer" id="productos">
+    <h2 class="block">Más productos de Hooklight</h2>
+    <p class="offer-lead">Esta simulación mostró dónde está hoy el riesgo. Estos tres productos ayudan a bajarlo y a sostener el hábito en el tiempo — {{ offer.partner_name }} los coordina, Hooklight los opera.</p>
+    {% include 'product_offer_cards.html' %}
+    <p class="offer-hint"><b>¿Por dónde seguir?</b> Si esta simulación dejó una tasa de clic alta, el próximo paso natural es <b>Academy</b> (entrenar). Para sostener la protección en el día a día, sumá <b>Guard</b> o <b>Verify</b>. Se pueden combinar.</p>
+    <div class="offer-contact"><p class="offer-who">Consultalo con {{ offer.partner_name }}.</p>
+    <p>{% if offer.partner_email %}<a href="mailto:{{ offer.partner_email }}">{{ offer.partner_email }}</a>{% endif %}
+      {% if offer.web %}{% if offer.partner_email %} · {% endif %}Información: <a href="{{ offer.web }}">{{ offer.web }}</a>{% endif %}</p></div>
+  </section>
+  {% endif %}
   <div class="foot" id="metodologia">
     <h2 class="block">Cómo leer el informe y glosario</h2>
     <section class="reading-notes"><h3>Cómo leer estos números</h3>{% for group in reading_groups %}<div class="reading-group"><h4>{{ group.title }}</h4><ul class="reading-points">{% for point in group.points %}<li>{{ point }}</li>{% endfor %}</ul></div>{% endfor %}</section>
@@ -170,16 +183,6 @@
     <div class="eth"><b>Uso ético.</b> Finalidad educativa y preventiva. Estos resultados no deben utilizarse con fines disciplinarios ni para exponer a personas individuales.</div>
     <div class="brand-line">Documento confidencial · Uso interno de la organización{% if authorization_id %} · Autorización {{ authorization_id }}{% endif %}</div>
   </div>
-  {% if partner_brand %}
-  <section class="pad product-offer partner-product-offer">
-    <h2 class="block">Más productos de Hooklight</h2>
-    <p class="offer-lead">Esta simulación mostró dónde está hoy el riesgo. Estos tres productos ayudan a bajarlo y a sostener el hábito en el tiempo — {{ offer.partner_name }} los coordina, Hooklight los opera.</p>
-    {% include 'product_offer_cards.html' %}
-    <p class="offer-hint"><b>¿Por dónde seguir?</b> Si esta simulación dejó una tasa de clic alta, el próximo paso natural es <b>Academy</b> (entrenar). Para sostener la protección en el día a día, sumá <b>Guard</b> o <b>Verify</b>. Se pueden combinar.</p>
-    <div class="offer-contact"><p class="offer-who">Consultalo con {{ offer.partner_name }}.</p>
-    <p>{% if offer.partner_email %}<a href="mailto:{{ offer.partner_email }}">{{ offer.partner_email }}</a>{% endif %}
-      {% if offer.web %}{% if offer.partner_email %} · {% endif %}Información: <a href="{{ offer.web }}">{{ offer.web }}</a>{% endif %}</p></div>
-  </section>
-  {% endif %}
+
 </div></div></div>
 </body></html>

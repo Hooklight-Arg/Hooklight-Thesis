@@ -9,26 +9,9 @@
     approved: ['Aprobada · falta activar', 'accent'], active: ['Activa', 'success'], rejected: ['Rechazada', 'error'],
   };
   const ENDPOINT = '/v1/administration/partner-enrollments';
-  const STYLE = `
-    .partner-enrollments .pe-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap}
-    .partner-enrollments .pe-heading h2{margin:0}
-    .partner-enrollments .pe-heading p{margin:.35rem 0 0;color:var(--muted,inherit)}
-    .partner-enrollments .pe-count{margin-left:.5rem;vertical-align:middle}
-    .pe-detail dl{display:grid;grid-template-columns:minmax(8rem,auto) 1fr;gap:.45rem 1rem;margin:1rem 0}
-    .pe-detail dt{color:var(--muted,inherit);font-weight:600}
-    .pe-detail dd{margin:0;overflow-wrap:anywhere}
-    .pe-detail .pe-logo{width:56px;height:56px;object-fit:contain;border:1px solid var(--line,#ccd);border-radius:10px;background:#fff;padding:4px}
-    .pe-detail .pe-title{display:flex;gap:.8rem;align-items:center}
-    .company-invitation-dialog.pe-detail{width:min(40rem,calc(100% - 2rem))}`;
 
   function mount({host, api, E, current = () => true, openPartner = null}) {
     if (!host) return;
-    if (!document.getElementById('partner-enrollment-style')) {
-      const style = document.createElement('style');
-      style.id = 'partner-enrollment-style';
-      style.textContent = STYLE;
-      document.head.append(style);
-    }
     const date = new Intl.DateTimeFormat('es-AR', {dateStyle: 'short', timeZone: 'America/Argentina/Buenos_Aires'});
     const when = value => value ? E(date.format(new Date(value))) : '—';
     const chip = status => { const [label, tone] = STATES[status] || ['Sin estado', 'neutral']; return '<span class="state-chip ' + tone + '">' + E(label) + '</span>'; };

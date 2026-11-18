@@ -134,7 +134,7 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
    const origins=[...new Set(rows.flatMap(row=>row.partner_names))].sort((a,b)=>a.localeCompare(b,'es'));
    const select=(key,label,options)=>`<label>${label}<select name="${key}">${options.map(([value,text])=>`<option value="${E(value)}">${E(text)}</option>`).join('')}</select></label>`;
    const flags=row=>!row.active?'Suspendido':row.quota_level==='full'?'Cuota agotada':row.near_limit?'Cerca del límite':row.unused?'Sin uso 30 días':row.plan_code?'Activo':'Sin plan';
-   const origin=row=>row.kind==='person'?'Nuestros clientes':row.partner_names.join(' · ')||'Nuestro cliente';
+   const origin=row=>row.kind==='person'?'Directo':row.partner_names.length?'Vía partner':'Directo';
    const productTitle=key=>`<span class="ent-product-label" data-product="${key}">${names[key]}</span>`;
    const status=row=>row.active&&row.near_limit
      ? `<span class="ent-chip" data-quota-level="${row.quota_level}">${flags(row)}</span>`
@@ -179,7 +179,7 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
      <div class="ent-usage-stats">${indicators.map(([label,count,hint],index)=>`<article${index===2&&count>0?' class="ent-usage-warning"':''}><button class="ent-stat-link" type="button" data-indicator="${index}"><span>${label}</span><strong>${count}</strong>${hint?`<small>${hint}</small>`:''}</button></article>`).join('')}</div>
      <div class="ent-tabs" role="group" aria-label="Tipo de suscriptor">${Object.entries(directorySections).map(([type,label])=>`<button type="button" data-type="${type}" aria-pressed="false">${label}${type==='all'?'':`<span>${rows.filter(row=>row.kind===type).length}</span>`}</button>`).join('')}</div>
      <form class="ent-filters" aria-label="Filtrar suscriptores"><label>Buscar<input type="search" name="search" placeholder="Nombre, correo, CUIT"></label>
-     ${select('origin','Origen',[['','Todos'],['direct','Nuestros clientes'],['partner','Vía partners'],...origins.map(name=>['name:'+name,name])])}
+     ${select('origin','Origen',[['','Todos'],['direct','Directo'],['partner','Vía partner'],...origins.map(name=>['name:'+name,name])])}
      ${select('plan','Plan',[['','Todos'],...data.plans.map(plan=>[plan.code,plan.name]),['none','Sin plan']])}
      ${select('status','Estado',[['','Todos'],['Activo','Activo'],['Cerca del límite','Cerca del límite'],['Cuota agotada','Cuota agotada'],['Sin uso 30 días','Sin uso 30 días'],['Suspendido','Suspendido']])}
      ${select('product','Producto',[['','Todos'],...Object.entries(names)])}

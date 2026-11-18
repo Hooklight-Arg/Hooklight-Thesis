@@ -268,7 +268,7 @@ function createOrganizationDirectory({api,context,escapeHtml,onError,onSuccess=(
     const valid=typeof r.logo_data_url==='string'&&r.logo_data_url.length<=96000&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(r.logo_data_url);
     const colors=['#286b52','#7842a9','#a94129','#9b6b1d','#2a637f','#624b94'];
     const color=colors[Array.from(String(r.id||r.name||'')).reduce((sum,char)=>sum+char.codePointAt(0),0)%colors.length];
-    return `<span class="organization-avatar" style="--org-avatar-color:${color}" aria-hidden="true"><span>${E(initials||'O')}</span>${valid?`<img src="${E(r.logo_data_url)}" alt="" loading="lazy" decoding="async">`:''}</span>`;
+    return `<span class="organization-avatar" data-ui-avatar="${color}" aria-hidden="true"><span>${E(initials||'O')}</span>${valid?`<img src="${E(r.logo_data_url)}" alt="" loading="lazy" decoding="async">`:''}</span>`;
   }
   function locationControls(){
     const keys=['country','province','department','locality'],labels=['País','Provincia','Departamento','Localidad'];

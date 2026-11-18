@@ -42,9 +42,10 @@
  .scope>div { padding-top:10px; padding-bottom:10px; }
  .scope { margin-top:16px; }
  .glossary-entry,.reading-points li { break-inside:avoid; }
- .product-offer { break-inside:avoid; margin-top:12px; print-color-adjust:exact; }
+ .product-offer { break-before:page; break-inside:avoid; margin-top:12px; print-color-adjust:exact; }
  .offer-grid,.offer-card,.offer-hint,.offer-contact { break-inside:avoid; }
  .foot { padding-top:24px; padding-bottom:24px; }
+ #metodologia { break-before:page; }
  .foot .contact,.brand-line { break-before:avoid; }
  .glossary-section h3 { break-after:avoid; }
  .foot .glossary-section { margin-top:14px; break-inside:avoid; }

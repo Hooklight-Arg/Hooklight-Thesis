@@ -146,7 +146,7 @@ def audit(c, user, membership, panel, action):
 
 
 def send(panel, email, token):
-    url = html.escape(f'{tracking_base_url()}/{panel}/recupero/{token}',quote=True)
+    url = html.escape(f'{tracking_base_url()}/{panel}/recupero#token={token}',quote=True)
     name = 'Partner' if panel == 'partner' else 'Panel operativo'
     logo, _ = report_logo()
     logo_svg = f'<img src="{logo}" alt="Hooklight" width="145">' if logo else '<strong>Hooklight</strong>'

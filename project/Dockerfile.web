@@ -1,0 +1,9 @@
+FROM python:3.12-slim
+ARG SOURCE_REVISION=unknown
+LABEL org.opencontainers.image.revision=$SOURCE_REVISION
+WORKDIR /app
+COPY web /web
+COPY hooklight-ai/api/app/security_headers.py /app/app/security_headers.py
+COPY hooklight-ai/scripts/serve_public_web.py /app/serve_public_web.py
+EXPOSE 8765
+CMD ["python", "/app/serve_public_web.py", "--directory", "/web", "--port", "8765"]

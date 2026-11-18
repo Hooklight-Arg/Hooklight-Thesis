@@ -109,14 +109,11 @@ function createProductWorkspace({api,state,escapeHtml:E,context,current,allOrgan
     if(section==='partners'){
       const portfolios=await api('/v1/partner/portfolios');
       if(!current(version))return;
-      host.innerHTML=`<article class="product-shell-card"><h2>Carteras Partner</h2>${portfolios.length?`<label>Cartera<select data-partner-portfolio>${portfolios.map(p=>`<option value="${E(p.id)}">${E(p.name)}</option>`).join('')}</select></label><button type="button" class="button primary" data-open-partner>Abrir Partner</button>`:'<p>No hay carteras disponibles.</p>'}</article><div data-partner-enrollment></div><div data-partner-governance></div>`;
+      host.innerHTML=`<article class="product-shell-card"><h2>Carteras Partner</h2>${portfolios.length?`<label>Cartera<select data-partner-portfolio>${portfolios.map(p=>`<option value="${E(p.id)}">${E(p.name)}</option>`).join('')}</select></label><button type="button" class="button primary" data-open-partner>Abrir Partner</button>`:'<p>No hay carteras disponibles.</p>'}</article><div data-partner-enrollment></div>`;
       const button=host.querySelector('[data-open-partner]');
       if(button)button.onclick=()=>openPartner(host.querySelector('[data-partner-portfolio]').value);
       // B4 · inscripción de partners por invitación (invitar, revisar, aprobar).
       if(window.HooklightPartnerEnrollment)HooklightPartnerEnrollment.mount({host:host.querySelector('[data-partner-enrollment]'),api,E,current:()=>current(version),openPartner});
-      const governance=host.querySelector('[data-partner-governance]');
-      try{await HooklightOrder.partners({host:governance,api,E,current:()=>current(version),openPartner});}
-      catch(error){if(current(version))governance.textContent='Los controles de gobierno del programa no están disponibles.';}
       return;
     }
     if(section==='plans'){await HooklightEntitlements.mount({host,api,state,E,current,version,route,openPartner});return;}
@@ -225,8 +222,8 @@ function createProductWorkspace({api,state,escapeHtml:E,context,current,allOrgan
       data:{
         labels:days.map(day=>day.date.slice(5).split('-').reverse().join('/')),
         datasets:[
-          {label:'Propios',data:days.map(day=>day.direct),backgroundColor:palette.getPropertyValue('--usage-color').trim()},
-          {label:'Vía partners',data:days.map(day=>day.partner),backgroundColor:palette.getPropertyValue('--usage-partner-color').trim()}
+          {label:'Directo',data:days.map(day=>day.direct),backgroundColor:palette.getPropertyValue('--usage-color').trim()},
+          {label:'Vía partner',data:days.map(day=>day.partner),backgroundColor:palette.getPropertyValue('--usage-partner-color').trim()}
         ]
       },
       options:{
@@ -262,7 +259,7 @@ function createProductWorkspace({api,state,escapeHtml:E,context,current,allOrgan
     const title={guard:'Análisis de correos',verify:'Consultas',academy:'Ejercicios completados'}[product];
     host.innerHTML=`<section class="ent-usage-panel" data-product="${product}"><h2>Resumen de uso</h2>
       <form class="ent-filters"><label>Período<select name="days"><option value="7">Últimos 7 días</option><option value="30" selected>Últimos 30 días</option><option value="90">Últimos 90 días</option></select></label>
-      <label>Origen<select name="origin"><option value="">Todos</option><option value="direct">Nuestros clientes</option><option value="partner">Vía partners</option></select></label></form>
+      <label>Origen<select name="origin"><option value="">Todos</option><option value="direct">Directo</option><option value="partner">Vía partner</option></select></label></form>
       <div data-usage-results aria-live="polite"></div></section>`;
     const form=host.querySelector('form'),target=host.querySelector('[data-usage-results]');
     let ticket=0;
@@ -297,7 +294,7 @@ function createProductWorkspace({api,state,escapeHtml:E,context,current,allOrgan
         const chart=hasUsage?`<div class="ent-usage-chart"><canvas role="img" aria-label="${title} por día, por origen"></canvas></div>
           <p class="ent-usage-caption">Último día · ${daily.at(-1).date.split('-').reverse().join('/')} · ${values(daily.at(-1))}</p>
           <details class="ent-usage-breakdown"><summary>Ver valores por día</summary>
-          <table><thead><tr><th scope="col">Día</th><th scope="col">Propios</th><th scope="col">Vía partners</th></tr></thead>
+          <table><thead><tr><th scope="col">Día</th><th scope="col">Directo</th><th scope="col">Vía partner</th></tr></thead>
           <tbody>${daily.map(day=>`<tr><th scope="row"><time datetime="${day.date}">${day.date.split('-').reverse().join('/')}</time></th><td>${number.format(day.direct)}</td><td>${number.format(day.partner)}</td></tr>`).join('')}</tbody></table></details>`:`<p>${empty}</p>`;
         const list=items=>items.length?`<ul class="ent-usage-list">${items.slice(0,5).map(({row,detail,rank})=>`<li><a href="${E(P.subscriberHref(product,{subscriber:row.id}))}">${E(row.name)}</a><span data-attention-rank="${rank||0}">${E(detail)}</span></li>`).join('')}</ul>`:'<p>Sin datos</p>';
         const ranked=[...users].sort((a,b)=>b.usage[product]-a.usage[product]);

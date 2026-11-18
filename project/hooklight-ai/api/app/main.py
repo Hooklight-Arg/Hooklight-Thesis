@@ -871,7 +871,7 @@ def review_confirmation(token: str, action: str = "approved") -> HTMLResponse:
     if action not in allowed_actions:
         return HTMLResponse("Enlace de revisión inválido.", status_code=400)
     title = allowed_actions[action]
-    return HTMLResponse(f"""<!doctype html><html lang=\"es\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>{title}</title><style>body{{font-family:Segoe UI,sans-serif;background:#071426;color:#eef5ff;margin:0;display:grid;place-items:center;min-height:100vh}}main{{width:min(560px,90vw);background:#0d2440;border:1px solid #31577d;border-radius:18px;padding:30px}}button{{background:#ffad52;border:0;border-radius:10px;padding:13px 18px;font-weight:700;cursor:pointer}}textarea{{width:100%;box-sizing:border-box;margin:12px 0;padding:10px;border-radius:8px}}p{{color:#b7cbe1}}</style></head><body><main><h1>{title}</h1><p>Confirmá la acción. Este paso evita que un analizador automático de correos tome la decisión por vos.</p><textarea id=\"notes\" placeholder=\"Observaciones opcionales\"></textarea><button id=\"confirm\">Confirmar</button><p id=\"status\"></p></main><script>document.querySelector('#confirm').onclick=async()=>{{const b=document.querySelector('#confirm');b.disabled=true;const r=await fetch('/reviews/confirm',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify({{token:{safe_token!r},action:{action!r},notes:document.querySelector('#notes').value||null}})}});const j=await r.json();document.querySelector('#status').textContent=j.message||j.detail||'No se pudo registrar la decisión.';if(!r.ok)b.disabled=false;}};</script></body></html>""")
+    return HTMLResponse(f'<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title><link rel="stylesheet" href="/assets/review-confirmation.css"><script defer src="/assets/review-confirmation.js"></script></head><body><main><h1>{title}</h1><p>Confirmá la acción. Este paso evita que un analizador automático de correos tome la decisión por vos.</p><textarea id="notes" placeholder="Observaciones opcionales"></textarea><button id="confirm">Confirmar</button><p id="status"></p></main></body></html>')
 
 
 @app.post("/reviews/confirm", response_model=ApprovalConfirmationResponse)
@@ -2062,3 +2062,23 @@ def global_search_script():
 @app.get('/operator/global-search.css', include_in_schema=False)
 def global_search_styles():
     return FileResponse(STATIC_DIR / 'global-search.css', media_type='text/css')
+
+
+from .security_headers import SecurityHeadersMiddleware
+app.add_middleware(SecurityHeadersMiddleware)
+
+@app.exception_handler(Exception)
+async def secure_unhandled_error(request: Request, exc: Exception):
+    from fastapi.responses import JSONResponse
+    from .security_headers import headers
+    values=headers(STATIC_DIR,https=request.url.scheme=='https')
+    if request.url.path.startswith(('/intake/','/reviews/','/partner/activar','/partner/inscripcion','/operator/recupero','/partner/recupero')):
+        values.update({'Referrer-Policy':'no-referrer','Cache-Control':'no-store'})
+    return JSONResponse({'detail':'Error interno del servidor.'},status_code=500,headers=values)
+
+@app.get('/assets/{security_asset}', include_in_schema=False)
+def security_ui_asset(security_asset: str):
+    allowed={'ui-style-values.js':'text/javascript','review-confirmation.js':'text/javascript','review-confirmation.css':'text/css'}
+    if security_asset not in allowed:
+        raise HTTPException(404,'Archivo no disponible.')
+    return FileResponse(STATIC_DIR/security_asset,media_type=allowed[security_asset])

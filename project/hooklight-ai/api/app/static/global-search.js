@@ -97,7 +97,7 @@ function createHooklightGlobalSearch({context, escapeHtml, portfolio=()=>null}) 
   dialog.querySelector('[data-clear]').onclick=()=>{input.value='';groupFilter=null;offset=0;input.focus();run();};
   dialog.querySelector('form').onsubmit=e=>{e.preventDefault();results.querySelectorAll('[role=option]')[Math.max(0,active)]?.click();};
   function select(index){const choices=[...results.querySelectorAll('[role=option]')];if(!choices.length)return;active=(index+choices.length)%choices.length;choices.forEach((n,i)=>n.setAttribute('aria-selected',String(i===active)));input.setAttribute('aria-activedescendant',choices[active].id);choices[active].scrollIntoView({block:'nearest'});}
-  dialog.addEventListener('keydown',e=>{if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();input.focus();select(active<0?(e.key==='ArrowDown'?0:-1):active+(e.key==='ArrowDown'?1:-1));}if(e.key==='Enter'&&e.target===input){e.preventDefault();results.querySelectorAll('[role=option]')[Math.max(0,active)]?.click();}});
+  dialog.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close();return;}if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();input.focus();select(active<0?(e.key==='ArrowDown'?0:-1):active+(e.key==='ArrowDown'?1:-1));}if(e.key==='Enter'&&e.target===input){e.preventDefault();results.querySelectorAll('[role=option]')[Math.max(0,active)]?.click();}});
   function activate(row){
     const term=input.value.trim();if(term){recent=[term,...recent.filter(r=>r!==term)].slice(0,5);}
     close();
