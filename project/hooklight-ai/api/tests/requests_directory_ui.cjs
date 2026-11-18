@@ -1,3 +1,4 @@
+const {serveTestAsset}=require('./support/offline_assets.cjs');
 /* Synthetic UI verification: no business commands or external traffic. */
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path');
@@ -11,6 +12,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=r
     let rows=['approved','linked','rejected'].map(make),legacy=[];
     const user={email:'qa@example.org',role:'platform_admin',organization_id:null,organization_name:null};
     await page.route('**/*',async route=>{
+    if(await serveTestAsset(route)) return;
       const req=route.request(),u=new URL(req.url()),p=u.pathname,q=u.searchParams;
       const json=value=>route.fulfill({contentType:'application/json',body:JSON.stringify(value)});
       if(['fonts.googleapis.com','fonts.gstatic.com'].includes(u.hostname))return route.fulfill({contentType:'text/css',body:''});

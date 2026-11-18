@@ -1,3 +1,4 @@
+const {serveTestAsset}=require('./support/offline_assets.cjs');
 /* Actual product assets, isolated API responses. All domain writes are simulated. */
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path');
 const staticRoot=path.resolve(__dirname,'../app/static');
@@ -17,6 +18,7 @@ const staticRoot=path.resolve(__dirname,'../app/static');
   const activity=[{id:'a1',action:'organization_approved',organization_id:orgs[0].id,organization_name:orgs[0].name,resource:orgs[0],occurred_at:stamp(0)},{id:'a2',action:'generate_revision',organization_id:orgs[1].id,organization_name:orgs[1].name,resource:orgs[1],occurred_at:stamp(0)},{id:'a3',action:'future_action',organization_id:orgs[0].id,organization_name:orgs[0].name,resource:orgs[0],occurred_at:stamp(0)}];
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',async route=>{
+    if(await serveTestAsset(route)) return;
    const request=route.request(),url=new URL(request.url()),p=url.pathname;
    const json=(value,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(value)});
    if(['fonts.googleapis.com','fonts.gstatic.com'].includes(url.hostname))return route.fulfill({contentType:'text/css',body:''});

@@ -1,3 +1,4 @@
+const {serveTestAsset}=require('./support/offline_assets.cjs');
 /* Full existing Operator panel, synthetic API only, all other traffic blocked. */
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
@@ -30,6 +31,7 @@ const { randomUUID } = require('node:crypto');
       page.on('console',msg=>{if(msg.type()==='error'&&!expectedFailure) errors.push(msg.text());});
       await context.addInitScript(()=>{if(window===window.top)sessionStorage.setItem('hooklight_operator_token','synthetic-browser-fixture');});
       await page.route('**/*',async route=>{
+    if(await serveTestAsset(route)) return;
         const url=new URL(route.request().url());
         const json=(body,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(body)});
         if(url.origin!=='http://127.0.0.1:8997'){unexpected.push(url.href);return route.abort();}

@@ -1,3 +1,4 @@
+const {serveTestAsset}=require('./support/offline_assets.cjs');
 /* Synthetic browser coverage of confirmation/edit and both signature gates. */
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path');
 (async()=>{
@@ -10,6 +11,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   let currentBaseline=base;
   page.on('pageerror',e=>errors.push(e.message));
   await context.route('**/*',async route=>{
+    if(await serveTestAsset(route)) return;
    const url=new URL(route.request().url());if(url.origin!=='http://127.0.0.1:8996')throw new Error('External request '+url.origin);
    if(url.pathname.startsWith('/intake/brand-logos/')){const name=path.basename(url.pathname);return route.fulfill({contentType:name.endsWith('.json')?'application/json':'image/png',body:await fs.readFile(path.join(__dirname,'../app/static/brand-logos',name))});}
    if(url.pathname==='/intake/catalog')return route.fulfill({json:{items:[{name:'Banco Nación',category:'Bancos',aliases:['BNA']},{name:'Banco Macro',category:'Bancos',aliases:[]}]}});
@@ -28,7 +30,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
    return route.fulfill({contentType:name.endsWith('.js')?'application/javascript':name.endsWith('.css')?'text/css':'text/html',body:await fs.readFile(path.join(__dirname,'../app/static',name))});
   });
   async function open(){await page.goto('http://127.0.0.1:8996/intake/intake.html#renewal=synthetic-private-capability');await page.locator('#intake-form[data-renewal-ready=true]').waitFor();}
-  async function newPeriodAndConsent(){const day=await page.locator('#allowed-start-date').getAttribute('min');await page.locator('#allowed-start-date').fill(day);await page.locator('#allowed-end-date').fill(day);const popup=context.waitForEvent('page');await page.locator('#detailed-information-link').click();await (await popup).close();await page.locator('[name=authorization_confirmed]').check();}
+  async function newPeriodAndConsent(){const day=await page.locator('#allowed-start-date').getAttribute('min');await page.locator('#allowed-start-date').fill(day);await page.locator('#allowed-end-date').fill(day);const popup=context.waitForEvent('page');await page.locator('#detailed-information-link').click();await (await popup).close();await page.locator('[name=participants_informed]').check();await page.locator('[name=authorization_confirmed]').check();}
   async function same(){for(const key of ['organization','addresses','authority','systems','recipient_data','recipient_count','purpose'])await page.locator(`[name=confirm_${key}][value=same]`).check();}
   await open();assert.equal(await page.locator('.renewal-editor:visible').count(),0);assert.equal(await page.locator('#allowed-start-date').inputValue(),'');assert.equal(await page.locator('[name=authorization_confirmed]').isChecked(),false);
   assert.match(await page.locator('.renewal-roster').innerText(),/eva@example.org/);assert.match(await page.locator('.renewal-roster').innerText(),/mesa@example.org/);

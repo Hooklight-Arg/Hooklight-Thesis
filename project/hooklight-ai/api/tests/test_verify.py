@@ -98,26 +98,17 @@ def test_plus_change_requires_matching_literal_confirmation():
         )
 
 
-def test_only_platform_admin_can_activate_plus(monkeypatch):
+def test_legacy_plus_endpoint_rejects_admin_and_never_changes_visitor_plan(monkeypatch):
     payload = {
         "visitor_id": str(VISITOR_ID), "action": "activate_plus",
         "confirmation": "ACTIVAR_PLUS", "commercial_reference": "PAGO-001",
     }
     assert client.post("/v1/operator/verify/plan", headers=plan_headers("partner_admin"), json=payload).status_code == 403
 
-    expected = VerifyPlanChangeResponse(
-        visitor_hash_prefix="abcdef123456",
-        quota=VerifyQuotaResponse(
-            plan="plus", remaining=None,
-            plus_expires_at=datetime.now(timezone.utc) + timedelta(days=30), next_available_at=None,
-        ),
-        action="activate_plus", commercial_reference="PAGO-001",
-    )
-    monkeypatch.setattr("app.main.update_verify_plan", lambda _principal, _payload: expected)
+    monkeypatch.setattr("app.main.update_verify_plan", lambda *_: pytest.fail('Retired endpoint must not change a plan'))
     response = client.post("/v1/operator/verify/plan", headers=plan_headers("platform_admin"), json=payload)
-    assert response.status_code == 200
-    assert response.json()["quota"]["plan"] == "plus"
-    assert response.json()["visitor_hash_prefix"] == "abcdef123456"
+    assert response.status_code == 409
+    assert response.json()['detail'] == 'Plus se administra desde el suscriptor autenticado en Planes y productos.'
 
 
 def test_plus_activation_is_monthly_audited_and_keeps_raw_visitor_private():

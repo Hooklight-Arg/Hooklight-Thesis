@@ -1,0 +1,41 @@
+services:
+  suite-f4-base:
+    image: postgres:15
+    container_name: hooklight-prueba-suite-f4-base
+    environment:
+      POSTGRES_USER: suite_f4
+      POSTGRES_DB: hooklight_suite_f4
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - suite-f4-datos:/var/lib/postgresql/data
+      - ../../../../backup:/respaldo:ro
+      - suite-f4-socket:/var/run/postgresql
+    network_mode: none
+    command: [postgres, -c, "listen_addresses="]
+    healthcheck:
+      test: [CMD, pg_isready, -U, suite_f4, -d, hooklight_suite_f4]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+  suite-f4-cerebro:
+    image: hooklight-candidato-suite-f4:20261118
+    build:
+      context: ../../../../outputs/arreglos-qa1-F4-20261118/build
+      dockerfile: Dockerfile
+    container_name: hooklight-prueba-suite-f4-cerebro
+    environment:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONPATH: /repo/project/hooklight-ai/api
+      F4_EVIDENCE: /evidencia
+    volumes:
+      - ../../../..:/repo:ro
+      - ../../../../outputs/arreglos-qa1-F4-20261118:/evidencia
+      - suite-f4-socket:/var/run/postgresql
+    network_mode: none
+    depends_on:
+      suite-f4-base:
+        condition: service_healthy
+    command: [python, /repo/project/hooklight-ai/scripts/qa_suite/run.py]
+volumes:
+  suite-f4-datos: {}
+  suite-f4-socket: {}

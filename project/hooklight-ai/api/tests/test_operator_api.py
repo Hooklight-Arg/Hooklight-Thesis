@@ -33,7 +33,8 @@ def test_operator_static_assets_are_available():
     assert page.status_code == 200
     assert "panel operativo" in page.text.lower()
     assert "Guard" in page.text
-    assert 'id="header-navigation"' in page.text
+    assert 'id="sidebar"' in page.text and 'aria-label="Navegación del panel"' in page.text
+    assert 'id="header-search-host"' in page.text
     assert javascript.status_code == 200
     assert stylesheet.status_code == 200
 

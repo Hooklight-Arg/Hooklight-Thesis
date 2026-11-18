@@ -108,6 +108,7 @@ def intake_request():
         "campaign_goal": "piloto controlado",
         "campaign_difficulty": "media",
         "authorization_confirmed": True,
+        "participants_informed": True,
         "detailed_information_opened": True,
         "information_acknowledged": True,
         "accepts_no_real_credentials": True,

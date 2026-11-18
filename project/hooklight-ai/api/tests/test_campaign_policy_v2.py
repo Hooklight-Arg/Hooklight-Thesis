@@ -31,6 +31,29 @@ def test_shared_mailboxes_may_share_day():
     with pytest.raises(ValueError):plan(entries(),date(2026,11,16),date(2026,11,20),APPROVED)
 
 
+@pytest.mark.parametrize('seed', ['hooklight-v2', 'weekly-1', 'weekly-2', 'weekly-3'])
+def test_weekly_minimum_is_allocated_before_optional_capacity(seed):
+    rows,warnings=plan(entries(),date(2026,11,9),date(2026,11,27),APPROVED,seed=seed)
+    assert not warnings
+    assert sorted(Counter(date.fromisoformat(r['local_date']).isocalendar()[:2] for r in rows).values())==[2,2,2]
+
+
+def test_weekly_minimum_accounts_for_history_and_restricted_brands():
+    history=[dict(participant_id='person',frequency_key='stable-person',email_id='0',
+                  scheduled_at='2026-11-09T14:00:00-03:00',local_date='2026-11-09',sequence_number=1)]
+    rows,warnings=plan(entries(),date(2026,11,9),date(2026,11,27),APPROVED,history=history)
+    assert not warnings and len(rows)==5
+    assert sorted(Counter(date.fromisoformat(r['local_date']).isocalendar()[:2] for r in [*history,*rows]).values())==[2,2,2]
+    assert all(may_send(date.fromisoformat(r['local_date']),r['brand']) for r in rows)
+
+
+def test_impossible_minimum_remains_an_explicit_warning_without_dropping_emails():
+    rows,warnings=plan(entries(5),date(2026,11,9),date(2026,11,27),APPROVED)
+    assert len(rows)==5 and len(warnings)==1
+    assert '2–3 correos por semana' in warnings[0]
+    assert len({r['local_date'] for r in rows})==5
+
+
 @pytest.mark.parametrize('brand,expected',[('ARCA',False),('Banco Galicia',False),('Microsoft',True),('Mercado Pago',True),('Edemsa',True)])
 def test_holiday_policy_is_brand_specific(brand,expected):
     assert may_send(date(2026,11,23),brand)==expected

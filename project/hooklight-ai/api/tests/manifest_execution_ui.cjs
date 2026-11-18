@@ -1,3 +1,4 @@
+const {serveTestAsset}=require('./support/offline_assets.cjs');
 /* Actual Operator UI, fully intercepted synthetic API, no external traffic. */
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
@@ -22,6 +23,7 @@ const {randomUUID}=require('node:crypto');
       page.on('pageerror',e=>errors.push(e.message));
       await context.addInitScript(()=>sessionStorage.setItem('hooklight_operator_token','synthetic-b09'));
       await context.route('**/*',async route=>{
+    if(await serveTestAsset(route)) return;
         const url=new URL(route.request().url()),json=(body,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(body)});
         if(url.origin!=='http://127.0.0.1:8997'){unexpected.push(url.href);return route.abort();}
         if(url.pathname==='/operator/'||/^\/operator\/[\w-]+\.(js|css)$/.test(url.pathname)){

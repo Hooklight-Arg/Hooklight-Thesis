@@ -68,7 +68,10 @@ def test_context_switch_preserves_lifetime_policy(monkeypatch, kind, expected):
     principal = auth.AuthPrincipal(member.user_id, member.email, member.organization_id,
                                    member.organization_name, member.role, False, kind)
     monkeypatch.setattr(auth, "switch_active_organization", lambda **_: member)
+    entries=[]
+    monkeypatch.setattr('app.auth_repository.record_organization_entry', entries.append)
     result = auth.switch_operator_organization(principal, OperatorOrganizationSwitchRequest(
         organization_id=member.organization_id))
     assert result.expires_in == expected
     assert auth.verify_access_token(result.access_token).token_kind == kind
+    assert entries == [member]

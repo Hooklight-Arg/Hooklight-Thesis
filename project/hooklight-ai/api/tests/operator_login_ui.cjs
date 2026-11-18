@@ -1,3 +1,4 @@
+const {serveTestAsset}=require('./support/offline_assets.cjs');
 /* Isolated Operator login: synthetic credentials, no backend or native vault writes. */
 const {chromium} = require('playwright');
 const assert = require('node:assert/strict');
@@ -28,6 +29,7 @@ const path = require('node:path');
       page.on('pageerror', e=>errors.push(e.message));
       let allowed=false, loginCalls=0;
       await page.route('**/*', async route => {
+    if(await serveTestAsset(route)) return;
         const url=new URL(route.request().url());
         const reply=(body,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(body)});
         assert.equal(url.origin,'http://127.0.0.1:8996');

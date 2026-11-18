@@ -1,3 +1,4 @@
+const {serveTestAsset}=require('./support/offline_assets.cjs');
 /* Browser interaction with synthetic data; submission is intercepted, never sent. */
 const {chromium}=require('playwright'), assert=require('node:assert/strict'), fs=require('node:fs/promises'), path=require('node:path');
 (async()=>{
@@ -7,6 +8,7 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict'), fs
   const context=await browser.newContext({viewport:{width,height:950}}), errors=[], submissions=[]; let serverDraft=null;
   const participant={first_name:'Eva',last_name:'Ejemplo',email:'eva@example.org',area:'Soporte',role:'Analista',age:'26-35',location:'Capital'};
   await context.route('**/*',async route=>{
+    if(await serveTestAsset(route)) return;
    const url=new URL(route.request().url()); assert.equal(url.origin,'http://127.0.0.1:8995');
    if(url.pathname.startsWith('/intake/drafts')) {
     if(url.pathname.endsWith('/resume'))return route.fulfill({json:serverDraft?{...serverDraft}:{exists:false}});
@@ -80,7 +82,7 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict'), fs
   page.once('dialog',dialog=>dialog.accept());await page.locator('[name=participant_source][value=manual]').check();
   await fillPerson(page.locator('#participants .participant-card').first());await page.locator('#add-participant').click();await page.locator('#participants .participant-card').last().locator('[data-field=email]').fill('EVA@example.org');
   const popupPromise=page.waitForEvent('popup');await page.locator('#detailed-information-link').click();await(await popupPromise).close();
-  await page.locator('[name=authorization_confirmed]').check();await page.locator('button[type=submit]').click();
+  await page.locator('[name=participants_informed]').check();await page.locator('[name=authorization_confirmed]').check();await page.locator('button[type=submit]').click();
   assert.equal(await page.locator('#review-screen').isVisible(),false);
   const duplicateError=await page.locator('#participants-error').textContent();
   assert.match(duplicateError,/eva@example.org/);assert.match(duplicateError,/persona 1; persona 2/);
@@ -90,7 +92,7 @@ const {chromium}=require('playwright'), assert=require('node:assert/strict'), fs
   await page.reload();assert.equal(await page.locator('#review-screen').isVisible(),false);assert.match(await page.locator('#participants-error').textContent(),/persona 1; persona 2/);
   await fillPerson(page.locator('#participants .participant-card').last());await page.locator('#participants .participant-card').last().locator('[data-field=email]').fill('luz@example.org');
   const secondPopup=page.waitForEvent('popup');await page.locator('#detailed-information-link').click();await(await secondPopup).close();
-  await page.locator('[name=authorization_confirmed]').check();await page.locator('button[type=submit]').click();await page.waitForSelector('#review-screen:not(.hidden)');
+  await page.locator('[name=participants_informed]').check();await page.locator('[name=authorization_confirmed]').check();await page.locator('button[type=submit]').click();await page.waitForSelector('#review-screen:not(.hidden)');
   const payload=await page.evaluate(()=>pendingPayload);assert.equal(payload.participants.length,2);assert.equal(payload.participants[0].age,'26-35');
   assert.match(await page.locator('#authorization-document').textContent(),/Rango de edad/);assert.match(await page.locator('#authorization-document').textContent(),/Esta autorización puede retirarse/);
   assert.equal(await page.locator('#final-submit').isDisabled(),true);assert.equal(submissions.length,0);

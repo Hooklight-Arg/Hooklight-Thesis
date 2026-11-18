@@ -1,3 +1,4 @@
+const {serveTestAsset}=require('./support/offline_assets.cjs');
 /* Full intake UI with synthetic submissions, no real API writes. */
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path');
 (async()=>{
@@ -7,9 +8,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   const context=await browser.newContext({viewport:{width,height:1000}}),page=await context.newPage(),errors=[],external=[],submitted=[];
   page.on('pageerror',e=>errors.push(e.message));
   await context.route('**/*',async route=>{
+    if(await serveTestAsset(route)) return;
    const url=new URL(route.request().url());
    if(url.origin!=='http://127.0.0.1:8996'){external.push(url.origin);return route.abort();}
    if(url.pathname==='/intake/catalog')return route.fulfill({json:{items:[]}});
+   if(url.pathname.endsWith('/brand-logos/manifest.json'))return route.fulfill({json:{}});
    if(url.pathname==='/intake/submissions'){submitted.push(route.request().postDataJSON());return route.fulfill({json:{submission_id:'synthetic-receipt',receipt_pdf_base64:'c3ludGhldGlj'}});}
    if(url.pathname.endsWith('intake-complete.html'))return route.fulfill({contentType:'text/html',body:'<p>Solicitud sintética registrada</p>'});
    const name=path.basename(url.pathname);
@@ -38,7 +41,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
    for(const [name,value] of Object.entries({first_name:'Eva',last_name:'Ejemplo',email:'eva@example.org',area:'Soporte',role:'Analista',age:'30'}))await page.locator(`#participants [data-field=${name}]`).fill(value);
    const today=await page.locator('#allowed-start-date').getAttribute('min');await page.locator('#allowed-start-date').fill(today);await page.locator('#allowed-end-date').fill(today);
    const popup=context.waitForEvent('page');await page.locator('#detailed-information-link').click();await (await popup).close();
-   await page.locator('[name=authorization_confirmed]').check();await page.locator('button[type=submit]').click();
+   await page.locator('[name=participants_informed]').check();await page.locator('[name=authorization_confirmed]').check();await page.locator('button[type=submit]').click();
    await page.locator('#review-screen').waitFor({state:'visible'});
   }
   await fill();assert.equal(await page.locator('#authorization-document img').count(),1);

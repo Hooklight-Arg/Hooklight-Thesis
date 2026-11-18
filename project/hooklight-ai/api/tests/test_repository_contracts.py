@@ -22,9 +22,19 @@ def test_workflow_templates_are_valid_and_inactive():
 
 
 def test_sql_migrations_have_unique_numeric_prefixes():
+    from collections import defaultdict
     schema_dir = ROOT / "project" / "sql" / "schema"
-    prefixes = [path.name.split("_", 1)[0] for path in schema_dir.glob("*.sql")]
-    assert len(prefixes) == len(set(prefixes))
+    prefixes = defaultdict(set)
+    for path in schema_dir.glob("*.sql"):
+        prefixes[path.name.split("_", 1)[0]].add(path.name)
+    # These full filenames were applied historically. Never rename them; no
+    # additional file (even under a grandfathered prefix) may enter this list.
+    historical = {
+        '063': {'063_align_execution_workplace_snapshots.sql', '063_create_pending_campaign_status.sql'},
+        '066': {'066_create_campaign_detail_controls.sql', '066_create_server_research_worker.sql'},
+        '069': {'069_create_platform_users_and_audit.sql', '069_create_system_data_views.sql'},
+    }
+    assert {prefix:names for prefix,names in prefixes.items() if len(names)>1} == historical
 
 
 def test_production_files_do_not_embed_known_local_secrets():
@@ -48,6 +58,7 @@ def test_gmail_extension_uses_explicit_local_api_oidc_and_minimum_permissions():
 
     assert set(manifest["host_permissions"]) == {
         "https://api.hooklight.org/*", "http://127.0.0.1:8010/*", "http://localhost:8010/*",
+        "https://mail.google.com/*",
     }
     assert set(manifest["permissions"]) == {"identity", "storage"}
     assert "gmail.readonly" not in combined.lower()

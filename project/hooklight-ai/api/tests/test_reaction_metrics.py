@@ -207,27 +207,36 @@ def report_data(reaction):
 @pytest.mark.parametrize('available', [True, False])
 def test_pdf_values_and_insufficient_sample(available, monkeypatch):
     from app.final_report import build_campaign_final_report_pdf
-    PdfReader = pytest.importorskip('pypdf', reason='PDF QA uses the bundled document runtime').PdfReader
+    from pypdf import PdfReader
     reaction = dict(individual_clickers=5 if available else 4,
                     median_open_to_click_seconds=120.0 if available else None,
                     first_hour_click_percent=60.0 if available else None,
                     median_status='available' if available else 'insufficient_sample',
                     first_hour_status='available' if available else 'insufficient_sample')
     pdf = build_campaign_final_report_pdf(report_data(reaction))
-    text = '\n'.join(p.extract_text() for p in PdfReader(BytesIO(pdf)).pages)
+    text = ' '.join(' '.join(p.extract_text() for p in PdfReader(BytesIO(pdf)).pages).split())
+    # CSS text-transform uppercases headings in the actual PDF.
+    normalized = text.casefold()
     if available:
-        assert 'Tiempo de reacción' in text and '2 minutos' in text and '60%' in text
-        assert 'Una apertura inferida del click' in text
+        assert 'tiempo de reacción' in normalized and '2 minutos' in text and '60%' in text
+        assert 'si la apertura se infiere del click, el intervalo es 0 s' in normalized
     else:
-        assert 'Tiempo de reacción' not in text and 'Muestra insuficiente' not in text
-        assert '2 minutos' not in text
+        assert 'tiempo de reacción' in normalized and 'muestra insuficiente' in normalized
+        assert 'al menos cinco personas' in text
+        reaction_text=normalized.split('tiempo de reacción',1)[1].split('qué comparar',1)[0]
+        assert '2 minutos' not in reaction_text and '60%' not in reaction_text
+        assert '60%' in text  # The independent campaign click rate stays visible.
 
 
 def test_grafana_uses_campaign_view_and_keeps_null_values():
     dashboard = json.loads((ROOT / 'project/grafana/dashboards/Hooklight-Dashboard.json').read_text(encoding='utf-8'))
     panel = next(p for p in dashboard['panels'] if p['id'] == 31)
     query = panel['targets'][0]['rawSql']
-    assert 'FROM campaign_reaction_metrics' in query
+    assert 'JOIN campaign_reaction_metrics r ON (c.organization_id,c.id)=(r.organization_id,r.campaign_id)' in query
     assert 'Muestra insuficiente' in query
-    assert 'COALESCE(' not in query and '$__timeFilter' not in query
+    projection = query.rpartition('\nSELECT ')[2]
+    assert projection.startswith('c.name AS')
+    assert 'r.median_open_to_click_seconds AS' in projection
+    assert 'r.first_hour_click_percent AS' in projection
+    assert 'COALESCE(' not in projection and '$__timeFilter' not in query
     assert 'user_id' not in query and 'percentile_cont' not in query

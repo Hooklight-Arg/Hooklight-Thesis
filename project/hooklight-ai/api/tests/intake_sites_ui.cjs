@@ -1,3 +1,4 @@
+const {serveTestAsset}=require('./support/offline_assets.cjs');
 /* Actual intake assets; default HTTP fixtures or --served LOCAL GET-only mode.
    No authorization or message is submitted in either mode. */
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path');
@@ -9,6 +10,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   const context=await browser.newContext({viewport:{width,height:2400}}),page=await context.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await context.route('**/*',async route=>{
+    if(await serveTestAsset(route)) return;
    const url=new URL(route.request().url());
    if(served){
     if(url.origin!==base)return route.abort();
@@ -35,7 +37,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   for(const [key,value]of Object.entries({label:'Administración',email:'administracion@example.org',area:'Administración',estimated_users:'1'}))await page.locator(`#shared-mailboxes [data-field=${key}]`).fill(value);
   const minimum=await page.locator('#allowed-start-date').getAttribute('min');await page.locator('#allowed-start-date').fill(minimum);await page.locator('#allowed-end-date').fill(minimum);
   await page.evaluate(()=>{customSystems.push('Sistema interno');renderSelectedSystems();detailedInformationOpened=true;updateInformationStatus();});
-  await page.locator('[name=authorization_confirmed]').check();
+  await page.locator('[name=participants_informed]').check();await page.locator('[name=authorization_confirmed]').check();
   let payload=await page.evaluate(()=>buildValidatedPayload());assert(payload);
   assert.equal(payload.sites.length,1);assert.equal(payload.sites[0].locality,'Ciudad de Mendoza');
   assert.equal(payload.participants[0].site_id,payload.sites[0].id);assert.equal(payload.shared_mailboxes[0].site_id,payload.sites[0].id);

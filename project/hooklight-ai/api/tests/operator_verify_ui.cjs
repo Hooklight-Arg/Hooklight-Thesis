@@ -1,11 +1,17 @@
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
+const {serveTestAsset}=require('./support/offline_assets.cjs');
 
 async function run() {
   const base = process.env.HOOKLIGHT_QA_URL || 'http://127.0.0.1:19463';
   const browser = await chromium.launch({ headless: true, channel: 'msedge' });
   try {
     const page = await browser.newPage();
+    await page.route('**/*', async route => {
+      if(await serveTestAsset(route))return;
+      if(new URL(route.request().url()).pathname==='/health/ready')return route.fulfill({json:{status:'ready',mode:'local_safe'}});
+      throw new Error('Unexpected non-API browser request: '+route.request().url());
+    });
     const user = { email: 'admin@example.test', role: 'platform_admin', organization_id: null };
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -22,8 +28,11 @@ async function run() {
       }
       if (path === '/v1/auth/me') return route.fulfill({ json: user });
       if (path === '/v1/entitlements/me') return route.fulfill({ json: { products: ['verify'] } });
-      if (path === '/v1/operator/verify/activity') {
-        return route.fulfill({ json: { consultations: 7, high_risk: 2, plan: 'Plan QA', distribution: { Bajo: 5, Alto: 2 } } });
+      if (path === '/v1/administration/entitlements/product-summary/verify') {
+        return route.fulfill({ json: {start:'2026-11-01',end:'2026-11-18',partners:[],organizations:[],subscribers:[],
+          total:7,previous_total:0,active:1,previous_active:0,attention:[],ranking:[],
+          daily:[{date:'2026-11-18',direct:7,partner:0,total:7}],record_count:1,
+          records:[{subscriber_name:'Empresa sintética',created_at:'2026-11-18',risk_level:'Alto',risk_score:80,reasons:[{description:'Pedido de credenciales'}]}] } });
       }
       return route.fulfill({ json: { items: [], total: 0, next_cursor: null, organizations: [] } });
     });
@@ -33,7 +42,7 @@ async function run() {
     await page.locator('#local-password').press('Enter');
     await page.waitForFunction(() => !document.getElementById('app-view').hidden);
     const sections = [
-      ['verify', 'Verify', 'Plan QA'],
+      ['verify', 'Verify', 'Suscriptores con actividad'],
       ['verify/consultations', 'Consultas', 'Alto'],
       ['verify/quota', 'Configuración de Verify', 'Elegí una empresa'],
       ['guard/configuration', 'Configuración de Guard', 'Elegí una empresa'],

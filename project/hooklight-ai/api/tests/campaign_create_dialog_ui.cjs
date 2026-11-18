@@ -1,3 +1,4 @@
+const {serveTestAsset}=require('./support/offline_assets.cjs');
 /* Entire real shell, synthetic API only. Never creates business data in LOCAL. */
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path');
 (async()=>{
@@ -10,6 +11,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   const json=(route,value,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(value)});
   page.on('pageerror',e=>errors.push(e.message));
   await ctx.route('**/*',async route=>{
+    if(await serveTestAsset(route)) return;
    const req=route.request(),u=new URL(req.url()),p=u.pathname,q=Object.fromEntries(u.searchParams),body=req.method()==='POST'?req.postDataJSON():null,token=req.headers().authorization;
    if(['fonts.googleapis.com','fonts.gstatic.com'].includes(u.hostname))return route.fulfill({contentType:'text/css',body:''});
    assert.equal(u.origin,'http://127.0.0.1:8997');

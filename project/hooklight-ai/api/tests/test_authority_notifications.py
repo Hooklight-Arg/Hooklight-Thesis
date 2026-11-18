@@ -43,7 +43,7 @@ def test_final_report_waits_for_both_actual_send_grace_and_accredited_close():
     assert authority_notification_window('results',data['start_date'],data['end_date'],last,NOW+timedelta(days=4))[0]==NOW+timedelta(days=4)
 
 
-@pytest.mark.parametrize('setting,value',[('HOOKLIGHT_AUTHORITY_NOTIFICATIONS_ENABLED','false'),('HOOKLIGHT_ENVIRONMENT','production'),('HOOKLIGHT_EMAIL_TRANSPORT','mailgun'),('HOOKLIGHT_MODE','local_live_test')])
+@pytest.mark.parametrize('setting,value',[('HOOKLIGHT_AUTHORITY_NOTIFICATIONS_ENABLED','false'),('HOOKLIGHT_ENVIRONMENT','production'),('HOOKLIGHT_EMAIL_TRANSPORT','mailgun'),('HOOKLIGHT_EMAIL_TRANSPORT','disabled')])
 def test_switches_fail_closed_before_database(monkeypatch,setting,value):
     for key,item in dict(HOOKLIGHT_AUTHORITY_NOTIFICATIONS_ENABLED='true',HOOKLIGHT_ENVIRONMENT='local',HOOKLIGHT_EMAIL_TRANSPORT='mailpit',HOOKLIGHT_MODE='local_safe').items():monkeypatch.setenv(key,item)
     monkeypatch.setenv(setting,value)

@@ -1,3 +1,4 @@
+const {serveTestAsset}=require('./support/offline_assets.cjs');
 /* Real frontend assets + isolated API fixtures. Never sends domain commands. */
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path');
@@ -14,6 +15,7 @@ const request=i=>({kind:'request',id:'request-'+i,name:'Solicitud de empresa '+i
   let mode='local_safe',modeFailure=false,empty=false,user={email:'operator@example.test',role:'platform_admin',organization_id:null,organization_name:null};
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',async route=>{
+    if(await serveTestAsset(route)) return;
    const req=route.request(),u=new URL(req.url()),p=u.pathname;
    const json=(body,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(body)});
    if(['fonts.googleapis.com','fonts.gstatic.com'].includes(u.hostname))return route.fulfill({contentType:'text/css',body:''});

@@ -102,12 +102,13 @@ test('organization lifecycle audit actions retain the historical action and comp
   for(const [action,label,icon,tone] of [
     ['organization_archive','Organización archivada','archive','warning'],
     ['organization_restore','Organización restaurada','restore','success'],
-    ['organization_trash','Organización movida a papelera','trash','warning'],
-    ['organization_purge','Organización eliminada definitivamente del panel','trash','error']]){
+    ['organization_trash','Organización movida a la antigua Papelera','archive','warning'],
+    ['organization_purge','Organización oculta por la baja anterior del panel','archive','warning']]){
     for(const value of [resource,null]){
       const result=N.activity({action,organization_name:'Empresa Demo',resource:value});
       assert.equal(result.label,label);assert.equal(result.icon,icon);assert.equal(result.tone,tone);
       assert.equal(result.before,label);assert.equal(result.subject,'');assert.equal(result.detail,'Empresa Demo');
+      assert.ok(result.parts.some(part=>part.type==='action'),action+' keeps its historical action emphasized');
     }
   }
 });

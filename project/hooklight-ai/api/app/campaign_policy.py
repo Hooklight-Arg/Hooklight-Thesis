@@ -91,17 +91,33 @@ def plan(entries,start,end,approval_at,*,window=None,seed='hooklight-v2',now=Non
         for day in days:
             week=day.isocalendar()[:2]
             edge(('day',day),('week',week),len(items) if shared else max(0,config['daily_max']-history_days[day]))
-        for week in {d.isocalendar()[:2] for d in days}:
-            edge(('week',week),sink,len(items) if shared else max(0,config['weekly_max']-weekly[week]))
+        week_edges=[]
+        for week in sorted({d.isocalendar()[:2] for d in days}):
+            minimum=max(0,config['weekly_min']-weekly[week])
+            maximum=len(items) if shared else max(0,config['weekly_max']-weekly[week])
+            node=('week',week)
+            edge(node,sink,maximum if shared else min(minimum,maximum))
+            week_edges.append((node,len(graph[node])-1,maximum))
         from collections import deque
-        flow=0
+        flow=0;minimum_phase=not shared
         while flow<len(items):
             queue=deque([source]);parents={source:None}
             while queue and sink not in parents:
                 node=queue.popleft()
                 for index,(nxt,capacity,_) in enumerate(graph[node]):
                     if capacity>0 and nxt not in parents:parents[nxt]=(node,index);queue.append(nxt)
-            if sink not in parents:raise ValueError('No hay días suficientes para respetar frecuencia y feriados por persona.')
+            if sink not in parents:
+                if minimum_phase:
+                    # Fill each week's minimum first. Residual paths can move
+                    # earlier assignments when a more restricted brand needs
+                    # their day. Only then admit the remaining weekly capacity.
+                    for node,index,maximum in week_edges:
+                        link=graph[node][index]
+                        used=graph[sink][link[2]][1]
+                        link[1]=maximum-used
+                    minimum_phase=False
+                    continue
+                raise ValueError('No hay días suficientes para respetar frecuencia y feriados por persona.')
             node=sink
             while node!=source:
                 previous,index=parents[node];link=graph[previous][index]

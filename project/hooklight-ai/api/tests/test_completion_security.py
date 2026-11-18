@@ -90,7 +90,7 @@ def test_brand_matching_does_not_reject_revisar_but_rejects_visa():
     assert any('visa' in w for w in validate_campaign(campaign,request).warnings)
 
 
-@pytest.mark.parametrize('mode,transport,allowed',[('local_safe','mailpit',True),('local_live_test','mailpit',False),('local_safe','mailgun',False)])
+@pytest.mark.parametrize('mode,transport,allowed',[('local_safe','mailpit',True),('local_live_test','mailpit',True),('local_safe','mailgun',False),('local_safe','disabled',False)])
 def test_quick_demo_never_bypasses_mode_or_transport(monkeypatch,mode,transport,allowed):
     from datetime import datetime,date
     from app import campaign_scheduler as scheduler

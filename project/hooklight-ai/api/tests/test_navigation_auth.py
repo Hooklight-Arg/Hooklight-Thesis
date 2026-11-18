@@ -11,9 +11,14 @@ class Database:
     def __enter__(self):return self
     def __exit__(self,*args):pass
     def cursor(self):return self
-    def execute(self,query,params=()):self.query=query;self.queries.append(query)
+    def execute(self,query,params=()):self.query=query;self.queries.append(query);return self
     def fetchone(self):
         if 'local_password_hash' in self.query:return ('user','fixture@example.test','hash')
+        if 'SELECT id::text,email FROM app_users' in self.query:return ('user','fixture@example.test')
+        if 'hooklight_platform_role' in self.query:return (self.role if self.role in {'platform_admin','campaign_manager','approver','analyst'} else None,)
+        if 'SELECT organization_id::text,organization_name FROM hooklight_operator_organizations' in self.query:return ('A','Org A')
+        if 'SELECT organization_id FROM hooklight_operator_organizations' in self.query:return ('A',)
+        if 'SELECT role FROM organization_memberships' in self.query:return (self.role,)
         if "role='platform_admin'" in self.query:return (1,) if self.role=='platform_admin' else None
         if 'SELECT name FROM organizations' in self.query:return ('Org A',)
         if 'email_analysis_enabled' in self.query:return (False,)
@@ -30,7 +35,7 @@ def test_auto_local_scope_from_real_membership(role,monkeypatch):
         result=repo.find_local_membership(email='fixture@example.test',password='fixture',context='auto')
     assert result.role==role
     assert result.organization_id==(None if role=='platform_admin' else 'A')
-    if role=='platform_admin':assert not any('SELECT name FROM organizations' in q or 'set_config' in q for q in db.queries)
+    if role=='platform_admin':assert not any('hooklight_operator_organizations' in q or 'set_config' in q for q in db.queries)
 
 @pytest.mark.parametrize('role',['platform_admin','campaign_manager','approver','analyst'])
 def test_auto_oidc_scope_from_real_membership(role,monkeypatch):
@@ -60,7 +65,7 @@ def test_invalid_password_cannot_obtain_auto_authority(monkeypatch):
     monkeypatch.setenv('HOOKLIGHT_DATABASE_URL','fixture');db=Database('platform_admin')
     with patch.dict('sys.modules',{'psycopg':SimpleNamespace(connect=lambda *_:db)}),patch.object(repo,'verify_password',return_value=False):
         assert repo.find_local_membership(email='fixture@example.test',password='bad',context='auto') is None
-    assert not any("role='platform_admin'" in q for q in db.queries)
+    assert not any('hooklight_platform_role' in q or 'hooklight_operator_organizations' in q for q in db.queries)
 
 def test_every_operator_script_is_served_by_real_application():
     import re
@@ -78,8 +83,9 @@ def test_switching_organization_never_promotes_technical_token(monkeypatch):
     original=auth.AuthPrincipal('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','fixture@example.com','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','A','platform_admin',False,'technical')
     membership=repo.Membership(original.user_id,original.email,'cccccccc-cccc-4ccc-8ccc-cccccccccccc','B','platform_admin',False)
     from app.models import OperatorOrganizationSwitchRequest
-    with patch.object(auth,'switch_active_organization',return_value=membership):
+    with patch.object(auth,'switch_active_organization',return_value=membership),patch.object(repo,'record_organization_entry') as audit:
         result=auth.switch_operator_organization(original,OperatorOrganizationSwitchRequest(organization_id=membership.organization_id))
+    audit.assert_called_once_with(membership)
     switched=auth.verify_access_token(result.access_token)
     assert switched.organization_id==membership.organization_id and switched.token_kind=='technical'
     with pytest.raises(HTTPException) as exc:auth.global_operator_context(switched)

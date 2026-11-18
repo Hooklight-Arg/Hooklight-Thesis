@@ -1,3 +1,4 @@
+const {serveTestAsset}=require('./support/offline_assets.cjs');
 /* Real Operator shell with an isolated API; all identities/data are synthetic. */
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path');
 (async()=>{
@@ -17,6 +18,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   });
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',async route=>{
+    if(await serveTestAsset(route)) return;
    const u=new URL(route.request().url()),p=u.pathname,q=Object.fromEntries(u.searchParams);q.states=u.searchParams.getAll('states');const json=value=>route.fulfill({contentType:'application/json',body:JSON.stringify(value)});
    if(['fonts.googleapis.com','fonts.gstatic.com'].includes(u.hostname))return route.fulfill({contentType:'text/css',body:''});
    if(u.origin!=='http://127.0.0.1:8997')throw Error('External request '+u.origin);

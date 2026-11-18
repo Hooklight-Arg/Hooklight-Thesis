@@ -1,3 +1,4 @@
+const {serveTestAsset}=require('./support/offline_assets.cjs');
 /* Actual assets with an isolated API. No request reaches business services. */
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path');
@@ -24,6 +25,7 @@ const staticRoot=path.resolve(__dirname,'../app/static');
   const sample={email_id:'email-1',name:'Aviso de acceso',revision_id:'rev-1',expected_version:1,revision_hash:'a'.repeat(64),artifacts:[{recipient:{address:'persona@empresa.example'},content:{subject:'Revisá tu acceso',html_body:'<p>Contenido de ejemplo para revisión.</p>'}}]};
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',async route=>{
+    if(await serveTestAsset(route)) return;
    const req=route.request(),url=new URL(req.url()),p=url.pathname,json=(body,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(body)});
    if(['fonts.googleapis.com','fonts.gstatic.com'].includes(url.hostname))return route.fulfill({contentType:'text/css',body:''});
    if(url.origin!=='http://127.0.0.1:8998'){unexpected.push(url.href);return route.abort();}
@@ -68,7 +70,7 @@ const staticRoot=path.resolve(__dirname,'../app/static');
   const count=async n=>assert.equal(await page.locator('.pending-results-count').textContent(),n+' resultados');
   const shot=async name=>{await page.evaluate(()=>{document.activeElement?.blur();window.scrollTo(0,0);});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow '+width+' '+name);await page.screenshot({path:path.join(output,width+'-'+name+'.png'),fullPage:true});};
   await page.goto('http://127.0.0.1:8998/operator/#/review');await page.locator('#local-email').fill(user.email);await page.locator('#local-password').fill('Synthetic123!');await page.locator('#local-login-form button[type=submit]').click();await settled();await page.locator('[data-pending-search]').waitFor();
-  await count(33);assert.equal(await page.locator('.pending-card').count(),20);assert.equal(await page.locator('[data-review-type]').count(),2);assert.equal(await page.locator('[data-review-sub]').count(),0);
+  await count(33);assert.equal(await page.locator('[data-pending-page-size]').inputValue(),'15');assert.equal(await page.locator('.pending-card').count(),15);assert.equal(await page.locator('[data-review-type]').count(),2);assert.equal(await page.locator('[data-review-sub]').count(),0);
   assert.equal(await page.locator('#navigation-title').textContent(),'Pendientes');assert.equal(await page.locator('#navigation-description').textContent(),'Todo lo que espera tu revisión. Lo más urgente, primero.');
   const pendingSearch=page.locator('[data-pending-search]');
   assert.equal(await pendingSearch.getAttribute('type'),'search');assert.equal(await pendingSearch.getAttribute('autocomplete'),'off');assert.equal(await pendingSearch.getAttribute('name'),'buscar-pendientes');
@@ -82,7 +84,7 @@ const staticRoot=path.resolve(__dirname,'../app/static');
   await page.locator('[data-review-type=campaigns]').click();await count(4);assert.equal(await page.locator('[data-review-sub]').count(),4);await page.locator('[data-review-sub=problem]').click();await count(2);
   await page.reload();await settled();await page.locator('[data-review-sub=problem][aria-pressed=true]').waitFor();await count(2);
   await go('#/review');await page.locator('[data-pending-correction]').check();await count(2);await page.locator('[data-pending-search]').fill('campana que no existe');await count(0);assert.equal(await page.locator('.navigation-empty').count(),1);await page.locator('[data-pending-search]').fill('');await page.locator('[data-pending-correction]').uncheck();await count(33);
-  await page.locator('[data-review-next]').click();assert.equal(await page.locator('.pending-card').count(),13);await page.locator('[data-pending-search]').fill('Empresa 00');await count(2);assert.match(page.url(),/q=Empresa/);
+  await page.locator('[data-review-next]').click();assert.equal(await page.locator('.pending-card').count(),15);await page.locator('[data-review-next]').click();assert.equal(await page.locator('.pending-card').count(),3);assert.equal(await page.locator('[data-review-next]').isDisabled(),true);await page.locator('[data-pending-search]').fill('Empresa 00');await count(2);assert.match(page.url(),/q=Empresa/);
   for(const theme of ['dark','light']){
    if(await page.locator('html').getAttribute('data-theme')!==theme)await page.locator('#theme-toggle').click();await go('#/review');await page.locator('[data-review-type=organizations]').click();await page.locator('[data-review-type=campaigns]').click();await shot('pending-'+theme);
    await go('#/campaigns/C1?tab=review&stage=config');await page.locator('[data-settings]').waitFor();assert.equal(await page.locator('[data-settings]').isVisible(),true);await shot('config-'+theme);

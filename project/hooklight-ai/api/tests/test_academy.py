@@ -31,9 +31,10 @@ def test_personal_path_prioritizes_verify_signals_without_exposing_answers():
         "progress": [],
     })
 
-    assert [item.lesson_slug for item in path.recommendations] == ["verificar-enlaces", "proteger-datos"]
+    # Both signals score equally; personalization breaks ties by slug.
+    assert [item.lesson_slug for item in path.recommendations] == ["proteger-datos", "verificar-enlaces"]
     assert path.recommendations[0].priority == "alta"
-    assert path.lessons[0].slug == "verificar-enlaces"
+    assert path.lessons[0].slug == "proteger-datos"
     assert "answer" not in path.lessons[0].exercise.model_dump()
     assert path.completion_percent == 0
 

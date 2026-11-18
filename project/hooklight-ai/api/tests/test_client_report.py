@@ -32,6 +32,13 @@ def text_of(html):
     return ' '.join(root(html).find('body').itertext())
 
 
+def product_offer(html):
+    # Match the semantic class token; padding classes may change independently.
+    offers=[node for node in root(html).iter('section') if 'product-offer' in node.get('class','').split()]
+    assert len(offers)==1
+    return offers[0]
+
+
 @pytest.mark.parametrize('value,expected', [(0,'0%'),(50,'50%'),(83.3333,'83,3%'),(60.04,'60%'),(60.15,'60,1%'),(100,'100%')])
 def test_percentages_only_show_a_useful_decimal(value,expected):
     assert pct(value)==expected
@@ -139,7 +146,12 @@ def test_reaction_enforces_five_clickers_even_if_an_inconsistent_status_says_ava
                   median_status='available',first_hour_status='available')
     assert reaction_context(reaction)==(None,'insufficient_sample')
     html=build_campaign_final_report_html(report(metrics={'reaction_time':reaction}))
-    assert root(html).find('.//*[@id="reaccion"]') is None
+    section=root(html).find('.//*[@id="reaccion"]')
+    assert section is not None
+    text=' '.join(section.itertext())
+    assert 'Muestra insuficiente.' in text and 'al menos cinco personas' in text
+    assert '60%' not in text and '2 minutos' not in text
+    assert section.find('.//h3') is None
 
 
 def test_reaction_with_missing_send_shows_only_accredited_median():
@@ -403,7 +415,7 @@ def test_print_flows_without_forced_pages_and_keeps_short_blocks_whole(monkeypat
         metrics={'reaction_time':dict(individual_clickers=6, median_open_to_click_seconds=120,
             first_hour_click_percent=60, median_status='available', first_hour_status='available')})
     html = build_campaign_final_report_html(data)
-    offer = root(html).find('.//section[@class="product-offer"]')
+    offer = product_offer(html)
     assert [item.text for item in offer.findall('.//h3[@class="offer-name"]')] == ['Academy', 'Guard', 'Verify']
     assert offer.find('.//div[@class="offer-contact"]//a').get('href') == 'mailto:hooklightar@gmail.com'
     document = HTML(string=html, url_fetcher=_blocked_url_fetcher).render()
@@ -434,7 +446,7 @@ def test_product_offer_uses_authority_contact_configuration(monkeypatch, configu
         monkeypatch.delenv('HOOKLIGHT_AUTHORITY_CONTACT', raising=False)
     else:
         monkeypatch.setenv('HOOKLIGHT_AUTHORITY_CONTACT', configured)
-    offer = root(build_campaign_final_report_html(report())).find('.//section[@class="product-offer"]')
+    offer = product_offer(build_campaign_final_report_html(report()))
     contact = offer.find('.//div[@class="offer-contact"]')
     assert contact.find('.//a').get('href') == f'mailto:{expected}'
     assert expected in ''.join(contact.itertext())

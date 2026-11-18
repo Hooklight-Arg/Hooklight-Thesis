@@ -1,3 +1,4 @@
+const {serveTestAsset}=require('./support/offline_assets.cjs');
 /* Full Operator assets, mocked isolated commands; no real requests or emails. */
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path');
 (async()=>{
@@ -10,6 +11,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   const mutations=[],errors=[],external=[];let user={email:'fixture@example.com',role:'platform_admin',organization_id:null};
   page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
   await page.route('**/*',async route=>{
+    if(await serveTestAsset(route)) return;
    const u=new URL(route.request().url()),p=u.pathname,method=route.request().method();const json=(body,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(body)});
    if(u.origin!=='http://127.0.0.1:8994'){external.push(u.origin);return route.abort();}
    if(p==='/operator/'||/^\/operator\/[\w-]+\.(js|css)$/.test(p)){const f=p==='/operator/'?'operator.html':path.basename(p);return route.fulfill({contentType:f.endsWith('.js')?'text/javascript':f.endsWith('.css')?'text/css':'text/html',body:await fs.readFile(path.join(__dirname,'../app/static',f))});}
@@ -28,7 +30,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
    if(p.startsWith('/v1/operator/resources/'))return json({items:[],total:0,next_cursor:null});
    if(p==='/favicon.ico')return route.fulfill({status:204});return json({items:[],total:0});
   });
-  await page.goto('http://127.0.0.1:8994/operator/');await page.locator('#local-email').fill(user.email);await page.locator('#local-password').fill('synthetic-only');await page.locator('#local-login-form button').click();
+  await page.goto('http://127.0.0.1:8994/operator/');await page.locator('#local-email').fill(user.email);await page.locator('#local-password').fill('synthetic-only');await page.locator('#local-login-form button[type=submit]').click();
   await page.waitForFunction(()=>document.querySelector('#notifications-badge')?.textContent==='1');assert.equal(await page.locator('#notifications-badge').isVisible(),true);
   await page.locator('#notifications-button').click();await page.getByText('Nueva solicitud recibida',{exact:true}).waitFor();
   await page.locator('[data-notification-id]').click();await page.getByRole('heading',{name:'Solicitud pendiente',exact:true}).waitFor();assert.equal(await page.locator('#notifications-badge').isVisible(),false);

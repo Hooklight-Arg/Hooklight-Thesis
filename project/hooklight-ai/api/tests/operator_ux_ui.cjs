@@ -1,3 +1,4 @@
+const {serveTestAsset}=require('./support/offline_assets.cjs');
 /* Authorized B13.1 UX regression tests: full real assets, isolated HTTP fixtures. */
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
@@ -25,6 +26,7 @@ const resources=[resource('organization',orgA,orgA),resource('organization',orgB
       page.on('pageerror',e=>errors.push(e.message));
       page.on('console',msg=>{if(msg.type()==='error'&&!msg.text().startsWith('Failed to load resource'))errors.push(msg.text());});
       await page.route('**/*',async r=>{
+    if(await serveTestAsset(r)) return;
         const url=new URL(r.request().url()),p=url.pathname;
         const json=(body,status=200)=>r.fulfill({status,contentType:'application/json',body:JSON.stringify(body)});
         if(url.origin!=='http://127.0.0.1:8993'){unexpected.push(url.origin);return r.abort();}

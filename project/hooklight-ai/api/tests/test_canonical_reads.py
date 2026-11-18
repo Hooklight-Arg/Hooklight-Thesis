@@ -83,7 +83,7 @@ def test_every_emitted_audit_action_has_a_human_presentation():
 
 
 def token(principal=ADMIN):
-    fields={k:v for k,v in vars(principal).items() if k!='token_kind'}
+    fields={k:getattr(principal,k) for k in Membership.__dataclass_fields__}
     return issue_access_token(Membership(**fields),token_kind=principal.token_kind)
 
 
@@ -96,6 +96,16 @@ def test_global_is_null_tenant_explicit_signed_authority():
 
 @pytest.mark.parametrize('role',['campaign_manager','approver','analyst','member','partner_admin','partner_manager','partner_analyst'])
 def test_nonadmin_cannot_receive_global_token(role):
+    if role=='member':
+        # Personal subscribers now have a tenantless member token. Tenantless
+        # does not grant the platform administrator's global read authority.
+        from app.auth import global_operator_context
+        principal=verify_access_token(token(replace(ADMIN,role=role)))
+        assert principal.role=='member' and principal.organization_id is None
+        with pytest.raises(HTTPException) as exc:
+            global_operator_context(principal)
+        assert exc.value.status_code==403
+        return
     with pytest.raises(ValueError):
         token(replace(ADMIN,role=role))
 

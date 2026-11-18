@@ -1,3 +1,4 @@
+const {serveTestAsset}=require('./support/offline_assets.cjs');
 /* Entire real Operator UI, isolated API and synthetic identities only. */
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path');
 (async()=>{
@@ -14,6 +15,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   const filtered=q=>rows.filter(r=>!r.purged&&(role==='platform_admin'||r.id===rows[0].id)&&(!q.search||r.name.toLowerCase().includes(q.search.toLowerCase()))&&(!q.classifications?.length||q.classifications.includes(r.classification))&&(!q.industries?.length||q.industries.includes(r.industry))&&(!q.provinces?.length||q.provinces.includes(r.province))&&(!q.statuses?.length||q.statuses.some(status=>status==='current'?!r.archived&&!r.deleted_at:status==='trash'?!!r.deleted_at:r.archived&&!r.deleted_at))&&(!q.campaign_states?.length||q.campaign_states.some(state=>state==='none'?r.campaigns===0:(r.campaign_status_counts[state]||0)>0))&&(!(q.needs_attention===true||q.needs_attention==='true')||r.needs_attention)).sort((a,b)=>{const rank=r=>r.deleted_at?2:r.archived?1:0;return rank(a)-rank(b)||(q.sort==='newest'?b.created_at.localeCompare(a.created_at):q.sort==='oldest'?a.created_at.localeCompare(b.created_at):q.sort==='name_desc'?b.name.localeCompare(a.name):q.sort==='campaigns_desc'?b.campaigns-a.campaigns||a.name.localeCompare(b.name):q.sort==='campaigns_asc'?a.campaigns-b.campaigns||a.name.localeCompare(b.name):a.name.localeCompare(b.name));});
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',async route=>{
+    if(await serveTestAsset(route)) return;
    const u=new URL(route.request().url()),p=u.pathname,method=route.request().method(),q=Object.fromEntries(u.searchParams),body=method==='POST'?route.request().postDataJSON():null;
    for(const key of ['classifications','industries','provinces','statuses','campaign_states'])q[key]=u.searchParams.getAll(key);
    const json=(value,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(value)});

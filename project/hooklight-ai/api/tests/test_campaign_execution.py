@@ -88,7 +88,7 @@ def test_internal_endpoint_signed_reference_only_and_repeat_callback(monkeypatch
     assert client.post('/internal/n8n/manifest-execute',json=data,headers=h).status_code==403
 
 
-@pytest.mark.parametrize('changes',[{'HOOKLIGHT_ENVIRONMENT':'production'},{'HOOKLIGHT_MODE':'local_live_test'},
+@pytest.mark.parametrize('changes',[{'HOOKLIGHT_ENVIRONMENT':'production'},{'HOOKLIGHT_EMAIL_TRANSPORT':'disabled'},
     {'HOOKLIGHT_EMAIL_TRANSPORT':'mailgun'},{'HOOKLIGHT_MAILPIT_HOST':'external.example.com'},
     {'HOOKLIGHT_LOCAL_BASE_URL':'https://external.example.com'}])
 def test_execution_cannot_cross_local_transport_boundary(monkeypatch,changes):

@@ -107,8 +107,9 @@ def test_guard_extension_scopes_collection_to_one_visible_open_message():
 
     assert '"identity"' in manifest and '"storage"' in manifest
     assert "gmail.readonly" not in manifest.lower()
-    assert "visibleBodies.length !== 1" in content
-    assert "bodyNode.querySelectorAll" in content
+    assert "const bodies = visible(BODY_SELECTOR).filter((node) => node.innerText.trim())" in content
+    assert "bodies.length !== 1" in content
+    assert 'body.querySelectorAll("a[href]")' in content
     assert "document.querySelectorAll(\".a3s.aiL a[href]" not in content
     assert "fetchGuardStatus(session)" in background
     assert "/guard/status" in background

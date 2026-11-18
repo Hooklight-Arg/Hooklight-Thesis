@@ -22,7 +22,7 @@ def local_credential_stamp(monkeypatch):
 
 
 def headers(actor):
-    fields={k:v for k,v in vars(actor).items() if k!='token_kind'}
+    fields={k:getattr(actor,k) for k in Membership.__dataclass_fields__}
     return {'Authorization':'Bearer '+issue_access_token(Membership(**fields),token_kind=actor.token_kind)}
 
 

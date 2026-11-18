@@ -1,3 +1,4 @@
+const {serveTestAsset}=require('./support/offline_assets.cjs');
 /* B13.2 full assets with synthetic, isolated HTTP data. No real domain writes. */
 const {chromium}=require('playwright');const assert=require('node:assert/strict');const fs=require('node:fs/promises');const path=require('node:path');
 const output=process.argv[2],A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222',EA='33333333-3333-4333-8333-333333333333',EB='33333333-3333-4333-8333-444444444444',R1='44444444-4444-4444-8444-444444444441',R2='44444444-4444-4444-8444-444444444442';
@@ -18,6 +19,7 @@ const output=process.argv[2],A='11111111-1111-4111-8111-111111111111',B='2222222
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',message=>{if(message.type()==='error'&&!message.text().includes('net::ERR_FAILED'))errors.push(message.text());});
   await page.route('**/*',async route=>{
+    if(await serveTestAsset(route)) return;
    const u=new URL(route.request().url()),p=u.pathname,method=route.request().method();const json=(body,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(body)});
    // Keep visual fixtures offline; Google Fonts is explicitly requested by the UI.
    if(u.origin==='https://fonts.googleapis.com')return route.fulfill({contentType:'text/css',body:''});
