@@ -7,11 +7,14 @@ from app.risk_engine import analyze_email_risk
 
 
 REGIONAL = dict(id='google-region', canonical_name='Google', aliases=[],
-                official_website='https://www.google.com.ar/', official_email='avisos@google.com.ar')
+                official_website='https://www.google.com.ar/', official_email='avisos@google.com.ar',
+                family_domains=['google.com','google.com.ar'], tracking_domains=['c.gle'])
 SERVICE = dict(id='google-service', canonical_name='Google Gemini', aliases=[],
-               official_website='https://gemini.google.com/', official_email='avisos@gemini.google.com')
+               official_website='https://gemini.google.com/', official_email='avisos@gemini.google.com',
+               family_domains=['google.com','google.com.ar'], tracking_domains=['c.gle'])
 CLOUD = dict(id='google-cloud', canonical_name='Google Cloud', aliases=[],
-             official_website='https://cloud.google.com/', official_email='avisos@cloud.google.com')
+             official_website='https://cloud.google.com/', official_email='avisos@cloud.google.com',
+             family_domains=['google.com','google.com.ar'], tracking_domains=['c.gle'])
 MISMATCH = {'brand_sender_mismatch', 'display_brand_mismatch', 'brand_link_mismatch', 'lookalike_domain'}
 
 

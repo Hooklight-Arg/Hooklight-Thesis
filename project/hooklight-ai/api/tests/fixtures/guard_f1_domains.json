@@ -1,0 +1,1216 @@
+{
+  "catalog": [
+    {
+      "id": "adidas Argentina",
+      "canonical_name": "adidas Argentina",
+      "official_website": "https://www.adidas.com.ar/",
+      "official_email": "soporte@adidas.com.ar",
+      "aliases": []
+    },
+    {
+      "id": "Adobe",
+      "canonical_name": "Adobe",
+      "official_website": "https://www.adobe.com/la/",
+      "official_email": "soporte@adobe.com",
+      "aliases": []
+    },
+    {
+      "id": "Aerolíneas Argentinas",
+      "canonical_name": "Aerolíneas Argentinas",
+      "official_website": "https://www.aerolineas.com/",
+      "official_email": "soporte@aerolineas.com",
+      "aliases": []
+    },
+    {
+      "id": "Aguas Mendocinas (AYSAM)",
+      "canonical_name": "Aguas Mendocinas (AYSAM)",
+      "official_website": "https://www.aysam.com.ar/",
+      "official_email": "soporte@aysam.com.ar",
+      "aliases": []
+    },
+    {
+      "id": "Airbnb",
+      "canonical_name": "Airbnb",
+      "official_website": "https://www.airbnb.com.ar/",
+      "official_email": "contacto@airbnb.com.ar",
+      "aliases": []
+    },
+    {
+      "id": "AliExpress",
+      "canonical_name": "AliExpress",
+      "official_website": "https://www.aliexpress.com/",
+      "official_email": "soporte@aliexpress.com",
+      "aliases": []
+    },
+    {
+      "id": "Amazon",
+      "canonical_name": "Amazon",
+      "official_website": "https://www.amazon.com/",
+      "official_email": "soporte@amazon.com",
+      "aliases": [],
+      "family_domains": [
+        "amazon.com",
+        "primevideo.com"
+      ]
+    },
+    {
+      "id": "American Express",
+      "canonical_name": "American Express",
+      "official_website": "https://www.americanexpress.com/ar/",
+      "official_email": "atencion@americanexpress.com",
+      "aliases": []
+    },
+    {
+      "id": "Andesmar",
+      "canonical_name": "Andesmar",
+      "official_website": "https://www.andesmar.com/",
+      "official_email": "contacto@andesmar.com",
+      "aliases": []
+    },
+    {
+      "id": "Andreani",
+      "canonical_name": "Andreani",
+      "official_website": "https://www.andreani.com/",
+      "official_email": "atenciondigital@andreani.com",
+      "aliases": []
+    },
+    {
+      "id": "ANSES",
+      "canonical_name": "ANSES",
+      "official_website": "https://www.anses.gob.ar/",
+      "official_email": "soporte@anses.gob.ar",
+      "aliases": []
+    },
+    {
+      "id": "Anthropic / Claude",
+      "canonical_name": "Anthropic / Claude",
+      "official_website": "https://www.anthropic.com/",
+      "official_email": "support@anthropic.com",
+      "aliases": []
+    },
+    {
+      "id": "Apple",
+      "canonical_name": "Apple",
+      "official_website": "https://www.apple.com/la/",
+      "official_email": "soporte@apple.com",
+      "aliases": [],
+      "family_domains": [
+        "apple.com",
+        "icloud.com"
+      ]
+    },
+    {
+      "id": "ARCA",
+      "canonical_name": "ARCA",
+      "official_website": "https://www.arca.gob.ar/",
+      "official_email": "soporte@arca.gob.ar",
+      "aliases": [],
+      "family_domains": [
+        "arca.gob.ar",
+        "afip.gob.ar"
+      ]
+    },
+    {
+      "id": "Argentina.gob.ar",
+      "canonical_name": "Argentina.gob.ar",
+      "official_website": "https://www.argentina.gob.ar/",
+      "official_email": "soporte@argentina.gob.ar",
+      "aliases": []
+    },
+    {
+      "id": "ASUS Argentina",
+      "canonical_name": "ASUS Argentina",
+      "official_website": "https://www.asus.com/ar/",
+      "official_email": "soporte@asus.com",
+      "aliases": []
+    },
+    {
+      "id": "ATM Mendoza",
+      "canonical_name": "ATM Mendoza",
+      "official_website": "https://atm.mendoza.gov.ar/",
+      "official_email": "ipgonella@mendoza.gov.ar",
+      "aliases": []
+    },
+    {
+      "id": "AXION energy",
+      "canonical_name": "AXION energy",
+      "official_website": "https://www.axionenergy.com/",
+      "official_email": "atencionalcliente@axionenergy.com",
+      "aliases": []
+    },
+    {
+      "id": "Banco Galicia",
+      "canonical_name": "Banco Galicia",
+      "official_website": "https://www.galicia.ar/",
+      "official_email": "atencion@galicia.ar",
+      "aliases": []
+    },
+    {
+      "id": "Banco Macro",
+      "canonical_name": "Banco Macro",
+      "official_website": "https://www.macro.com.ar/",
+      "official_email": "atencion@macro.com.ar",
+      "aliases": []
+    },
+    {
+      "id": "Banco Nación",
+      "canonical_name": "Banco Nación",
+      "official_website": "https://www.bna.com.ar/",
+      "official_email": "atencion@bna.com.ar",
+      "aliases": []
+    },
+    {
+      "id": "BBVA Argentina",
+      "canonical_name": "BBVA Argentina",
+      "official_website": "https://www.bbva.com.ar/",
+      "official_email": "atencion@bbva.com.ar",
+      "aliases": []
+    },
+    {
+      "id": "Booking.com",
+      "canonical_name": "Booking.com",
+      "official_website": "https://www.booking.com/",
+      "official_email": "contacto@booking.com",
+      "aliases": []
+    },
+    {
+      "id": "Brubank",
+      "canonical_name": "Brubank",
+      "official_website": "https://www.brubank.com/",
+      "official_email": "atencion@brubank.com",
+      "aliases": []
+    },
+    {
+      "id": "Burger King Argentina",
+      "canonical_name": "Burger King Argentina",
+      "official_website": "https://www.burgerking.com.ar/",
+      "official_email": "soporte@burgerking.com.ar",
+      "aliases": []
+    },
+    {
+      "id": "Cabify",
+      "canonical_name": "Cabify",
+      "official_website": "https://cabify.com/ar",
+      "official_email": "contacto@cabify.com",
+      "aliases": []
+    },
+    {
+      "id": "Canva",
+      "canonical_name": "Canva",
+      "official_website": "https://www.canva.com/",
+      "official_email": "support@canva.com",
+      "aliases": []
+    },
+    {
+      "id": "Carrefour Argentina",
+      "canonical_name": "Carrefour Argentina",
+      "official_website": "https://www.carrefour.com.ar/",
+      "official_email": "soporte@carrefour.com.ar",
+      "aliases": []
+    },
+    {
+      "id": "Claro Argentina",
+      "canonical_name": "Claro Argentina",
+      "official_website": "https://www.claro.com.ar/",
+      "official_email": "soporte@claro.com.ar",
+      "aliases": []
+    },
+    {
+      "id": "Coca-Cola Argentina",
+      "canonical_name": "Coca-Cola Argentina",
+      "official_website": "https://www.coca-cola.com/ar/es",
+      "official_email": "soporte@coca-cola.com",
+      "aliases": []
+    },
+    {
+      "id": "Correo Argentino",
+      "canonical_name": "Correo Argentino",
+      "official_website": "https://www.correoargentino.com.ar/",
+      "official_email": "soporte@correoargentino.com.ar",
+      "aliases": []
+    },
+    {
+      "id": "Coto",
+      "canonical_name": "Coto",
+      "official_website": "https://www.coto.com.ar/",
+      "official_email": "soporte@coto.com.ar",
+      "aliases": []
+    },
+    {
+      "id": "CPCE Mendoza",
+      "canonical_name": "CPCE Mendoza",
+      "official_website": "https://cpcemza.org.ar/",
+      "official_email": "soporte@cpcemza.org.ar",
+      "aliases": []
+    },
+    {
+      "id": "Despegar Argentina",
+      "canonical_name": "Despegar Argentina",
+      "official_website": "https://www.despegar.com.ar/",
+      "official_email": "contacto@despegar.com.ar",
+      "aliases": []
+    },
+    {
+      "id": "DHL",
+      "canonical_name": "DHL",
+      "official_website": "https://www.dhl.com/ar-es/home.html",
+      "official_email": "soporte@dhl.com",
+      "aliases": []
+    },
+    {
+      "id": "Disco Argentina",
+      "canonical_name": "Disco Argentina",
+      "official_website": "https://www.disco.com.ar/",
+      "official_email": "soporte@disco.com.ar",
+      "aliases": []
+    },
+    {
+      "id": "Discord",
+      "canonical_name": "Discord",
+      "official_website": "https://discord.com/",
+      "official_email": "support@discord.com",
+      "aliases": []
+    },
+    {
+      "id": "Disney+",
+      "canonical_name": "Disney+",
+      "official_website": "https://www.disneyplus.com/",
+      "official_email": "support@disneyplus.com",
+      "aliases": []
+    },
+    {
+      "id": "Dropbox",
+      "canonical_name": "Dropbox",
+      "official_website": "https://www.dropbox.com/",
+      "official_email": "soporte@dropbox.com",
+      "aliases": []
+    },
+    {
+      "id": "Easy Argentina",
+      "canonical_name": "Easy Argentina",
+      "official_website": "https://www.easy.com.ar/",
+      "official_email": "soporte@easy.com.ar",
+      "aliases": []
+    },
+    {
+      "id": "EDEMSA",
+      "canonical_name": "EDEMSA",
+      "official_website": "https://www.edemsa.com/",
+      "official_email": "soporte@edemsa.com",
+      "aliases": []
+    },
+    {
+      "id": "EMETUR",
+      "canonical_name": "EMETUR",
+      "official_website": "https://www.mendoza.gov.ar/turismo/",
+      "official_email": "soporte@mendoza.gov.ar",
+      "aliases": []
+    },
+    {
+      "id": "Facebook",
+      "canonical_name": "Facebook",
+      "official_website": "https://www.facebook.com/",
+      "official_email": "support@facebook.com",
+      "aliases": []
+    },
+    {
+      "id": "Farmacity",
+      "canonical_name": "Farmacity",
+      "official_website": "https://www.farmacity.com/",
+      "official_email": "soporte@farmacity.com",
+      "aliases": []
+    },
+    {
+      "id": "FedEx",
+      "canonical_name": "FedEx",
+      "official_website": "https://www.fedex.com/es-ar/home.html",
+      "official_email": "soporte@fedex.com",
+      "aliases": []
+    },
+    {
+      "id": "Flybondi",
+      "canonical_name": "Flybondi",
+      "official_website": "https://flybondi.com/",
+      "official_email": "contacto@flybondi.com",
+      "aliases": []
+    },
+    {
+      "id": "Frávega",
+      "canonical_name": "Frávega",
+      "official_website": "https://www.fravega.com/",
+      "official_email": "soporte@fravega.com",
+      "aliases": []
+    },
+    {
+      "id": "GitHub",
+      "canonical_name": "GitHub",
+      "official_website": "https://github.com/",
+      "official_email": "soporte@github.com",
+      "aliases": []
+    },
+    {
+      "id": "Gobierno de Mendoza",
+      "canonical_name": "Gobierno de Mendoza",
+      "official_website": "https://www.mendoza.gov.ar/",
+      "official_email": "atencionalciudadano@mendoza.gov.ar",
+      "aliases": []
+    },
+    {
+      "id": "Google",
+      "canonical_name": "Google",
+      "official_website": "https://www.google.com.ar/",
+      "official_email": "soporte@google.com.ar",
+      "aliases": [],
+      "family_domains": [
+        "google.com",
+        "google.com.ar",
+        "youtube.com"
+      ],
+      "tracking_domains": [
+        "c.gle"
+      ]
+    },
+    {
+      "id": "Google Gemini",
+      "canonical_name": "Google Gemini",
+      "official_website": "https://gemini.google.com/",
+      "official_email": "soporte@gemini.google.com",
+      "aliases": [],
+      "family_domains": [
+        "google.com",
+        "google.com.ar",
+        "youtube.com"
+      ],
+      "tracking_domains": [
+        "c.gle"
+      ]
+    },
+    {
+      "id": "ICBC Argentina",
+      "canonical_name": "ICBC Argentina",
+      "official_website": "https://www.icbc.com.ar/",
+      "official_email": "atencion@icbc.com.ar",
+      "aliases": []
+    },
+    {
+      "id": "Instagram",
+      "canonical_name": "Instagram",
+      "official_website": "https://www.instagram.com/",
+      "official_email": "support@instagram.com",
+      "aliases": []
+    },
+    {
+      "id": "JetSMART Argentina",
+      "canonical_name": "JetSMART Argentina",
+      "official_website": "https://jetsmart.com/ar/es/",
+      "official_email": "contacto@jetsmart.com",
+      "aliases": []
+    },
+    {
+      "id": "Jumbo Argentina",
+      "canonical_name": "Jumbo Argentina",
+      "official_website": "https://www.jumbo.com.ar/",
+      "official_email": "soporte@jumbo.com.ar",
+      "aliases": []
+    },
+    {
+      "id": "La Caja",
+      "canonical_name": "La Caja",
+      "official_website": "https://www.lacaja.com.ar/",
+      "official_email": "soporte@lacaja.com.ar",
+      "aliases": []
+    },
+    {
+      "id": "Lenovo Argentina",
+      "canonical_name": "Lenovo Argentina",
+      "official_website": "https://www.lenovo.com/ar/es/",
+      "official_email": "soporte@lenovo.com",
+      "aliases": []
+    },
+    {
+      "id": "LinkedIn",
+      "canonical_name": "LinkedIn",
+      "official_website": "https://www.linkedin.com/",
+      "official_email": "soporte@linkedin.com",
+      "aliases": []
+    },
+    {
+      "id": "Mastercard",
+      "canonical_name": "Mastercard",
+      "official_website": "https://www.mastercard.com.ar/",
+      "official_email": "atencion@mastercard.com.ar",
+      "aliases": []
+    },
+    {
+      "id": "Max",
+      "canonical_name": "Max",
+      "official_website": "https://www.max.com/ar/es",
+      "official_email": "support@max.com",
+      "aliases": []
+    },
+    {
+      "id": "McDonald's Argentina",
+      "canonical_name": "McDonald's Argentina",
+      "official_website": "https://www.mcdonalds.com.ar/",
+      "official_email": "soporte@mcdonalds.com.ar",
+      "aliases": []
+    },
+    {
+      "id": "Mercado Libre Argentina",
+      "canonical_name": "Mercado Libre Argentina",
+      "official_website": "https://www.mercadolibre.com.ar/",
+      "official_email": "soporte@mercadolibre.com.ar",
+      "aliases": []
+    },
+    {
+      "id": "Mercado Pago",
+      "canonical_name": "Mercado Pago",
+      "official_website": "https://www.mercadopago.com.ar/",
+      "official_email": "atencion@mercadopago.com.ar",
+      "aliases": []
+    },
+    {
+      "id": "Meta",
+      "canonical_name": "Meta",
+      "official_website": "https://www.meta.com/",
+      "official_email": "soporte@meta.com",
+      "aliases": []
+    },
+    {
+      "id": "Metrogas",
+      "canonical_name": "Metrogas",
+      "official_website": "https://www.metrogas.com.ar/",
+      "official_email": "soporte@metrogas.com.ar",
+      "aliases": []
+    },
+    {
+      "id": "Mi Argentina",
+      "canonical_name": "Mi Argentina",
+      "official_website": "https://www.argentina.gob.ar/miargentina",
+      "official_email": "soporte@argentina.gob.ar",
+      "aliases": []
+    },
+    {
+      "id": "Microsoft",
+      "canonical_name": "Microsoft",
+      "official_website": "https://www.microsoft.com/es-ar/",
+      "official_email": "soporte@microsoft.com",
+      "aliases": [],
+      "family_domains": [
+        "microsoft.com",
+        "outlook.com",
+        "outlook.office.com",
+        "outlook.office365.com",
+        "outlook.cloud.microsoft"
+      ]
+    },
+    {
+      "id": "Microsoft Copilot",
+      "canonical_name": "Microsoft Copilot",
+      "official_website": "https://copilot.microsoft.com/",
+      "official_email": "soporte@copilot.microsoft.com",
+      "aliases": [],
+      "family_domains": [
+        "microsoft.com",
+        "outlook.com",
+        "outlook.office.com",
+        "outlook.office365.com",
+        "outlook.cloud.microsoft"
+      ]
+    },
+    {
+      "id": "Microsoft Outlook",
+      "canonical_name": "Microsoft Outlook",
+      "official_website": "https://outlook.office.com/",
+      "official_email": "support@outlook.com",
+      "aliases": [],
+      "family_domains": [
+        "microsoft.com",
+        "outlook.com",
+        "outlook.office.com",
+        "outlook.office365.com",
+        "outlook.cloud.microsoft"
+      ]
+    },
+    {
+      "id": "Motorola Argentina",
+      "canonical_name": "Motorola Argentina",
+      "official_website": "https://www.motorola.com.ar/",
+      "official_email": "soporte@motorola.com.ar",
+      "aliases": []
+    },
+    {
+      "id": "Movistar Argentina",
+      "canonical_name": "Movistar Argentina",
+      "official_website": "https://www.movistar.com.ar/",
+      "official_email": "soporte@movistar.com.ar",
+      "aliases": []
+    },
+    {
+      "id": "Nación Seguros",
+      "canonical_name": "Nación Seguros",
+      "official_website": "https://www.nacion-seguros.com.ar/",
+      "official_email": "soporte@nacion-seguros.com.ar",
+      "aliases": []
+    },
+    {
+      "id": "Naranja X",
+      "canonical_name": "Naranja X",
+      "official_website": "https://www.naranjax.com/",
+      "official_email": "soporte@naranjax.com",
+      "aliases": []
+    },
+    {
+      "id": "Netflix",
+      "canonical_name": "Netflix",
+      "official_website": "https://www.netflix.com/ar/",
+      "official_email": "privacy@netflix.com",
+      "aliases": []
+    },
+    {
+      "id": "Nike Argentina",
+      "canonical_name": "Nike Argentina",
+      "official_website": "https://www.nike.com.ar/",
+      "official_email": "soporte@nike.com.ar",
+      "aliases": []
+    },
+    {
+      "id": "Notion",
+      "canonical_name": "Notion",
+      "official_website": "https://www.notion.com/",
+      "official_email": "soporte@notion.com",
+      "aliases": []
+    },
+    {
+      "id": "OCA",
+      "canonical_name": "OCA",
+      "official_website": "https://www.oca.com.ar/",
+      "official_email": "soporte@oca.com.ar",
+      "aliases": []
+    },
+    {
+      "id": "OpenAI / ChatGPT",
+      "canonical_name": "OpenAI / ChatGPT",
+      "official_website": "https://openai.com/",
+      "official_email": "support@openai.com",
+      "aliases": []
+    },
+    {
+      "id": "OSDE",
+      "canonical_name": "OSDE",
+      "official_website": "https://www.osde.com.ar/",
+      "official_email": "contacto@osde.com.ar",
+      "aliases": []
+    },
+    {
+      "id": "OSEP Mendoza",
+      "canonical_name": "OSEP Mendoza",
+      "official_website": "https://www.osep.mendoza.gov.ar/",
+      "official_email": "soporte_sistemas@osep.mendoza.gov.ar",
+      "aliases": []
+    },
+    {
+      "id": "PAMI",
+      "canonical_name": "PAMI",
+      "official_website": "https://www.pami.org.ar/",
+      "official_email": "soporte@pami.org.ar",
+      "aliases": []
+    },
+    {
+      "id": "Paramount+",
+      "canonical_name": "Paramount+",
+      "official_website": "https://www.paramountplus.com/ar/",
+      "official_email": "support@paramountplus.com",
+      "aliases": []
+    },
+    {
+      "id": "PayPal",
+      "canonical_name": "PayPal",
+      "official_website": "https://www.paypal.com/ar/home",
+      "official_email": "atencion@paypal.com",
+      "aliases": []
+    },
+    {
+      "id": "PedidosYa",
+      "canonical_name": "PedidosYa",
+      "official_website": "https://www.pedidosya.com.ar/",
+      "official_email": "soporte@pedidosya.com.ar",
+      "aliases": []
+    },
+    {
+      "id": "Perplexity",
+      "canonical_name": "Perplexity",
+      "official_website": "https://www.perplexity.ai/",
+      "official_email": "support@perplexity.ai",
+      "aliases": []
+    },
+    {
+      "id": "Personal",
+      "canonical_name": "Personal",
+      "official_website": "https://www.personal.com.ar/",
+      "official_email": "personalflowayuda@teco.com.ar",
+      "aliases": []
+    },
+    {
+      "id": "Plataforma 10",
+      "canonical_name": "Plataforma 10",
+      "official_website": "https://www.plataforma10.com.ar/",
+      "official_email": "contacto@plataforma10.com.ar",
+      "aliases": []
+    },
+    {
+      "id": "Prime Video",
+      "canonical_name": "Prime Video",
+      "official_website": "https://www.primevideo.com/",
+      "official_email": "support@primevideo.com",
+      "aliases": [],
+      "family_domains": [
+        "amazon.com",
+        "primevideo.com"
+      ]
+    },
+    {
+      "id": "Rappi",
+      "canonical_name": "Rappi",
+      "official_website": "https://www.rappi.com.ar/",
+      "official_email": "soporte@rappi.com.ar",
+      "aliases": []
+    },
+    {
+      "id": "Samsung Argentina",
+      "canonical_name": "Samsung Argentina",
+      "official_website": "https://www.samsung.com/ar/",
+      "official_email": "soporte@samsung.com",
+      "aliases": []
+    },
+    {
+      "id": "Sancor Seguros",
+      "canonical_name": "Sancor Seguros",
+      "official_website": "https://www.sancorseguros.com.ar/",
+      "official_email": "soporte@sancorseguros.com.ar",
+      "aliases": []
+    },
+    {
+      "id": "Santander Argentina",
+      "canonical_name": "Santander Argentina",
+      "official_website": "https://www.santander.com.ar/",
+      "official_email": "atencion@santander.com.ar",
+      "aliases": []
+    },
+    {
+      "id": "SHEIN",
+      "canonical_name": "SHEIN",
+      "official_website": "https://www.shein.com/",
+      "official_email": "soporte@shein.com",
+      "aliases": []
+    },
+    {
+      "id": "Slack",
+      "canonical_name": "Slack",
+      "official_website": "https://slack.com/",
+      "official_email": "feedback@slack.com",
+      "aliases": []
+    },
+    {
+      "id": "Spotify",
+      "canonical_name": "Spotify",
+      "official_website": "https://www.spotify.com/ar/",
+      "official_email": "support@spotify.com",
+      "aliases": []
+    },
+    {
+      "id": "Starbucks Argentina",
+      "canonical_name": "Starbucks Argentina",
+      "official_website": "https://www.starbucks.com.ar/",
+      "official_email": "soporte@starbucks.com.ar",
+      "aliases": []
+    },
+    {
+      "id": "Swiss Medical",
+      "canonical_name": "Swiss Medical",
+      "official_website": "https://www.swissmedical.com.ar/",
+      "official_email": "backofficecontactcenter@swissmedical.com.ar",
+      "aliases": []
+    },
+    {
+      "id": "Temu",
+      "canonical_name": "Temu",
+      "official_website": "https://www.temu.com/",
+      "official_email": "soporte@temu.com",
+      "aliases": []
+    },
+    {
+      "id": "Tiendanube",
+      "canonical_name": "Tiendanube",
+      "official_website": "https://www.tiendanube.com/",
+      "official_email": "soporte@tiendanube.com",
+      "aliases": []
+    },
+    {
+      "id": "TikTok",
+      "canonical_name": "TikTok",
+      "official_website": "https://www.tiktok.com/",
+      "official_email": "support@tiktok.com",
+      "aliases": []
+    },
+    {
+      "id": "Twitch",
+      "canonical_name": "Twitch",
+      "official_website": "https://www.twitch.tv/",
+      "official_email": "support@twitch.tv",
+      "aliases": []
+    },
+    {
+      "id": "Ualá",
+      "canonical_name": "Ualá",
+      "official_website": "https://www.uala.com.ar/",
+      "official_email": "hola@uala.com.ar",
+      "aliases": []
+    },
+    {
+      "id": "UBA",
+      "canonical_name": "UBA",
+      "official_website": "https://www.uba.ar/",
+      "official_email": "soporte@uba.ar",
+      "aliases": []
+    },
+    {
+      "id": "Uber",
+      "canonical_name": "Uber",
+      "official_website": "https://www.uber.com/ar/es/",
+      "official_email": "contacto@uber.com",
+      "aliases": []
+    },
+    {
+      "id": "UNCUYO",
+      "canonical_name": "UNCUYO",
+      "official_website": "https://www.uncuyo.edu.ar/",
+      "official_email": "soporte@uncuyo.edu.ar",
+      "aliases": []
+    },
+    {
+      "id": "UTN",
+      "canonical_name": "UTN",
+      "official_website": "https://www.utn.edu.ar/",
+      "official_email": "soporte@utn.edu.ar",
+      "aliases": []
+    },
+    {
+      "id": "UTN Facultad Regional Mendoza",
+      "canonical_name": "UTN Facultad Regional Mendoza",
+      "official_website": "https://www4.frm.utn.edu.ar/",
+      "official_email": "sec.academica@frm.utn.edu.ar",
+      "aliases": []
+    },
+    {
+      "id": "Vea",
+      "canonical_name": "Vea",
+      "official_website": "https://www.vea.com.ar/",
+      "official_email": "soporte@vea.com.ar",
+      "aliases": []
+    },
+    {
+      "id": "Visa",
+      "canonical_name": "Visa",
+      "official_website": "https://www.visa.com.ar/",
+      "official_email": "atencion@visa.com.ar",
+      "aliases": []
+    },
+    {
+      "id": "WhatsApp",
+      "canonical_name": "WhatsApp",
+      "official_website": "https://www.whatsapp.com/",
+      "official_email": "support@whatsapp.com",
+      "aliases": []
+    },
+    {
+      "id": "X (Twitter)",
+      "canonical_name": "X (Twitter)",
+      "official_website": "https://x.com/",
+      "official_email": "soporte@x.com",
+      "aliases": []
+    },
+    {
+      "id": "YouTube",
+      "canonical_name": "YouTube",
+      "official_website": "https://www.youtube.com/",
+      "official_email": "support@youtube.com",
+      "aliases": [],
+      "family_domains": [
+        "google.com",
+        "google.com.ar",
+        "youtube.com"
+      ],
+      "tracking_domains": [
+        "c.gle"
+      ]
+    },
+    {
+      "id": "YPF",
+      "canonical_name": "YPF",
+      "official_website": "https://www.ypf.com/",
+      "official_email": "soporte@ypf.com",
+      "aliases": []
+    },
+    {
+      "id": "Zoom",
+      "canonical_name": "Zoom",
+      "official_website": "https://www.zoom.com/",
+      "official_email": "soporte@zoom.com",
+      "aliases": [],
+      "family_domains": [
+        "zoom.com",
+        "zoom.us"
+      ]
+    }
+  ],
+  "names": [
+    "Banco Galicia",
+    "Banco Macro",
+    "Banco Nación",
+    "BBVA Argentina",
+    "Santander Argentina",
+    "ICBC Argentina",
+    "Mercado Libre Argentina",
+    "Mercado Pago",
+    "Microsoft",
+    "Microsoft Outlook",
+    "Correo Argentino",
+    "ARCA",
+    "Google",
+    "Apple",
+    "Amazon"
+  ],
+  "notices": [
+    {
+      "id": "D01-GUARD15-00-catalogo",
+      "payload": {
+        "links": [
+          "https://www.galicia.ar/"
+        ],
+        "sender": "Banco Galicia <avisos@galicia.ar>",
+        "body": "El resumen mensual está disponible para su consulta. Saludos.",
+        "subject": "Resumen informativo del servicio"
+      }
+    },
+    {
+      "id": "D01-GUARD15-00-subdominio",
+      "payload": {
+        "links": [
+          "https://www.galicia.ar/"
+        ],
+        "sender": "Banco Galicia <avisos@avisos.galicia.ar>",
+        "body": "El resumen mensual está disponible para su consulta. Saludos.",
+        "subject": "Resumen informativo del servicio"
+      }
+    },
+    {
+      "id": "D01-GUARD15-01-catalogo",
+      "payload": {
+        "links": [
+          "https://www.macro.com.ar/"
+        ],
+        "sender": "Banco Macro <avisos@macro.com.ar>",
+        "body": "El resumen mensual está disponible para su consulta. Saludos.",
+        "subject": "Resumen informativo del servicio"
+      }
+    },
+    {
+      "id": "D01-GUARD15-01-subdominio",
+      "payload": {
+        "links": [
+          "https://www.macro.com.ar/"
+        ],
+        "sender": "Banco Macro <avisos@avisos.macro.com.ar>",
+        "body": "El resumen mensual está disponible para su consulta. Saludos.",
+        "subject": "Resumen informativo del servicio"
+      }
+    },
+    {
+      "id": "D01-GUARD15-02-catalogo",
+      "payload": {
+        "links": [
+          "https://www.bna.com.ar/"
+        ],
+        "sender": "Banco Nación <avisos@bna.com.ar>",
+        "body": "El resumen mensual está disponible para su consulta. Saludos.",
+        "subject": "Resumen informativo del servicio"
+      }
+    },
+    {
+      "id": "D01-GUARD15-02-subdominio",
+      "payload": {
+        "links": [
+          "https://www.bna.com.ar/"
+        ],
+        "sender": "Banco Nación <avisos@avisos.bna.com.ar>",
+        "body": "El resumen mensual está disponible para su consulta. Saludos.",
+        "subject": "Resumen informativo del servicio"
+      }
+    },
+    {
+      "id": "D01-GUARD15-03-catalogo",
+      "payload": {
+        "links": [
+          "https://www.bbva.com.ar/"
+        ],
+        "sender": "BBVA Argentina <avisos@bbva.com.ar>",
+        "body": "El resumen mensual está disponible para su consulta. Saludos.",
+        "subject": "Resumen informativo del servicio"
+      }
+    },
+    {
+      "id": "D01-GUARD15-03-subdominio",
+      "payload": {
+        "links": [
+          "https://www.bbva.com.ar/"
+        ],
+        "sender": "BBVA Argentina <avisos@avisos.bbva.com.ar>",
+        "body": "El resumen mensual está disponible para su consulta. Saludos.",
+        "subject": "Resumen informativo del servicio"
+      }
+    },
+    {
+      "id": "D01-GUARD15-04-catalogo",
+      "payload": {
+        "links": [
+          "https://www.santander.com.ar/"
+        ],
+        "sender": "Santander Argentina <avisos@santander.com.ar>",
+        "body": "El resumen mensual está disponible para su consulta. Saludos.",
+        "subject": "Resumen informativo del servicio"
+      }
+    },
+    {
+      "id": "D01-GUARD15-04-subdominio",
+      "payload": {
+        "links": [
+          "https://www.santander.com.ar/"
+        ],
+        "sender": "Santander Argentina <avisos@avisos.santander.com.ar>",
+        "body": "El resumen mensual está disponible para su consulta. Saludos.",
+        "subject": "Resumen informativo del servicio"
+      }
+    },
+    {
+      "id": "D01-GUARD15-05-catalogo",
+      "payload": {
+        "links": [
+          "https://www.icbc.com.ar/"
+        ],
+        "sender": "ICBC Argentina <avisos@icbc.com.ar>",
+        "body": "El resumen mensual está disponible para su consulta. Saludos.",
+        "subject": "Resumen informativo del servicio"
+      }
+    },
+    {
+      "id": "D01-GUARD15-05-subdominio",
+      "payload": {
+        "links": [
+          "https://www.icbc.com.ar/"
+        ],
+        "sender": "ICBC Argentina <avisos@avisos.icbc.com.ar>",
+        "body": "El resumen mensual está disponible para su consulta. Saludos.",
+        "subject": "Resumen informativo del servicio"
+      }
+    },
+    {
+      "id": "D01-GUARD15-06-catalogo",
+      "payload": {
+        "links": [
+          "https://www.mercadolibre.com.ar/"
+        ],
+        "sender": "Mercado Libre Argentina <avisos@mercadolibre.com.ar>",
+        "body": "El resumen mensual está disponible para su consulta. Saludos.",
+        "subject": "Resumen informativo del servicio"
+      }
+    },
+    {
+      "id": "D01-GUARD15-06-subdominio",
+      "payload": {
+        "links": [
+          "https://www.mercadolibre.com.ar/"
+        ],
+        "sender": "Mercado Libre Argentina <avisos@avisos.mercadolibre.com.ar>",
+        "body": "El resumen mensual está disponible para su consulta. Saludos.",
+        "subject": "Resumen informativo del servicio"
+      }
+    },
+    {
+      "id": "D01-GUARD15-07-catalogo",
+      "payload": {
+        "links": [
+          "https://www.mercadopago.com.ar/"
+        ],
+        "sender": "Mercado Pago <avisos@mercadopago.com.ar>",
+        "body": "El resumen mensual está disponible para su consulta. Saludos.",
+        "subject": "Resumen informativo del servicio"
+      }
+    },
+    {
+      "id": "D01-GUARD15-07-subdominio",
+      "payload": {
+        "links": [
+          "https://www.mercadopago.com.ar/"
+        ],
+        "sender": "Mercado Pago <avisos@avisos.mercadopago.com.ar>",
+        "body": "El resumen mensual está disponible para su consulta. Saludos.",
+        "subject": "Resumen informativo del servicio"
+      }
+    },
+    {
+      "id": "D01-GUARD15-08-catalogo",
+      "payload": {
+        "links": [
+          "https://www.microsoft.com/es-ar/"
+        ],
+        "sender": "Microsoft <avisos@microsoft.com>",
+        "body": "El resumen mensual está disponible para su consulta. Saludos.",
+        "subject": "Resumen informativo del servicio"
+      }
+    },
+    {
+      "id": "D01-GUARD15-08-subdominio",
+      "payload": {
+        "links": [
+          "https://www.microsoft.com/es-ar/"
+        ],
+        "sender": "Microsoft <avisos@avisos.microsoft.com>",
+        "body": "El resumen mensual está disponible para su consulta. Saludos.",
+        "subject": "Resumen informativo del servicio"
+      }
+    },
+    {
+      "id": "D01-GUARD15-09-catalogo",
+      "payload": {
+        "links": [
+          "https://outlook.office.com/"
+        ],
+        "sender": "Microsoft Outlook <avisos@outlook.com>",
+        "body": "El resumen mensual está disponible para su consulta. Saludos.",
+        "subject": "Resumen informativo del servicio"
+      }
+    },
+    {
+      "id": "D01-GUARD15-09-servicio-hermano",
+      "payload": {
+        "links": [
+          "https://outlook.cloud.microsoft/mail/"
+        ],
+        "sender": "Microsoft Outlook <avisos@outlook.com>",
+        "body": "El resumen mensual está disponible para su consulta. Saludos.",
+        "subject": "Resumen informativo del servicio"
+      }
+    },
+    {
+      "id": "D01-GUARD15-10-catalogo",
+      "payload": {
+        "links": [
+          "https://www.correoargentino.com.ar/"
+        ],
+        "sender": "Correo Argentino <avisos@correoargentino.com.ar>",
+        "body": "El resumen mensual está disponible para su consulta. Saludos.",
+        "subject": "Resumen informativo del servicio"
+      }
+    },
+    {
+      "id": "D01-GUARD15-10-subdominio",
+      "payload": {
+        "links": [
+          "https://www.correoargentino.com.ar/"
+        ],
+        "sender": "Correo Argentino <avisos@avisos.correoargentino.com.ar>",
+        "body": "El resumen mensual está disponible para su consulta. Saludos.",
+        "subject": "Resumen informativo del servicio"
+      }
+    },
+    {
+      "id": "D01-GUARD15-11-catalogo",
+      "payload": {
+        "links": [
+          "https://www.arca.gob.ar/"
+        ],
+        "sender": "ARCA <avisos@arca.gob.ar>",
+        "body": "El resumen mensual está disponible para su consulta. Saludos.",
+        "subject": "Resumen informativo del servicio"
+      }
+    },
+    {
+      "id": "D01-GUARD15-11-dominio-AFIP",
+      "payload": {
+        "links": [
+          "https://www.afip.gob.ar/"
+        ],
+        "sender": "ARCA <avisos@afip.gob.ar>",
+        "body": "El resumen mensual está disponible para su consulta. Saludos.",
+        "subject": "Resumen informativo del servicio"
+      }
+    },
+    {
+      "id": "D01-GUARD15-12-catalogo",
+      "payload": {
+        "links": [
+          "https://www.google.com.ar/"
+        ],
+        "sender": "Google <avisos@google.com>",
+        "body": "El resumen mensual está disponible para su consulta. Saludos.",
+        "subject": "Resumen informativo del servicio"
+      }
+    },
+    {
+      "id": "D01-GUARD15-12-familia",
+      "payload": {
+        "links": [
+          "https://cloud.google.com/consulta"
+        ],
+        "sender": "Google <avisos@google.com>",
+        "body": "El resumen mensual está disponible para su consulta. Saludos.",
+        "subject": "Resumen informativo del servicio"
+      }
+    },
+    {
+      "id": "D01-GUARD15-13-catalogo",
+      "payload": {
+        "links": [
+          "https://www.apple.com/la/"
+        ],
+        "sender": "Apple <avisos@apple.com>",
+        "body": "El resumen mensual está disponible para su consulta. Saludos.",
+        "subject": "Resumen informativo del servicio"
+      }
+    },
+    {
+      "id": "D01-GUARD15-13-subdominio",
+      "payload": {
+        "links": [
+          "https://www.apple.com/la/"
+        ],
+        "sender": "Apple <avisos@avisos.apple.com>",
+        "body": "El resumen mensual está disponible para su consulta. Saludos.",
+        "subject": "Resumen informativo del servicio"
+      }
+    },
+    {
+      "id": "D01-GUARD15-14-catalogo",
+      "payload": {
+        "links": [
+          "https://www.amazon.com/"
+        ],
+        "sender": "Amazon <avisos@amazon.com>",
+        "body": "El resumen mensual está disponible para su consulta. Saludos.",
+        "subject": "Resumen informativo del servicio"
+      }
+    },
+    {
+      "id": "D01-GUARD15-14-subdominio",
+      "payload": {
+        "links": [
+          "https://www.amazon.com/"
+        ],
+        "sender": "Amazon <avisos@avisos.amazon.com>",
+        "body": "El resumen mensual está disponible para su consulta. Saludos.",
+        "subject": "Resumen informativo del servicio"
+      }
+    }
+  ]
+}

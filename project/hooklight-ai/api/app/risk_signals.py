@@ -29,23 +29,13 @@ def normalized(value):
                    if not unicodedata.combining(c))
 
 
-def google_family(brand, domains):
-    return normalized(brand['canonical_name']).strip() in {
-        'google', 'google cloud', 'google gemini', 'google workspace'} and any(
-            official(domain, {'google.com', 'google.com.ar'}) for domain in domains)
-
-
 def brand_domains(brand):
     domains = {host(brand.get('official_website') or '').removeprefix('www.'),
                mailbox_domain(brand.get('official_email') or '')} - {''}
-    # A regional site or a product host is not the company's complete mail/link
-    # identity. Explicitly relate this verified family; never guess a registrable
-    # parent, strip country suffixes, or trust every tenant of a shared provider.
-    # Google documents @google.com for Cloud service announcements:
-    # https://docs.cloud.google.com/docs/cloud-msa
-    google_roots = {'google.com', 'google.com.ar'}
-    if google_family(brand, domains):
-        domains.update(google_roots)
+    # Only explicit catalog relationships extend a brand's identity. Never infer
+    # a parent domain, regional equivalence or family from the brand's name.
+    domains.update(host(d) for d in (brand.get('family_domains') or []))
+    domains.discard('')
     return sorted(domains)
 
 
@@ -59,9 +49,14 @@ def catalog():
             c.read_only = True
             c.execute("SET LOCAL statement_timeout = '1500ms'")
             rows = c.execute('''SELECT b.id::text,b.canonical_name,b.official_website,b.official_email,
-                coalesce(array_agg(a.alias) FILTER (WHERE a.alias IS NOT NULL),'{}') AS aliases
-                FROM brand_catalog b LEFT JOIN brand_aliases a ON a.brand_id=b.id
-                GROUP BY b.id ORDER BY b.canonical_name''').fetchall()
+                ARRAY(SELECT a.alias FROM brand_aliases a WHERE a.brand_id=b.id ORDER BY a.alias) AS aliases,
+                m.family_id,
+                ARRAY(SELECT d.domain FROM brand_family_domains d
+                      WHERE d.family_id=m.family_id AND d.purpose='identity' ORDER BY d.domain) AS family_domains,
+                ARRAY(SELECT d.domain FROM brand_family_domains d
+                      WHERE d.family_id=m.family_id AND d.purpose='tracking' ORDER BY d.domain) AS tracking_domains
+                FROM brand_catalog b LEFT JOIN brand_family_members m ON m.brand_id=b.id
+                ORDER BY b.canonical_name''').fetchall()
         return rows, 'available'
     except Exception:
         return [], 'unavailable'
@@ -73,6 +68,20 @@ def near_domain(observed, expected):
         return True
     a = observed.removeprefix('www.')
     b = expected.removeprefix('www.')
+    if a == b:
+        return False
+    # Separator substitutions, copied roots with an added suffix, and country/
+    # commercial-label swaps (bna-com.ar, afip-gob.ar.com, bbva-ar.com).
+    # Compare complete labels, not arbitrary brand substrings.
+    observed_labels = re.split(r'[.-]', a)
+    expected_labels = b.split('.')
+    if len(expected_labels) >= 2 and (
+        observed_labels[:len(expected_labels)] == expected_labels
+        or (len(observed_labels) == len(expected_labels)
+            and observed_labels[0] == expected_labels[0]
+            and sorted(observed_labels[1:]) == sorted(expected_labels[1:]))
+    ):
+        return True
     # Ignore a delivery subdomain while retaining the official host's label count.
     a = '.'.join(a.split('.')[-len(b.split('.')):])
     if len(b) < 5 or a == b:
@@ -102,6 +111,9 @@ def brand_reasons(payload, urls, brands):
             evidence={'display_domain':display_domain,'observed_domain':sender}))
     text = normalized(f'{display} {payload.subject} {payload.body}')
     hosts = sorted({host(u) for u in urls} - {''})
+    # Similarity to another brand is not typosquatting when the observed host
+    # belongs to ANY catalog brand. Identity/link mismatch remains brand-specific.
+    all_official_domains = {d for brand in brands for d in brand_domains(brand)}
     from .mail_infrastructure import tracking_host
     # Service/authority name followed by a company is evidence even when the
     # brand is absent from the catalog. This is an inference, never an invented
@@ -140,11 +152,11 @@ def brand_reasons(payload, urls, brands):
             if mentions(normalized(display)):
                 add('display_brand_mismatch', f'El nombre mostrado invoca a {brand["canonical_name"]}; el dominio real del remitente no coincide.', 15, sender)
         sender_official=official(sender,domains)
-        # Google's published newsletters use c.gle. Treat it as tracking only
-        # for this family and an aligned sender, never as an official mail root.
-        # https://developer.android.com/newsletter/play-monthly/2026/content/october
+        # Published family tracking hosts require an aligned sender; they never
+        # become mail roots or grant an exception to unrelated brands.
+        family_tracking = set(brand.get('tracking_domains') or [])
         delegated_tracking=[h for h in hosts if sender_official and (
-            tracking_host(h,domains) or (h=='c.gle' and google_family(brand,domains)))]
+            tracking_host(h,domains) or h in family_tracking)]
         if delegated_tracking:
             result.append(RiskReason(code='marketing_tracking',weight=0,
                 description='El remitente usa el dominio oficial de la marca y hay enlaces de un proveedor de seguimiento reconocido; no se consideran por sí solos enlaces ajenos a la marca.',
@@ -155,6 +167,6 @@ def brand_reasons(payload, urls, brands):
         if bad_links:
             add('brand_link_mismatch', f'El mensaje invoca a {brand["canonical_name"]}, pero contiene un enlace a {bad_links[0]}, fuera de sus dominios oficiales.', 25, bad_links[0])
         for observed in sorted(set(hosts + ([sender] if sender else []))):
-            if not official(observed, domains) and any(near_domain(observed, d) for d in domains):
+            if not official(observed, all_official_domains) and any(near_domain(observed, d) for d in domains):
                 add('lookalike_domain', f'El dominio {observed} se parece al oficial de {brand["canonical_name"]}; podría ser typosquatting.', 50, observed)
     return result

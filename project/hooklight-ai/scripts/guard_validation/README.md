@@ -60,3 +60,33 @@ Para verificar la aritmética sin bases ni datos:
 ```powershell
 python -m unittest discover -s project/hooklight-ai/scripts/guard_validation -p test_statistics.py
 ```
+
+## Control F1: dominios oficiales por familia
+
+`f1_domain_control.py before|after` reutiliza los 94 casos A/C y la estadística
+de la Etapa C. Exige su manifiesto, catálogo base, aliases y configuración
+sellados; escribe solamente IDs, puntajes, niveles, códigos y pesos en otra
+carpeta `/salida`. `/privado` debe ser de solo lectura. No exporta los mensajes.
+El control es **después del arreglo, no ciego** y nunca reemplaza las métricas
+originales. Las dos conexiones permitidas son sockets de PostgreSQL del QA F1;
+no admite la URL del postgres principal.
+
+Si no puede arrancar PostgreSQL, `--snapshot-private RUTA --output OTRA_RUTA
+--schema project/sql/schema/099_brand_official_domain_families.sql` habilita un
+control explícito sin base: reconstruye aliases y configuración desde sus
+snapshots sellados y las relaciones desde los datos del SQL 099. Reutiliza el
+motor y la estadística originales. El JSON registra este modo y deja pendiente
+la ejecución SQL; no constituye validación de migración, rollback ni API.
+
+La migración 099 agrega familias, miembros y dominios con fuente pública y
+fecha. Para agregar una equivalencia se inserta una familia (o se usa una
+existente), una membresía explícita por ID de marca y cada raíz con su fuente.
+No se deduce la familia por nombre, proveedor de alojamiento ni sufijo regional.
+`identity` acepta la raíz y subdominios; `tracking` acepta solo el host exacto
+en enlaces y requiere remitente alineado. No autentica SPF/DKIM ni elimina
+señales de contenido, adjuntos, enlaces externos o suplantación de otra marca.
+
+Aplicar 099 antes de la imagen nueva. Para revertir, restaurar también la
+imagen de aplicación anterior; el lector nuevo informa catálogo no disponible
+si falta el esquema. Las relaciones son catálogo global de solo lectura para
+`hooklight_rls_runtime`, sin permisos de escritura para usuarios de la API.
