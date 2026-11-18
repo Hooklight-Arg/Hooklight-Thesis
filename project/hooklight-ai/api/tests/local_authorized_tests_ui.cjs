@@ -33,9 +33,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=r
    return json({items:[],total:0,has_more:false});
   });
   await page.goto('http://127.0.0.1:8994/operator/#/local/authorized-tests');await page.locator('#local-email').fill('fixture@example.com');await page.locator('#local-password').fill('synthetic-only');await page.locator('#local-login-form button[type=submit]').click();
-  await page.waitForFunction(()=>document.querySelector('#navigation-title')?.textContent==='Inicio');
-  await page.evaluate(()=>location.hash='#/local');await page.getByRole('heading',{name:'Pruebas autorizadas',exact:true}).waitFor();
-  await page.locator('.resource-card[href="#/local/authorized-tests"]').click();
+  await page.getByRole('heading',{name:'Pruebas autorizadas',exact:true}).waitFor();
   await page.locator('#local-test-email').waitFor();
   await page.locator('#notifications-button').click();await page.locator('#request-notifications a').waitFor();
   assert.equal(await page.locator('#request-notifications a').getAttribute('href'),'#/requests/synthetic-request');

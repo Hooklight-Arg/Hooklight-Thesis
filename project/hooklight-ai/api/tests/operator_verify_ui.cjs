@@ -43,7 +43,7 @@ async function run() {
     await page.waitForFunction(() => !document.getElementById('app-view').hidden);
     const sections = [
       ['verify', 'Verify', 'Suscriptores con actividad'],
-      ['verify/consultations', 'Consultas', 'Alto'],
+      ['verify/consultations', 'Verify', 'Alto'],
       ['verify/quota', 'Configuración de Verify', 'Elegí una empresa'],
       ['guard/configuration', 'Configuración de Guard', 'Elegí una empresa'],
       ['academy/configuration', 'Configuración de Academy', 'Elegí una empresa'],
@@ -57,6 +57,7 @@ async function run() {
       }, hash);
       assert.equal(await page.locator('#navigation-title').innerText(), title);
       assert.ok((await page.locator('#navigation-results').innerText()).includes(content));
+      if(section==='verify/consultations')assert.equal(await page.getByRole('heading',{name:'Consultas',exact:true}).count(),1);
       console.log(hash, title);
     }
     assert.deepEqual(errors, []);
