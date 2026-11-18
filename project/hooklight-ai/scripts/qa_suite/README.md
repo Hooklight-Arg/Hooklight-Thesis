@@ -59,6 +59,9 @@ y Edge instalado. Para Chromium portable, definir `HOOKLIGHT_QA_BROWSER` con la
 ruta absoluta del ejecutable. No se descargan navegadores automáticamente.
 
 Los 26 arneses seleccionados usan respuestas sintéticas o documentos offline.
+El runner registra el PID y el vencimiento de cada arnés. En Windows, al vencer
+el plazo termina solo ese proceso y sus descendientes, para no dejar Chromium
+huérfano. Un fallo al iniciar el proceso también queda registrado como error.
 `support/offline_assets.cjs` sirve los JS/CSS/HTML reales del checkout y aborta
 las fuentes externas; cada escenario conserva sus propios fixtures API y
 aserciones. No son una certificación del flujo real por API ni de correo real.

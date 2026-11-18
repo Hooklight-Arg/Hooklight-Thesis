@@ -19,10 +19,25 @@ async function run(name){
  const log=fs.openSync(path.join(dest,'salida.log'),'w');
  const child=cp.spawn(process.execPath,['-r',path.join(__dirname,'ui_preload.cjs'),path.join(tests,name+'.cjs'),dest],
    {stdio:['ignore',log,log],windowsHide:true,env:process.env});
- const timer=setTimeout(()=>child.kill(),180000);
- const status=await new Promise(resolve=>child.on('exit',(code,signal)=>resolve({code,signal})));
+ let timedOut=false;
+ const timer=setTimeout(()=>{
+   timedOut=true;
+   // Killing only Node leaves its browser children alive on Windows. Target
+   // exactly this spawned harness and its descendants, never another task.
+   if(process.platform==='win32')cp.execFile('taskkill.exe',['/PID',String(child.pid),'/T','/F'],{windowsHide:true},error=>{
+     if(error)child.kill();
+   });
+   else child.kill();
+ },180000);
+ const status=await new Promise(resolve=>{
+   child.on('exit',(code,signal)=>resolve({code,signal}));
+   child.on('error',error=>{
+     fs.writeSync(log,'Browser harness spawn failed: '+error.message+'\n');
+     resolve({code:null,signal:null,error:error.message});
+   });
+ });
  clearTimeout(timer);fs.closeSync(log);
- results.push({file:name+'.cjs',...status,kind:'interfaz con API sintética interceptada'});
+ results.push({file:name+'.cjs',...status,pid:child.pid,timed_out:timedOut,kind:'interfaz con API sintética interceptada'});
  fs.writeFileSync(path.join(output,'resultados.json'),JSON.stringify(results,null,2));
  console.log(name,status);
 }

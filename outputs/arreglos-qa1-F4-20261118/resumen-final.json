@@ -1,0 +1,19 @@
+{
+  "pytest": {
+    "PASS": 1805,
+    "SKIP": 39
+  },
+  "sql": {
+    "PASS": 28
+  },
+  "casos_originales": {
+    "PASS": 82,
+    "TIMEOUT": 1,
+    "FAIL": 17
+  },
+  "ui": {
+    "PASS": 8,
+    "TIMEOUT": 1,
+    "FAIL": 17
+  }
+}

@@ -1,0 +1,20 @@
+[
+  {
+    "file": "operator_approved_ux_ui.cjs",
+    "code": 1,
+    "signal": null,
+    "kind": "interfaz con API sintética interceptada"
+  },
+  {
+    "file": "operator_pending_ui.cjs",
+    "code": 1,
+    "signal": null,
+    "kind": "interfaz con API sintética interceptada"
+  },
+  {
+    "file": "operator_consistency_ui.cjs",
+    "code": 1,
+    "signal": null,
+    "kind": "interfaz con API sintética interceptada"
+  }
+]

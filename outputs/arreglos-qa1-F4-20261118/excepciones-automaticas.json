@@ -1,0 +1,239 @@
+{
+  "fallas": [],
+  "skips": [
+    {
+      "suite": "pytest",
+      "test": "tests.test_grafana_dashboard.TestActualSQL::test_click_is_subset_of_open_and_does_not_replace_pixel_metric",
+      "tipo": "skipped",
+      "motivo": "Opt-in read-only LOCAL SQL"
+    },
+    {
+      "suite": "pytest",
+      "test": "tests.test_grafana_dashboard.TestActualSQL::test_same_person_other_delivery_does_not_supply_in_range_click",
+      "tipo": "skipped",
+      "motivo": "Opt-in read-only LOCAL SQL"
+    },
+    {
+      "suite": "pytest",
+      "test": "tests.test_grafana_dashboard.TestActualSQL::test_open_without_click_stays_separate",
+      "tipo": "skipped",
+      "motivo": "Opt-in read-only LOCAL SQL"
+    },
+    {
+      "suite": "pytest",
+      "test": "tests.test_grafana_dashboard.TestActualSQL::test_no_denominator_is_null_not_zero",
+      "tipo": "skipped",
+      "motivo": "Opt-in read-only LOCAL SQL"
+    },
+    {
+      "suite": "pytest",
+      "test": "tests.test_grafana_dashboard.TestActualSQL::test_department_filters_before_population",
+      "tipo": "skipped",
+      "motivo": "Opt-in read-only LOCAL SQL"
+    },
+    {
+      "suite": "pytest",
+      "test": "tests.test_grafana_dashboard.TestActualSQL::test_transport_filters_population_and_empty_result",
+      "tipo": "skipped",
+      "motivo": "Opt-in read-only LOCAL SQL"
+    },
+    {
+      "suite": "pytest",
+      "test": "tests.test_grafana_dashboard.TestActualSQL::test_uncounted_clicks_cannot_exceed_population",
+      "tipo": "skipped",
+      "motivo": "Opt-in read-only LOCAL SQL"
+    },
+    {
+      "suite": "pytest",
+      "test": "tests.test_grafana_dashboard.TestActualSQL::test_same_recipient_in_two_campaigns_is_two_participations",
+      "tipo": "skipped",
+      "motivo": "Opt-in read-only LOCAL SQL"
+    },
+    {
+      "suite": "pytest",
+      "test": "tests.test_grafana_dashboard.TestActualSQL::test_risk_uses_report_formula_and_excludes_invalid_population",
+      "tipo": "skipped",
+      "motivo": "Opt-in read-only LOCAL SQL"
+    },
+    {
+      "suite": "pytest",
+      "test": "tests.test_grafana_dashboard.TestActualSQL::test_secondary_cap_keeps_inconsistency_visible",
+      "tipo": "skipped",
+      "motivo": "Opt-in read-only LOCAL SQL"
+    },
+    {
+      "suite": "pytest",
+      "test": "tests.test_operator_metrics::test_actual_cohort_sql_population_filters_union_dedup_and_zero[extra0-expected0]",
+      "tipo": "skipped",
+      "motivo": "Opt-in read-only LOCAL SQL"
+    },
+    {
+      "suite": "pytest",
+      "test": "tests.test_operator_metrics::test_actual_cohort_sql_population_filters_union_dedup_and_zero[extra1-expected1]",
+      "tipo": "skipped",
+      "motivo": "Opt-in read-only LOCAL SQL"
+    },
+    {
+      "suite": "pytest",
+      "test": "tests.test_operator_metrics::test_actual_cohort_sql_population_filters_union_dedup_and_zero[extra2-expected2]",
+      "tipo": "skipped",
+      "motivo": "Opt-in read-only LOCAL SQL"
+    },
+    {
+      "suite": "pytest",
+      "test": "tests.test_operator_metrics::test_actual_cohort_sql_population_filters_union_dedup_and_zero[extra3-expected3]",
+      "tipo": "skipped",
+      "motivo": "Opt-in read-only LOCAL SQL"
+    },
+    {
+      "suite": "pytest",
+      "test": "tests.test_operator_metrics::test_actual_cohort_sql_population_filters_union_dedup_and_zero[extra4-expected4]",
+      "tipo": "skipped",
+      "motivo": "Opt-in read-only LOCAL SQL"
+    },
+    {
+      "suite": "pytest",
+      "test": "tests.test_operator_metrics::test_actual_cohort_sql_population_filters_union_dedup_and_zero[extra5-expected5]",
+      "tipo": "skipped",
+      "motivo": "Opt-in read-only LOCAL SQL"
+    },
+    {
+      "suite": "pytest",
+      "test": "tests.test_reaction_metrics::test_minimum_sample_and_empty_campaign[0]",
+      "tipo": "skipped",
+      "motivo": "Enable disposable PostgreSQL validation explicitly"
+    },
+    {
+      "suite": "pytest",
+      "test": "tests.test_reaction_metrics::test_minimum_sample_and_empty_campaign[1]",
+      "tipo": "skipped",
+      "motivo": "Enable disposable PostgreSQL validation explicitly"
+    },
+    {
+      "suite": "pytest",
+      "test": "tests.test_reaction_metrics::test_minimum_sample_and_empty_campaign[4]",
+      "tipo": "skipped",
+      "motivo": "Enable disposable PostgreSQL validation explicitly"
+    },
+    {
+      "suite": "pytest",
+      "test": "tests.test_reaction_metrics::test_opens_without_clicks",
+      "tipo": "skipped",
+      "motivo": "Enable disposable PostgreSQL validation explicitly"
+    },
+    {
+      "suite": "pytest",
+      "test": "tests.test_reaction_metrics::test_click_without_previous_open_infers_zero[None]",
+      "tipo": "skipped",
+      "motivo": "Enable disposable PostgreSQL validation explicitly"
+    },
+    {
+      "suite": "pytest",
+      "test": "tests.test_reaction_metrics::test_click_without_previous_open_infers_zero[500]",
+      "tipo": "skipped",
+      "motivo": "Enable disposable PostgreSQL validation explicitly"
+    },
+    {
+      "suite": "pytest",
+      "test": "tests.test_reaction_metrics::test_first_events_and_median_resist_outlier[intervals0-120]",
+      "tipo": "skipped",
+      "motivo": "Enable disposable PostgreSQL validation explicitly"
+    },
+    {
+      "suite": "pytest",
+      "test": "tests.test_reaction_metrics::test_first_events_and_median_resist_outlier[intervals1-210]",
+      "tipo": "skipped",
+      "motivo": "Enable disposable PostgreSQL validation explicitly"
+    },
+    {
+      "suite": "pytest",
+      "test": "tests.test_reaction_metrics::test_first_hour_inclusive_boundary_and_earliest_send",
+      "tipo": "skipped",
+      "motivo": "Enable disposable PostgreSQL validation explicitly"
+    },
+    {
+      "suite": "pytest",
+      "test": "tests.test_reaction_metrics::test_missing_or_reversed_send_never_invents_first_hour[None]",
+      "tipo": "skipped",
+      "motivo": "Enable disposable PostgreSQL validation explicitly"
+    },
+    {
+      "suite": "pytest",
+      "test": "tests.test_reaction_metrics::test_missing_or_reversed_send_never_invents_first_hour[121]",
+      "tipo": "skipped",
+      "motivo": "Enable disposable PostgreSQL validation explicitly"
+    },
+    {
+      "suite": "pytest",
+      "test": "tests.test_reaction_metrics::test_shared_anonymous_and_foreign_events_do_not_unlock_sample",
+      "tipo": "skipped",
+      "motivo": "Enable disposable PostgreSQL validation explicitly"
+    },
+    {
+      "suite": "pytest",
+      "test": "tests.test_reaction_metrics::test_invoker_privacy_tenants_and_timezone",
+      "tipo": "skipped",
+      "motivo": "Enable disposable PostgreSQL validation explicitly"
+    },
+    {
+      "suite": "pytest",
+      "test": "tests.test_report_charts_pg::test_curve_deduplicates_first_clicks_includes_minute_60_and_excludes_shared_and_other_tenants",
+      "tipo": "skipped",
+      "motivo": "Requires an explicitly disposable PostgreSQL server"
+    },
+    {
+      "suite": "pytest",
+      "test": "tests.test_report_charts_pg::test_curve_is_omitted_below_five[0]",
+      "tipo": "skipped",
+      "motivo": "Requires an explicitly disposable PostgreSQL server"
+    },
+    {
+      "suite": "pytest",
+      "test": "tests.test_report_charts_pg::test_curve_is_omitted_below_five[1]",
+      "tipo": "skipped",
+      "motivo": "Requires an explicitly disposable PostgreSQL server"
+    },
+    {
+      "suite": "pytest",
+      "test": "tests.test_report_charts_pg::test_curve_is_omitted_below_five[4]",
+      "tipo": "skipped",
+      "motivo": "Requires an explicitly disposable PostgreSQL server"
+    },
+    {
+      "suite": "pytest",
+      "test": "tests.test_report_charts_pg::test_missing_or_inverted_time_omits_whole_curve[None-60]",
+      "tipo": "skipped",
+      "motivo": "Requires an explicitly disposable PostgreSQL server"
+    },
+    {
+      "suite": "pytest",
+      "test": "tests.test_report_charts_pg::test_missing_or_inverted_time_omits_whole_curve[120-60]",
+      "tipo": "skipped",
+      "motivo": "Requires an explicitly disposable PostgreSQL server"
+    },
+    {
+      "suite": "pytest",
+      "test": "tests.test_report_charts_pg::test_missing_or_inverted_time_omits_whole_curve[0-None]",
+      "tipo": "skipped",
+      "motivo": "Requires an explicitly disposable PostgreSQL server"
+    },
+    {
+      "suite": "pytest",
+      "test": "tests.test_report_charts_pg::test_curve_stops_at_the_results_close_and_accepts_zero_time",
+      "tipo": "skipped",
+      "motivo": "Requires an explicitly disposable PostgreSQL server"
+    },
+    {
+      "suite": "pytest",
+      "test": "tests.test_report_reads_pg::test_campaign_score_uses_consolidated_counts_not_rounded_area_scores",
+      "tipo": "skipped",
+      "motivo": "Report SQL requires an explicitly disposable PostgreSQL server"
+    },
+    {
+      "suite": "pytest",
+      "test": "tests.test_report_reads_pg::test_sent_content_query_uses_exact_executed_revision_and_redacts_before_export",
+      "tipo": "skipped",
+      "motivo": "Report SQL requires an explicitly disposable PostgreSQL server"
+    }
+  ]
+}

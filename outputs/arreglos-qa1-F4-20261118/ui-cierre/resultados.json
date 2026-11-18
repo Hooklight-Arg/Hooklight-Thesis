@@ -1,0 +1,38 @@
+[
+  {
+    "file": "operator_pending_ui.cjs",
+    "code": 1,
+    "signal": null,
+    "kind": "interfaz con API sintética interceptada"
+  },
+  {
+    "file": "operator_approved_ux_ui.cjs",
+    "code": 1,
+    "signal": null,
+    "kind": "interfaz con API sintética interceptada"
+  },
+  {
+    "file": "local_authorized_tests_ui.cjs",
+    "code": 1,
+    "signal": null,
+    "kind": "interfaz con API sintética interceptada"
+  },
+  {
+    "file": "operator_ux_ui.cjs",
+    "code": 1,
+    "signal": null,
+    "kind": "interfaz con API sintética interceptada"
+  },
+  {
+    "file": "operator_verify_ui.cjs",
+    "code": 1,
+    "signal": null,
+    "kind": "interfaz con API sintética interceptada"
+  },
+  {
+    "file": "organization_logos_ui.cjs",
+    "code": 1,
+    "signal": null,
+    "kind": "interfaz con API sintética interceptada"
+  }
+]
