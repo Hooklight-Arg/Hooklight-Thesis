@@ -1,0 +1,287 @@
+[
+  {
+    "file": "correos\\defensa-clinica-aprobacion.pdf",
+    "pages": 1,
+    "text_characters": [
+      577
+    ],
+    "email_pages": [],
+    "producer": "Skia/PDF m151"
+  },
+  {
+    "file": "correos\\defensa-clinica-baseline.pdf",
+    "pages": 1,
+    "text_characters": [
+      533
+    ],
+    "email_pages": [],
+    "producer": "Skia/PDF m151"
+  },
+  {
+    "file": "correos\\defensa-clinica-borrador.pdf",
+    "pages": 1,
+    "text_characters": [
+      587
+    ],
+    "email_pages": [],
+    "producer": "Skia/PDF m151"
+  },
+  {
+    "file": "correos\\defensa-clinica-mejora.pdf",
+    "pages": 1,
+    "text_characters": [
+      555
+    ],
+    "email_pages": [],
+    "producer": "Skia/PDF m151"
+  },
+  {
+    "file": "correos\\defensa-contable-agenda.pdf",
+    "pages": 1,
+    "text_characters": [
+      559
+    ],
+    "email_pages": [],
+    "producer": "Skia/PDF m151"
+  },
+  {
+    "file": "correos\\defensa-contable-borrador.pdf",
+    "pages": 1,
+    "text_characters": [
+      591
+    ],
+    "email_pages": [],
+    "producer": "Skia/PDF m151"
+  },
+  {
+    "file": "correos\\defensa-contable-previa.pdf",
+    "pages": 1,
+    "text_characters": [
+      581
+    ],
+    "email_pages": [],
+    "producer": "Skia/PDF m151"
+  },
+  {
+    "file": "correos\\defensa-cooperativa-agenda.pdf",
+    "pages": 1,
+    "text_characters": [
+      565
+    ],
+    "email_pages": [],
+    "producer": "Skia/PDF m151"
+  },
+  {
+    "file": "correos\\defensa-cooperativa-aprobacion.pdf",
+    "pages": 1,
+    "text_characters": [
+      535
+    ],
+    "email_pages": [],
+    "producer": "Skia/PDF m151"
+  },
+  {
+    "file": "correos\\defensa-cooperativa-previa.pdf",
+    "pages": 1,
+    "text_characters": [
+      556
+    ],
+    "email_pages": [],
+    "producer": "Skia/PDF m151"
+  },
+  {
+    "file": "correos\\defensa-escuela-aprobacion.pdf",
+    "pages": 1,
+    "text_characters": [
+      578
+    ],
+    "email_pages": [],
+    "producer": "Skia/PDF m151"
+  },
+  {
+    "file": "correos\\defensa-escuela-borrador.pdf",
+    "pages": 1,
+    "text_characters": [
+      555
+    ],
+    "email_pages": [],
+    "producer": "Skia/PDF m151"
+  },
+  {
+    "file": "correos\\defensa-escuela-previa.pdf",
+    "pages": 1,
+    "text_characters": [
+      537
+    ],
+    "email_pages": [],
+    "producer": "Skia/PDF m151"
+  },
+  {
+    "file": "correos\\defensa-fintech-activa.pdf",
+    "pages": 1,
+    "text_characters": [
+      516
+    ],
+    "email_pages": [],
+    "producer": "Skia/PDF m151"
+  },
+  {
+    "file": "correos\\defensa-fintech-agenda.pdf",
+    "pages": 1,
+    "text_characters": [
+      532
+    ],
+    "email_pages": [],
+    "producer": "Skia/PDF m151"
+  },
+  {
+    "file": "correos\\defensa-fintech-previa.pdf",
+    "pages": 1,
+    "text_characters": [
+      537
+    ],
+    "email_pages": [],
+    "producer": "Skia/PDF m151"
+  },
+  {
+    "file": "correos\\defensa-logistica-activa.pdf",
+    "pages": 1,
+    "text_characters": [
+      543
+    ],
+    "email_pages": [],
+    "producer": "Skia/PDF m151"
+  },
+  {
+    "file": "correos\\defensa-logistica-agenda.pdf",
+    "pages": 1,
+    "text_characters": [
+      556
+    ],
+    "email_pages": [],
+    "producer": "Skia/PDF m151"
+  },
+  {
+    "file": "correos\\defensa-logistica-previa.pdf",
+    "pages": 1,
+    "text_characters": [
+      547
+    ],
+    "email_pages": [],
+    "producer": "Skia/PDF m151"
+  },
+  {
+    "file": "correos\\defensa-retail-activa.pdf",
+    "pages": 1,
+    "text_characters": [
+      529
+    ],
+    "email_pages": [],
+    "producer": "Skia/PDF m151"
+  },
+  {
+    "file": "correos\\defensa-retail-aprobacion.pdf",
+    "pages": 1,
+    "text_characters": [
+      528
+    ],
+    "email_pages": [],
+    "producer": "Skia/PDF m151"
+  },
+  {
+    "file": "correos\\defensa-retail-rebotes.pdf",
+    "pages": 1,
+    "text_characters": [
+      572
+    ],
+    "email_pages": [],
+    "producer": "Skia/PDF m151"
+  },
+  {
+    "file": "correos\\defensa-software-activa.pdf",
+    "pages": 1,
+    "text_characters": [
+      522
+    ],
+    "email_pages": [],
+    "producer": "Skia/PDF m151"
+  },
+  {
+    "file": "correos\\defensa-software-borrador.pdf",
+    "pages": 1,
+    "text_characters": [
+      531
+    ],
+    "email_pages": [],
+    "producer": "Skia/PDF m151"
+  },
+  {
+    "file": "correos\\defensa-software-previa.pdf",
+    "pages": 1,
+    "text_characters": [
+      551
+    ],
+    "email_pages": [],
+    "producer": "Skia/PDF m151"
+  },
+  {
+    "file": "informes\\defensa-clinica-baseline.pdf",
+    "pages": 10,
+    "text_characters": [
+      299,
+      495,
+      984,
+      1316,
+      1259,
+      1330,
+      1731,
+      217,
+      1034,
+      2464
+    ],
+    "email_pages": [
+      5
+    ],
+    "producer": "Skia/PDF m151"
+  },
+  {
+    "file": "informes\\defensa-clinica-mejora.pdf",
+    "pages": 10,
+    "text_characters": [
+      299,
+      495,
+      981,
+      1301,
+      713,
+      1233,
+      1600,
+      1257,
+      1034,
+      2464
+    ],
+    "email_pages": [
+      6
+    ],
+    "producer": "Skia/PDF m151"
+  },
+  {
+    "file": "informes\\defensa-retail-rebotes.pdf",
+    "pages": 10,
+    "text_characters": [
+      293,
+      495,
+      916,
+      1120,
+      930,
+      1253,
+      1620,
+      1257,
+      1034,
+      2696
+    ],
+    "email_pages": [
+      6
+    ],
+    "producer": "Skia/PDF m151"
+  }
+]

@@ -1,0 +1,16 @@
+{
+  "structure": {
+    "columns": "1db46f5dd2735748b6ef55673ca4c757b420df445bedbfdbf1ed0e3bf15d80c2",
+    "constraints": "50e3fb73fad59e24a57af83caae46d4056d9e7f4579c68f0dcea62338f98e62f",
+    "triggers": "290ec8fb80af9bcac237a40ffb89d99fffcf2d6f33b724ed0782b84fa5fbd66a",
+    "functions": "acf91007410ebe57554214a2fc186dcc8904856412fb133e10e3439a3e210761",
+    "policies": "0970c90235a89a49f9108853d9d73b10b1d980de313d09f968d62f03ef6f76cf"
+  },
+  "protected": {
+    "campaigns_except_difficulty": "442822eefe02cc56e41b42d6357e26b382437cdcd7193a8ca4611fabe448b3f6",
+    "deliveries_except_attribution": "73b8993bb51e64e69dddefca60a67bcc1ad6d8af716f9188625e3e390cebac36",
+    "events": "fe2f666934472e7712becd1f004df6c24467d433d2bd3bde1e14bee35e18df93",
+    "organizations": "670d96b3d6f5be40b002de1493624753177104a422c416b9f83f5e50d10f56b7",
+    "participants": "a4894640c05143f4bf815e235f3f0a0a6e5bd045666ab01bfaee19c4d7c04615"
+  }
+}

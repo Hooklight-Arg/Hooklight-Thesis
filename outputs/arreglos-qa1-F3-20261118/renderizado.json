@@ -1,0 +1,142 @@
+[
+  {
+    "file": "correos/defensa-clinica-aprobacion.html",
+    "renderer": "Chromium Edge",
+    "text_chars": 589
+  },
+  {
+    "file": "correos/defensa-clinica-baseline.html",
+    "renderer": "Chromium Edge",
+    "text_chars": 545
+  },
+  {
+    "file": "correos/defensa-clinica-borrador.html",
+    "renderer": "Chromium Edge",
+    "text_chars": 599
+  },
+  {
+    "file": "correos/defensa-clinica-mejora.html",
+    "renderer": "Chromium Edge",
+    "text_chars": 567
+  },
+  {
+    "file": "correos/defensa-contable-agenda.html",
+    "renderer": "Chromium Edge",
+    "text_chars": 571
+  },
+  {
+    "file": "correos/defensa-contable-borrador.html",
+    "renderer": "Chromium Edge",
+    "text_chars": 603
+  },
+  {
+    "file": "correos/defensa-contable-previa.html",
+    "renderer": "Chromium Edge",
+    "text_chars": 593
+  },
+  {
+    "file": "correos/defensa-cooperativa-agenda.html",
+    "renderer": "Chromium Edge",
+    "text_chars": 577
+  },
+  {
+    "file": "correos/defensa-cooperativa-aprobacion.html",
+    "renderer": "Chromium Edge",
+    "text_chars": 547
+  },
+  {
+    "file": "correos/defensa-cooperativa-previa.html",
+    "renderer": "Chromium Edge",
+    "text_chars": 568
+  },
+  {
+    "file": "correos/defensa-escuela-aprobacion.html",
+    "renderer": "Chromium Edge",
+    "text_chars": 590
+  },
+  {
+    "file": "correos/defensa-escuela-borrador.html",
+    "renderer": "Chromium Edge",
+    "text_chars": 567
+  },
+  {
+    "file": "correos/defensa-escuela-previa.html",
+    "renderer": "Chromium Edge",
+    "text_chars": 549
+  },
+  {
+    "file": "correos/defensa-fintech-activa.html",
+    "renderer": "Chromium Edge",
+    "text_chars": 528
+  },
+  {
+    "file": "correos/defensa-fintech-agenda.html",
+    "renderer": "Chromium Edge",
+    "text_chars": 544
+  },
+  {
+    "file": "correos/defensa-fintech-previa.html",
+    "renderer": "Chromium Edge",
+    "text_chars": 549
+  },
+  {
+    "file": "correos/defensa-logistica-activa.html",
+    "renderer": "Chromium Edge",
+    "text_chars": 555
+  },
+  {
+    "file": "correos/defensa-logistica-agenda.html",
+    "renderer": "Chromium Edge",
+    "text_chars": 568
+  },
+  {
+    "file": "correos/defensa-logistica-previa.html",
+    "renderer": "Chromium Edge",
+    "text_chars": 559
+  },
+  {
+    "file": "correos/defensa-retail-activa.html",
+    "renderer": "Chromium Edge",
+    "text_chars": 541
+  },
+  {
+    "file": "correos/defensa-retail-aprobacion.html",
+    "renderer": "Chromium Edge",
+    "text_chars": 540
+  },
+  {
+    "file": "correos/defensa-retail-rebotes.html",
+    "renderer": "Chromium Edge",
+    "text_chars": 584
+  },
+  {
+    "file": "correos/defensa-software-activa.html",
+    "renderer": "Chromium Edge",
+    "text_chars": 534
+  },
+  {
+    "file": "correos/defensa-software-borrador.html",
+    "renderer": "Chromium Edge",
+    "text_chars": 543
+  },
+  {
+    "file": "correos/defensa-software-previa.html",
+    "renderer": "Chromium Edge",
+    "text_chars": 563
+  },
+  {
+    "file": "informes/defensa-clinica-baseline.html",
+    "renderer": "Chromium Edge",
+    "text_chars": 10707
+  },
+  {
+    "file": "informes/defensa-clinica-mejora.html",
+    "renderer": "Chromium Edge",
+    "text_chars": 10953
+  },
+  {
+    "file": "informes/defensa-retail-rebotes.html",
+    "renderer": "Chromium Edge",
+    "text_chars": 11192
+  }
+]

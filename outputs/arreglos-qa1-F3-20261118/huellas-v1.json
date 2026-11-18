@@ -1,0 +1,30 @@
+{
+  "version": "defense-seed-20261106-v1",
+  "campaigns": {
+    "defensa-clinica-aprobacion": "afa90d9d1cf6e8919ca0422638fd857359f8b24ad6a8299922d214055dec5e46",
+    "defensa-clinica-baseline": "cf7fa2ef95203efbb7d708e0c133af8d17c83c6a63ac02c03e13976eed379fe2",
+    "defensa-clinica-borrador": "9edf32c109311b387e8d17cfb752dbda93de12bbc305fc9940f0337818a45c37",
+    "defensa-clinica-mejora": "dd1f9ee01e9271bc42466fb8470257fca32012abb7780f385be99018429260a9",
+    "defensa-contable-agenda": "fe55dc23f1947ffc0ca35c444336fd12fec8f7078f2710f13739d9bd239d1325",
+    "defensa-contable-borrador": "7f32aba456a51cd4356a6d2099a9ebf4eab62689feef8e933155485e93a85e07",
+    "defensa-contable-previa": "d2625be11d4c823e43ea7a34f1e6d1a8bbedfc6b1ceba0407c73d5a21bb26409",
+    "defensa-cooperativa-agenda": "77b9eb74c6ecb5e3d26a3cc7789e1f471f62aea73c520951b692b4c5bceb64d0",
+    "defensa-cooperativa-aprobacion": "40afdd27ff8df4becb3ade0d6ccf6fb25b6081d4e4786d2a2f9bf7860ef063ec",
+    "defensa-cooperativa-previa": "74d7a034c4d06cf60ff0e4bd8abbc29a53b76d031d7a278f1ebd05386c97513e",
+    "defensa-escuela-aprobacion": "a5a5b4b9ba6fab02e26ef3975d0409b7eb57450a152ef25f38f25ceadfd4ca80",
+    "defensa-escuela-borrador": "c8dc282c1d3c40f228e587a6b6dd58b26c0654bcc7dff7aecc7fd4c4cab21450",
+    "defensa-escuela-previa": "eade4f6be90f7c90c365bb5695a364f5381ef4f5972b7760bc93b2866267e718",
+    "defensa-fintech-activa": "cd29ee9cac23c35f114e0b3d9258f072391cd993c3da24da383fe285474539c7",
+    "defensa-fintech-agenda": "99a3564e85b4b7bb3405765854c65aa92f41d3d8a47935a187df2a87225a5655",
+    "defensa-fintech-previa": "cb956a1c4a8a5c3123487088038571e57c75fc33e54dec461684b1caa2974a78",
+    "defensa-logistica-activa": "028839ba6d159dcf9b57c397a52998b4dd9d45fbe9bbcc62cfe47e9407c31159",
+    "defensa-logistica-agenda": "b1ff727034c8e462751a05a1ca38a2ab93fa6c51b62b69278fcfd1e415fa4c5a",
+    "defensa-logistica-previa": "9211bf9edc9157c7f09eda6153cf45583302b6dd59e39e0b069e5aec116f846d",
+    "defensa-retail-activa": "aee471ec422305e55cabf990778579fde6df9bb8cb45b70bc98701300aecac37",
+    "defensa-retail-aprobacion": "4b28e83f365b46416184aed1e422bcfa0f69abed75c72332901745b2e6f3598e",
+    "defensa-retail-rebotes": "4ce0d52b58bb77d325c22fccdd0423e60798c84e146728f6902b99b16ab3eb2a",
+    "defensa-software-activa": "2be983bc78138cde5d3479cbc8c7292605b129d5bc655c2fb2c6b27d404f5c8b",
+    "defensa-software-borrador": "2ffb4d336ac118ec41444e4f894dd08a46a92bf28173649d5817da1e7143d60d",
+    "defensa-software-previa": "206cfd896086986bc3e515222188a88b9f7284bb8ed2e9d2f3f502794b4935ed"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "campaigns": 25,
+  "campaign_emails": 25,
+  "ai_campaign_drafts": 996,
+  "campaign_email_revisions": 29,
+  "campaign_email_artifacts": 1208,
+  "campaign_email_recipient_sets": 25,
+  "campaign_email_recipient_members": 996,
+  "campaign_revision_reviews": 17,
+  "campaign_execution_selections": 17,
+  "campaign_manifest_schedules": 17,
+  "campaign_schedule_intentions": 672,
+  "campaign_execution_activations": 17,
+  "campaign_execution_units": 457,
+  "campaign_deliveries": 672,
+  "events": 899,
+  "batch": "defense-seed-20261118-v2",
+  "units_and_schedules_hashes_valid": true,
+  "no_executable_units": true,
+  "no_queued_notifications": true,
+  "no_durable_import_capability": true
+}

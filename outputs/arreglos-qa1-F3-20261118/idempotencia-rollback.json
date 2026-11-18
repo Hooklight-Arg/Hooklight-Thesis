@@ -1,0 +1,26 @@
+{
+  "first": {
+    "status": "applied",
+    "batch": "defense-seed-20261118-v2",
+    "snapshot_hash": "8b3d73568be62162c04071aded6c708cbfa8dd3cc2ead9335dbbaf5a4cc9992d"
+  },
+  "replay": {
+    "status": "already_applied",
+    "batch": "defense-seed-20261118-v2",
+    "snapshot_hash": "8b3d73568be62162c04071aded6c708cbfa8dd3cc2ead9335dbbaf5a4cc9992d"
+  },
+  "rollback": {
+    "status": "rolled_back",
+    "batch": "defense-seed-20261106-v1",
+    "snapshot_hash": "25b86af19c622c21626c8718adb230b6fa863a661062ed9451e13addeb88debd"
+  },
+  "rollback_replay": {
+    "status": "already_v1",
+    "batch": "defense-seed-20261106-v1"
+  },
+  "final": {
+    "status": "applied",
+    "batch": "defense-seed-20261118-v2",
+    "snapshot_hash": "449caf1b5a9e45ab541efde3b2e1d2b4ca00814b6fdaafd0ee37e3fdfc51ddb8"
+  }
+}

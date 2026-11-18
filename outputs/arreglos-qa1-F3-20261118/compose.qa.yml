@@ -1,0 +1,48 @@
+services:
+  f3-contenido-base:
+    image: postgres:15
+    container_name: hooklight-prueba-f3-contenido-base
+    environment:
+      POSTGRES_USER: f3
+      POSTGRES_DB: hooklight_f3
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - f3-contenido-datos:/var/lib/postgresql/data
+      - f3-contenido-socket:/var/run/postgresql
+      - ../../backup:/respaldo:ro
+      - ./:/evidencia
+    network_mode: none
+    healthcheck:
+      test: [CMD, pg_isready, -U, f3, -d, hooklight_f3]
+      interval: 2s
+      retries: 30
+  f3-contenido-cerebro:
+    image: hooklight-candidato-qa1:b7999b7
+    container_name: hooklight-prueba-f3-contenido-cerebro
+    environment:
+      HOOKLIGHT_DATABASE_URL: postgresql:///hooklight_f3?user=f3&host=/var/run/postgresql
+      HOOKLIGHT_ENVIRONMENT: local
+      HOOKLIGHT_MODE: local_safe
+      HOOKLIGHT_AI_PROVIDER: none
+      HOOKLIGHT_EMAIL_TRANSPORT: mailpit
+      HOOKLIGHT_AUTH_SIGNING_SECRET_FILE: /tmp/f3-secretos/hooklight_auth_signing_secret
+      HOOKLIGHT_LOCAL_DELIVERY_WORKER_ENABLED: 'false'
+      HOOKLIGHT_WORKBOOK_SYNC_ENABLED: 'false'
+      HOOKLIGHT_AUTHORITY_NOTIFICATIONS_ENABLED: 'false'
+      HOOKLIGHT_ADMIN_NOTIFICATION_EMAIL_ENABLED: 'false'
+      HOOKLIGHT_LOCAL_TRACKING_BASE_URL: http://127.0.0.1:8010
+      HOOKLIGHT_PUBLIC_WEB_BASE_URL: http://127.0.0.1:8010
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONPATH: /codigo/api:/codigo/scripts/defense_seed
+    command: [sh, -c, 'python /app/scripts/generate_runtime_secrets.py /tmp/f3-secretos && sleep infinity']
+    volumes:
+      - ../../project/hooklight-ai:/codigo:ro
+      - ./:/evidencia
+      - f3-contenido-socket:/var/run/postgresql
+    network_mode: none
+    depends_on:
+      f3-contenido-base:
+        condition: service_healthy
+volumes:
+  f3-contenido-datos: {}
+  f3-contenido-socket: {}

@@ -1,0 +1,4502 @@
+{
+  "defensa-clinica-aprobacion": {
+    "total": {
+      "delivery_count": 0,
+      "delivery_statuses": {},
+      "accepted_deliveries": 0,
+      "delivered_deliveries": 0,
+      "events": {},
+      "provider_receipts": {},
+      "unique_recipients": 0,
+      "individual_recipients": 0,
+      "shared_mailboxes": 0,
+      "rates": []
+    },
+    "reaction_time": {
+      "individual_clickers": 0,
+      "inferred_open_clickers": 0,
+      "clickers_with_valid_send": 0,
+      "minimum_clickers": 5,
+      "median_open_to_click_seconds": null,
+      "first_hour_click_percent": null,
+      "median_status": "insufficient_sample",
+      "first_hour_status": "insufficient_sample",
+      "scope": "campaign",
+      "event_scope": "all_recorded_events"
+    }
+  },
+  "defensa-clinica-baseline": {
+    "total": {
+      "delivery_count": 60,
+      "delivery_statuses": {
+        "sent": 60
+      },
+      "accepted_deliveries": 60,
+      "delivered_deliveries": 0,
+      "events": {
+        "click": {
+          "events": 28,
+          "recipients": 28
+        },
+        "open": {
+          "events": 49,
+          "recipients": 49
+        },
+        "sent": {
+          "events": 60,
+          "recipients": 60
+        }
+      },
+      "provider_receipts": {},
+      "unique_recipients": 60,
+      "individual_recipients": 60,
+      "shared_mailboxes": 0,
+      "rates": [
+        {
+          "organization_id": "997d9a9b-3399-5954-acb4-f11d3b224941",
+          "campaign_id": "defensa-clinica-baseline",
+          "population": "accepted",
+          "metric": "opened_unique",
+          "unit": "deliveries",
+          "denominator": 60,
+          "numerator": 49,
+          "period_start": "2026-09-08T12:00:00Z",
+          "scope": "campaign",
+          "percent": 81.67
+        },
+        {
+          "organization_id": "997d9a9b-3399-5954-acb4-f11d3b224941",
+          "campaign_id": "defensa-clinica-baseline",
+          "population": "accepted",
+          "metric": "clicked_unique",
+          "unit": "deliveries",
+          "denominator": 60,
+          "numerator": 28,
+          "period_start": "2026-09-08T12:00:00Z",
+          "scope": "campaign",
+          "percent": 46.67
+        },
+        {
+          "organization_id": "997d9a9b-3399-5954-acb4-f11d3b224941",
+          "campaign_id": "defensa-clinica-baseline",
+          "population": "accepted",
+          "metric": "delivered_unique",
+          "unit": "deliveries",
+          "denominator": 60,
+          "numerator": 0,
+          "period_start": "2026-09-08T12:00:00Z",
+          "scope": "campaign",
+          "percent": 0.0
+        },
+        {
+          "organization_id": "997d9a9b-3399-5954-acb4-f11d3b224941",
+          "campaign_id": "defensa-clinica-baseline",
+          "population": "accepted",
+          "metric": "opened_unique",
+          "unit": "unique_recipients",
+          "denominator": 60,
+          "numerator": 49,
+          "period_start": "2026-09-08T12:00:00Z",
+          "scope": "campaign",
+          "percent": 81.67
+        },
+        {
+          "organization_id": "997d9a9b-3399-5954-acb4-f11d3b224941",
+          "campaign_id": "defensa-clinica-baseline",
+          "population": "accepted",
+          "metric": "clicked_unique",
+          "unit": "unique_recipients",
+          "denominator": 60,
+          "numerator": 28,
+          "period_start": "2026-09-08T12:00:00Z",
+          "scope": "campaign",
+          "percent": 46.67
+        },
+        {
+          "organization_id": "997d9a9b-3399-5954-acb4-f11d3b224941",
+          "campaign_id": "defensa-clinica-baseline",
+          "population": "accepted",
+          "metric": "delivered_unique",
+          "unit": "unique_recipients",
+          "denominator": 60,
+          "numerator": 0,
+          "period_start": "2026-09-08T12:00:00Z",
+          "scope": "campaign",
+          "percent": 0.0
+        },
+        {
+          "organization_id": "997d9a9b-3399-5954-acb4-f11d3b224941",
+          "campaign_id": "defensa-clinica-baseline",
+          "population": "accepted",
+          "metric": "opened_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-09-08T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "997d9a9b-3399-5954-acb4-f11d3b224941",
+          "campaign_id": "defensa-clinica-baseline",
+          "population": "accepted",
+          "metric": "clicked_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-09-08T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "997d9a9b-3399-5954-acb4-f11d3b224941",
+          "campaign_id": "defensa-clinica-baseline",
+          "population": "accepted",
+          "metric": "delivered_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-09-08T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "997d9a9b-3399-5954-acb4-f11d3b224941",
+          "campaign_id": "defensa-clinica-baseline",
+          "population": "delivered",
+          "metric": "opened_unique",
+          "unit": "deliveries",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-09-08T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "997d9a9b-3399-5954-acb4-f11d3b224941",
+          "campaign_id": "defensa-clinica-baseline",
+          "population": "delivered",
+          "metric": "clicked_unique",
+          "unit": "deliveries",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-09-08T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "997d9a9b-3399-5954-acb4-f11d3b224941",
+          "campaign_id": "defensa-clinica-baseline",
+          "population": "delivered",
+          "metric": "delivered_unique",
+          "unit": "deliveries",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-09-08T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "997d9a9b-3399-5954-acb4-f11d3b224941",
+          "campaign_id": "defensa-clinica-baseline",
+          "population": "delivered",
+          "metric": "opened_unique",
+          "unit": "unique_recipients",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-09-08T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "997d9a9b-3399-5954-acb4-f11d3b224941",
+          "campaign_id": "defensa-clinica-baseline",
+          "population": "delivered",
+          "metric": "clicked_unique",
+          "unit": "unique_recipients",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-09-08T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "997d9a9b-3399-5954-acb4-f11d3b224941",
+          "campaign_id": "defensa-clinica-baseline",
+          "population": "delivered",
+          "metric": "delivered_unique",
+          "unit": "unique_recipients",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-09-08T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "997d9a9b-3399-5954-acb4-f11d3b224941",
+          "campaign_id": "defensa-clinica-baseline",
+          "population": "delivered",
+          "metric": "opened_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-09-08T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "997d9a9b-3399-5954-acb4-f11d3b224941",
+          "campaign_id": "defensa-clinica-baseline",
+          "population": "delivered",
+          "metric": "clicked_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-09-08T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "997d9a9b-3399-5954-acb4-f11d3b224941",
+          "campaign_id": "defensa-clinica-baseline",
+          "population": "delivered",
+          "metric": "delivered_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-09-08T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        }
+      ]
+    },
+    "reaction_time": {
+      "individual_clickers": 28,
+      "inferred_open_clickers": 0,
+      "clickers_with_valid_send": 28,
+      "minimum_clickers": 5,
+      "median_open_to_click_seconds": 2370.0,
+      "first_hour_click_percent": 14.29,
+      "median_status": "available",
+      "first_hour_status": "available",
+      "scope": "campaign",
+      "event_scope": "all_recorded_events"
+    },
+    "report": {
+      "campaign_id": "defensa-clinica-baseline",
+      "campaign_name": "Diagnóstico inicial · credenciales",
+      "organization_name": "Clínica Los Arrayanes del Sur",
+      "authorized_start_at": "2026-09-08T12:00:00+00:00",
+      "authorized_end_at": "2026-09-09T21:00:00+00:00",
+      "results_close_at": "2026-09-12T21:00:00+00:00",
+      "participant_count": 60,
+      "planned_deliveries": 60,
+      "sent_deliveries": 60,
+      "failed_deliveries": 0,
+      "open_events": 49,
+      "unique_openers": 49,
+      "click_events": 28,
+      "unique_clickers": 28,
+      "individual_recipient_count": 60,
+      "shared_mailbox_count": 0,
+      "bounce_events": 0,
+      "unique_bounced_recipients": 0,
+      "execution_mode": "local_safe",
+      "results_close_mode": "automatic",
+      "results_close_reason": "Cierre de medición sintética para defensa",
+      "last_sent_at": "2026-09-08T13:59:00+00:00",
+      "hooklight_risk_score": 56,
+      "area_segments": [
+        {
+          "label": "Administración",
+          "sent_users": 15,
+          "click_users": 7
+        },
+        {
+          "label": "Atención al público",
+          "sent_users": 15,
+          "click_users": 7
+        },
+        {
+          "label": "Operaciones",
+          "sent_users": 15,
+          "click_users": 7
+        },
+        {
+          "label": "Tecnología",
+          "sent_users": 15,
+          "click_users": 7
+        }
+      ],
+      "age_segments": [
+        {
+          "label": "18-25",
+          "sent_users": 15,
+          "click_users": 7
+        },
+        {
+          "label": "26-35",
+          "sent_users": 15,
+          "click_users": 7
+        },
+        {
+          "label": "36-45",
+          "sent_users": 15,
+          "click_users": 7
+        },
+        {
+          "label": "46-55",
+          "sent_users": 15,
+          "click_users": 7
+        }
+      ],
+      "authorization_id": "1a4ad60f-18ca-5ccd-b497-f5ba364c05d5",
+      "retention_days": 90,
+      "click_timeline": [
+        {
+          "hours": 0.0,
+          "cumulative": 0,
+          "clickers": 28
+        },
+        {
+          "hours": 1.0,
+          "cumulative": 4,
+          "clickers": 28
+        },
+        {
+          "hours": 2.0,
+          "cumulative": 9,
+          "clickers": 28
+        },
+        {
+          "hours": 4.0,
+          "cumulative": 23,
+          "clickers": 28
+        },
+        {
+          "hours": 6.0,
+          "cumulative": 28,
+          "clickers": 28
+        }
+      ],
+      "organization_cuit": "30987543015",
+      "site_segments": []
+    }
+  },
+  "defensa-clinica-borrador": {
+    "total": {
+      "delivery_count": 0,
+      "delivery_statuses": {},
+      "accepted_deliveries": 0,
+      "delivered_deliveries": 0,
+      "events": {},
+      "provider_receipts": {},
+      "unique_recipients": 0,
+      "individual_recipients": 0,
+      "shared_mailboxes": 0,
+      "rates": []
+    },
+    "reaction_time": {
+      "individual_clickers": 0,
+      "inferred_open_clickers": 0,
+      "clickers_with_valid_send": 0,
+      "minimum_clickers": 5,
+      "median_open_to_click_seconds": null,
+      "first_hour_click_percent": null,
+      "median_status": "insufficient_sample",
+      "first_hour_status": "insufficient_sample",
+      "scope": "campaign",
+      "event_scope": "all_recorded_events"
+    }
+  },
+  "defensa-clinica-mejora": {
+    "total": {
+      "delivery_count": 60,
+      "delivery_statuses": {
+        "sent": 60
+      },
+      "accepted_deliveries": 60,
+      "delivered_deliveries": 0,
+      "events": {
+        "click": {
+          "events": 5,
+          "recipients": 5
+        },
+        "open": {
+          "events": 54,
+          "recipients": 54
+        },
+        "sent": {
+          "events": 60,
+          "recipients": 60
+        }
+      },
+      "provider_receipts": {},
+      "unique_recipients": 60,
+      "individual_recipients": 60,
+      "shared_mailboxes": 0,
+      "rates": [
+        {
+          "organization_id": "997d9a9b-3399-5954-acb4-f11d3b224941",
+          "campaign_id": "defensa-clinica-mejora",
+          "population": "accepted",
+          "metric": "opened_unique",
+          "unit": "deliveries",
+          "denominator": 60,
+          "numerator": 54,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 90.0
+        },
+        {
+          "organization_id": "997d9a9b-3399-5954-acb4-f11d3b224941",
+          "campaign_id": "defensa-clinica-mejora",
+          "population": "accepted",
+          "metric": "clicked_unique",
+          "unit": "deliveries",
+          "denominator": 60,
+          "numerator": 5,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 8.33
+        },
+        {
+          "organization_id": "997d9a9b-3399-5954-acb4-f11d3b224941",
+          "campaign_id": "defensa-clinica-mejora",
+          "population": "accepted",
+          "metric": "delivered_unique",
+          "unit": "deliveries",
+          "denominator": 60,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 0.0
+        },
+        {
+          "organization_id": "997d9a9b-3399-5954-acb4-f11d3b224941",
+          "campaign_id": "defensa-clinica-mejora",
+          "population": "accepted",
+          "metric": "opened_unique",
+          "unit": "unique_recipients",
+          "denominator": 60,
+          "numerator": 54,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 90.0
+        },
+        {
+          "organization_id": "997d9a9b-3399-5954-acb4-f11d3b224941",
+          "campaign_id": "defensa-clinica-mejora",
+          "population": "accepted",
+          "metric": "clicked_unique",
+          "unit": "unique_recipients",
+          "denominator": 60,
+          "numerator": 5,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 8.33
+        },
+        {
+          "organization_id": "997d9a9b-3399-5954-acb4-f11d3b224941",
+          "campaign_id": "defensa-clinica-mejora",
+          "population": "accepted",
+          "metric": "delivered_unique",
+          "unit": "unique_recipients",
+          "denominator": 60,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 0.0
+        },
+        {
+          "organization_id": "997d9a9b-3399-5954-acb4-f11d3b224941",
+          "campaign_id": "defensa-clinica-mejora",
+          "population": "accepted",
+          "metric": "opened_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "997d9a9b-3399-5954-acb4-f11d3b224941",
+          "campaign_id": "defensa-clinica-mejora",
+          "population": "accepted",
+          "metric": "clicked_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "997d9a9b-3399-5954-acb4-f11d3b224941",
+          "campaign_id": "defensa-clinica-mejora",
+          "population": "accepted",
+          "metric": "delivered_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "997d9a9b-3399-5954-acb4-f11d3b224941",
+          "campaign_id": "defensa-clinica-mejora",
+          "population": "delivered",
+          "metric": "opened_unique",
+          "unit": "deliveries",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "997d9a9b-3399-5954-acb4-f11d3b224941",
+          "campaign_id": "defensa-clinica-mejora",
+          "population": "delivered",
+          "metric": "clicked_unique",
+          "unit": "deliveries",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "997d9a9b-3399-5954-acb4-f11d3b224941",
+          "campaign_id": "defensa-clinica-mejora",
+          "population": "delivered",
+          "metric": "delivered_unique",
+          "unit": "deliveries",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "997d9a9b-3399-5954-acb4-f11d3b224941",
+          "campaign_id": "defensa-clinica-mejora",
+          "population": "delivered",
+          "metric": "opened_unique",
+          "unit": "unique_recipients",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "997d9a9b-3399-5954-acb4-f11d3b224941",
+          "campaign_id": "defensa-clinica-mejora",
+          "population": "delivered",
+          "metric": "clicked_unique",
+          "unit": "unique_recipients",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "997d9a9b-3399-5954-acb4-f11d3b224941",
+          "campaign_id": "defensa-clinica-mejora",
+          "population": "delivered",
+          "metric": "delivered_unique",
+          "unit": "unique_recipients",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "997d9a9b-3399-5954-acb4-f11d3b224941",
+          "campaign_id": "defensa-clinica-mejora",
+          "population": "delivered",
+          "metric": "opened_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "997d9a9b-3399-5954-acb4-f11d3b224941",
+          "campaign_id": "defensa-clinica-mejora",
+          "population": "delivered",
+          "metric": "clicked_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "997d9a9b-3399-5954-acb4-f11d3b224941",
+          "campaign_id": "defensa-clinica-mejora",
+          "population": "delivered",
+          "metric": "delivered_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        }
+      ]
+    },
+    "reaction_time": {
+      "individual_clickers": 5,
+      "inferred_open_clickers": 0,
+      "clickers_with_valid_send": 5,
+      "minimum_clickers": 5,
+      "median_open_to_click_seconds": 3660.0,
+      "first_hour_click_percent": 40.0,
+      "median_status": "available",
+      "first_hour_status": "available",
+      "scope": "campaign",
+      "event_scope": "all_recorded_events"
+    },
+    "report": {
+      "campaign_id": "defensa-clinica-mejora",
+      "campaign_name": "Segunda medición · después de capacitar",
+      "organization_name": "Clínica Los Arrayanes del Sur",
+      "authorized_start_at": "2026-10-13T12:00:00+00:00",
+      "authorized_end_at": "2026-10-14T21:00:00+00:00",
+      "results_close_at": "2026-10-17T21:00:00+00:00",
+      "participant_count": 60,
+      "planned_deliveries": 60,
+      "sent_deliveries": 60,
+      "failed_deliveries": 0,
+      "open_events": 54,
+      "unique_openers": 54,
+      "click_events": 5,
+      "unique_clickers": 5,
+      "individual_recipient_count": 60,
+      "shared_mailbox_count": 0,
+      "bounce_events": 0,
+      "unique_bounced_recipients": 0,
+      "execution_mode": "local_safe",
+      "results_close_mode": "automatic",
+      "results_close_reason": "Cierre de medición sintética para defensa",
+      "last_sent_at": "2026-10-13T13:59:00+00:00",
+      "hooklight_risk_score": 37,
+      "area_segments": [
+        {
+          "label": "Administración",
+          "sent_users": 15,
+          "click_users": 2
+        },
+        {
+          "label": "Atención al público",
+          "sent_users": 15,
+          "click_users": 1
+        },
+        {
+          "label": "Operaciones",
+          "sent_users": 15,
+          "click_users": 1
+        },
+        {
+          "label": "Tecnología",
+          "sent_users": 15,
+          "click_users": 1
+        }
+      ],
+      "age_segments": [
+        {
+          "label": "18-25",
+          "sent_users": 15,
+          "click_users": 2
+        },
+        {
+          "label": "26-35",
+          "sent_users": 15,
+          "click_users": 1
+        },
+        {
+          "label": "36-45",
+          "sent_users": 15,
+          "click_users": 1
+        },
+        {
+          "label": "46-55",
+          "sent_users": 15,
+          "click_users": 1
+        }
+      ],
+      "authorization_id": "1a4ad60f-18ca-5ccd-b497-f5ba364c05d5",
+      "retention_days": 90,
+      "click_timeline": [
+        {
+          "hours": 0.0,
+          "cumulative": 0,
+          "clickers": 5
+        },
+        {
+          "hours": 1.0,
+          "cumulative": 2,
+          "clickers": 5
+        },
+        {
+          "hours": 2.0,
+          "cumulative": 3,
+          "clickers": 5
+        },
+        {
+          "hours": 3.0,
+          "cumulative": 5,
+          "clickers": 5
+        }
+      ],
+      "organization_cuit": "30987543015",
+      "site_segments": []
+    }
+  },
+  "defensa-contable-agenda": {
+    "total": {
+      "delivery_count": 10,
+      "delivery_statuses": {
+        "planned": 10
+      },
+      "accepted_deliveries": 0,
+      "delivered_deliveries": 0,
+      "events": {},
+      "provider_receipts": {},
+      "unique_recipients": 10,
+      "individual_recipients": 10,
+      "shared_mailboxes": 0,
+      "rates": []
+    },
+    "reaction_time": {
+      "individual_clickers": 0,
+      "inferred_open_clickers": 0,
+      "clickers_with_valid_send": 0,
+      "minimum_clickers": 5,
+      "median_open_to_click_seconds": null,
+      "first_hour_click_percent": null,
+      "median_status": "insufficient_sample",
+      "first_hour_status": "insufficient_sample",
+      "scope": "campaign",
+      "event_scope": "all_recorded_events"
+    }
+  },
+  "defensa-contable-borrador": {
+    "total": {
+      "delivery_count": 0,
+      "delivery_statuses": {},
+      "accepted_deliveries": 0,
+      "delivered_deliveries": 0,
+      "events": {},
+      "provider_receipts": {},
+      "unique_recipients": 0,
+      "individual_recipients": 0,
+      "shared_mailboxes": 0,
+      "rates": []
+    },
+    "reaction_time": {
+      "individual_clickers": 0,
+      "inferred_open_clickers": 0,
+      "clickers_with_valid_send": 0,
+      "minimum_clickers": 5,
+      "median_open_to_click_seconds": null,
+      "first_hour_click_percent": null,
+      "median_status": "insufficient_sample",
+      "first_hour_status": "insufficient_sample",
+      "scope": "campaign",
+      "event_scope": "all_recorded_events"
+    }
+  },
+  "defensa-contable-previa": {
+    "total": {
+      "delivery_count": 10,
+      "delivery_statuses": {
+        "sent": 10
+      },
+      "accepted_deliveries": 10,
+      "delivered_deliveries": 0,
+      "events": {
+        "click": {
+          "events": 1,
+          "recipients": 1
+        },
+        "open": {
+          "events": 9,
+          "recipients": 9
+        },
+        "sent": {
+          "events": 10,
+          "recipients": 10
+        }
+      },
+      "provider_receipts": {},
+      "unique_recipients": 10,
+      "individual_recipients": 10,
+      "shared_mailboxes": 0,
+      "rates": [
+        {
+          "organization_id": "dc5bb8b0-f6fd-5313-a346-d3c388f4cd84",
+          "campaign_id": "defensa-contable-previa",
+          "population": "accepted",
+          "metric": "opened_unique",
+          "unit": "deliveries",
+          "denominator": 10,
+          "numerator": 9,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 90.0
+        },
+        {
+          "organization_id": "dc5bb8b0-f6fd-5313-a346-d3c388f4cd84",
+          "campaign_id": "defensa-contable-previa",
+          "population": "accepted",
+          "metric": "clicked_unique",
+          "unit": "deliveries",
+          "denominator": 10,
+          "numerator": 1,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 10.0
+        },
+        {
+          "organization_id": "dc5bb8b0-f6fd-5313-a346-d3c388f4cd84",
+          "campaign_id": "defensa-contable-previa",
+          "population": "accepted",
+          "metric": "delivered_unique",
+          "unit": "deliveries",
+          "denominator": 10,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 0.0
+        },
+        {
+          "organization_id": "dc5bb8b0-f6fd-5313-a346-d3c388f4cd84",
+          "campaign_id": "defensa-contable-previa",
+          "population": "accepted",
+          "metric": "opened_unique",
+          "unit": "unique_recipients",
+          "denominator": 10,
+          "numerator": 9,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 90.0
+        },
+        {
+          "organization_id": "dc5bb8b0-f6fd-5313-a346-d3c388f4cd84",
+          "campaign_id": "defensa-contable-previa",
+          "population": "accepted",
+          "metric": "clicked_unique",
+          "unit": "unique_recipients",
+          "denominator": 10,
+          "numerator": 1,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 10.0
+        },
+        {
+          "organization_id": "dc5bb8b0-f6fd-5313-a346-d3c388f4cd84",
+          "campaign_id": "defensa-contable-previa",
+          "population": "accepted",
+          "metric": "delivered_unique",
+          "unit": "unique_recipients",
+          "denominator": 10,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 0.0
+        },
+        {
+          "organization_id": "dc5bb8b0-f6fd-5313-a346-d3c388f4cd84",
+          "campaign_id": "defensa-contable-previa",
+          "population": "accepted",
+          "metric": "opened_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "dc5bb8b0-f6fd-5313-a346-d3c388f4cd84",
+          "campaign_id": "defensa-contable-previa",
+          "population": "accepted",
+          "metric": "clicked_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "dc5bb8b0-f6fd-5313-a346-d3c388f4cd84",
+          "campaign_id": "defensa-contable-previa",
+          "population": "accepted",
+          "metric": "delivered_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "dc5bb8b0-f6fd-5313-a346-d3c388f4cd84",
+          "campaign_id": "defensa-contable-previa",
+          "population": "delivered",
+          "metric": "opened_unique",
+          "unit": "deliveries",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "dc5bb8b0-f6fd-5313-a346-d3c388f4cd84",
+          "campaign_id": "defensa-contable-previa",
+          "population": "delivered",
+          "metric": "clicked_unique",
+          "unit": "deliveries",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "dc5bb8b0-f6fd-5313-a346-d3c388f4cd84",
+          "campaign_id": "defensa-contable-previa",
+          "population": "delivered",
+          "metric": "delivered_unique",
+          "unit": "deliveries",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "dc5bb8b0-f6fd-5313-a346-d3c388f4cd84",
+          "campaign_id": "defensa-contable-previa",
+          "population": "delivered",
+          "metric": "opened_unique",
+          "unit": "unique_recipients",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "dc5bb8b0-f6fd-5313-a346-d3c388f4cd84",
+          "campaign_id": "defensa-contable-previa",
+          "population": "delivered",
+          "metric": "clicked_unique",
+          "unit": "unique_recipients",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "dc5bb8b0-f6fd-5313-a346-d3c388f4cd84",
+          "campaign_id": "defensa-contable-previa",
+          "population": "delivered",
+          "metric": "delivered_unique",
+          "unit": "unique_recipients",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "dc5bb8b0-f6fd-5313-a346-d3c388f4cd84",
+          "campaign_id": "defensa-contable-previa",
+          "population": "delivered",
+          "metric": "opened_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "dc5bb8b0-f6fd-5313-a346-d3c388f4cd84",
+          "campaign_id": "defensa-contable-previa",
+          "population": "delivered",
+          "metric": "clicked_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "dc5bb8b0-f6fd-5313-a346-d3c388f4cd84",
+          "campaign_id": "defensa-contable-previa",
+          "population": "delivered",
+          "metric": "delivered_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        }
+      ]
+    },
+    "reaction_time": {
+      "individual_clickers": 1,
+      "inferred_open_clickers": 0,
+      "clickers_with_valid_send": 1,
+      "minimum_clickers": 5,
+      "median_open_to_click_seconds": null,
+      "first_hour_click_percent": null,
+      "median_status": "insufficient_sample",
+      "first_hour_status": "insufficient_sample",
+      "scope": "campaign",
+      "event_scope": "all_recorded_events"
+    },
+    "report": {
+      "campaign_id": "defensa-contable-previa",
+      "campaign_name": "Temporada fiscal · resultados",
+      "organization_name": "Estudio Contable Prado y Asociados",
+      "authorized_start_at": "2026-10-13T12:00:00+00:00",
+      "authorized_end_at": "2026-10-14T21:00:00+00:00",
+      "results_close_at": "2026-10-17T21:00:00+00:00",
+      "participant_count": 10,
+      "planned_deliveries": 10,
+      "sent_deliveries": 10,
+      "failed_deliveries": 0,
+      "open_events": 9,
+      "unique_openers": 9,
+      "click_events": 1,
+      "unique_clickers": 1,
+      "individual_recipient_count": 10,
+      "shared_mailbox_count": 0,
+      "bounce_events": 0,
+      "unique_bounced_recipients": 0,
+      "execution_mode": "local_safe",
+      "results_close_mode": "automatic",
+      "results_close_reason": "Cierre de medición sintética para defensa",
+      "last_sent_at": "2026-10-13T13:09:00+00:00",
+      "hooklight_risk_score": 38,
+      "area_segments": [
+        {
+          "label": "Administración",
+          "sent_users": 3,
+          "click_users": 1
+        },
+        {
+          "label": "Atención al público",
+          "sent_users": 2,
+          "click_users": 0
+        },
+        {
+          "label": "Operaciones",
+          "sent_users": 3,
+          "click_users": 0
+        },
+        {
+          "label": "Tecnología",
+          "sent_users": 2,
+          "click_users": 0
+        }
+      ],
+      "age_segments": [
+        {
+          "label": "18-25",
+          "sent_users": 3,
+          "click_users": 1
+        },
+        {
+          "label": "26-35",
+          "sent_users": 3,
+          "click_users": 0
+        },
+        {
+          "label": "36-45",
+          "sent_users": 2,
+          "click_users": 0
+        },
+        {
+          "label": "46-55",
+          "sent_users": 2,
+          "click_users": 0
+        }
+      ],
+      "authorization_id": "3d6c94a5-05de-5ba1-92ab-a7c155b2f3d3",
+      "retention_days": 90,
+      "click_timeline": [],
+      "organization_cuit": "30987543066",
+      "site_segments": []
+    }
+  },
+  "defensa-cooperativa-agenda": {
+    "total": {
+      "delivery_count": 48,
+      "delivery_statuses": {
+        "planned": 48
+      },
+      "accepted_deliveries": 0,
+      "delivered_deliveries": 0,
+      "events": {},
+      "provider_receipts": {},
+      "unique_recipients": 48,
+      "individual_recipients": 48,
+      "shared_mailboxes": 0,
+      "rates": []
+    },
+    "reaction_time": {
+      "individual_clickers": 0,
+      "inferred_open_clickers": 0,
+      "clickers_with_valid_send": 0,
+      "minimum_clickers": 5,
+      "median_open_to_click_seconds": null,
+      "first_hour_click_percent": null,
+      "median_status": "insufficient_sample",
+      "first_hour_status": "insufficient_sample",
+      "scope": "campaign",
+      "event_scope": "all_recorded_events"
+    }
+  },
+  "defensa-cooperativa-aprobacion": {
+    "total": {
+      "delivery_count": 0,
+      "delivery_statuses": {},
+      "accepted_deliveries": 0,
+      "delivered_deliveries": 0,
+      "events": {},
+      "provider_receipts": {},
+      "unique_recipients": 0,
+      "individual_recipients": 0,
+      "shared_mailboxes": 0,
+      "rates": []
+    },
+    "reaction_time": {
+      "individual_clickers": 0,
+      "inferred_open_clickers": 0,
+      "clickers_with_valid_send": 0,
+      "minimum_clickers": 5,
+      "median_open_to_click_seconds": null,
+      "first_hour_click_percent": null,
+      "median_status": "insufficient_sample",
+      "first_hour_status": "insufficient_sample",
+      "scope": "campaign",
+      "event_scope": "all_recorded_events"
+    }
+  },
+  "defensa-cooperativa-previa": {
+    "total": {
+      "delivery_count": 48,
+      "delivery_statuses": {
+        "failed": 2,
+        "sent": 46
+      },
+      "accepted_deliveries": 46,
+      "delivered_deliveries": 0,
+      "events": {
+        "bounce": {
+          "events": 2,
+          "recipients": 2
+        },
+        "click": {
+          "events": 15,
+          "recipients": 15
+        },
+        "open": {
+          "events": 30,
+          "recipients": 30
+        },
+        "sent": {
+          "events": 46,
+          "recipients": 46
+        }
+      },
+      "provider_receipts": {},
+      "unique_recipients": 48,
+      "individual_recipients": 48,
+      "shared_mailboxes": 0,
+      "rates": [
+        {
+          "organization_id": "539d4a3f-5d72-57c0-adde-c02fefaa3adb",
+          "campaign_id": "defensa-cooperativa-previa",
+          "population": "accepted",
+          "metric": "opened_unique",
+          "unit": "deliveries",
+          "denominator": 46,
+          "numerator": 30,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 65.22
+        },
+        {
+          "organization_id": "539d4a3f-5d72-57c0-adde-c02fefaa3adb",
+          "campaign_id": "defensa-cooperativa-previa",
+          "population": "accepted",
+          "metric": "clicked_unique",
+          "unit": "deliveries",
+          "denominator": 46,
+          "numerator": 15,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 32.61
+        },
+        {
+          "organization_id": "539d4a3f-5d72-57c0-adde-c02fefaa3adb",
+          "campaign_id": "defensa-cooperativa-previa",
+          "population": "accepted",
+          "metric": "delivered_unique",
+          "unit": "deliveries",
+          "denominator": 46,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 0.0
+        },
+        {
+          "organization_id": "539d4a3f-5d72-57c0-adde-c02fefaa3adb",
+          "campaign_id": "defensa-cooperativa-previa",
+          "population": "accepted",
+          "metric": "opened_unique",
+          "unit": "unique_recipients",
+          "denominator": 46,
+          "numerator": 30,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 65.22
+        },
+        {
+          "organization_id": "539d4a3f-5d72-57c0-adde-c02fefaa3adb",
+          "campaign_id": "defensa-cooperativa-previa",
+          "population": "accepted",
+          "metric": "clicked_unique",
+          "unit": "unique_recipients",
+          "denominator": 46,
+          "numerator": 15,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 32.61
+        },
+        {
+          "organization_id": "539d4a3f-5d72-57c0-adde-c02fefaa3adb",
+          "campaign_id": "defensa-cooperativa-previa",
+          "population": "accepted",
+          "metric": "delivered_unique",
+          "unit": "unique_recipients",
+          "denominator": 46,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 0.0
+        },
+        {
+          "organization_id": "539d4a3f-5d72-57c0-adde-c02fefaa3adb",
+          "campaign_id": "defensa-cooperativa-previa",
+          "population": "accepted",
+          "metric": "opened_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "539d4a3f-5d72-57c0-adde-c02fefaa3adb",
+          "campaign_id": "defensa-cooperativa-previa",
+          "population": "accepted",
+          "metric": "clicked_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "539d4a3f-5d72-57c0-adde-c02fefaa3adb",
+          "campaign_id": "defensa-cooperativa-previa",
+          "population": "accepted",
+          "metric": "delivered_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "539d4a3f-5d72-57c0-adde-c02fefaa3adb",
+          "campaign_id": "defensa-cooperativa-previa",
+          "population": "delivered",
+          "metric": "opened_unique",
+          "unit": "deliveries",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "539d4a3f-5d72-57c0-adde-c02fefaa3adb",
+          "campaign_id": "defensa-cooperativa-previa",
+          "population": "delivered",
+          "metric": "clicked_unique",
+          "unit": "deliveries",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "539d4a3f-5d72-57c0-adde-c02fefaa3adb",
+          "campaign_id": "defensa-cooperativa-previa",
+          "population": "delivered",
+          "metric": "delivered_unique",
+          "unit": "deliveries",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "539d4a3f-5d72-57c0-adde-c02fefaa3adb",
+          "campaign_id": "defensa-cooperativa-previa",
+          "population": "delivered",
+          "metric": "opened_unique",
+          "unit": "unique_recipients",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "539d4a3f-5d72-57c0-adde-c02fefaa3adb",
+          "campaign_id": "defensa-cooperativa-previa",
+          "population": "delivered",
+          "metric": "clicked_unique",
+          "unit": "unique_recipients",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "539d4a3f-5d72-57c0-adde-c02fefaa3adb",
+          "campaign_id": "defensa-cooperativa-previa",
+          "population": "delivered",
+          "metric": "delivered_unique",
+          "unit": "unique_recipients",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "539d4a3f-5d72-57c0-adde-c02fefaa3adb",
+          "campaign_id": "defensa-cooperativa-previa",
+          "population": "delivered",
+          "metric": "opened_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "539d4a3f-5d72-57c0-adde-c02fefaa3adb",
+          "campaign_id": "defensa-cooperativa-previa",
+          "population": "delivered",
+          "metric": "clicked_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "539d4a3f-5d72-57c0-adde-c02fefaa3adb",
+          "campaign_id": "defensa-cooperativa-previa",
+          "population": "delivered",
+          "metric": "delivered_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        }
+      ]
+    },
+    "reaction_time": {
+      "individual_clickers": 15,
+      "inferred_open_clickers": 0,
+      "clickers_with_valid_send": 15,
+      "minimum_clickers": 5,
+      "median_open_to_click_seconds": 2640.0,
+      "first_hour_click_percent": 13.33,
+      "median_status": "available",
+      "first_hour_status": "available",
+      "scope": "campaign",
+      "event_scope": "all_recorded_events"
+    },
+    "report": {
+      "campaign_id": "defensa-cooperativa-previa",
+      "campaign_name": "Avisos administrativos · resultados",
+      "organization_name": "Cooperativa Nueva Acequia",
+      "authorized_start_at": "2026-10-13T12:00:00+00:00",
+      "authorized_end_at": "2026-10-14T21:00:00+00:00",
+      "results_close_at": "2026-10-17T21:00:00+00:00",
+      "participant_count": 48,
+      "planned_deliveries": 48,
+      "sent_deliveries": 46,
+      "failed_deliveries": 2,
+      "open_events": 30,
+      "unique_openers": 30,
+      "click_events": 15,
+      "unique_clickers": 15,
+      "individual_recipient_count": 48,
+      "shared_mailbox_count": 0,
+      "bounce_events": 2,
+      "unique_bounced_recipients": 2,
+      "execution_mode": "local_safe",
+      "results_close_mode": "automatic",
+      "results_close_reason": "Cierre de medición sintética para defensa",
+      "last_sent_at": "2026-10-13T13:45:00+00:00",
+      "hooklight_risk_score": 44,
+      "area_segments": [
+        {
+          "label": "Administración",
+          "sent_users": 12,
+          "click_users": 4
+        },
+        {
+          "label": "Atención al público",
+          "sent_users": 11,
+          "click_users": 4
+        },
+        {
+          "label": "Operaciones",
+          "sent_users": 12,
+          "click_users": 4
+        },
+        {
+          "label": "Tecnología",
+          "sent_users": 11,
+          "click_users": 3
+        }
+      ],
+      "age_segments": [
+        {
+          "label": "18-25",
+          "sent_users": 12,
+          "click_users": 4
+        },
+        {
+          "label": "26-35",
+          "sent_users": 12,
+          "click_users": 4
+        },
+        {
+          "label": "36-45",
+          "sent_users": 11,
+          "click_users": 4
+        },
+        {
+          "label": "46-55",
+          "sent_users": 11,
+          "click_users": 3
+        }
+      ],
+      "authorization_id": "9e9683ac-0cc6-56d7-8694-b008fc60e839",
+      "retention_days": 90,
+      "click_timeline": [
+        {
+          "hours": 0.0,
+          "cumulative": 0,
+          "clickers": 15
+        },
+        {
+          "hours": 1.0,
+          "cumulative": 2,
+          "clickers": 15
+        },
+        {
+          "hours": 2.0,
+          "cumulative": 5,
+          "clickers": 15
+        },
+        {
+          "hours": 4.0,
+          "cumulative": 12,
+          "clickers": 15
+        },
+        {
+          "hours": 6.0,
+          "cumulative": 15,
+          "clickers": 15
+        }
+      ],
+      "organization_cuit": "30987543058",
+      "site_segments": []
+    }
+  },
+  "defensa-escuela-aprobacion": {
+    "total": {
+      "delivery_count": 0,
+      "delivery_statuses": {},
+      "accepted_deliveries": 0,
+      "delivered_deliveries": 0,
+      "events": {},
+      "provider_receipts": {},
+      "unique_recipients": 0,
+      "individual_recipients": 0,
+      "shared_mailboxes": 0,
+      "rates": []
+    },
+    "reaction_time": {
+      "individual_clickers": 0,
+      "inferred_open_clickers": 0,
+      "clickers_with_valid_send": 0,
+      "minimum_clickers": 5,
+      "median_open_to_click_seconds": null,
+      "first_hour_click_percent": null,
+      "median_status": "insufficient_sample",
+      "first_hour_status": "insufficient_sample",
+      "scope": "campaign",
+      "event_scope": "all_recorded_events"
+    }
+  },
+  "defensa-escuela-borrador": {
+    "total": {
+      "delivery_count": 0,
+      "delivery_statuses": {},
+      "accepted_deliveries": 0,
+      "delivered_deliveries": 0,
+      "events": {},
+      "provider_receipts": {},
+      "unique_recipients": 0,
+      "individual_recipients": 0,
+      "shared_mailboxes": 0,
+      "rates": []
+    },
+    "reaction_time": {
+      "individual_clickers": 0,
+      "inferred_open_clickers": 0,
+      "clickers_with_valid_send": 0,
+      "minimum_clickers": 5,
+      "median_open_to_click_seconds": null,
+      "first_hour_click_percent": null,
+      "median_status": "insufficient_sample",
+      "first_hour_status": "insufficient_sample",
+      "scope": "campaign",
+      "event_scope": "all_recorded_events"
+    }
+  },
+  "defensa-escuela-previa": {
+    "total": {
+      "delivery_count": 24,
+      "delivery_statuses": {
+        "sent": 24
+      },
+      "accepted_deliveries": 24,
+      "delivered_deliveries": 0,
+      "events": {
+        "click": {
+          "events": 3,
+          "recipients": 3
+        },
+        "open": {
+          "events": 19,
+          "recipients": 19
+        },
+        "sent": {
+          "events": 24,
+          "recipients": 24
+        }
+      },
+      "provider_receipts": {},
+      "unique_recipients": 24,
+      "individual_recipients": 24,
+      "shared_mailboxes": 0,
+      "rates": [
+        {
+          "organization_id": "93aaa2ee-3474-53bc-8fc6-d5fff2073de5",
+          "campaign_id": "defensa-escuela-previa",
+          "population": "accepted",
+          "metric": "opened_unique",
+          "unit": "deliveries",
+          "denominator": 24,
+          "numerator": 19,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 79.17
+        },
+        {
+          "organization_id": "93aaa2ee-3474-53bc-8fc6-d5fff2073de5",
+          "campaign_id": "defensa-escuela-previa",
+          "population": "accepted",
+          "metric": "clicked_unique",
+          "unit": "deliveries",
+          "denominator": 24,
+          "numerator": 3,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 12.5
+        },
+        {
+          "organization_id": "93aaa2ee-3474-53bc-8fc6-d5fff2073de5",
+          "campaign_id": "defensa-escuela-previa",
+          "population": "accepted",
+          "metric": "delivered_unique",
+          "unit": "deliveries",
+          "denominator": 24,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 0.0
+        },
+        {
+          "organization_id": "93aaa2ee-3474-53bc-8fc6-d5fff2073de5",
+          "campaign_id": "defensa-escuela-previa",
+          "population": "accepted",
+          "metric": "opened_unique",
+          "unit": "unique_recipients",
+          "denominator": 24,
+          "numerator": 19,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 79.17
+        },
+        {
+          "organization_id": "93aaa2ee-3474-53bc-8fc6-d5fff2073de5",
+          "campaign_id": "defensa-escuela-previa",
+          "population": "accepted",
+          "metric": "clicked_unique",
+          "unit": "unique_recipients",
+          "denominator": 24,
+          "numerator": 3,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 12.5
+        },
+        {
+          "organization_id": "93aaa2ee-3474-53bc-8fc6-d5fff2073de5",
+          "campaign_id": "defensa-escuela-previa",
+          "population": "accepted",
+          "metric": "delivered_unique",
+          "unit": "unique_recipients",
+          "denominator": 24,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 0.0
+        },
+        {
+          "organization_id": "93aaa2ee-3474-53bc-8fc6-d5fff2073de5",
+          "campaign_id": "defensa-escuela-previa",
+          "population": "accepted",
+          "metric": "opened_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "93aaa2ee-3474-53bc-8fc6-d5fff2073de5",
+          "campaign_id": "defensa-escuela-previa",
+          "population": "accepted",
+          "metric": "clicked_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "93aaa2ee-3474-53bc-8fc6-d5fff2073de5",
+          "campaign_id": "defensa-escuela-previa",
+          "population": "accepted",
+          "metric": "delivered_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "93aaa2ee-3474-53bc-8fc6-d5fff2073de5",
+          "campaign_id": "defensa-escuela-previa",
+          "population": "delivered",
+          "metric": "opened_unique",
+          "unit": "deliveries",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "93aaa2ee-3474-53bc-8fc6-d5fff2073de5",
+          "campaign_id": "defensa-escuela-previa",
+          "population": "delivered",
+          "metric": "clicked_unique",
+          "unit": "deliveries",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "93aaa2ee-3474-53bc-8fc6-d5fff2073de5",
+          "campaign_id": "defensa-escuela-previa",
+          "population": "delivered",
+          "metric": "delivered_unique",
+          "unit": "deliveries",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "93aaa2ee-3474-53bc-8fc6-d5fff2073de5",
+          "campaign_id": "defensa-escuela-previa",
+          "population": "delivered",
+          "metric": "opened_unique",
+          "unit": "unique_recipients",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "93aaa2ee-3474-53bc-8fc6-d5fff2073de5",
+          "campaign_id": "defensa-escuela-previa",
+          "population": "delivered",
+          "metric": "clicked_unique",
+          "unit": "unique_recipients",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "93aaa2ee-3474-53bc-8fc6-d5fff2073de5",
+          "campaign_id": "defensa-escuela-previa",
+          "population": "delivered",
+          "metric": "delivered_unique",
+          "unit": "unique_recipients",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "93aaa2ee-3474-53bc-8fc6-d5fff2073de5",
+          "campaign_id": "defensa-escuela-previa",
+          "population": "delivered",
+          "metric": "opened_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "93aaa2ee-3474-53bc-8fc6-d5fff2073de5",
+          "campaign_id": "defensa-escuela-previa",
+          "population": "delivered",
+          "metric": "clicked_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "93aaa2ee-3474-53bc-8fc6-d5fff2073de5",
+          "campaign_id": "defensa-escuela-previa",
+          "population": "delivered",
+          "metric": "delivered_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        }
+      ]
+    },
+    "reaction_time": {
+      "individual_clickers": 3,
+      "inferred_open_clickers": 0,
+      "clickers_with_valid_send": 3,
+      "minimum_clickers": 5,
+      "median_open_to_click_seconds": null,
+      "first_hour_click_percent": null,
+      "median_status": "insufficient_sample",
+      "first_hour_status": "insufficient_sample",
+      "scope": "campaign",
+      "event_scope": "all_recorded_events"
+    },
+    "report": {
+      "campaign_id": "defensa-escuela-previa",
+      "campaign_name": "Documentación académica · resultados",
+      "organization_name": "Instituto Horizonte del Valle",
+      "authorized_start_at": "2026-10-13T12:00:00+00:00",
+      "authorized_end_at": "2026-10-14T21:00:00+00:00",
+      "results_close_at": "2026-10-17T21:00:00+00:00",
+      "participant_count": 24,
+      "planned_deliveries": 24,
+      "sent_deliveries": 24,
+      "failed_deliveries": 0,
+      "open_events": 19,
+      "unique_openers": 19,
+      "click_events": 3,
+      "unique_clickers": 3,
+      "individual_recipient_count": 24,
+      "shared_mailbox_count": 0,
+      "bounce_events": 0,
+      "unique_bounced_recipients": 0,
+      "execution_mode": "local_safe",
+      "results_close_mode": "automatic",
+      "results_close_reason": "Cierre de medición sintética para defensa",
+      "last_sent_at": "2026-10-13T13:23:00+00:00",
+      "hooklight_risk_score": 37,
+      "area_segments": [
+        {
+          "label": "Administración",
+          "sent_users": 6,
+          "click_users": 1
+        },
+        {
+          "label": "Atención al público",
+          "sent_users": 6,
+          "click_users": 1
+        },
+        {
+          "label": "Operaciones",
+          "sent_users": 6,
+          "click_users": 1
+        },
+        {
+          "label": "Tecnología",
+          "sent_users": 6,
+          "click_users": 0
+        }
+      ],
+      "age_segments": [
+        {
+          "label": "18-25",
+          "sent_users": 6,
+          "click_users": 1
+        },
+        {
+          "label": "26-35",
+          "sent_users": 6,
+          "click_users": 1
+        },
+        {
+          "label": "36-45",
+          "sent_users": 6,
+          "click_users": 1
+        },
+        {
+          "label": "46-55",
+          "sent_users": 6,
+          "click_users": 0
+        }
+      ],
+      "authorization_id": "2cd4f137-cc9b-525d-834c-d349df748cf5",
+      "retention_days": 90,
+      "click_timeline": [],
+      "organization_cuit": "30987543031",
+      "site_segments": []
+    }
+  },
+  "defensa-fintech-activa": {
+    "total": {
+      "delivery_count": 40,
+      "delivery_statuses": {
+        "planned": 20,
+        "sent": 20
+      },
+      "accepted_deliveries": 20,
+      "delivered_deliveries": 0,
+      "events": {
+        "click": {
+          "events": 6,
+          "recipients": 6
+        },
+        "open": {
+          "events": 15,
+          "recipients": 15
+        },
+        "sent": {
+          "events": 20,
+          "recipients": 20
+        }
+      },
+      "provider_receipts": {},
+      "unique_recipients": 40,
+      "individual_recipients": 40,
+      "shared_mailboxes": 0,
+      "rates": [
+        {
+          "organization_id": "fceb116f-7f28-54b5-9319-b054e66b2181",
+          "campaign_id": "defensa-fintech-activa",
+          "population": "accepted",
+          "metric": "opened_unique",
+          "unit": "deliveries",
+          "denominator": 20,
+          "numerator": 15,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": 75.0
+        },
+        {
+          "organization_id": "fceb116f-7f28-54b5-9319-b054e66b2181",
+          "campaign_id": "defensa-fintech-activa",
+          "population": "accepted",
+          "metric": "clicked_unique",
+          "unit": "deliveries",
+          "denominator": 20,
+          "numerator": 6,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": 30.0
+        },
+        {
+          "organization_id": "fceb116f-7f28-54b5-9319-b054e66b2181",
+          "campaign_id": "defensa-fintech-activa",
+          "population": "accepted",
+          "metric": "delivered_unique",
+          "unit": "deliveries",
+          "denominator": 20,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": 0.0
+        },
+        {
+          "organization_id": "fceb116f-7f28-54b5-9319-b054e66b2181",
+          "campaign_id": "defensa-fintech-activa",
+          "population": "accepted",
+          "metric": "opened_unique",
+          "unit": "unique_recipients",
+          "denominator": 20,
+          "numerator": 15,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": 75.0
+        },
+        {
+          "organization_id": "fceb116f-7f28-54b5-9319-b054e66b2181",
+          "campaign_id": "defensa-fintech-activa",
+          "population": "accepted",
+          "metric": "clicked_unique",
+          "unit": "unique_recipients",
+          "denominator": 20,
+          "numerator": 6,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": 30.0
+        },
+        {
+          "organization_id": "fceb116f-7f28-54b5-9319-b054e66b2181",
+          "campaign_id": "defensa-fintech-activa",
+          "population": "accepted",
+          "metric": "delivered_unique",
+          "unit": "unique_recipients",
+          "denominator": 20,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": 0.0
+        },
+        {
+          "organization_id": "fceb116f-7f28-54b5-9319-b054e66b2181",
+          "campaign_id": "defensa-fintech-activa",
+          "population": "accepted",
+          "metric": "opened_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "fceb116f-7f28-54b5-9319-b054e66b2181",
+          "campaign_id": "defensa-fintech-activa",
+          "population": "accepted",
+          "metric": "clicked_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "fceb116f-7f28-54b5-9319-b054e66b2181",
+          "campaign_id": "defensa-fintech-activa",
+          "population": "accepted",
+          "metric": "delivered_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "fceb116f-7f28-54b5-9319-b054e66b2181",
+          "campaign_id": "defensa-fintech-activa",
+          "population": "delivered",
+          "metric": "opened_unique",
+          "unit": "deliveries",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "fceb116f-7f28-54b5-9319-b054e66b2181",
+          "campaign_id": "defensa-fintech-activa",
+          "population": "delivered",
+          "metric": "clicked_unique",
+          "unit": "deliveries",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "fceb116f-7f28-54b5-9319-b054e66b2181",
+          "campaign_id": "defensa-fintech-activa",
+          "population": "delivered",
+          "metric": "delivered_unique",
+          "unit": "deliveries",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "fceb116f-7f28-54b5-9319-b054e66b2181",
+          "campaign_id": "defensa-fintech-activa",
+          "population": "delivered",
+          "metric": "opened_unique",
+          "unit": "unique_recipients",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "fceb116f-7f28-54b5-9319-b054e66b2181",
+          "campaign_id": "defensa-fintech-activa",
+          "population": "delivered",
+          "metric": "clicked_unique",
+          "unit": "unique_recipients",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "fceb116f-7f28-54b5-9319-b054e66b2181",
+          "campaign_id": "defensa-fintech-activa",
+          "population": "delivered",
+          "metric": "delivered_unique",
+          "unit": "unique_recipients",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "fceb116f-7f28-54b5-9319-b054e66b2181",
+          "campaign_id": "defensa-fintech-activa",
+          "population": "delivered",
+          "metric": "opened_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "fceb116f-7f28-54b5-9319-b054e66b2181",
+          "campaign_id": "defensa-fintech-activa",
+          "population": "delivered",
+          "metric": "clicked_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "fceb116f-7f28-54b5-9319-b054e66b2181",
+          "campaign_id": "defensa-fintech-activa",
+          "population": "delivered",
+          "metric": "delivered_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        }
+      ]
+    },
+    "reaction_time": {
+      "individual_clickers": 6,
+      "inferred_open_clickers": 0,
+      "clickers_with_valid_send": 6,
+      "minimum_clickers": 5,
+      "median_open_to_click_seconds": 750.0,
+      "first_hour_click_percent": 100.0,
+      "median_status": "available",
+      "first_hour_status": "available",
+      "scope": "campaign",
+      "event_scope": "all_recorded_events"
+    }
+  },
+  "defensa-fintech-agenda": {
+    "total": {
+      "delivery_count": 40,
+      "delivery_statuses": {
+        "planned": 40
+      },
+      "accepted_deliveries": 0,
+      "delivered_deliveries": 0,
+      "events": {},
+      "provider_receipts": {},
+      "unique_recipients": 40,
+      "individual_recipients": 40,
+      "shared_mailboxes": 0,
+      "rates": []
+    },
+    "reaction_time": {
+      "individual_clickers": 0,
+      "inferred_open_clickers": 0,
+      "clickers_with_valid_send": 0,
+      "minimum_clickers": 5,
+      "median_open_to_click_seconds": null,
+      "first_hour_click_percent": null,
+      "median_status": "insufficient_sample",
+      "first_hour_status": "insufficient_sample",
+      "scope": "campaign",
+      "event_scope": "all_recorded_events"
+    }
+  },
+  "defensa-fintech-previa": {
+    "total": {
+      "delivery_count": 40,
+      "delivery_statuses": {
+        "failed": 1,
+        "sent": 39
+      },
+      "accepted_deliveries": 39,
+      "delivered_deliveries": 0,
+      "events": {
+        "bounce": {
+          "events": 1,
+          "recipients": 1
+        },
+        "click": {
+          "events": 10,
+          "recipients": 10
+        },
+        "open": {
+          "events": 30,
+          "recipients": 30
+        },
+        "sent": {
+          "events": 39,
+          "recipients": 39
+        }
+      },
+      "provider_receipts": {},
+      "unique_recipients": 40,
+      "individual_recipients": 40,
+      "shared_mailboxes": 0,
+      "rates": [
+        {
+          "organization_id": "fceb116f-7f28-54b5-9319-b054e66b2181",
+          "campaign_id": "defensa-fintech-previa",
+          "population": "accepted",
+          "metric": "opened_unique",
+          "unit": "deliveries",
+          "denominator": 39,
+          "numerator": 30,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 76.92
+        },
+        {
+          "organization_id": "fceb116f-7f28-54b5-9319-b054e66b2181",
+          "campaign_id": "defensa-fintech-previa",
+          "population": "accepted",
+          "metric": "clicked_unique",
+          "unit": "deliveries",
+          "denominator": 39,
+          "numerator": 10,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 25.64
+        },
+        {
+          "organization_id": "fceb116f-7f28-54b5-9319-b054e66b2181",
+          "campaign_id": "defensa-fintech-previa",
+          "population": "accepted",
+          "metric": "delivered_unique",
+          "unit": "deliveries",
+          "denominator": 39,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 0.0
+        },
+        {
+          "organization_id": "fceb116f-7f28-54b5-9319-b054e66b2181",
+          "campaign_id": "defensa-fintech-previa",
+          "population": "accepted",
+          "metric": "opened_unique",
+          "unit": "unique_recipients",
+          "denominator": 39,
+          "numerator": 30,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 76.92
+        },
+        {
+          "organization_id": "fceb116f-7f28-54b5-9319-b054e66b2181",
+          "campaign_id": "defensa-fintech-previa",
+          "population": "accepted",
+          "metric": "clicked_unique",
+          "unit": "unique_recipients",
+          "denominator": 39,
+          "numerator": 10,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 25.64
+        },
+        {
+          "organization_id": "fceb116f-7f28-54b5-9319-b054e66b2181",
+          "campaign_id": "defensa-fintech-previa",
+          "population": "accepted",
+          "metric": "delivered_unique",
+          "unit": "unique_recipients",
+          "denominator": 39,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 0.0
+        },
+        {
+          "organization_id": "fceb116f-7f28-54b5-9319-b054e66b2181",
+          "campaign_id": "defensa-fintech-previa",
+          "population": "accepted",
+          "metric": "opened_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "fceb116f-7f28-54b5-9319-b054e66b2181",
+          "campaign_id": "defensa-fintech-previa",
+          "population": "accepted",
+          "metric": "clicked_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "fceb116f-7f28-54b5-9319-b054e66b2181",
+          "campaign_id": "defensa-fintech-previa",
+          "population": "accepted",
+          "metric": "delivered_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "fceb116f-7f28-54b5-9319-b054e66b2181",
+          "campaign_id": "defensa-fintech-previa",
+          "population": "delivered",
+          "metric": "opened_unique",
+          "unit": "deliveries",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "fceb116f-7f28-54b5-9319-b054e66b2181",
+          "campaign_id": "defensa-fintech-previa",
+          "population": "delivered",
+          "metric": "clicked_unique",
+          "unit": "deliveries",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "fceb116f-7f28-54b5-9319-b054e66b2181",
+          "campaign_id": "defensa-fintech-previa",
+          "population": "delivered",
+          "metric": "delivered_unique",
+          "unit": "deliveries",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "fceb116f-7f28-54b5-9319-b054e66b2181",
+          "campaign_id": "defensa-fintech-previa",
+          "population": "delivered",
+          "metric": "opened_unique",
+          "unit": "unique_recipients",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "fceb116f-7f28-54b5-9319-b054e66b2181",
+          "campaign_id": "defensa-fintech-previa",
+          "population": "delivered",
+          "metric": "clicked_unique",
+          "unit": "unique_recipients",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "fceb116f-7f28-54b5-9319-b054e66b2181",
+          "campaign_id": "defensa-fintech-previa",
+          "population": "delivered",
+          "metric": "delivered_unique",
+          "unit": "unique_recipients",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "fceb116f-7f28-54b5-9319-b054e66b2181",
+          "campaign_id": "defensa-fintech-previa",
+          "population": "delivered",
+          "metric": "opened_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "fceb116f-7f28-54b5-9319-b054e66b2181",
+          "campaign_id": "defensa-fintech-previa",
+          "population": "delivered",
+          "metric": "clicked_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "fceb116f-7f28-54b5-9319-b054e66b2181",
+          "campaign_id": "defensa-fintech-previa",
+          "population": "delivered",
+          "metric": "delivered_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        }
+      ]
+    },
+    "reaction_time": {
+      "individual_clickers": 10,
+      "inferred_open_clickers": 0,
+      "clickers_with_valid_send": 10,
+      "minimum_clickers": 5,
+      "median_open_to_click_seconds": 1830.0,
+      "first_hour_click_percent": 20.0,
+      "median_status": "available",
+      "first_hour_status": "available",
+      "scope": "campaign",
+      "event_scope": "all_recorded_events"
+    },
+    "report": {
+      "campaign_id": "defensa-fintech-previa",
+      "campaign_name": "Validación de pagos · primera medición",
+      "organization_name": "Río Claro Pagos",
+      "authorized_start_at": "2026-10-13T12:00:00+00:00",
+      "authorized_end_at": "2026-10-14T21:00:00+00:00",
+      "results_close_at": "2026-10-17T21:00:00+00:00",
+      "participant_count": 40,
+      "planned_deliveries": 40,
+      "sent_deliveries": 39,
+      "failed_deliveries": 1,
+      "open_events": 30,
+      "unique_openers": 30,
+      "click_events": 10,
+      "unique_clickers": 10,
+      "individual_recipient_count": 40,
+      "shared_mailbox_count": 0,
+      "bounce_events": 1,
+      "unique_bounced_recipients": 1,
+      "execution_mode": "local_safe",
+      "results_close_mode": "automatic",
+      "results_close_reason": "Cierre de medición sintética para defensa",
+      "last_sent_at": "2026-10-13T13:38:00+00:00",
+      "hooklight_risk_score": 43,
+      "area_segments": [
+        {
+          "label": "Administración",
+          "sent_users": 10,
+          "click_users": 3
+        },
+        {
+          "label": "Atención al público",
+          "sent_users": 10,
+          "click_users": 2
+        },
+        {
+          "label": "Operaciones",
+          "sent_users": 10,
+          "click_users": 3
+        },
+        {
+          "label": "Tecnología",
+          "sent_users": 9,
+          "click_users": 2
+        }
+      ],
+      "age_segments": [
+        {
+          "label": "18-25",
+          "sent_users": 10,
+          "click_users": 3
+        },
+        {
+          "label": "26-35",
+          "sent_users": 10,
+          "click_users": 3
+        },
+        {
+          "label": "36-45",
+          "sent_users": 10,
+          "click_users": 2
+        },
+        {
+          "label": "46-55",
+          "sent_users": 9,
+          "click_users": 2
+        }
+      ],
+      "authorization_id": "f79f22e9-5ec6-5ff3-abbe-d83f0282996e",
+      "retention_days": 90,
+      "click_timeline": [
+        {
+          "hours": 0.0,
+          "cumulative": 0,
+          "clickers": 10
+        },
+        {
+          "hours": 1.0,
+          "cumulative": 2,
+          "clickers": 10
+        },
+        {
+          "hours": 2.0,
+          "cumulative": 5,
+          "clickers": 10
+        },
+        {
+          "hours": 4.0,
+          "cumulative": 10,
+          "clickers": 10
+        }
+      ],
+      "organization_cuit": "30987543023",
+      "site_segments": []
+    }
+  },
+  "defensa-logistica-activa": {
+    "total": {
+      "delivery_count": 32,
+      "delivery_statuses": {
+        "planned": 16,
+        "sent": 16
+      },
+      "accepted_deliveries": 16,
+      "delivered_deliveries": 0,
+      "events": {
+        "click": {
+          "events": 4,
+          "recipients": 4
+        },
+        "open": {
+          "events": 13,
+          "recipients": 13
+        },
+        "sent": {
+          "events": 16,
+          "recipients": 16
+        }
+      },
+      "provider_receipts": {},
+      "unique_recipients": 32,
+      "individual_recipients": 32,
+      "shared_mailboxes": 0,
+      "rates": [
+        {
+          "organization_id": "bd6db824-49dc-5ff5-abd4-ca2de5b609ca",
+          "campaign_id": "defensa-logistica-activa",
+          "population": "accepted",
+          "metric": "opened_unique",
+          "unit": "deliveries",
+          "denominator": 16,
+          "numerator": 13,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": 81.25
+        },
+        {
+          "organization_id": "bd6db824-49dc-5ff5-abd4-ca2de5b609ca",
+          "campaign_id": "defensa-logistica-activa",
+          "population": "accepted",
+          "metric": "clicked_unique",
+          "unit": "deliveries",
+          "denominator": 16,
+          "numerator": 4,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": 25.0
+        },
+        {
+          "organization_id": "bd6db824-49dc-5ff5-abd4-ca2de5b609ca",
+          "campaign_id": "defensa-logistica-activa",
+          "population": "accepted",
+          "metric": "delivered_unique",
+          "unit": "deliveries",
+          "denominator": 16,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": 0.0
+        },
+        {
+          "organization_id": "bd6db824-49dc-5ff5-abd4-ca2de5b609ca",
+          "campaign_id": "defensa-logistica-activa",
+          "population": "accepted",
+          "metric": "opened_unique",
+          "unit": "unique_recipients",
+          "denominator": 16,
+          "numerator": 13,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": 81.25
+        },
+        {
+          "organization_id": "bd6db824-49dc-5ff5-abd4-ca2de5b609ca",
+          "campaign_id": "defensa-logistica-activa",
+          "population": "accepted",
+          "metric": "clicked_unique",
+          "unit": "unique_recipients",
+          "denominator": 16,
+          "numerator": 4,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": 25.0
+        },
+        {
+          "organization_id": "bd6db824-49dc-5ff5-abd4-ca2de5b609ca",
+          "campaign_id": "defensa-logistica-activa",
+          "population": "accepted",
+          "metric": "delivered_unique",
+          "unit": "unique_recipients",
+          "denominator": 16,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": 0.0
+        },
+        {
+          "organization_id": "bd6db824-49dc-5ff5-abd4-ca2de5b609ca",
+          "campaign_id": "defensa-logistica-activa",
+          "population": "accepted",
+          "metric": "opened_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bd6db824-49dc-5ff5-abd4-ca2de5b609ca",
+          "campaign_id": "defensa-logistica-activa",
+          "population": "accepted",
+          "metric": "clicked_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bd6db824-49dc-5ff5-abd4-ca2de5b609ca",
+          "campaign_id": "defensa-logistica-activa",
+          "population": "accepted",
+          "metric": "delivered_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bd6db824-49dc-5ff5-abd4-ca2de5b609ca",
+          "campaign_id": "defensa-logistica-activa",
+          "population": "delivered",
+          "metric": "opened_unique",
+          "unit": "deliveries",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bd6db824-49dc-5ff5-abd4-ca2de5b609ca",
+          "campaign_id": "defensa-logistica-activa",
+          "population": "delivered",
+          "metric": "clicked_unique",
+          "unit": "deliveries",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bd6db824-49dc-5ff5-abd4-ca2de5b609ca",
+          "campaign_id": "defensa-logistica-activa",
+          "population": "delivered",
+          "metric": "delivered_unique",
+          "unit": "deliveries",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bd6db824-49dc-5ff5-abd4-ca2de5b609ca",
+          "campaign_id": "defensa-logistica-activa",
+          "population": "delivered",
+          "metric": "opened_unique",
+          "unit": "unique_recipients",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bd6db824-49dc-5ff5-abd4-ca2de5b609ca",
+          "campaign_id": "defensa-logistica-activa",
+          "population": "delivered",
+          "metric": "clicked_unique",
+          "unit": "unique_recipients",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bd6db824-49dc-5ff5-abd4-ca2de5b609ca",
+          "campaign_id": "defensa-logistica-activa",
+          "population": "delivered",
+          "metric": "delivered_unique",
+          "unit": "unique_recipients",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bd6db824-49dc-5ff5-abd4-ca2de5b609ca",
+          "campaign_id": "defensa-logistica-activa",
+          "population": "delivered",
+          "metric": "opened_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bd6db824-49dc-5ff5-abd4-ca2de5b609ca",
+          "campaign_id": "defensa-logistica-activa",
+          "population": "delivered",
+          "metric": "clicked_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bd6db824-49dc-5ff5-abd4-ca2de5b609ca",
+          "campaign_id": "defensa-logistica-activa",
+          "population": "delivered",
+          "metric": "delivered_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        }
+      ]
+    },
+    "reaction_time": {
+      "individual_clickers": 4,
+      "inferred_open_clickers": 0,
+      "clickers_with_valid_send": 4,
+      "minimum_clickers": 5,
+      "median_open_to_click_seconds": null,
+      "first_hour_click_percent": null,
+      "median_status": "insufficient_sample",
+      "first_hour_status": "insufficient_sample",
+      "scope": "campaign",
+      "event_scope": "all_recorded_events"
+    }
+  },
+  "defensa-logistica-agenda": {
+    "total": {
+      "delivery_count": 32,
+      "delivery_statuses": {
+        "planned": 32
+      },
+      "accepted_deliveries": 0,
+      "delivered_deliveries": 0,
+      "events": {},
+      "provider_receipts": {},
+      "unique_recipients": 32,
+      "individual_recipients": 32,
+      "shared_mailboxes": 0,
+      "rates": []
+    },
+    "reaction_time": {
+      "individual_clickers": 0,
+      "inferred_open_clickers": 0,
+      "clickers_with_valid_send": 0,
+      "minimum_clickers": 5,
+      "median_open_to_click_seconds": null,
+      "first_hour_click_percent": null,
+      "median_status": "insufficient_sample",
+      "first_hour_status": "insufficient_sample",
+      "scope": "campaign",
+      "event_scope": "all_recorded_events"
+    }
+  },
+  "defensa-logistica-previa": {
+    "total": {
+      "delivery_count": 32,
+      "delivery_statuses": {
+        "failed": 1,
+        "sent": 31
+      },
+      "accepted_deliveries": 31,
+      "delivered_deliveries": 0,
+      "events": {
+        "bounce": {
+          "events": 1,
+          "recipients": 1
+        },
+        "click": {
+          "events": 5,
+          "recipients": 5
+        },
+        "open": {
+          "events": 26,
+          "recipients": 26
+        },
+        "sent": {
+          "events": 31,
+          "recipients": 31
+        }
+      },
+      "provider_receipts": {},
+      "unique_recipients": 32,
+      "individual_recipients": 32,
+      "shared_mailboxes": 0,
+      "rates": [
+        {
+          "organization_id": "bd6db824-49dc-5ff5-abd4-ca2de5b609ca",
+          "campaign_id": "defensa-logistica-previa",
+          "population": "accepted",
+          "metric": "opened_unique",
+          "unit": "deliveries",
+          "denominator": 31,
+          "numerator": 26,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 83.87
+        },
+        {
+          "organization_id": "bd6db824-49dc-5ff5-abd4-ca2de5b609ca",
+          "campaign_id": "defensa-logistica-previa",
+          "population": "accepted",
+          "metric": "clicked_unique",
+          "unit": "deliveries",
+          "denominator": 31,
+          "numerator": 5,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 16.13
+        },
+        {
+          "organization_id": "bd6db824-49dc-5ff5-abd4-ca2de5b609ca",
+          "campaign_id": "defensa-logistica-previa",
+          "population": "accepted",
+          "metric": "delivered_unique",
+          "unit": "deliveries",
+          "denominator": 31,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 0.0
+        },
+        {
+          "organization_id": "bd6db824-49dc-5ff5-abd4-ca2de5b609ca",
+          "campaign_id": "defensa-logistica-previa",
+          "population": "accepted",
+          "metric": "opened_unique",
+          "unit": "unique_recipients",
+          "denominator": 31,
+          "numerator": 26,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 83.87
+        },
+        {
+          "organization_id": "bd6db824-49dc-5ff5-abd4-ca2de5b609ca",
+          "campaign_id": "defensa-logistica-previa",
+          "population": "accepted",
+          "metric": "clicked_unique",
+          "unit": "unique_recipients",
+          "denominator": 31,
+          "numerator": 5,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 16.13
+        },
+        {
+          "organization_id": "bd6db824-49dc-5ff5-abd4-ca2de5b609ca",
+          "campaign_id": "defensa-logistica-previa",
+          "population": "accepted",
+          "metric": "delivered_unique",
+          "unit": "unique_recipients",
+          "denominator": 31,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 0.0
+        },
+        {
+          "organization_id": "bd6db824-49dc-5ff5-abd4-ca2de5b609ca",
+          "campaign_id": "defensa-logistica-previa",
+          "population": "accepted",
+          "metric": "opened_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bd6db824-49dc-5ff5-abd4-ca2de5b609ca",
+          "campaign_id": "defensa-logistica-previa",
+          "population": "accepted",
+          "metric": "clicked_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bd6db824-49dc-5ff5-abd4-ca2de5b609ca",
+          "campaign_id": "defensa-logistica-previa",
+          "population": "accepted",
+          "metric": "delivered_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bd6db824-49dc-5ff5-abd4-ca2de5b609ca",
+          "campaign_id": "defensa-logistica-previa",
+          "population": "delivered",
+          "metric": "opened_unique",
+          "unit": "deliveries",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bd6db824-49dc-5ff5-abd4-ca2de5b609ca",
+          "campaign_id": "defensa-logistica-previa",
+          "population": "delivered",
+          "metric": "clicked_unique",
+          "unit": "deliveries",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bd6db824-49dc-5ff5-abd4-ca2de5b609ca",
+          "campaign_id": "defensa-logistica-previa",
+          "population": "delivered",
+          "metric": "delivered_unique",
+          "unit": "deliveries",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bd6db824-49dc-5ff5-abd4-ca2de5b609ca",
+          "campaign_id": "defensa-logistica-previa",
+          "population": "delivered",
+          "metric": "opened_unique",
+          "unit": "unique_recipients",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bd6db824-49dc-5ff5-abd4-ca2de5b609ca",
+          "campaign_id": "defensa-logistica-previa",
+          "population": "delivered",
+          "metric": "clicked_unique",
+          "unit": "unique_recipients",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bd6db824-49dc-5ff5-abd4-ca2de5b609ca",
+          "campaign_id": "defensa-logistica-previa",
+          "population": "delivered",
+          "metric": "delivered_unique",
+          "unit": "unique_recipients",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bd6db824-49dc-5ff5-abd4-ca2de5b609ca",
+          "campaign_id": "defensa-logistica-previa",
+          "population": "delivered",
+          "metric": "opened_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bd6db824-49dc-5ff5-abd4-ca2de5b609ca",
+          "campaign_id": "defensa-logistica-previa",
+          "population": "delivered",
+          "metric": "clicked_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bd6db824-49dc-5ff5-abd4-ca2de5b609ca",
+          "campaign_id": "defensa-logistica-previa",
+          "population": "delivered",
+          "metric": "delivered_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        }
+      ]
+    },
+    "reaction_time": {
+      "individual_clickers": 5,
+      "inferred_open_clickers": 0,
+      "clickers_with_valid_send": 5,
+      "minimum_clickers": 5,
+      "median_open_to_click_seconds": 1500.0,
+      "first_hour_click_percent": 40.0,
+      "median_status": "available",
+      "first_hour_status": "available",
+      "scope": "campaign",
+      "event_scope": "all_recorded_events"
+    },
+    "report": {
+      "campaign_id": "defensa-logistica-previa",
+      "campaign_name": "Planillas de ruta · resultados",
+      "organization_name": "Logística Senda del Oeste",
+      "authorized_start_at": "2026-10-13T12:00:00+00:00",
+      "authorized_end_at": "2026-10-14T21:00:00+00:00",
+      "results_close_at": "2026-10-17T21:00:00+00:00",
+      "participant_count": 32,
+      "planned_deliveries": 32,
+      "sent_deliveries": 31,
+      "failed_deliveries": 1,
+      "open_events": 26,
+      "unique_openers": 26,
+      "click_events": 5,
+      "unique_clickers": 5,
+      "individual_recipient_count": 32,
+      "shared_mailbox_count": 0,
+      "bounce_events": 1,
+      "unique_bounced_recipients": 1,
+      "execution_mode": "local_safe",
+      "results_close_mode": "automatic",
+      "results_close_reason": "Cierre de medición sintética para defensa",
+      "last_sent_at": "2026-10-13T13:30:00+00:00",
+      "hooklight_risk_score": 40,
+      "area_segments": [
+        {
+          "label": "Administración",
+          "sent_users": 8,
+          "click_users": 2
+        },
+        {
+          "label": "Atención al público",
+          "sent_users": 8,
+          "click_users": 1
+        },
+        {
+          "label": "Operaciones",
+          "sent_users": 8,
+          "click_users": 1
+        },
+        {
+          "label": "Tecnología",
+          "sent_users": 7,
+          "click_users": 1
+        }
+      ],
+      "age_segments": [
+        {
+          "label": "18-25",
+          "sent_users": 8,
+          "click_users": 2
+        },
+        {
+          "label": "26-35",
+          "sent_users": 8,
+          "click_users": 1
+        },
+        {
+          "label": "36-45",
+          "sent_users": 8,
+          "click_users": 1
+        },
+        {
+          "label": "46-55",
+          "sent_users": 7,
+          "click_users": 1
+        }
+      ],
+      "authorization_id": "c21aacb3-f749-5282-935d-0cc5d05c1d8f",
+      "retention_days": 90,
+      "click_timeline": [
+        {
+          "hours": 0.0,
+          "cumulative": 0,
+          "clickers": 5
+        },
+        {
+          "hours": 1.0,
+          "cumulative": 2,
+          "clickers": 5
+        },
+        {
+          "hours": 2.0,
+          "cumulative": 5,
+          "clickers": 5
+        }
+      ],
+      "organization_cuit": "30987543082",
+      "site_segments": []
+    }
+  },
+  "defensa-retail-activa": {
+    "total": {
+      "delivery_count": 80,
+      "delivery_statuses": {
+        "planned": 40,
+        "sent": 40
+      },
+      "accepted_deliveries": 40,
+      "delivered_deliveries": 0,
+      "events": {
+        "click": {
+          "events": 16,
+          "recipients": 16
+        },
+        "open": {
+          "events": 28,
+          "recipients": 28
+        },
+        "sent": {
+          "events": 40,
+          "recipients": 40
+        }
+      },
+      "provider_receipts": {},
+      "unique_recipients": 80,
+      "individual_recipients": 80,
+      "shared_mailboxes": 0,
+      "rates": [
+        {
+          "organization_id": "1139e6ed-0462-53c8-8f44-8a1b9ec4421c",
+          "campaign_id": "defensa-retail-activa",
+          "population": "accepted",
+          "metric": "opened_unique",
+          "unit": "deliveries",
+          "denominator": 40,
+          "numerator": 28,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": 70.0
+        },
+        {
+          "organization_id": "1139e6ed-0462-53c8-8f44-8a1b9ec4421c",
+          "campaign_id": "defensa-retail-activa",
+          "population": "accepted",
+          "metric": "clicked_unique",
+          "unit": "deliveries",
+          "denominator": 40,
+          "numerator": 16,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": 40.0
+        },
+        {
+          "organization_id": "1139e6ed-0462-53c8-8f44-8a1b9ec4421c",
+          "campaign_id": "defensa-retail-activa",
+          "population": "accepted",
+          "metric": "delivered_unique",
+          "unit": "deliveries",
+          "denominator": 40,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": 0.0
+        },
+        {
+          "organization_id": "1139e6ed-0462-53c8-8f44-8a1b9ec4421c",
+          "campaign_id": "defensa-retail-activa",
+          "population": "accepted",
+          "metric": "opened_unique",
+          "unit": "unique_recipients",
+          "denominator": 40,
+          "numerator": 28,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": 70.0
+        },
+        {
+          "organization_id": "1139e6ed-0462-53c8-8f44-8a1b9ec4421c",
+          "campaign_id": "defensa-retail-activa",
+          "population": "accepted",
+          "metric": "clicked_unique",
+          "unit": "unique_recipients",
+          "denominator": 40,
+          "numerator": 16,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": 40.0
+        },
+        {
+          "organization_id": "1139e6ed-0462-53c8-8f44-8a1b9ec4421c",
+          "campaign_id": "defensa-retail-activa",
+          "population": "accepted",
+          "metric": "delivered_unique",
+          "unit": "unique_recipients",
+          "denominator": 40,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": 0.0
+        },
+        {
+          "organization_id": "1139e6ed-0462-53c8-8f44-8a1b9ec4421c",
+          "campaign_id": "defensa-retail-activa",
+          "population": "accepted",
+          "metric": "opened_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "1139e6ed-0462-53c8-8f44-8a1b9ec4421c",
+          "campaign_id": "defensa-retail-activa",
+          "population": "accepted",
+          "metric": "clicked_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "1139e6ed-0462-53c8-8f44-8a1b9ec4421c",
+          "campaign_id": "defensa-retail-activa",
+          "population": "accepted",
+          "metric": "delivered_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "1139e6ed-0462-53c8-8f44-8a1b9ec4421c",
+          "campaign_id": "defensa-retail-activa",
+          "population": "delivered",
+          "metric": "opened_unique",
+          "unit": "deliveries",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "1139e6ed-0462-53c8-8f44-8a1b9ec4421c",
+          "campaign_id": "defensa-retail-activa",
+          "population": "delivered",
+          "metric": "clicked_unique",
+          "unit": "deliveries",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "1139e6ed-0462-53c8-8f44-8a1b9ec4421c",
+          "campaign_id": "defensa-retail-activa",
+          "population": "delivered",
+          "metric": "delivered_unique",
+          "unit": "deliveries",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "1139e6ed-0462-53c8-8f44-8a1b9ec4421c",
+          "campaign_id": "defensa-retail-activa",
+          "population": "delivered",
+          "metric": "opened_unique",
+          "unit": "unique_recipients",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "1139e6ed-0462-53c8-8f44-8a1b9ec4421c",
+          "campaign_id": "defensa-retail-activa",
+          "population": "delivered",
+          "metric": "clicked_unique",
+          "unit": "unique_recipients",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "1139e6ed-0462-53c8-8f44-8a1b9ec4421c",
+          "campaign_id": "defensa-retail-activa",
+          "population": "delivered",
+          "metric": "delivered_unique",
+          "unit": "unique_recipients",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "1139e6ed-0462-53c8-8f44-8a1b9ec4421c",
+          "campaign_id": "defensa-retail-activa",
+          "population": "delivered",
+          "metric": "opened_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "1139e6ed-0462-53c8-8f44-8a1b9ec4421c",
+          "campaign_id": "defensa-retail-activa",
+          "population": "delivered",
+          "metric": "clicked_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "1139e6ed-0462-53c8-8f44-8a1b9ec4421c",
+          "campaign_id": "defensa-retail-activa",
+          "population": "delivered",
+          "metric": "delivered_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        }
+      ]
+    },
+    "reaction_time": {
+      "individual_clickers": 16,
+      "inferred_open_clickers": 0,
+      "clickers_with_valid_send": 16,
+      "minimum_clickers": 5,
+      "median_open_to_click_seconds": 990.0,
+      "first_hour_click_percent": 62.5,
+      "median_status": "available",
+      "first_hour_status": "available",
+      "scope": "campaign",
+      "event_scope": "all_recorded_events"
+    }
+  },
+  "defensa-retail-aprobacion": {
+    "total": {
+      "delivery_count": 0,
+      "delivery_statuses": {},
+      "accepted_deliveries": 0,
+      "delivered_deliveries": 0,
+      "events": {},
+      "provider_receipts": {},
+      "unique_recipients": 0,
+      "individual_recipients": 0,
+      "shared_mailboxes": 0,
+      "rates": []
+    },
+    "reaction_time": {
+      "individual_clickers": 0,
+      "inferred_open_clickers": 0,
+      "clickers_with_valid_send": 0,
+      "minimum_clickers": 5,
+      "median_open_to_click_seconds": null,
+      "first_hour_click_percent": null,
+      "median_status": "insufficient_sample",
+      "first_hour_status": "insufficient_sample",
+      "scope": "campaign",
+      "event_scope": "all_recorded_events"
+    }
+  },
+  "defensa-retail-rebotes": {
+    "total": {
+      "delivery_count": 80,
+      "delivery_statuses": {
+        "failed": 24,
+        "sent": 56
+      },
+      "accepted_deliveries": 56,
+      "delivered_deliveries": 0,
+      "events": {
+        "bounce": {
+          "events": 24,
+          "recipients": 24
+        },
+        "click": {
+          "events": 14,
+          "recipients": 14
+        },
+        "open": {
+          "events": 36,
+          "recipients": 36
+        },
+        "sent": {
+          "events": 56,
+          "recipients": 56
+        }
+      },
+      "provider_receipts": {},
+      "unique_recipients": 80,
+      "individual_recipients": 80,
+      "shared_mailboxes": 0,
+      "rates": [
+        {
+          "organization_id": "1139e6ed-0462-53c8-8f44-8a1b9ec4421c",
+          "campaign_id": "defensa-retail-rebotes",
+          "population": "accepted",
+          "metric": "opened_unique",
+          "unit": "deliveries",
+          "denominator": 56,
+          "numerator": 36,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 64.29
+        },
+        {
+          "organization_id": "1139e6ed-0462-53c8-8f44-8a1b9ec4421c",
+          "campaign_id": "defensa-retail-rebotes",
+          "population": "accepted",
+          "metric": "clicked_unique",
+          "unit": "deliveries",
+          "denominator": 56,
+          "numerator": 14,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 25.0
+        },
+        {
+          "organization_id": "1139e6ed-0462-53c8-8f44-8a1b9ec4421c",
+          "campaign_id": "defensa-retail-rebotes",
+          "population": "accepted",
+          "metric": "delivered_unique",
+          "unit": "deliveries",
+          "denominator": 56,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 0.0
+        },
+        {
+          "organization_id": "1139e6ed-0462-53c8-8f44-8a1b9ec4421c",
+          "campaign_id": "defensa-retail-rebotes",
+          "population": "accepted",
+          "metric": "opened_unique",
+          "unit": "unique_recipients",
+          "denominator": 56,
+          "numerator": 36,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 64.29
+        },
+        {
+          "organization_id": "1139e6ed-0462-53c8-8f44-8a1b9ec4421c",
+          "campaign_id": "defensa-retail-rebotes",
+          "population": "accepted",
+          "metric": "clicked_unique",
+          "unit": "unique_recipients",
+          "denominator": 56,
+          "numerator": 14,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 25.0
+        },
+        {
+          "organization_id": "1139e6ed-0462-53c8-8f44-8a1b9ec4421c",
+          "campaign_id": "defensa-retail-rebotes",
+          "population": "accepted",
+          "metric": "delivered_unique",
+          "unit": "unique_recipients",
+          "denominator": 56,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 0.0
+        },
+        {
+          "organization_id": "1139e6ed-0462-53c8-8f44-8a1b9ec4421c",
+          "campaign_id": "defensa-retail-rebotes",
+          "population": "accepted",
+          "metric": "opened_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "1139e6ed-0462-53c8-8f44-8a1b9ec4421c",
+          "campaign_id": "defensa-retail-rebotes",
+          "population": "accepted",
+          "metric": "clicked_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "1139e6ed-0462-53c8-8f44-8a1b9ec4421c",
+          "campaign_id": "defensa-retail-rebotes",
+          "population": "accepted",
+          "metric": "delivered_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "1139e6ed-0462-53c8-8f44-8a1b9ec4421c",
+          "campaign_id": "defensa-retail-rebotes",
+          "population": "delivered",
+          "metric": "opened_unique",
+          "unit": "deliveries",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "1139e6ed-0462-53c8-8f44-8a1b9ec4421c",
+          "campaign_id": "defensa-retail-rebotes",
+          "population": "delivered",
+          "metric": "clicked_unique",
+          "unit": "deliveries",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "1139e6ed-0462-53c8-8f44-8a1b9ec4421c",
+          "campaign_id": "defensa-retail-rebotes",
+          "population": "delivered",
+          "metric": "delivered_unique",
+          "unit": "deliveries",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "1139e6ed-0462-53c8-8f44-8a1b9ec4421c",
+          "campaign_id": "defensa-retail-rebotes",
+          "population": "delivered",
+          "metric": "opened_unique",
+          "unit": "unique_recipients",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "1139e6ed-0462-53c8-8f44-8a1b9ec4421c",
+          "campaign_id": "defensa-retail-rebotes",
+          "population": "delivered",
+          "metric": "clicked_unique",
+          "unit": "unique_recipients",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "1139e6ed-0462-53c8-8f44-8a1b9ec4421c",
+          "campaign_id": "defensa-retail-rebotes",
+          "population": "delivered",
+          "metric": "delivered_unique",
+          "unit": "unique_recipients",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "1139e6ed-0462-53c8-8f44-8a1b9ec4421c",
+          "campaign_id": "defensa-retail-rebotes",
+          "population": "delivered",
+          "metric": "opened_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "1139e6ed-0462-53c8-8f44-8a1b9ec4421c",
+          "campaign_id": "defensa-retail-rebotes",
+          "population": "delivered",
+          "metric": "clicked_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "1139e6ed-0462-53c8-8f44-8a1b9ec4421c",
+          "campaign_id": "defensa-retail-rebotes",
+          "population": "delivered",
+          "metric": "delivered_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        }
+      ]
+    },
+    "reaction_time": {
+      "individual_clickers": 14,
+      "inferred_open_clickers": 0,
+      "clickers_with_valid_send": 14,
+      "minimum_clickers": 5,
+      "median_open_to_click_seconds": 2400.0,
+      "first_hour_click_percent": 14.29,
+      "median_status": "available",
+      "first_hour_status": "available",
+      "scope": "campaign",
+      "event_scope": "all_recorded_events"
+    },
+    "report": {
+      "campaign_id": "defensa-retail-rebotes",
+      "campaign_name": "Calidad del padrón · direcciones con errores",
+      "organization_name": "Almacenes Puente Andino",
+      "authorized_start_at": "2026-10-13T12:00:00+00:00",
+      "authorized_end_at": "2026-10-14T21:00:00+00:00",
+      "results_close_at": "2026-10-17T21:00:00+00:00",
+      "participant_count": 80,
+      "planned_deliveries": 80,
+      "sent_deliveries": 56,
+      "failed_deliveries": 24,
+      "open_events": 36,
+      "unique_openers": 36,
+      "click_events": 14,
+      "unique_clickers": 14,
+      "individual_recipient_count": 80,
+      "shared_mailbox_count": 0,
+      "bounce_events": 24,
+      "unique_bounced_recipients": 24,
+      "execution_mode": "local_safe",
+      "results_close_mode": "automatic",
+      "results_close_reason": "Cierre de medición sintética para defensa",
+      "last_sent_at": "2026-10-13T13:55:00+00:00",
+      "hooklight_risk_score": 40,
+      "area_segments": [
+        {
+          "label": "Administración",
+          "sent_users": 14,
+          "click_users": 4
+        },
+        {
+          "label": "Atención al público",
+          "sent_users": 14,
+          "click_users": 3
+        },
+        {
+          "label": "Operaciones",
+          "sent_users": 14,
+          "click_users": 4
+        },
+        {
+          "label": "Tecnología",
+          "sent_users": 14,
+          "click_users": 3
+        }
+      ],
+      "age_segments": [
+        {
+          "label": "18-25",
+          "sent_users": 14,
+          "click_users": 4
+        },
+        {
+          "label": "26-35",
+          "sent_users": 14,
+          "click_users": 4
+        },
+        {
+          "label": "36-45",
+          "sent_users": 14,
+          "click_users": 3
+        },
+        {
+          "label": "46-55",
+          "sent_users": 14,
+          "click_users": 3
+        }
+      ],
+      "authorization_id": "3e11bb98-36b7-5803-b00d-2d34651feadf",
+      "retention_days": 90,
+      "click_timeline": [
+        {
+          "hours": 0.0,
+          "cumulative": 0,
+          "clickers": 14
+        },
+        {
+          "hours": 1.0,
+          "cumulative": 2,
+          "clickers": 14
+        },
+        {
+          "hours": 2.0,
+          "cumulative": 5,
+          "clickers": 14
+        },
+        {
+          "hours": 4.0,
+          "cumulative": 12,
+          "clickers": 14
+        },
+        {
+          "hours": 5.0,
+          "cumulative": 14,
+          "clickers": 14
+        }
+      ],
+      "organization_cuit": "30987543074",
+      "site_segments": []
+    }
+  },
+  "defensa-software-activa": {
+    "total": {
+      "delivery_count": 18,
+      "delivery_statuses": {
+        "planned": 9,
+        "sent": 9
+      },
+      "accepted_deliveries": 9,
+      "delivered_deliveries": 0,
+      "events": {
+        "click": {
+          "events": 1,
+          "recipients": 1
+        },
+        "open": {
+          "events": 8,
+          "recipients": 8
+        },
+        "sent": {
+          "events": 9,
+          "recipients": 9
+        }
+      },
+      "provider_receipts": {},
+      "unique_recipients": 18,
+      "individual_recipients": 18,
+      "shared_mailboxes": 0,
+      "rates": [
+        {
+          "organization_id": "bc42eb0c-2ce9-5cf3-af4f-00dc48d8211e",
+          "campaign_id": "defensa-software-activa",
+          "population": "accepted",
+          "metric": "opened_unique",
+          "unit": "deliveries",
+          "denominator": 9,
+          "numerator": 8,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": 88.89
+        },
+        {
+          "organization_id": "bc42eb0c-2ce9-5cf3-af4f-00dc48d8211e",
+          "campaign_id": "defensa-software-activa",
+          "population": "accepted",
+          "metric": "clicked_unique",
+          "unit": "deliveries",
+          "denominator": 9,
+          "numerator": 1,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": 11.11
+        },
+        {
+          "organization_id": "bc42eb0c-2ce9-5cf3-af4f-00dc48d8211e",
+          "campaign_id": "defensa-software-activa",
+          "population": "accepted",
+          "metric": "delivered_unique",
+          "unit": "deliveries",
+          "denominator": 9,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": 0.0
+        },
+        {
+          "organization_id": "bc42eb0c-2ce9-5cf3-af4f-00dc48d8211e",
+          "campaign_id": "defensa-software-activa",
+          "population": "accepted",
+          "metric": "opened_unique",
+          "unit": "unique_recipients",
+          "denominator": 9,
+          "numerator": 8,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": 88.89
+        },
+        {
+          "organization_id": "bc42eb0c-2ce9-5cf3-af4f-00dc48d8211e",
+          "campaign_id": "defensa-software-activa",
+          "population": "accepted",
+          "metric": "clicked_unique",
+          "unit": "unique_recipients",
+          "denominator": 9,
+          "numerator": 1,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": 11.11
+        },
+        {
+          "organization_id": "bc42eb0c-2ce9-5cf3-af4f-00dc48d8211e",
+          "campaign_id": "defensa-software-activa",
+          "population": "accepted",
+          "metric": "delivered_unique",
+          "unit": "unique_recipients",
+          "denominator": 9,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": 0.0
+        },
+        {
+          "organization_id": "bc42eb0c-2ce9-5cf3-af4f-00dc48d8211e",
+          "campaign_id": "defensa-software-activa",
+          "population": "accepted",
+          "metric": "opened_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bc42eb0c-2ce9-5cf3-af4f-00dc48d8211e",
+          "campaign_id": "defensa-software-activa",
+          "population": "accepted",
+          "metric": "clicked_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bc42eb0c-2ce9-5cf3-af4f-00dc48d8211e",
+          "campaign_id": "defensa-software-activa",
+          "population": "accepted",
+          "metric": "delivered_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bc42eb0c-2ce9-5cf3-af4f-00dc48d8211e",
+          "campaign_id": "defensa-software-activa",
+          "population": "delivered",
+          "metric": "opened_unique",
+          "unit": "deliveries",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bc42eb0c-2ce9-5cf3-af4f-00dc48d8211e",
+          "campaign_id": "defensa-software-activa",
+          "population": "delivered",
+          "metric": "clicked_unique",
+          "unit": "deliveries",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bc42eb0c-2ce9-5cf3-af4f-00dc48d8211e",
+          "campaign_id": "defensa-software-activa",
+          "population": "delivered",
+          "metric": "delivered_unique",
+          "unit": "deliveries",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bc42eb0c-2ce9-5cf3-af4f-00dc48d8211e",
+          "campaign_id": "defensa-software-activa",
+          "population": "delivered",
+          "metric": "opened_unique",
+          "unit": "unique_recipients",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bc42eb0c-2ce9-5cf3-af4f-00dc48d8211e",
+          "campaign_id": "defensa-software-activa",
+          "population": "delivered",
+          "metric": "clicked_unique",
+          "unit": "unique_recipients",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bc42eb0c-2ce9-5cf3-af4f-00dc48d8211e",
+          "campaign_id": "defensa-software-activa",
+          "population": "delivered",
+          "metric": "delivered_unique",
+          "unit": "unique_recipients",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bc42eb0c-2ce9-5cf3-af4f-00dc48d8211e",
+          "campaign_id": "defensa-software-activa",
+          "population": "delivered",
+          "metric": "opened_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bc42eb0c-2ce9-5cf3-af4f-00dc48d8211e",
+          "campaign_id": "defensa-software-activa",
+          "population": "delivered",
+          "metric": "clicked_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bc42eb0c-2ce9-5cf3-af4f-00dc48d8211e",
+          "campaign_id": "defensa-software-activa",
+          "population": "delivered",
+          "metric": "delivered_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-11-06T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        }
+      ]
+    },
+    "reaction_time": {
+      "individual_clickers": 1,
+      "inferred_open_clickers": 0,
+      "clickers_with_valid_send": 1,
+      "minimum_clickers": 5,
+      "median_open_to_click_seconds": null,
+      "first_hour_click_percent": null,
+      "median_status": "insufficient_sample",
+      "first_hour_status": "insufficient_sample",
+      "scope": "campaign",
+      "event_scope": "all_recorded_events"
+    }
+  },
+  "defensa-software-borrador": {
+    "total": {
+      "delivery_count": 0,
+      "delivery_statuses": {},
+      "accepted_deliveries": 0,
+      "delivered_deliveries": 0,
+      "events": {},
+      "provider_receipts": {},
+      "unique_recipients": 0,
+      "individual_recipients": 0,
+      "shared_mailboxes": 0,
+      "rates": []
+    },
+    "reaction_time": {
+      "individual_clickers": 0,
+      "inferred_open_clickers": 0,
+      "clickers_with_valid_send": 0,
+      "minimum_clickers": 5,
+      "median_open_to_click_seconds": null,
+      "first_hour_click_percent": null,
+      "median_status": "insufficient_sample",
+      "first_hour_status": "insufficient_sample",
+      "scope": "campaign",
+      "event_scope": "all_recorded_events"
+    }
+  },
+  "defensa-software-previa": {
+    "total": {
+      "delivery_count": 18,
+      "delivery_statuses": {
+        "sent": 18
+      },
+      "accepted_deliveries": 18,
+      "delivered_deliveries": 0,
+      "events": {
+        "click": {
+          "events": 1,
+          "recipients": 1
+        },
+        "open": {
+          "events": 16,
+          "recipients": 16
+        },
+        "sent": {
+          "events": 18,
+          "recipients": 18
+        }
+      },
+      "provider_receipts": {},
+      "unique_recipients": 18,
+      "individual_recipients": 18,
+      "shared_mailboxes": 0,
+      "rates": [
+        {
+          "organization_id": "bc42eb0c-2ce9-5cf3-af4f-00dc48d8211e",
+          "campaign_id": "defensa-software-previa",
+          "population": "accepted",
+          "metric": "opened_unique",
+          "unit": "deliveries",
+          "denominator": 18,
+          "numerator": 16,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 88.89
+        },
+        {
+          "organization_id": "bc42eb0c-2ce9-5cf3-af4f-00dc48d8211e",
+          "campaign_id": "defensa-software-previa",
+          "population": "accepted",
+          "metric": "clicked_unique",
+          "unit": "deliveries",
+          "denominator": 18,
+          "numerator": 1,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 5.56
+        },
+        {
+          "organization_id": "bc42eb0c-2ce9-5cf3-af4f-00dc48d8211e",
+          "campaign_id": "defensa-software-previa",
+          "population": "accepted",
+          "metric": "delivered_unique",
+          "unit": "deliveries",
+          "denominator": 18,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 0.0
+        },
+        {
+          "organization_id": "bc42eb0c-2ce9-5cf3-af4f-00dc48d8211e",
+          "campaign_id": "defensa-software-previa",
+          "population": "accepted",
+          "metric": "opened_unique",
+          "unit": "unique_recipients",
+          "denominator": 18,
+          "numerator": 16,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 88.89
+        },
+        {
+          "organization_id": "bc42eb0c-2ce9-5cf3-af4f-00dc48d8211e",
+          "campaign_id": "defensa-software-previa",
+          "population": "accepted",
+          "metric": "clicked_unique",
+          "unit": "unique_recipients",
+          "denominator": 18,
+          "numerator": 1,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 5.56
+        },
+        {
+          "organization_id": "bc42eb0c-2ce9-5cf3-af4f-00dc48d8211e",
+          "campaign_id": "defensa-software-previa",
+          "population": "accepted",
+          "metric": "delivered_unique",
+          "unit": "unique_recipients",
+          "denominator": 18,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": 0.0
+        },
+        {
+          "organization_id": "bc42eb0c-2ce9-5cf3-af4f-00dc48d8211e",
+          "campaign_id": "defensa-software-previa",
+          "population": "accepted",
+          "metric": "opened_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bc42eb0c-2ce9-5cf3-af4f-00dc48d8211e",
+          "campaign_id": "defensa-software-previa",
+          "population": "accepted",
+          "metric": "clicked_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bc42eb0c-2ce9-5cf3-af4f-00dc48d8211e",
+          "campaign_id": "defensa-software-previa",
+          "population": "accepted",
+          "metric": "delivered_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bc42eb0c-2ce9-5cf3-af4f-00dc48d8211e",
+          "campaign_id": "defensa-software-previa",
+          "population": "delivered",
+          "metric": "opened_unique",
+          "unit": "deliveries",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bc42eb0c-2ce9-5cf3-af4f-00dc48d8211e",
+          "campaign_id": "defensa-software-previa",
+          "population": "delivered",
+          "metric": "clicked_unique",
+          "unit": "deliveries",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bc42eb0c-2ce9-5cf3-af4f-00dc48d8211e",
+          "campaign_id": "defensa-software-previa",
+          "population": "delivered",
+          "metric": "delivered_unique",
+          "unit": "deliveries",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bc42eb0c-2ce9-5cf3-af4f-00dc48d8211e",
+          "campaign_id": "defensa-software-previa",
+          "population": "delivered",
+          "metric": "opened_unique",
+          "unit": "unique_recipients",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bc42eb0c-2ce9-5cf3-af4f-00dc48d8211e",
+          "campaign_id": "defensa-software-previa",
+          "population": "delivered",
+          "metric": "clicked_unique",
+          "unit": "unique_recipients",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bc42eb0c-2ce9-5cf3-af4f-00dc48d8211e",
+          "campaign_id": "defensa-software-previa",
+          "population": "delivered",
+          "metric": "delivered_unique",
+          "unit": "unique_recipients",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bc42eb0c-2ce9-5cf3-af4f-00dc48d8211e",
+          "campaign_id": "defensa-software-previa",
+          "population": "delivered",
+          "metric": "opened_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bc42eb0c-2ce9-5cf3-af4f-00dc48d8211e",
+          "campaign_id": "defensa-software-previa",
+          "population": "delivered",
+          "metric": "clicked_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        },
+        {
+          "organization_id": "bc42eb0c-2ce9-5cf3-af4f-00dc48d8211e",
+          "campaign_id": "defensa-software-previa",
+          "population": "delivered",
+          "metric": "delivered_unique",
+          "unit": "shared_mailboxes",
+          "denominator": 0,
+          "numerator": 0,
+          "period_start": "2026-10-13T12:00:00Z",
+          "scope": "campaign",
+          "percent": null
+        }
+      ]
+    },
+    "reaction_time": {
+      "individual_clickers": 1,
+      "inferred_open_clickers": 0,
+      "clickers_with_valid_send": 1,
+      "minimum_clickers": 5,
+      "median_open_to_click_seconds": null,
+      "first_hour_click_percent": null,
+      "median_status": "insufficient_sample",
+      "first_hour_status": "insufficient_sample",
+      "scope": "campaign",
+      "event_scope": "all_recorded_events"
+    },
+    "report": {
+      "campaign_id": "defensa-software-previa",
+      "campaign_name": "Herramientas de trabajo · resultados",
+      "organization_name": "Vértice Sur Software",
+      "authorized_start_at": "2026-10-13T12:00:00+00:00",
+      "authorized_end_at": "2026-10-14T21:00:00+00:00",
+      "results_close_at": "2026-10-17T21:00:00+00:00",
+      "participant_count": 18,
+      "planned_deliveries": 18,
+      "sent_deliveries": 18,
+      "failed_deliveries": 0,
+      "open_events": 16,
+      "unique_openers": 16,
+      "click_events": 1,
+      "unique_clickers": 1,
+      "individual_recipient_count": 18,
+      "shared_mailbox_count": 0,
+      "bounce_events": 0,
+      "unique_bounced_recipients": 0,
+      "execution_mode": "local_safe",
+      "results_close_mode": "automatic",
+      "results_close_reason": "Cierre de medición sintética para defensa",
+      "last_sent_at": "2026-10-13T13:17:00+00:00",
+      "hooklight_risk_score": 35,
+      "area_segments": [
+        {
+          "label": "Administración",
+          "sent_users": 5,
+          "click_users": 1
+        },
+        {
+          "label": "Atención al público",
+          "sent_users": 4,
+          "click_users": 0
+        },
+        {
+          "label": "Operaciones",
+          "sent_users": 5,
+          "click_users": 0
+        },
+        {
+          "label": "Tecnología",
+          "sent_users": 4,
+          "click_users": 0
+        }
+      ],
+      "age_segments": [
+        {
+          "label": "18-25",
+          "sent_users": 5,
+          "click_users": 1
+        },
+        {
+          "label": "26-35",
+          "sent_users": 5,
+          "click_users": 0
+        },
+        {
+          "label": "36-45",
+          "sent_users": 4,
+          "click_users": 0
+        },
+        {
+          "label": "46-55",
+          "sent_users": 4,
+          "click_users": 0
+        }
+      ],
+      "authorization_id": "90d27346-ef6d-51b8-aa3a-0578145fcbe2",
+      "retention_days": 90,
+      "click_timeline": [],
+      "organization_cuit": "30987543511",
+      "site_segments": []
+    }
+  }
+}
