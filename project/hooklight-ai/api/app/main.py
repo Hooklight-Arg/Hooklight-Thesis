@@ -2078,7 +2078,7 @@ async def secure_unhandled_error(request: Request, exc: Exception):
 
 @app.get('/assets/{security_asset}', include_in_schema=False)
 def security_ui_asset(security_asset: str):
-    allowed={'ui-style-values.js':'text/javascript','review-confirmation.js':'text/javascript','review-confirmation.css':'text/css'}
+    allowed={'inert-preview.js':'text/javascript','ui-style-values.js':'text/javascript','review-confirmation.js':'text/javascript','review-confirmation.css':'text/css'}
     if security_asset not in allowed:
         raise HTTPException(404,'Archivo no disponible.')
     return FileResponse(STATIC_DIR/security_asset,media_type=allowed[security_asset])

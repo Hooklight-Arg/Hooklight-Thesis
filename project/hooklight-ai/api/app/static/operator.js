@@ -33,10 +33,6 @@ function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>'"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" })[char]);
 }
 
-function safePreviewDocument(html) {
-  const policy = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">`;
-  return /<head(?:\s[^>]*)?>/i.test(html) ? html.replace(/(<head(?:\s[^>]*)?>)/i, `$1${policy}`) : `${policy}${html}`;
-}
 
 function formatDate(value) {
   if (!value) return "—";
@@ -757,7 +753,7 @@ document.addEventListener("click", (event) => {
   const reveal = event.target.closest("[data-reveal-recipients]");
   if (reveal) requestOperatorInput({ title: "Consultar detalle individual", label: "Motivo concreto", required: true, minLength: 5, confirmLabel: "Consultar" }).then((reason) => { if (reason !== null) return loadIntakeDetail(reveal.dataset.revealRecipients, true, reason); }).catch(handleError);
   const toggle = event.target.closest("[data-toggle-draft]");
-  if (toggle) { const card = document.querySelector(`[data-draft-card="${CSS.escape(toggle.dataset.toggleDraft)}"]`); card.classList.toggle("open"); const draft = state.drafts.find((item) => item.id === toggle.dataset.toggleDraft); const frame = card.querySelector("iframe"); if (frame && !frame.srcdoc) frame.srcdoc = safePreviewDocument(draft.html_body); }
+  if (toggle) { const card = document.querySelector(`[data-draft-card="${CSS.escape(toggle.dataset.toggleDraft)}"]`); card.classList.toggle("open"); const draft = state.drafts.find((item) => item.id === toggle.dataset.toggleDraft); const frame = card.querySelector("iframe"); if (frame && !frame.srcdoc) HooklightInertPreview.mount(frame,draft.html_body); }
   const edit = event.target.closest("[data-edit-draft]");
   if (edit) openDraftEditor(edit.dataset.editDraft);
   const batch = event.target.closest("[data-draft-action]");

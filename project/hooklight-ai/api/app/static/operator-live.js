@@ -45,7 +45,7 @@ async function reviewLiveTest() {
   const c = preview.content;
   const target = document.querySelector('#live-review');
   target.innerHTML = `<h2>${escapeHtml(HooklightNavigation.human({kind:'campaign',name:preview.campaign_name}))}</h2><p><strong>Destinatario único:</strong> ${escapeHtml(c.recipient)}</p><p><strong>Remitente efectivo:</strong> ${escapeHtml(c.sender_name)} &lt;${escapeHtml(c.sender_email)}&gt;</p><p><strong>Asunto:</strong> ${escapeHtml(c.subject)}</p><p><strong>Origen:</strong> ${escapeHtml(c.generation_mode)} · ${escapeHtml(c.provider || 'fallback')} · ${escapeHtml(c.model || 'sin modelo')}</p><p><strong>Transporte previsto: MAILGUN REAL</strong> · modo actual ${escapeHtml(preview.runtime_mode)} · ${escapeHtml(preview.state)}</p><p><strong>URL pública:</strong> ${escapeHtml(preview.tracking_base_url || 'Pendiente de túnel; los marcadores del borrador no son enlaces enviables')}</p><p>Previsualización aislada: no carga el píxel ni registra clics.</p><iframe sandbox title="Correo exacto de la prueba, vista sin tracking" style="width:100%;height:420px;border:1px solid #d6dce5"></iframe><details><summary>Ver HTML y CTA del mensaje</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details>`;
-  target.querySelector('iframe').srcdoc = safePreviewDocument(preview.html_preview);
+  HooklightInertPreview.mount(target.querySelector('iframe'),preview.html_preview);
   target.querySelector('pre').textContent = preview.html_preview;
   document.querySelector('#live-blockers').textContent = preview.blocking_reasons.join(' · ') || 'Requisitos completos. El envío requiere tu confirmación escrita.';
   document.querySelector('#live-approve').disabled = preview.state !== 'draft' || c.generation_mode !== 'ai_provider';

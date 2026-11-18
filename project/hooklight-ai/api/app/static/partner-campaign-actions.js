@@ -126,7 +126,7 @@ function createPartnerCampaignActions({api, escapeHtml:E}) {
       '<p class="invitation-message" role="status" aria-live="polite"></p></div>';
     const message = host.querySelector('.invitation-message[role=status]');
     host.querySelectorAll('iframe[data-preview]').forEach(frame => {
-      frame.srcdoc = emails.find(e => e.id === frame.dataset.preview)?.preview_html || '';
+      HooklightInertPreview.mount(frame,emails.find(e => e.id === frame.dataset.preview)?.preview_html || '');
     });
     const run = async (button, label, call) => {
       host.querySelectorAll('[data-pa]').forEach(b => b.disabled = true);

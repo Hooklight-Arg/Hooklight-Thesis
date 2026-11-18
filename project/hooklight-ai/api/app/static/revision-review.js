@@ -1,20 +1,4 @@
 /* B07: adaptation of the existing review panel, no execution controls. */
-function revisionPreviewDocument(html) {
-  const parsed = new DOMParser().parseFromString(html, 'text/html');
-  parsed.querySelectorAll('script,iframe,object,embed,form,input,button,link,base,meta').forEach(node => node.remove());
-  parsed.querySelectorAll('*').forEach(node => {
-    [...node.attributes].forEach(attribute => {
-      if (/^on/i.test(attribute.name) || ['srcset', 'action', 'formaction', 'ping', 'target'].includes(attribute.name)) node.removeAttribute(attribute.name);
-      if (attribute.name === 'src' && !attribute.value.startsWith('data:')) node.removeAttribute('src');
-    });
-    if (node.hasAttribute('href')) node.removeAttribute('href');
-  });
-  const policy = parsed.createElement('meta');
-  policy.httpEquiv = 'Content-Security-Policy';
-  policy.content = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'";
-  parsed.head.prepend(policy);
-  return '<!doctype html>' + parsed.documentElement.outerHTML;
-}
 
 function researchEvidenceMarkup(evidence, escapeHtml) {
   const E=escapeHtml;
@@ -41,7 +25,7 @@ function createRevisionReviewController({ api, context, ask, escapeHtml, statusL
   const current = (ticket,identity) => ticket === epoch && identity === scope();
   const base = email => `/v1/operator/campaigns/${encodeURIComponent(campaign)}/emails/${encodeURIComponent(email)}`;
   function reset() { epoch++; campaign = ''; pending = null; busy = false; host.replaceChildren(); host.hidden = true; }
-  function clearSensitive() { host.querySelectorAll('iframe').forEach(frame => { frame.srcdoc = ''; }); }
+  function clearSensitive() { host.querySelectorAll('iframe').forEach(frame => { HooklightInertPreview.clear(frame); }); }
   function lock(value) { busy = value; host.querySelectorAll('button,select,textarea').forEach(node => { node.disabled = value; }); }
   function effectiveLabel(effective) {
     if (!effective.approval) return 'Sin revisión efectiva aprobada';
@@ -93,8 +77,8 @@ function createRevisionReviewController({ api, context, ask, escapeHtml, statusL
       const research=document.createElement('div');
       research.innerHTML=researchEvidenceMarkup(result.revision.generation_info?.artifacts?.[artifact.artifact_id]?.research_evidence,escapeHtml);
       panel.querySelector('[data-artifact-sender]').append(research);
-      frames[0].srcdoc = revisionPreviewDocument(artifact.content.html_body);
-      frames[1].srcdoc = revisionPreviewDocument(artifact.content.landing_html);
+      HooklightInertPreview.mount(frames[0],artifact.content.html_body);
+      HooklightInertPreview.mount(frames[1],artifact.content.landing_html);
     };
     panel.querySelector('[data-review-artifact]').addEventListener('change',chooseArtifact);
     chooseArtifact();

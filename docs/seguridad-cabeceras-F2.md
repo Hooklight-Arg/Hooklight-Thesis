@@ -4,6 +4,8 @@ La migración `100_protect_organization_memberships.sql` habilita y fuerza RLS. 
 
 La API aplica CSP, `nosniff`, `DENY`, `strict-origin-when-cross-origin` y Permissions-Policy. Las páginas con capacidades mantienen `no-referrer` y `no-store`. La CSP autoriza por hash el contenido estático distribuido; los valores variables de gráficos y colores se aplican mediante propiedades CSS tipadas, sin ejecutar declaraciones del servidor. No se autoriza `unsafe-inline` ni `unsafe-eval`. Las fuentes de Google y las imágenes HTTPS se permiten; los scripts de CDN se permiten únicamente en la documentación de FastAPI.
 
+Las vistas de correo usan `inert-preview.js`: retiran contenido activo, enlaces y recursos externos antes de insertarlo, y conservan los estilos mediante CSSOM en el documento aislado. El sandbox permite el mismo origen para que el código del panel aplique esos estilos, pero **nunca permite scripts**. La política del documento de vista previa parte de `default-src 'none'`, con imágenes raster embebidas como única excepción. La regresión de navegador se ejecuta con `HOOKLIGHT_CSP_QA_BASE=<URL de QA aislado> node project/hooklight-ai/api/tests/inert_preview_csp_ui.cjs`, con Playwright disponible; `HOOKLIGHT_QA_BROWSER` permite indicar el ejecutable de Chromium.
+
 ## Imagen web y próxima instalación
 
 `docker build -f project/Dockerfile.web -t <imagen-web> project` prepara una imagen con el servidor de cabeceras. Su entrada es `python /app/serve_public_web.py --directory /web --port 8765`. En una instalación aprobada hay que **retirar el override `python -m http.server`** del servicio web; ese servidor anterior no aplica cabeceras. F2 no cambió el Compose LOCAL ni instaló ninguna imagen.
