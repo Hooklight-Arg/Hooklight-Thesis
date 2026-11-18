@@ -73,7 +73,7 @@ const staticRoot=path.resolve(__dirname,'../app/static');
   await count(33);assert.equal(await page.locator('[data-pending-page-size]').inputValue(),'15');assert.equal(await page.locator('.pending-card').count(),15);assert.equal(await page.locator('[data-review-type]').count(),2);assert.equal(await page.locator('[data-review-sub]').count(),0);
   assert.equal(await page.locator('#navigation-title').textContent(),'Pendientes');assert.equal(await page.locator('#navigation-description').textContent(),'Todo lo que espera tu revisión. Lo más urgente, primero.');
   const pendingSearch=page.locator('[data-pending-search]');
-  assert.equal(await pendingSearch.getAttribute('type'),'search');assert.equal(await pendingSearch.getAttribute('autocomplete'),'off');assert.equal(await pendingSearch.getAttribute('name'),'buscar-pendientes');
+  assert.equal(await pendingSearch.getAttribute('type'),'search');assert.equal(await pendingSearch.getAttribute('autocomplete'),'off');assert.equal(await pendingSearch.getAttribute('name'),'q');
   await pendingSearch.pressSequentially('Operaciones');await count(1);assert.deepEqual(await page.locator('.pending-card h3').allTextContents(),['Operaciones seguras']);
   await pendingSearch.fill('');await count(33);await pendingSearch.pressSequentially('Empresa 29');await count(1);assert.deepEqual(await page.locator('.pending-card h3').allTextContents(),['Empresa 29']);
   await pendingSearch.evaluate(input=>{input.value='';input.dispatchEvent(new Event('search',{bubbles:true}));});await count(33);

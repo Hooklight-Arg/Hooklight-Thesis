@@ -38,7 +38,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
    await page.locator('[name=email_setup_type][value=external_service]').check();await page.locator('[name=recipient_mode][value=individual]').check();
    for(const [name,value] of Object.entries({contact_name:'Ana Ejemplo',contact_role:'Responsable',contact_email:'ana@example.org'}))await page.locator(`[name=${name}]`).fill(value);
    await page.locator('#custom-system-name').fill('Portal sintético');await page.locator('#add-system').click();
-   for(const [name,value] of Object.entries({first_name:'Eva',last_name:'Ejemplo',email:'eva@example.org',area:'Soporte',role:'Analista',age:'30'}))await page.locator(`#participants [data-field=${name}]`).fill(value);
+   for(const [name,value] of Object.entries({first_name:'Eva',last_name:'Ejemplo',email:'eva@example.org',area:'Soporte',role:'Analista',age:'26-35'})){const field=page.locator(`#participants [data-field=${name}]`);if(name==='age')await field.selectOption(value);else await field.fill(value);};
    const today=await page.locator('#allowed-start-date').getAttribute('min');await page.locator('#allowed-start-date').fill(today);await page.locator('#allowed-end-date').fill(today);
    const popup=context.waitForEvent('page');await page.locator('#detailed-information-link').click();await (await popup).close();
    await page.locator('[name=participants_informed]').check();await page.locator('[name=authorization_confirmed]').check();await page.locator('button[type=submit]').click();

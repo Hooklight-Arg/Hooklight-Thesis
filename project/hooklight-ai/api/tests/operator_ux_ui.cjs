@@ -80,9 +80,9 @@ const resources=[resource('organization',orgA,orgA),resource('organization',orgB
       await page.locator('#local-email').waitFor({state:'visible'});
       assert.ok(!(await page.locator('#auth-view').innerText()).includes('SIMULATOR'));
       await screenshot('login');
-      await page.getByRole('button',{name:'¿Olvidaste tu contraseña?',exact:true}).click();
+      await page.getByRole('link',{name:'¿Olvidaste tu contraseña?',exact:true}).click();
       assert.ok((await page.locator('#password-help').innerText()).includes('todavía no está disponible'));
-      await page.getByRole('button',{name:'¿Olvidaste tu contraseña?',exact:true}).click();
+      await page.getByRole('link',{name:'¿Olvidaste tu contraseña?',exact:true}).click();
       await page.locator('#local-email').fill('fixture@example.test');await page.locator('#local-password').fill('SyntheticPassword123!');await page.getByRole('button',{name:'Ingresar',exact:true}).click();await settled();await title('Inicio');
       assert.equal(user.organization_id,null);await clean();await screenshot('inicio');
       assert.deepEqual(await page.locator('#header-navigation a').allTextContents(),['Inicio','Organizaciones','Campañas','Solicitudes','Actividad']);

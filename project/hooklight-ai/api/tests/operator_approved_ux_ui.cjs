@@ -61,9 +61,10 @@ const staticRoot=path.resolve(__dirname,'../app/static');
   assert.equal(await page.locator('[data-scenario],select[data-review-state],select[data-review-type],select[name=classification]').count(),0);
   assert.equal(await page.locator('.review-list .resource-row').count(),9);
   assert.match(await page.locator('.review-list .resource-row').first().textContent(),/Solicitud de la cooperativa/);
-  await page.locator('[data-review-type=organizations]').click();assert.equal(await page.locator('.review-list .resource-row').count(),3);
-  await page.locator('[data-review-type=campaigns]').click();assert.equal(await page.locator('.review-list .resource-row').count(),6);
-  await page.reload();await page.locator('[data-review-type]').first().waitFor();await settled();assert.equal(await page.locator('[data-review-type][aria-pressed=true]').count(),2);assert.equal(await page.locator('.review-list .resource-row').count(),6);
+  // Organization work includes both company reviews and enrollment requests.
+  await page.locator('[data-review-type=organizations]').click();assert.equal(await page.locator('.review-list .resource-row').count(),6);
+  await page.locator('[data-review-type=campaigns]').click();assert.equal(await page.locator('.review-list .resource-row').count(),9);
+  await page.reload();await page.locator('[data-review-type]').first().waitFor();await settled();assert.equal(await page.locator('[data-review-type][aria-pressed=true]').count(),2);assert.equal(await page.locator('.review-list .resource-row').count(),9);
   await page.locator('[data-review-type=organizations]').click();assert.equal(await page.locator('.review-list .resource-row').count(),3);await page.locator('[data-review-type=campaigns]').click();assert.equal(await page.locator('.review-list .resource-row').count(),9);
   for(const theme of ['dark','light']){
    if(theme==='light')await page.locator('#theme-toggle').click();
