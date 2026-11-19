@@ -56,9 +56,12 @@ function createOrganizationDetail({api,context,onError,onDeleted,onNewCampaign,o
     const v=epoch;await refresh(v);return true;
   }
   async function refresh(v=epoch){
-    const next=await api(base());if(!current(v))return;
-    let detail=null;if(resource.kind!=='organization')detail=await api(base()+'/requests/'+encodeURIComponent(resource.id));
-    if(!current(v))return;data=next;request=detail;render();
+    const next=await api(base());if(!current(v))return;data=next;
+    if(resource.kind!=='organization'){
+      const panel=document.createElement('div');
+      await HooklightNavigation.panelRead(panel,'Solicitud de simulación',async()=>{const detail=await api(base()+'/requests/'+encodeURIComponent(resource.id));if(!current(v))return;request=detail;render();},()=>current(v));
+      if(current(v)&&panel.childNodes.length){request=null;render();root.querySelector('#od-pane').replaceChildren(panel);root.querySelector('.heading-actions')?.remove();}
+    }else{request=null;render();}
   }
   function render(){
     if(!root||!data)return;

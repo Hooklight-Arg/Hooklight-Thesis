@@ -50,21 +50,26 @@ def _access(principal, *, write=False):
         raise OperatorRepositoryError('Las altas y cambios de correos están deshabilitados.', status_code=404)
 
 
+def email_changes_allowed(cursor, campaign):
+    """The same capability for recipient reads and email mutation guards."""
+    if (os.getenv('HOOKLIGHT_CAMPAIGN_DETAIL_ENABLED', 'false').lower() in {'true', '1', 'yes'}
+            and campaign['status'] in {'draft', 'approved', 'scheduled', 'running'}
+            and campaign['results_closed_at'] is None and campaign['execution_mode'] == 'local_safe'):
+        return True
+    cursor.execute('SELECT EXISTS(SELECT 1 FROM campaign_deliveries WHERE campaign_id=%s)', (campaign['id'],))
+    return (campaign['status'] == 'draft' and not campaign['is_active']
+            and campaign['execution_mode'] in {'local_safe', 'local_live_test'}
+            and campaign['results_closed_at'] is None and not cursor.fetchone()['exists'])
+
+
 def _campaign(cursor, campaign_id, *, editable=False):
     cursor.execute('''SELECT id,name,organization_id::text,status,is_active,execution_mode,
         results_closed_at FROM campaigns WHERE id=%s FOR SHARE''', (campaign_id,))
     campaign = cursor.fetchone()
     if campaign is None:
         raise OperatorRepositoryError('La campaña no existe en esta organización.', status_code=404)
-    if editable:
-        from .campaign_controls import settings
-        if os.getenv('HOOKLIGHT_CAMPAIGN_DETAIL_ENABLED','false').lower() in {'true','1','yes'} and campaign['status'] in {'draft','approved','scheduled','running'} and campaign['results_closed_at'] is None and campaign['execution_mode']=='local_safe':
-            return campaign
-        cursor.execute('SELECT EXISTS(SELECT 1 FROM campaign_deliveries WHERE campaign_id=%s)', (campaign_id,))
-        has_deliveries = cursor.fetchone()['exists']
-        if (campaign['status'] != 'draft' or campaign['is_active'] or campaign['execution_mode'] not in {'local_safe','local_live_test'}
-                or campaign['results_closed_at'] is not None or has_deliveries):
-            raise OperatorRepositoryError('La campaña no admite cambios de correos; conserva su lectura compatible.', status_code=409)
+    if editable and not email_changes_allowed(cursor, campaign):
+        raise OperatorRepositoryError('La campaña no admite cambios de correos; conserva su lectura compatible.', status_code=409)
     return campaign
 
 

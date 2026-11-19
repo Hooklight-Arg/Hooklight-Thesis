@@ -350,7 +350,22 @@
     }
     paint(0);
   }
-  const model = {route,href,human,campaignTab,activity,activityDate,filterActivity,activityGroup,activityGroups,reviewType,reviewPriority,compareReview,groupReview,filterReview,pendingHref,reviewLabels,activityActions:Object.keys(activityTypes),homeAlert,activityRow,activityTimeline,pagination,paginateRows};
+  // A secondary read owns only its panel, including retry and cancellation.
+  async function panelRead(host,label,load,current=()=>host.isConnected) {
+    try {return await load();}
+    catch(error){
+      if(!current()||error.name==='AbortError')return;
+      host.hidden=false;host.replaceChildren();
+      const box=document.createElement(host.tagName==='UL'?'li':'article');box.className='detail-panel panel-read-error';
+      const title=document.createElement('h2');title.textContent=label;
+      const message=document.createElement('p');message.setAttribute('role','status');
+      message.textContent=[403,404].includes(error.status)?'Este apartado no está disponible para esta cuenta.':error.status===409?error.message:'No se pudo cargar este apartado. Podés volver a intentarlo.';
+      const retry=document.createElement('button');retry.type='button';retry.className='button secondary';retry.textContent='Volver a intentar';
+      retry.onclick=()=>{if(current())panelRead(host,label,load,current);};
+      box.append(title,message,retry);host.append(box);
+    }
+  }
+  const model = {panelRead,route,href,human,campaignTab,activity,activityDate,filterActivity,activityGroup,activityGroups,reviewType,reviewPriority,compareReview,groupReview,filterReview,pendingHref,reviewLabels,activityActions:Object.keys(activityTypes),homeAlert,activityRow,activityTimeline,pagination,paginateRows};
   if (typeof module !== 'undefined' && module.exports) module.exports = model;
   else root.HooklightNavigation = model;
 })(typeof window === 'undefined' ? globalThis : window);
@@ -821,8 +836,7 @@ function createOperatorNavigation({api,state,setToken,invalidate,activateSection
   async function emailWorkspace(value,version,r) {
     const email=value.kind==='email'?value:parents.find(p=>p.kind==='email');
     const campaign=parents.find(p=>p.kind==='campaign');
-    const editable=internal()&&!['completed','cancelled'].includes(campaign?.state)&&!campaign?.metadata?.results_closed_at;
-    if(!editable)el('navigation-actions').replaceChildren();
+    let editable=false,reviewReferences=false;
     el('main-content').classList.add('is-email-detail');
     el('workspace-tabs').hidden=true;
     el('navigation-description').textContent='Revisión individual · '+N.human(campaign||{kind:'campaign',name:value.campaign_name});
@@ -833,17 +847,18 @@ function createOperatorNavigation({api,state,setToken,invalidate,activateSection
     const note=document.createElement('p');note.className='help-copy';note.textContent='Revisá el contenido, sus destinatarios y el historial de este correo. La aprobación individual queda registrada para la revisión de la campaña.';intro.append(note);host.append(intro);
     emailHost.replaceChildren();host.append(emailHost);
     const latest=email.metadata?.latest_revision_id,count=email.metadata?.revision_count||0;
-    if(count&&latest)await singleReviewer.loadSingle(email.campaign_id,email.id,value.kind==='revision'?value.id:null,latest,count);
+    if(count&&latest)await N.panelRead(emailHost,'Contenido del correo',()=>singleReviewer.loadSingle(email.campaign_id,email.id,value.kind==='revision'?value.id:null,latest,count),()=>version===generation);
     else emailHost.innerHTML='<div class="detail-panel"><h2>Contenido</h2><p>Todavía no hay contenido generado para este correo.</p></div>';
     if(version!==generation)return;
     const recipients=document.createElement('div');host.append(recipients);
-    await flow.recipients(recipients,email,editable&&canCreate());
+    await N.panelRead(recipients,'Destinatarios de este correo',async()=>{editable=await flow.recipients(recipients,email,canCreate(),capability=>{reviewReferences=capability.can_review_references===true;});},()=>version===generation);
     if(version!==generation)return;
-    if(editable&&value.kind==='email'){
+    if(!editable)el('navigation-actions').replaceChildren();
+    if((editable||reviewReferences)&&value.kind==='email'){
       const tools=document.createElement('details');tools.className='detail-panel email-generation';tools.open=!count;
       const title=document.createElement('summary');title.textContent=count?'Generar una nueva versión':'Generar contenido';tools.append(title);
       const body=document.createElement('div');tools.append(body);host.append(tools);
-      await flow.generation(body,email,true);
+      await N.panelRead(body,'Nueva versión',()=>flow.generation(body,email,true),()=>version===generation);
     }
   }
   async function resolve(r,version) {
@@ -862,7 +877,7 @@ function createOperatorNavigation({api,state,setToken,invalidate,activateSection
       el('navigation-panel').dataset.kind='request';el('navigation-kind').textContent='Solicitud';el('navigation-description').textContent='Revisá los datos antes de crear o vincular una organización.';
       el('navigation-back').hidden=false;el('navigation-back').textContent='← Volver';el('navigation-back').href='#/review?type=organizations';
       el('breadcrumbs').innerHTML='<a href="#/global">Hooklight</a><span>›</span><a href="#/review?type=organizations">Pendientes</a><span>›</span><span>Solicitud recibida</span>';
-      await flow.request(el('navigation-results'),r.id);if(version===generation)await pendingDetail({kind:'request',id:r.id},version);return;
+      await flow.request(el('navigation-results'),r.id);if(version===generation){const extra=document.createElement('div');el('navigation-results').append(extra);await N.panelRead(extra,'Estado de la solicitud',()=>pendingDetail({kind:'request',id:r.id},version),()=>version===generation);}return;
     }
     if(isAdmin())await context(null,version);
     else if(r.kind==='organization'||r.organization_id)await context(r.kind==='organization'?r.id:r.organization_id,version);
@@ -915,7 +930,7 @@ function createOperatorNavigation({api,state,setToken,invalidate,activateSection
       if(!isAdmin())throw new Error('Sección no disponible.');
       el('navigation-description').textContent='Revisá los datos y registrá la decisión sobre esta organización.';
       el('navigation-back').href='#/review?type=organizations';
-      await organizationAdmin(value,version);if(version===generation)await pendingDetail(value,version);return;
+      await organizationAdmin(value,version);if(version===generation){const extra=document.createElement('div');el('navigation-results').append(extra);await N.panelRead(extra,'Estado de revisión',()=>pendingDetail(value,version),()=>version===generation);}return;
     }
     if(value.kind==='organization'&&r.tab&&r.tab!=='overview') {
       if(r.tab==='monitoring'&&isAdmin()){await metrics(value.id,version);return;}
@@ -929,7 +944,7 @@ function createOperatorNavigation({api,state,setToken,invalidate,activateSection
       activateSection(r.tab);
       for(const id of ['draft-campaign-id','monitoring-campaign-id'])el(id).value=value.campaign_id||value.id;
       if(r.tab==='schedule'){await manifestSchedule.load();el('schedule-campaign-id').value=value.campaign_id||value.id;await manifestSchedule.choose();await flow.execution(el('mailpit-execution'),value.campaign_id||value.id);}
-      if(r.tab==='live'){await loadLiveTests();el('live-campaign').value=value.campaign_id||value.id;await reviewLiveTest();}
+      if(r.tab==='live'){await loadLiveTests();if(version!==generation)return;el('live-campaign').value=value.campaign_id||value.id;await N.panelRead(el('live-review'),'Vista previa de la prueba',()=>reviewLiveTest(),()=>version===generation);}
       if(r.tab==='drafts')await loadDrafts(value.campaign_id||value.id);
       if(r.tab==='monitoring')await loadMonitoring(value.campaign_id||value.id);
       return;
@@ -1155,7 +1170,8 @@ function createOperatorNavigation({api,state,setToken,invalidate,activateSection
       if(version===generation){const heading=document.querySelector('.panel-section.active h1');heading?.setAttribute('tabindex','-1');if(document.activeElement?.id!=='subscriber-title')heading?.focus({preventScroll:true});if(r.view==='search')search.focus(el('header-search-host'));}
     }catch(error){
       if(version!==generation||error.name==='AbortError'||!state.user)return;
-      parents=[];resource=null;showShell();breadcrumbs();sidebar();activateSection('navigation');el('navigation-panel').dataset.kind='error';el('navigation-icon').textContent='!';el('navigation-kind').textContent='';el('navigation-title').textContent='No se pudo abrir este recurso';el('navigation-description').textContent=[403,404,422].includes(error.status)?'El recurso no está disponible para esta cuenta o este enlace.':'Volvé a intentarlo o elegí otro destino.';
+      const unavailable=[403,404,422].includes(error.status)||error.message==='Sección no disponible.';
+      parents=[];resource=null;showShell();breadcrumbs();sidebar();activateSection('navigation');el('navigation-panel').dataset.kind=unavailable?'unavailable':'error';el('navigation-icon').textContent='!';el('navigation-kind').textContent='';el('navigation-title').textContent=unavailable?'Recurso no disponible para esta cuenta':'No se pudo abrir este recurso';el('navigation-description').textContent=unavailable?'El recurso no está disponible para esta cuenta o este enlace.':'Volvé a intentarlo o elegí otro destino.';
       if(currentRoute?.view==='home'){el('navigation-title').textContent='No se pudo cargar Inicio';el('navigation-description').textContent=error.message;}
       el('navigation-actions').replaceChildren();el('navigation-summary').replaceChildren();el('navigation-results').innerHTML='<button class="button secondary" id="navigation-retry" type="button">Volver a intentar</button>';el('navigation-retry').onclick=()=>render();
     }finally{if(version===generation){applyReturn();lastRenderedHash=location.hash;el('navigation-panel').setAttribute('aria-busy','false');el('navigation-panel').dataset.route=location.hash;if(state.user&&currentRoute?.view!=='hub'){updateSidebarCounts(version);loadOrganizations().catch(error=>{if(error.name!=='AbortError')console.warn('Directorio no disponible');});}}}

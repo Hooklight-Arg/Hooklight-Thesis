@@ -484,6 +484,12 @@ def intake_renewal_script():
     return FileResponse(STATIC_DIR / 'intake-renewal.js', media_type='text/javascript', headers={'Cache-Control':'no-cache'})
 
 
+@app.get('/favicon.ico', include_in_schema=False)
+def favicon() -> FileResponse:
+    return FileResponse(STATIC_DIR / 'favicon.ico', media_type='image/x-icon',
+                        headers={'Cache-Control': 'public, max-age=86400'})
+
+
 @app.get('/intake/renewal-diff.js', include_in_schema=False)
 @app.get('/operator/renewal-diff.js', include_in_schema=False)
 def renewal_diff_script():

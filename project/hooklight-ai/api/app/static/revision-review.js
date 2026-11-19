@@ -191,7 +191,8 @@ function createRevisionReviewController({ api, context, ask, escapeHtml, statusL
     for(const r of card.revisions){const option=select.querySelector(`option[value="${r.id}"]`);option.textContent=`Versión ${r.number}${r.id===latestId?' · Actual':''}`;select.append(option);}
     selected=revisionId||latestId;select.value=selected;
     if(!select.value)throw new Error('La versión elegida no está disponible.');
-    await show();await moreDecisions();
+    await HooklightNavigation.panelRead(card.querySelector('[data-review-preview]'),'Vista previa',show,()=>current(ticket,identity));
+    await HooklightNavigation.panelRead(card.querySelector('[data-review-history]'),'Decisiones registradas',moreDecisions,()=>current(ticket,identity));
   }
   async function loadInbox(campaignId) {
     reset();campaign=campaignId;host.hidden=false;

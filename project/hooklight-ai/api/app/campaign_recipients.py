@@ -7,7 +7,7 @@ from uuid import UUID, uuid5
 from pydantic import Field, model_validator
 
 from . import auth
-from .campaign_emails import _access, _campaign, _email
+from .campaign_emails import _access, _campaign, _email, email_changes_allowed
 from .domain_contracts import Contract, Recipient, RecipientSet, document_hash
 from .operator_repository import OperatorRepositoryError, _audit, _generation_rows, _organization_cursor
 
@@ -90,7 +90,21 @@ def selection_counts(document):
 def load_email_recipients(principal, campaign_id, email_id, *, version=None):
     _access(principal)
     with _organization_cursor(principal) as cursor:
-        _campaign(cursor, campaign_id)
+        campaign = _campaign(cursor, campaign_id)
+        campaign_editable = email_changes_allowed(cursor, campaign)
+        editable = principal.role in {'platform_admin', 'campaign_manager'} and campaign_editable
+        can_review_references = principal.role == 'approver' and campaign_editable
+        edit_block_reason = None
+        if editable:
+            try:
+                # Preview also requires the approved institutional roster and systems.
+                # A blocked edit must not prevent reading the recorded recipient set.
+                authorized_rows(cursor, campaign_id)
+            except OperatorRepositoryError as exc:
+                if exc.status_code != 409:
+                    raise
+                editable = False
+                edit_block_reason = str(exc)
         email = _email(cursor, campaign_id, email_id)
         if version is None:
             snapshot = current_set(cursor, email_id)
@@ -103,7 +117,8 @@ def load_email_recipients(principal, campaign_id, email_id, *, version=None):
         if snapshot and document_hash('recipient_set', RecipientSet.model_validate(snapshot['document'])) != snapshot['content_hash']:
             raise OperatorRepositoryError('El conjunto no coincide con su evidencia.', status_code=409)
     return {'email': email, 'recipient_set': snapshot, 'counts': selection_counts(snapshot['document'] if snapshot else None),
-        'execution_enabled': False}
+        'execution_enabled': False, 'editable': editable, 'edit_block_reason': edit_block_reason,
+        'can_review_references': can_review_references}
 
 
 def preview_email_recipients(principal, campaign_id, email_id):

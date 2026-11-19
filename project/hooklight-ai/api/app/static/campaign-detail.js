@@ -6,7 +6,7 @@ function createCampaignDetail({api,context,onError,onNewEmail,onEmail,ask,partne
   const tabs=[['summary','Resumen'],['content','Contenido (correos)'],['recipients','Destinatarios'],['schedule','Programación'],['review','Revisión'],['results','Resultados e informe']];
   const groupNames={corporate:'Individuales · dominio corporativo',personal:'Correos personales',shared:'Casillas de área'};
   const states={prep:['En preparación','prep'],run:['En curso','run'],done:['Terminada','done']};
-  let root,resource,state,evaluation,data,batch,activeTab='summary',epoch=0,month,year,group=null,personPage=0,personSearch='',exceptionsOnly=false,message='',searchEpoch=0,searchTimer;
+  let root,resource,state,evaluation,data,batch,batchReadError=null,activeTab='summary',epoch=0,month,year,group=null,personPage=0,personSearch='',exceptionsOnly=false,message='',searchEpoch=0,searchTimer;
   const $=s=>root?.querySelector(s),$$=s=>[...(root?.querySelectorAll(s)||[])];
   const base=()=>'/v1/operator/campaigns/'+encodeURIComponent(resource.id);
   const dateLabel=s=>s?new Date(s+'T12:00:00').toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit'}):'Por definir';
@@ -33,14 +33,16 @@ function createCampaignDetail({api,context,onError,onNewEmail,onEmail,ask,partne
   }
   async function refresh(v=epoch) {
     const next=await (partner ? partner.load(resource) : api(base()+'/detail'));if(!current(v))return;
-    let nextBatch=null;
-    if(next.status!=='Terminada'&&(next.editable||next.can_approve))nextBatch=await api(base()+'/batch-review/preview');
-    if(!current(v))return;data=next;batch=nextBatch;
+    let nextBatch=null,batchError=null;
+    if(next.status!=='Terminada'&&(next.editable||next.can_approve)){
+      try{nextBatch=await api(base()+'/batch-review/preview');}catch(error){if(error.name==='AbortError')throw error;batchError=error;}
+    }
+    if(!current(v))return;data=next;batch=nextBatch;batchReadError=batchError;
     const c=data.campaign,p=data.preferences,dates=data.dates;
     const window=[p?.preferred_start||data.company_preferences.preferred_send_start||'09:00',p?.preferred_end||data.company_preferences.preferred_send_end||'18:00'].map(s=>s.slice(0,5));
     state={today:data.today,emails:(data.emails||[]).map(e=>({...e,id:e.id,brand:e.scenario||'Sin escenario',audience:e.recipients+' destinatarios'})),campaign:{...c,organization:data.organization.name,state:({'En preparación':'prep','En curso':'run','Terminada':'done'})[data.status],start:dates.start_date,end:dates.end_date,window,schedule_approved:data.schedule.approved}};
     const validations={},exceptions=new Set((batch?.exceptions||[]).map(e=>e.email_id));
-    state.emails.forEach(e=>{const item=batch?.exceptions.find(x=>x.email_id===e.id);validations[e.id]={status:exceptions.has(e.id)?'needs_review':'ready_for_batch_approval',warnings:item?[item.reason]:[]};});
+    state.emails.forEach(e=>{const item=batch?.exceptions.find(x=>x.email_id===e.id);validations[e.id]={status:!batch?'unavailable':exceptions.has(e.id)?'needs_review':'ready_for_batch_approval',warnings:item?[item.reason]:[]};});
     const blockers=[];
     if(!state.emails.length||approvedCount()!==state.emails.length)blockers.push('Aprobá el contenido vigente.');
     if(!counts().enabled||counts().enabled!==counts().confirmed)blockers.push('Confirmá los destinatarios habilitados.');
@@ -63,6 +65,11 @@ function createCampaignDetail({api,context,onError,onNewEmail,onEmail,ask,partne
     $('.tabs').onkeydown=event=>{const items=$$('[role=tab]'),i=items.indexOf(document.activeElement);if(i<0)return;let j;if(event.key==='ArrowRight')j=(i+1)%items.length;if(event.key==='ArrowLeft')j=(i+items.length-1)%items.length;if(event.key==='Home')j=0;if(event.key==='End')j=items.length-1;if(j!==undefined){event.preventDefault();const tab=items[j].dataset.tab;navigate(tab);$('#campaign-tab-'+tab).focus();}};
     if(partner&&activeTab==='review'&&partner.actions){const box=$('[data-partner-actions]');if(box)partner.actions(box,resource,()=>refresh());}
     if(activeTab==='schedule'&&!partner)wireCalendar();if(activeTab==='recipients'&&group)wirePeopleSearch();
+    if(batchReadError){
+      const warning=document.createElement('div'),v=epoch,error=batchReadError;let first=true;
+      root.querySelector('.live-message').after(warning);
+      HooklightNavigation.panelRead(warning,'Revisión de correos',()=>{if(first){first=false;throw error;}return refresh(v);},()=>current(v));
+    }
   }
   function summaryView(){const c=state.campaign,n=counts(),days=c.start&&c.end?Math.round((new Date(c.end)-new Date(c.start))/864e5)+1:null;
     const identities=`<div class="card"><h2>Identidad</h2>${fact('Organización',esc(c.organization))}${fact('Sector',esc(data.organization.industry||'Sin especificar'))}${fact('Sedes',esc(data.sites.map(s=>s.name).join(' · ')||'Sin sedes registradas'))}${fact('Destinatarios',(n.enabled??'—')+' <span class="date-sub">habilitados</span>',true)}</div>`;
@@ -96,7 +103,7 @@ function createCampaignDetail({api,context,onError,onNewEmail,onEmail,ask,partne
   function contentView(){const b=evaluation.batch,visible=exceptionsOnly?state.emails.filter(e=>b.exception_ids.includes(e.id)):state.emails;
     return `${state.campaign.state!=='done'?`<div class="card batch"><h2>Revisión en lote</h2><div class="batch-top"><div class="batch-stat"><strong>${b.validated}</strong> validados pendientes</div><div class="batch-stat exception"><strong>${b.exceptions}</strong> excepciones</div><span class="small muted">${b.approved} de ${b.total} ya aprobados</span></div><p class="recommend">${esc(b.recommendation)}</p><p class="small muted">La aprobación en lote incluye solo validados. Las excepciones se revisan una por una.</p><div class="actions">${canApprove()?button('Aprobar lote','batch','primary',!b.validated):''}${button('Revisar excepciones','exceptions','',!b.exceptions)}</div></div>`:''}
     <div class="card"><div class="headrow"><h2>Contenido · ${state.emails.length} correos</h2>${editButton('+ Nuevo correo','new-email','primary sm')}</div>${exceptionsOnly?button('Ver todos','all-emails','sm ghost'):''}
-    ${visible.map(e=>{const v=evaluation.validations[e.id];return `<div class="row"><div><p class="n">${esc(e.name)}</p><p class="m">${esc(e.brand)} · ${esc(e.audience)}<br><span data-ui-color="var(--${e.approved?'green':'amber'})">${e.approved?'✓ Aprobado':v.status==='needs_review'?'Revisión individual · excepción':'Validado · por aprobar'}</span>${!e.approved&&v.warnings.length?' · '+esc(v.warnings[0]):''}</p></div>${button(e.approved||state.campaign.state==='done'?'Ver':'Revisar','email:'+e.id,'sm '+(e.approved?'ghost':''))}<span class="chev">›</span></div>`;}).join('')||'<p class="note">Todavía no hay correos. Agregá el primero para preparar el contenido.</p>'}</div>
+    ${visible.map(e=>{const v=evaluation.validations[e.id];return `<div class="row"><div><p class="n">${esc(e.name)}</p><p class="m">${esc(e.brand)} · ${esc(e.audience)}<br><span data-ui-color="var(--${e.approved?'green':'amber'})">${e.approved?'✓ Aprobado':v.status==='unavailable'?'Validación no disponible':v.status==='needs_review'?'Revisión individual · excepción':'Validado · por aprobar'}</span>${!e.approved&&v.warnings.length?' · '+esc(v.warnings[0]):''}</p></div>${button(e.approved||state.campaign.state==='done'?'Ver':'Revisar','email:'+e.id,'sm '+(e.approved?'ghost':''))}<span class="chev">›</span></div>`;}).join('')||'<p class="note">Todavía no hay correos. Agregá el primero para preparar el contenido.</p>'}</div>
     ${data.drafts.length?`<div class="card"><h2>Borradores anteriores · ${data.drafts.length}</h2>${data.drafts.map(d=>`<div class="row"><div><p class="n">${esc(d.subject)}</p><p class="m">${esc(d.scenario)} · ${d.approval_status==='approved'?'Aprobado':'Pendiente'}</p></div>${button(d.approval_status==='approved'||state.campaign.state==='done'?'Ver':'Revisar','draft:'+d.id,'sm')}</div>`).join('')}</div>`:''}`;
   }
   function recipientsView(){if(group)return `<div class="subview-back">${button('‹ Volver a grupos','groups','sm ghost')}</div><div class="card"><div class="headrow"><h2>${groupNames[group]}</h2><div class="actions">${editButton('+ Agregar destinatario','new-person','sm')}${editButton('Aprobar grupo','approve-people:'+group,'primary sm')}</div></div><div class="searchline"><input type="search" autocomplete="off" name="buscar-destinatarios" class="inp" id="person-search" value="${esc(personSearch)}" placeholder="Buscar por nombre, correo o área…" aria-label="Buscar destinatario"></div><div id="person-rows" aria-live="polite"></div></div>`;

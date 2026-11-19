@@ -105,12 +105,17 @@ function createOperatorFlow({api,context,escapeHtml,ask,onSaved}) {
       host.querySelector('[data-create-org]').onclick=e=>resolve(e.currentTarget,null);host.querySelector('[data-link-org]').onclick=e=>{if(!select.value){message.textContent='Elegí una organización existente.';return;}resolve(e.currentTarget,select.value);};
     }
   }
-  async function recipients(host,email,editable){
+  async function recipients(host,email,editable,onCapability=()=>{}){
     const version=epoch,base=`/v1/operator/campaigns/${encodeURIComponent(email.campaign_id)}/emails/${email.id}`;
-    const data=await api(base+'/recipients'+(editable?'/preview':''));if(version!==epoch)return;
+    let data=await api(base+'/recipients');if(version!==epoch)return false;
+    onCapability(data);
+    editable=editable&&data.editable===true;
+    if(editable){data=await api(base+'/recipients/preview');if(version!==epoch)return false;}
     const items=data.items||[],selected=data.recipient_set?.document.recipients||[];
     host.hidden=false;host.innerHTML=`<article class="detail-panel"><h2>Destinatarios de este correo</h2>${editable?'<p>Los datos provienen del formulario aprobado. Guardar fija un conjunto explícito; no genera, aprueba ni envía.</p><form>'+items.map(i=>`<label class="recipient-choice"><input type="checkbox" name="participant" value="${E(i.participant_id)}" ${i.assigned?'checked':''}>${E(i.shared_mailbox_label||i.name)} · ${E(i.address)}</label>`).join('')+'<button class="button primary" type="submit">Guardar destinatarios</button><p role="status"></p></form>':selected.length?'<ul>'+selected.map(i=>`<li>${E(i.shared_mailbox_label||i.address)}</li>`).join('')+'</ul>':'<p>No hay destinatarios seleccionados.</p>'}</article>`;
     if(editable)host.querySelector('form').onsubmit=e=>{e.preventDefault();const f=e.currentTarget,ids=[...f.querySelectorAll('input:checked')].map(i=>i.value);if(!ids.length){f.querySelector('p').textContent='Seleccioná al menos un destinatario.';return;}command(base+'/recipients',{basis:'explicit',participant_ids:ids,expected_version:data.email.version,idempotency_key:crypto.randomUUID()},f.querySelector('button'),f.querySelector('p'));};
+    if(!editable&&data.edit_block_reason){const note=document.createElement('p');note.className='help-copy';note.textContent=data.edit_block_reason;host.querySelector('article').append(note);}
+    return editable;
   }
   async function generation(host,email,editable){
     if(!editable||(!manage()&&!approver()))return;
