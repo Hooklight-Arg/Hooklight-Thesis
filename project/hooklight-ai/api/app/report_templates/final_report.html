@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Informe de resultados Hooklight — {{ organization }}</title>
+<title>Informe de resultados Hooklight — {{ campaign_title or organization }}</title>
 <style>{% include 'final_report.css' %}{% include 'final_report_print.css' %}</style>
 </head>
 <body{% if partner_brand %} class="report-partner"{% endif %}>
@@ -22,7 +22,8 @@
     <div class="mid">
       <div class="kicker">Informe de resultados</div>
       <div class="cover-accent"></div>
-      <h1 class="org{% if organization|length>24 %} org-long{% endif %}{% if organization|length>70 %} org-very-long{% endif %}">{{ organization }}</h1>
+      {% set cover_title = campaign_title or organization %}
+      <h1 class="org{% if cover_title|length>24 %} org-long{% endif %}{% if cover_title|length>70 %} org-very-long{% endif %}">{{ cover_title }}</h1>
       {% if organization_cuit %}<p>CUIT {{ organization_cuit }}</p>{% endif %}
       <p class="report-title">Simulación de phishing: cómo respondió tu equipo</p>
     </div>

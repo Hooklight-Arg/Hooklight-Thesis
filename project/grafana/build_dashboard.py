@@ -5,7 +5,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
 DASHBOARD = HERE / 'dashboards/Hooklight-Dashboard.json'
-COHORT = (HERE / 'queries/cohort.sql').read_text(encoding='utf-8').strip()
+DEMO_IDENTITIES = json.loads((ROOT / 'project/hooklight-ai/api/app/demo_campaigns.json').read_text(encoding='utf-8'))
+CAMPAIGN_ALIAS = 'CASE c.id ' + ' '.join(
+    f"WHEN 'defensa-{row['key']}' THEN '{row['alias']}'" for row in DEMO_IDENTITIES
+) + ' ELSE c.id END'
+COHORT = (HERE / 'queries/cohort.sql').read_text(encoding='utf-8').strip().replace(
+    'OR c.id=${campaign:sqlstring})', f'OR c.id=${{campaign:sqlstring}} OR ({CAMPAIGN_ALIAS})=${{campaign:sqlstring}})'
+)
+CAMPAIGN_TITLE = "concat_ws(' · ', c.organization_name, c.name)"
 RISK = (ROOT / 'project/hooklight-ai/api/app/report_queries/campaign_risk.sql').read_text(encoding='utf-8').strip()
 DS = {'type': 'postgres', 'uid': 'hooklight-postgres'}
 TYPE = "CASE recipient_type WHEN 'individual' THEN 'Individuales' WHEN 'shared_mailbox' THEN 'Casillas compartidas' ELSE 'Tipo sin informar' END"
@@ -105,7 +112,7 @@ def build():
                panel(13, 'Tasa de clic (%)', totals('clics', True), 12, 6, 12, 5, 'stat', unit='percent')]
 
     history = COHORT + f'''
-SELECT c.organization_name AS "Organización",c.name AS "Campaña",{STATE} AS "Estado",
+SELECT c.organization_name AS "Organización",{CAMPAIGN_TITLE} AS "Campaña",{STATE} AS "Estado",
  CASE WHEN c.status='completed' THEN 'Final' WHEN c.status='running' THEN 'Provisional' ELSE 'Sin cierre final' END AS "Resultado",
  {TYPE} AS "Población",COALESCE(r.envios,0) AS "Envíos",COALESCE(r.n,0) AS "Con envío",
  COALESCE(r.aperturas,0) AS "Con apertura",COALESCE(r.clics,0) AS "Con clic",
@@ -123,7 +130,7 @@ ORDER BY "Fecha" DESC NULLS LAST,c.name,"Población"'''
     panels.append(panel(21, 'Historial de campañas · resultados del rango', history, 0, 11, 24, 12,
                         description=SCOPE + ' Inventario completo según campaña, organización, estado y modo; campañas sin envío permanecen visibles. Dos poblaciones por campaña.'))
     ranking = COHORT + f'''
-SELECT c.name AS "Campaña",{STATE} AS "Estado",{TYPE} AS "Población",r.n AS "Con envío",
+SELECT {CAMPAIGN_TITLE} AS "Campaña",{STATE} AS "Estado",{TYPE} AS "Población",r.n AS "Con envío",
  r.aperturas AS "Con apertura",r.clics AS "Con clic",r.tasa_clic AS "Tasa de clic (%)",
  CASE WHEN r.inconsistencia THEN 'Revisar inconsistencia' ELSE 'Disponible' END AS "Calidad"
 FROM rates r JOIN cs c ON (c.organization_id,c.id)=(r.organization_id,r.campaign_id)
@@ -185,7 +192,7 @@ LEFT JOIN current_totals c USING(recipient_type) LEFT JOIN prior_totals p USING(
 
     panels.append(row(101, 'Toda la campaña · índice del informe y tiempo de reacción', 61))
     risk = COHORT + f''', risk_by_campaign AS ({RISK})
-SELECT c.name AS "Campaña",{STATE} AS "Estado",r.hooklight_risk_score AS "Índice (0–100)",
+SELECT {CAMPAIGN_TITLE} AS "Campaña",{STATE} AS "Estado",r.hooklight_risk_score AS "Índice (0–100)",
  CASE WHEN r.hooklight_risk_score IS NULL THEN 'N/D' WHEN r.hooklight_risk_score<=25 THEN 'Bajo'
  WHEN r.hooklight_risk_score<=50 THEN 'Medio' WHEN r.hooklight_risk_score<=75 THEN 'Alto' ELSE 'Crítico' END AS "Nivel"
 FROM cs c LEFT JOIN risk_by_campaign r ON (r.organization_id,r.campaign_id)=(c.organization_id,c.id)
@@ -195,8 +202,8 @@ ORDER BY c.name'''
                 'No se promedian índices ni medianas entre campañas.')
     panels.append(panel(20, 'Índice de riesgo del informe · por campaña', risk, 0, 62, 12, 10,
                         description=lifetime + ' Fórmula única: 25×aperturas/envíos + 55×clics/envíos + dificultad (5/10/15), máximo 100.'))
-    reaction = COHORT + '''
-SELECT c.name AS "Campaña",r.individual_clickers AS "Clickers individuales",
+    reaction = COHORT + f'''
+SELECT {CAMPAIGN_TITLE} AS "Campaña",r.individual_clickers AS "Clickers individuales",
  r.median_open_to_click_seconds AS "Mediana apertura a clic (s)",r.first_hour_click_percent AS "Clic en la primera hora (%)",
  CASE r.median_status WHEN 'available' THEN 'Disponible' WHEN 'insufficient_sample' THEN 'Muestra insuficiente (<5)' ELSE 'Timestamps insuficientes' END AS "Calidad mediana",
  CASE r.first_hour_status WHEN 'available' THEN 'Disponible' WHEN 'insufficient_sample' THEN 'Muestra insuficiente (<5)' ELSE 'Timestamps insuficientes' END AS "Calidad primera hora"
@@ -250,7 +257,7 @@ FROM cs c JOIN campaign_reaction_metrics r ON (c.organization_id,c.id)=(r.organi
     active = COHORT + ' SELECT count(*) AS "Campañas en curso" FROM cs WHERE status=\'running\''
     panels.append(panel(5, 'Campañas en curso · estado actual', active, 0, 91, 8, 5, 'stat',
                         description='Estado running actual del inventario filtrado por campaña, organización, estado y modo. No representa actividad dentro del rango temporal.'))
-    context = COHORT + ''' SELECT c.organization_name AS "Organización",c.name AS "Campaña",
+    context = COHORT + f''' SELECT c.organization_name AS "Organización",{CAMPAIGN_TITLE} AS "Campaña",
  CASE c.execution_mode WHEN 'local_safe' THEN 'LOCAL seguro' WHEN 'local_live_test' THEN 'Prueba autorizada' ELSE c.execution_mode END AS "Modo",
  COALESCE(string_agg(DISTINCT d.transport,', '),'Sin envíos planificados') AS "Transporte"
  FROM cs c LEFT JOIN ds d ON (c.organization_id,c.id)=(d.organization_id,d.campaign_id) GROUP BY c.organization_name,c.name,c.execution_mode ORDER BY 1,2'''
@@ -275,7 +282,11 @@ FROM cs c JOIN campaign_reaction_metrics r ON (c.organization_id,c.id)=(r.organi
         variable('state', 'Estado', "SELECT * FROM (VALUES ('Borrador','draft'),('Aprobada','approved'),('Programada','scheduled'),('En curso','running'),('Terminada','completed'),('Cancelada','cancelled')) s(__text,__value)"),
         variable('mode', 'Modo', "SELECT DISTINCT CASE execution_mode WHEN 'local_safe' THEN 'LOCAL seguro' WHEN 'local_live_test' THEN 'Prueba autorizada' ELSE execution_mode END AS __text,execution_mode AS __value FROM campaigns ORDER BY 1"),
         variable('transport', 'Transporte de la población', "SELECT DISTINCT CASE transport WHEN 'mailpit' THEN 'Mailpit · captura LOCAL' WHEN 'mailgun' THEN 'Mailgun' ELSE transport END AS __text,transport AS __value FROM campaign_deliveries ORDER BY 1"),
-        variable('campaign', 'Campaña', "SELECT name AS __text,id AS __value FROM campaigns WHERE (${organization:sqlstring}='__all' OR organization_id::text=${organization:sqlstring}) AND (${state:sqlstring}='__all' OR status=${state:sqlstring}) AND (${mode:sqlstring}='__all' OR execution_mode=${mode:sqlstring}) ORDER BY name,id"),
+        variable('campaign', 'Campaña', f"""SELECT concat_ws(' · ', o.name, c.name) AS __text, {CAMPAIGN_ALIAS} AS __value
+            FROM campaigns c LEFT JOIN organizations o ON o.id=c.organization_id
+            WHERE (${{organization:sqlstring}}='__all' OR c.organization_id::text=${{organization:sqlstring}})
+              AND (${{state:sqlstring}}='__all' OR c.status=${{state:sqlstring}})
+              AND (${{mode:sqlstring}}='__all' OR c.execution_mode=${{mode:sqlstring}}) ORDER BY __text,__value"""),
         variable('department', 'Departamento de la población', "SELECT DISTINCT COALESCE(NULLIF(trim(p.department),''),'Sin informar') AS __text,COALESCE(NULLIF(trim(p.department),''),'Sin informar') AS __value FROM participants p WHERE (${organization:sqlstring}='__all' OR p.organization_id::text=${organization:sqlstring}) ORDER BY 1"),
         variable('country', 'País · diagnóstico', 'SELECT DISTINCT country_norm FROM event_facts ORDER BY 1'),
         variable('browser', 'Navegador · diagnóstico', 'SELECT DISTINCT browser_family FROM event_facts ORDER BY 1')]}
@@ -305,9 +316,9 @@ FROM cs c JOIN campaign_reaction_metrics r ON (c.organization_id,c.id)=(r.organi
     delta_panel=next(p for p in panels if p['id']==16)
     delta_panel['fieldConfig']['overrides'].append({'matcher':{'id':'byName','options':'Cambio (pp)'},
        'properties':[{'id':'decimals','value':2}]})
-    annotations = COHORT + ''' SELECT c.start_date AS time,'Inicio autorizado: '||c.name AS text,'campaña,inicio' AS tags
+    annotations = COHORT + f''' SELECT c.start_date AS time,'Inicio autorizado: '||{CAMPAIGN_TITLE} AS text,'campaña,inicio' AS tags
  FROM cs c CROSS JOIN bounds b WHERE c.start_date BETWEEN b.from_ts AND b.to_ts
- UNION ALL SELECT COALESCE(c.results_closed_at,c.results_close_at) AS time,'Fin de resultados: '||c.name AS text,'campaña,fin' AS tags
+ UNION ALL SELECT COALESCE(c.results_closed_at,c.results_close_at) AS time,'Fin de resultados: '||{CAMPAIGN_TITLE} AS text,'campaña,fin' AS tags
  FROM cs c CROSS JOIN bounds b WHERE COALESCE(c.results_closed_at,c.results_close_at) BETWEEN b.from_ts AND b.to_ts'''
     old['annotations'] = {'list': [{'name': 'Inicio autorizado y fin de resultados', 'enable': True, 'hide': False,
                                     'datasource': DS, 'rawQuery': True, 'rawSql': annotations, 'iconColor': '#5794F2'}]}

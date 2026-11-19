@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from uuid import UUID
 from .auth import require_operator_read_access, require_partner_read_access, operator_organizations
 from .canonical_reads import read_cursor, parameters
+from .demo_presentation import internal_campaign_id
 from .operator_repository import OperatorRepositoryError
 from .partner_repository import _partner_cursor, PartnerRepositoryError
 from .partner_portfolio import resolve_portfolio, _client_metrics_scope
@@ -49,10 +50,14 @@ def fold_sql(column):
 
 
 def page(cur, source, payload, params=None, window_size=None):
-    params = dict(params or {}, term=payload.query.strip().lower(), offset=payload.offset if payload.group else 0,
+    term = payload.query.strip().lower()
+    params = dict(params or {}, term=term, campaign_match=internal_campaign_id(term) if term.startswith('cmp-') else None,
+                  offset=payload.offset if payload.group else 0,
                   group=payload.group, size=window_size or (20 if payload.group else 5))
     sql = '''WITH source AS (''' + source + '''), matches AS (
-      SELECT * FROM source WHERE strpos(''' + fold_sql("coalesce(title,'') || ' ' || coalesce(context,'')") + ''',''' + fold_sql('%(term)s') + ''')>0
+      SELECT * FROM source WHERE (strpos(''' + fold_sql(
+        "replace(coalesce(title,''),'Operador de defensa','Operador de demostración') || ' ' || coalesce(context,'')"
+    ) + ''',''' + fold_sql('%(term)s') + ''')>0 OR (kind='campaign' AND id=%(campaign_match)s))
       AND (%(group)s::text IS NULL OR kind=%(group)s)
     ), ranked AS (SELECT *,count(*) OVER(PARTITION BY kind) AS total,
       row_number() OVER(PARTITION BY kind ORDER BY lower(title) COLLATE "C",id) AS position FROM matches)

@@ -39,6 +39,10 @@ function createCampaignDetail({api,context,onError,onNewEmail,onEmail,ask,partne
     }
     if(!current(v))return;data=next;batch=nextBatch;batchReadError=batchError;
     const c=data.campaign,p=data.preferences,dates=data.dates;
+    if(c.id&&c.id!==resource.id){
+      resource={...resource,id:c.id};
+      history.replaceState(history.state||{},'',(partner ? partner.href(resource) : '#/campaigns/'+encodeURIComponent(c.id))+(location.hash.includes('?')?'?'+location.hash.split('?')[1]:''));
+    }
     const window=[p?.preferred_start||data.company_preferences.preferred_send_start||'09:00',p?.preferred_end||data.company_preferences.preferred_send_end||'18:00'].map(s=>s.slice(0,5));
     state={today:data.today,emails:(data.emails||[]).map(e=>({...e,id:e.id,brand:e.scenario||'Sin escenario',audience:e.recipients+' destinatarios'})),campaign:{...c,organization:data.organization.name,state:({'En preparación':'prep','En curso':'run','Terminada':'done'})[data.status],start:dates.start_date,end:dates.end_date,window,schedule_approved:data.schedule.approved}};
     const validations={},exceptions=new Set((batch?.exceptions||[]).map(e=>e.email_id));

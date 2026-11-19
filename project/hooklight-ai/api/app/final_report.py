@@ -275,6 +275,7 @@ def client_report_summary(data: CampaignFinalReportData) -> dict:
 def build_campaign_final_report_html(data: CampaignFinalReportData, *, partner_brand=None) -> str:
     from .client_report import build_client_report_html
     summary = client_report_summary(data)
+    summary['campaign_title'] = f'{data.organization_name} · {data.campaign_name}'
     summary['research_references'] = (data.metrics or {}).get('research_references', ())
     summary['dimension_metrics'] = data.metrics
     return build_client_report_html(data.organization_name, data.authorized_start_at, data.authorized_end_at,

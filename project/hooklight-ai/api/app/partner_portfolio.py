@@ -382,7 +382,7 @@ def campaign_detail(principal, client_id, campaign_id, portfolio_id=None):
     campaign = operational['campaign']
     counts = operational['recipient_counts']
     return {
-        'campaign': {key: campaign[key] for key in ('name', 'difficulty', 'results_grace_hours')},
+        'campaign': {key: campaign[key] for key in ('id', 'name', 'difficulty', 'results_grace_hours')},
         'organization': {key: organization[key] for key in ('name', 'industry')},
         'sites': [{'name': site['name']} for site in operational['sites']],
         'dates': operational['dates'], 'today': operational['today'], 'status': operational['status'],

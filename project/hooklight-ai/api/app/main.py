@@ -1156,7 +1156,8 @@ def partner_profile_update(payload: partner_settings.ProfileInput, principal: Au
 @app.put('/v1/partner/organizations/{client_id}/campaign-note')
 def partner_campaign_note(client_id: UUID, payload: partner_settings.CampaignNote,
                           principal: AuthPrincipal = Depends(require_partner_writer)):
-    return _partner_result(lambda: partner_settings.campaign_note(principal,client_id,payload))
+    command = payload.model_copy(update={'campaign_id': internal_campaign_id(payload.campaign_id)})
+    return _partner_result(lambda: partner_settings.campaign_note(principal,client_id,command))
 
 
 @app.put('/v1/partner/organizations/{client_id}/settings')
@@ -2071,6 +2072,9 @@ def global_search_styles():
 
 
 from .security_headers import SecurityHeadersMiddleware
+from .demo_presentation import campaign_identity_boundary, internal_campaign_id
+
+app.middleware('http')(campaign_identity_boundary)
 app.add_middleware(SecurityHeadersMiddleware)
 
 @app.exception_handler(Exception)

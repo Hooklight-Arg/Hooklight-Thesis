@@ -110,7 +110,7 @@ The database lock prevents settings drift until the transaction finishes.
         platform_settings.settings=original
 
 
-def install_wrappers(c):
+def install_wrappers(c, tables=TABLES, *, after=()):
     # Only a direct superuser session may import synthetic historical evidence.
     assert c.execute('SELECT current_user=session_user AND rolsuper ok FROM pg_roles WHERE rolname=current_user').fetchone()['ok']
     c.execute('''CREATE TEMP TABLE f3_permits(tab text,op text,old_row jsonb,new_fields jsonb) ON COMMIT DROP''')
@@ -130,9 +130,10 @@ def install_wrappers(c):
     functions = c.execute('''SELECT DISTINCT p.oid,p.proname,pg_get_functiondef(p.oid) definition
         FROM pg_trigger t JOIN pg_proc p ON p.oid=t.tgfoid
         JOIN pg_class r ON r.oid=t.tgrelid JOIN pg_language l ON l.oid=p.prolang
-        WHERE r.relname=ANY(%s) AND NOT t.tgisinternal AND (t.tgtype & 2)=2
+        WHERE r.relname=ANY(%s) AND NOT t.tgisinternal AND ((t.tgtype & 2)=2 OR p.proname=ANY(%s))
           AND l.lanname='plpgsql'
-          AND p.proname NOT IN ('hooklight_live_mirror','hooklight_organization_snapshot')''', (list(TABLES),)).fetchall()
+          AND p.proname NOT IN ('hooklight_live_mirror','hooklight_organization_snapshot')''',
+        (list(tables), list(after))).fetchall()
     for fn in functions:
         body = re.sub(r'\bBEGIN\b', '''BEGIN
           IF pg_temp.f3_permitted(TG_TABLE_NAME,TG_OP,

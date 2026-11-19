@@ -1,0 +1,127 @@
+[
+  {
+    "key": "clinica-baseline",
+    "alias": "cmp-2026-arrayanes-inicial",
+    "title": "Evaluación inicial · sep. 2026"
+  },
+  {
+    "key": "clinica-mejora",
+    "alias": "cmp-2026-arrayanes-segunda-medicion",
+    "title": "Segunda medición · oct. 2026"
+  },
+  {
+    "key": "clinica-aprobacion",
+    "alias": "cmp-2026-arrayanes-admision",
+    "title": "Comunicaciones de admisión"
+  },
+  {
+    "key": "clinica-borrador",
+    "alias": "cmp-2026-arrayanes-atencion",
+    "title": "Concientización en atención al paciente"
+  },
+  {
+    "key": "fintech-previa",
+    "alias": "cmp-2026-rio-claro-inicial",
+    "title": "Evaluación inicial del equipo de pagos · oct. 2026"
+  },
+  {
+    "key": "fintech-activa",
+    "alias": "cmp-2026-rio-claro-conciliaciones",
+    "title": "Seguridad en conciliaciones"
+  },
+  {
+    "key": "fintech-agenda",
+    "alias": "cmp-2026-rio-claro-accesos",
+    "title": "Buenas prácticas de acceso"
+  },
+  {
+    "key": "escuela-previa",
+    "alias": "cmp-2026-horizonte-diagnostico",
+    "title": "Diagnóstico del equipo docente · oct. 2026"
+  },
+  {
+    "key": "escuela-aprobacion",
+    "alias": "cmp-2026-horizonte-accesos",
+    "title": "Accesos al portal docente"
+  },
+  {
+    "key": "escuela-borrador",
+    "alias": "cmp-2026-horizonte-programa-docente",
+    "title": "Concientización para equipos docentes"
+  },
+  {
+    "key": "software-previa",
+    "alias": "cmp-2026-vertice-sur-diagnostico",
+    "title": "Seguridad en herramientas de trabajo · oct. 2026"
+  },
+  {
+    "key": "software-activa",
+    "alias": "cmp-2026-vertice-sur-repositorios",
+    "title": "Accesos a repositorios"
+  },
+  {
+    "key": "software-borrador",
+    "alias": "cmp-2026-vertice-sur-programa-desarrollo",
+    "title": "Seguridad para equipos de desarrollo"
+  },
+  {
+    "key": "cooperativa-previa",
+    "alias": "cmp-2026-nueva-acequia-diagnostico",
+    "title": "Atención a asociados · oct. 2026"
+  },
+  {
+    "key": "cooperativa-agenda",
+    "alias": "cmp-2026-nueva-acequia-facturacion",
+    "title": "Circuito de facturación"
+  },
+  {
+    "key": "cooperativa-aprobacion",
+    "alias": "cmp-2026-nueva-acequia-documentos",
+    "title": "Manejo seguro de documentos"
+  },
+  {
+    "key": "contable-previa",
+    "alias": "cmp-2026-estudio-prado-diagnostico",
+    "title": "Temporada fiscal · oct. 2026"
+  },
+  {
+    "key": "contable-borrador",
+    "alias": "cmp-2026-estudio-prado-documentacion",
+    "title": "Manejo seguro de documentación"
+  },
+  {
+    "key": "contable-agenda",
+    "alias": "cmp-2026-estudio-prado-comunicaciones",
+    "title": "Comunicaciones impositivas"
+  },
+  {
+    "key": "retail-rebotes",
+    "alias": "cmp-2026-puente-andino-rebotes",
+    "title": "Atención en sucursales · oct. 2026"
+  },
+  {
+    "key": "retail-activa",
+    "alias": "cmp-2026-puente-andino-compras",
+    "title": "Seguridad en compras"
+  },
+  {
+    "key": "retail-aprobacion",
+    "alias": "cmp-2026-puente-andino-proveedores",
+    "title": "Comunicaciones de proveedores"
+  },
+  {
+    "key": "logistica-previa",
+    "alias": "cmp-2026-senda-del-oeste-diagnostico",
+    "title": "Planificación de rutas · oct. 2026"
+  },
+  {
+    "key": "logistica-activa",
+    "alias": "cmp-2026-senda-del-oeste-entregas",
+    "title": "Documentación de entregas"
+  },
+  {
+    "key": "logistica-agenda",
+    "alias": "cmp-2026-senda-del-oeste-comprobantes",
+    "title": "Gestión segura de comprobantes"
+  }
+]
