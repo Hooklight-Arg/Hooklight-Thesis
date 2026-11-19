@@ -1,67 +1,327 @@
-/* Account access inside existing Verify/Academy pages. No product page duplication. */
-(function(){
- const base=document.querySelector('meta[name=hooklight-api-base]')?.content||(['127.0.0.1','localhost'].includes(location.hostname)&&location.port==='8765'?'http://127.0.0.1:8010':location.origin);
- const guardPage=document.querySelector('[data-guard-access]');
- const guestCopy=guardPage?'Iniciá sesión para consultar si tu cuenta tiene acceso a Guard.':'Verificación Gratis está disponible sin cuenta. Para usar tu plan, iniciá sesión.';
- const key='hooklight_product_token',E=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- let token=sessionStorage.getItem(key),user=null,ent=null,epoch=0;
- const host=document.createElement('section');host.className='product-plan-access';
- host.innerHTML='<details><summary>Usar mi plan de Hooklight</summary><p data-product-identity>Verificación Gratis está disponible sin cuenta. Para usar tu plan, iniciá sesión.</p><form data-product-login hidden><label>Correo<input name="email" type="email" required autocomplete="username"></label><label>Contraseña<input name="password" type="password" required autocomplete="current-password"></label><button class="button button-primary" type="submit">Ingresar</button></form><label data-product-context-label hidden>Cuenta u organización<select data-product-context></select></label><button class="button button-light" data-product-logout type="button" hidden>Cerrar sesión</button><p data-product-auth-status role="status" aria-live="polite"></p></details>';
- const support=document.createElement('aside');support.className='team-support-banner';support.hidden=true;
- support.innerHTML='<span aria-hidden="true">⚠</span><strong role="status"></strong><button type="button">Volver a Equipo Hooklight</button>';
- host.prepend(support);
- document.querySelector('.detail-breadcrumb').insertAdjacentElement('afterend',host);
- const at=selector=>host.querySelector(selector),form=at('[data-product-login]'),feedback=at('[data-product-auth-status]');
- async function call(path,options={}){
-  const r=await fetch(base+path,{...options,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(options.headers||{})}});
-  const value=await r.json().catch(()=>({}));
-  if(!r.ok){if(r.status===401&&token){token=null;user=null;ent=null;sessionStorage.removeItem(key);epoch++;form.hidden=false;at('[data-product-context-label]').hidden=true;at('[data-product-logout]').hidden=true;host.querySelector('details').open=true;}throw new Error(typeof value.detail==='string'?value.detail:'No se pudo completar la solicitud.');}
-  return value;
- }
- function store(result){token=result.access_token;sessionStorage.setItem(key,token);epoch++;}
- const internalId='5241b34f-8cf7-5b66-8066-86ea741e0280';
- async function refresh(){
-  user=token?await call('/v1/auth/me'):null;ent=user?await call('/v1/entitlements/me'):null;
-  if(user&&!user.support&&user.organization_id!==internalId){const options=await call('/v1/subscriber/contexts');if(options.internal){store(await call('/v1/auth/context/internal-products',{method:'POST'}));user=await call('/v1/auth/me');ent=await call('/v1/entitlements/me');}}
-  form.hidden=!!user||!capabilities.local_login_enabled;at('[data-product-logout]').hidden=!user;at('[data-product-context-label]').hidden=true;
-  const clientSupport=user?.support===true;
-  support.hidden=!clientSupport;
-  support.querySelector('strong').textContent=clientSupport?`Modo soporte · Estás viendo el plan de ${user.organization_name} · Tu uso no descuenta ni cuenta para el cliente`:'';
-  at('[data-product-identity]').textContent=user?(user.organization_id===internalId?user.organization_name:`${user.email} · ${user.organization_name||'Mi cuenta'} · ${ent.plan?.name||'Elegí una cuenta con plan'}`):guestCopy;
-  if(guardPage){
-   guardPage.hidden=!user;
-   if(user){
-    try{
-     const status=await call('/v1/guard/status');
-     if(status.available)guardPage.textContent='Podés usar Guard. Iniciá sesión con esta cuenta en la extensión de Chrome.';
-     else if(status.campaign_active)guardPage.textContent='Guard está en pausa mientras tu organización realiza una simulación.';
-     else guardPage.textContent='Tu cuenta no tiene acceso a Guard.';
+/* The header and product pages share the same account for this browser tab. */
+(() => {
+  const trigger = document.querySelector('[data-product-access]');
+  if (!trigger) return;
+
+  const splitOrigin = ['127.0.0.1', 'localhost'].includes(location.hostname) && location.port === '8765';
+  const base = document.querySelector('meta[name=hooklight-api-base]')?.content ||
+    (splitOrigin ? 'http://127.0.0.1:8010' : location.origin);
+  const key = 'hooklight_product_token';
+  const internalId = '5241b34f-8cf7-5b66-8066-86ea741e0280';
+  const guardStatus = document.querySelector('[data-guard-access]');
+  const academyStatus = document.querySelector('[data-academy-access]');
+
+  let token = sessionStorage.getItem(key);
+  let session = null;
+  let epoch = 0;
+  let passwordEnabled = false;
+  let busy = false;
+
+  const dialog = document.createElement('dialog');
+  dialog.id = 'product-account-dialog';
+  dialog.className = 'product-account-dialog';
+  dialog.setAttribute('aria-labelledby', 'product-account-title');
+  dialog.innerHTML = `
+    <div class="product-account-heading">
+      <h2 id="product-account-title">Iniciar sesión</h2>
+      <button type="button" data-account-close class="product-account-close" aria-label="Cerrar" autofocus>×</button>
+    </div>
+    <form data-account-login hidden>
+      <label>Correo <input name="email" type="email" required autocomplete="username"></label>
+      <label>Contraseña <input name="password" type="password" required autocomplete="current-password"></label>
+      <button type="submit" class="button button-primary">Ingresar</button>
+    </form>
+    <div data-account-details hidden>
+      <p class="product-account-email" data-account-email></p>
+      <dl>
+        <div><dt>Cuenta activa</dt><dd data-account-active></dd></div>
+        <div><dt>Tu plan</dt><dd data-account-plan></dd></div>
+      </dl>
+      <label data-account-picker hidden>Cambiar de cuenta <select data-account-context></select></label>
+      <button type="button" class="product-account-logout" data-account-logout>Cerrar sesión</button>
+    </div>
+    <p data-account-feedback class="product-account-feedback" role="status">Consultando el acceso…</p>
+  `;
+  document.body.append(dialog);
+
+  const select = dialog.querySelector('[data-account-context]');
+  const form = dialog.querySelector('form');
+  const close = dialog.querySelector('[data-account-close]');
+  const logout = dialog.querySelector('[data-account-logout]');
+  const feedback = dialog.querySelector('[data-account-feedback]');
+
+  const support = document.createElement('aside');
+  support.className = 'team-support-banner section-shell';
+  support.hidden = true;
+  support.innerHTML = '<span aria-hidden="true">⚠</span><strong role="status"></strong><button type="button">Volver a Equipo Hooklight</button>';
+  document.querySelector('main').prepend(support);
+  const supportBack = support.querySelector('button');
+
+  const showStatus = (element, copy = '') => {
+    if (!element) return;
+    element.textContent = copy;
+    element.hidden = !copy;
+  };
+
+  function changeProductContext() {
+    window.dispatchEvent(new Event('hooklight-product-context'));
+  }
+
+  function writeToken(value) {
+    token = value;
+    epoch++;
+    if (value) sessionStorage.setItem(key, value);
+    else sessionStorage.removeItem(key);
+  }
+
+  function forgetSession() {
+    writeToken(null);
+    session = null;
+    render();
+    changeProductContext();
+  }
+
+  function confirmCurrent(version) {
+    if (version !== epoch) throw new DOMException('La cuenta cambió.', 'AbortError');
+  }
+
+  async function call(path, options = {}, accessToken = token) {
+    const version = epoch;
+    const headers = {
+      'Content-Type': 'application/json',
+      ...(accessToken ? { Authorization: 'Bearer ' + accessToken } : {}),
+      ...options.headers,
+    };
+    const response = await fetch(base + path, { ...options, headers });
+    const value = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      if (response.status === 401 && accessToken && accessToken === token && version === epoch) {
+        forgetSession();
+        feedback.textContent = 'Tu sesión venció. Volvé a ingresar.';
+        throw new Error(feedback.textContent);
+      }
+      throw Object.assign(new Error(typeof value.detail === 'string' ? value.detail : 'No se pudo completar la solicitud.'), {
+        status: response.status,
+      });
     }
-    catch(e){guardPage.textContent=e.message;}
-   }
+    return value;
   }
-  if(user){const contexts=await call('/v1/subscriber/contexts');const options=contexts.organizations;
-   if(user.organization_id&&user.organization_id!==internalId&&!options.some(o=>o.organization_id===user.organization_id))options.push({organization_id:user.organization_id,organization_name:user.organization_name});
-   if(contexts.internal||contexts.personal||options.length){const select=at('[data-product-context]');select.dataset.team=String(contexts.internal);at('[data-product-context-label]').hidden=false;select.innerHTML='<option value="">Elegí una cuenta</option>'+(contexts.internal?`<option value="internal" ${user.organization_id===internalId?'selected':''}>${E(contexts.team_name)}</option>`:'')+(contexts.personal&&!contexts.internal?`<option value="personal" ${!user.organization_id?'selected':''}>Mi cuenta personal</option>`:'')+options.map(o=>`<option value="${E(o.organization_id)}" ${o.organization_id===user.organization_id?'selected':''}>${E(o.organization_name)}</option>`).join('');}
+
+  function initials(email) {
+    const parts = email.split('@', 1)[0].match(/\p{L}[\p{L}\p{N}]*/gu) || [];
+    return (parts.length > 1 ? parts[0][0] + parts[1][0] : parts[0]?.slice(0, 2) || 'MI')
+      .toLocaleUpperCase('es-AR');
   }
- }
- let capabilities={local_login_enabled:false};
- const ready=(async()=>{const response=await fetch(base+'/v1/auth/capabilities');if(!response.ok)throw new Error('No se pudo comprobar el acceso a Hooklight.');capabilities=await response.json();try{await refresh();}catch(e){if(token)throw e;await refresh();}if(!capabilities.local_login_enabled&&!user)feedback.textContent='Si necesitás acceder con tu cuenta, escribinos.';})();
- form.onsubmit=async event=>{event.preventDefault();const button=form.querySelector('button');button.disabled=true;feedback.textContent='Ingresando…';
-  try{store(await call('/v1/auth/local-login',{method:'POST',body:JSON.stringify({email:form.elements.email.value,password:form.elements.password.value,context:'products'})}));await refresh();feedback.textContent='Sesión iniciada. El acceso se aplica según el plan de la cuenta elegida.';dispatchEvent(new Event('hooklight-product-context'));}
-  catch(e){feedback.textContent=e.message;}finally{form.elements.password.value='';button.disabled=false;}
- };
- async function change(value){const select=at('[data-product-context]');if(!value||select.disabled)return;select.disabled=true;support.querySelector('button').disabled=true;feedback.textContent='Cambiando cuenta…';try{const context=value==='internal'?'internal-products':value==='personal'?'personal':null;const route=context?'/v1/auth/context/'+context:select.dataset.team==='true'?'/v1/auth/context/team-support':'/v1/auth/organization';store(await call(route,{method:'POST',...(context?{}:{body:JSON.stringify({organization_id:value})})}));await refresh();feedback.textContent='Cuenta actualizada.';dispatchEvent(new Event('hooklight-product-context'));}catch(e){select.value=user?.organization_id===internalId?'internal':user?.organization_id||'personal';feedback.textContent=e.message;}finally{select.disabled=false;support.querySelector('button').disabled=false;}}
- at('[data-product-context]').onchange=event=>change(event.currentTarget.value);
- support.querySelector('button').onclick=()=>change('internal');
- at('[data-product-logout]').onclick=async()=>{token=null;user=null;ent=null;epoch++;sessionStorage.removeItem(key);await refresh();feedback.textContent='Sesión cerrada.';dispatchEvent(new Event('hooklight-product-context'));};
- window.HooklightProductAccess={ready,state:()=>({user,ent}),async request(path,options={}){
-   await ready;const initial=epoch;if(user){const fresh=await call('/v1/entitlements/me');if(initial!==epoch)throw new DOMException('La cuenta cambió.','AbortError');ent=fresh;}const product=path.includes('/academy/')?'academy':'verify';
-   if(product==='academy'&&!user)throw new Error('Ingresá con una cuenta cuyo plan incluya Academy.');
-   if(user&&!ent.products.includes(product))throw new Error('El plan de esta cuenta no incluye este producto. Elegí otra cuenta autorizada o consultá a la administración.');
-   if(product==='academy')path=path.replace('/v1/academy/path','/v1/subscriber/academy/path').replace('/v1/academy/lessons/','/v1/subscriber/academy/lessons/');
-   if(product==='verify'&&path.endsWith('/quota')&&user?.support){const result=await call(path,options);return {...result,support:true};}
-   const current=epoch,result=await call(path,options);if(current!==epoch)throw new DOMException('La cuenta cambió.','AbortError');return product==='verify'&&user?.support&&result.quota?{...result,quota:{...result.quota,support:true}}:result;
- }};
- ready.catch(e=>feedback.textContent=e.message);
+
+  function render() {
+    const user = session?.user;
+    const plan = session?.ent.plan?.name;
+    trigger.textContent = user ? initials(user.email) : 'Iniciar sesión';
+    trigger.classList.toggle('is-signed-in', Boolean(user));
+    trigger.setAttribute('aria-label', user ? 'Mi cuenta (' + user.email + ')' : 'Iniciar sesión');
+    dialog.querySelector('h2').textContent = user ? 'Mi cuenta' : 'Iniciar sesión';
+    form.hidden = Boolean(user) || !passwordEnabled;
+    dialog.querySelector('[data-account-details]').hidden = !user;
+    dialog.querySelector('[data-account-email]').textContent = user?.email || '';
+    dialog.querySelector('[data-account-active]').textContent = user?.organization_name || 'Mi cuenta personal';
+    dialog.querySelector('[data-account-plan]').textContent = plan || 'Sin plan activo';
+
+    const options = session ? buildOptions(session.user, session.contexts) : [];
+    select.replaceChildren();
+    for (const [id, name] of options) select.add(new Option(name, id));
+    if (user) select.value = activeContext(user);
+    dialog.querySelector('[data-account-picker]').hidden = options.length < 2;
+
+    support.hidden = !user?.support;
+    support.querySelector('strong').textContent = user?.support
+      ? 'Modo soporte · Estás viendo el plan de ' + user.organization_name + ' · Tu uso no descuenta ni cuenta para el cliente'
+      : '';
+    showStatus(guardStatus);
+    const academyCopy = session?.ent.products.includes('academy')
+      ? 'Tu plan: ' + plan + ' · Podés practicar con Academy.'
+      : 'Tu plan actual no incluye Academy.';
+    showStatus(academyStatus, user ? academyCopy : '');
+  }
+
+  function activeContext(user) {
+    if (user.organization_id === internalId) return 'internal';
+    return user.organization_id || 'personal';
+  }
+
+  function buildOptions(user, contexts) {
+    const options = [];
+    if (contexts.internal) options.push(['internal', contexts.team_name]);
+    if (contexts.personal && !contexts.internal) options.push(['personal', 'Mi cuenta personal']);
+    for (const org of contexts.organizations) {
+      if (org.organization_id !== internalId) options.push([org.organization_id, org.organization_name]);
+    }
+    const current = activeContext(user);
+    if (!options.some(([id]) => id === current)) {
+      options.unshift([current, user.organization_name || 'Mi cuenta personal']);
+    }
+    return options;
+  }
+
+  async function showGuardStatus() {
+    if (!guardStatus || !session) return;
+    const version = epoch;
+    try {
+      const status = await call('/v1/guard/status');
+      confirmCurrent(version);
+      let copy = 'Tu cuenta no tiene acceso a Guard.';
+      if (status.available) copy = 'Guard está activo para tu cuenta.';
+      else if (status.campaign_active) copy = 'Guard está en pausa mientras tu organización realiza una simulación.';
+      showStatus(guardStatus, copy);
+    } catch {
+      if (version === epoch) showStatus(guardStatus, 'Por ahora no pudimos confirmar si Guard está disponible.');
+    }
+  }
+
+  async function refreshSession() {
+    let version = epoch;
+    let user = await call('/v1/auth/me');
+    const contexts = await call('/v1/subscriber/contexts');
+    confirmCurrent(version);
+
+    if (contexts.internal && !user.support && user.organization_id !== internalId) {
+      const result = await call('/v1/auth/context/internal-products', { method: 'POST' });
+      confirmCurrent(version);
+      writeToken(result.access_token);
+      version = epoch;
+      user = await call('/v1/auth/me');
+    }
+    const ent = await call('/v1/entitlements/me');
+    confirmCurrent(version);
+    session = { user, ent, contexts };
+    render();
+    void showGuardStatus();
+  }
+
+  function setBusy(value) {
+    busy = value;
+    for (const control of [select, logout, supportBack, form.elements.email, form.elements.password, form.querySelector('button')]) {
+      control.disabled = value;
+    }
+  }
+
+  const ready = (async () => {
+    try {
+      const capabilities = await call('/v1/auth/capabilities', {}, null);
+      passwordEnabled = capabilities.local_login_enabled;
+      feedback.textContent = passwordEnabled ? '' : 'Si necesitás acceder con tu cuenta, escribinos.';
+    } catch {
+      feedback.textContent = 'No pudimos comprobar el acceso. Volvé a cargar la página.';
+    }
+    if (token) {
+      try {
+        await refreshSession();
+        feedback.textContent = '';
+        return;
+      } catch (error) {
+        if (token) feedback.textContent = 'No pudimos recuperar tu sesión. Volvé a ingresar.';
+      }
+    }
+    render();
+  })();
+
+  trigger.addEventListener('click', () => {
+    if (!dialog.open) dialog.showModal();
+    if (!form.hidden && !busy) form.elements.email.focus();
+  });
+  close.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => {
+    form.elements.password.value = '';
+    trigger.focus();
+  });
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!passwordEnabled || busy) return;
+    const { email, password } = form.elements;
+    setBusy(true);
+    feedback.textContent = 'Ingresando…';
+    try {
+      const body = JSON.stringify({ email: email.value, password: password.value, context: 'products' });
+      const result = await call('/v1/auth/local-login', { method: 'POST', body }, null);
+      writeToken(result.access_token);
+      await refreshSession();
+      changeProductContext();
+      feedback.textContent = '';
+      if (dialog.open) close.focus();
+    } catch (error) {
+      if (error.status === 401) feedback.textContent = 'Correo o contraseña incorrectos.';
+      else if (error.status === 403) feedback.textContent = 'Tu cuenta no tiene acceso desde esta página.';
+      else if (error.status === 429) feedback.textContent = 'Hiciste varios intentos. Esperá un momento antes de volver a probar.';
+      else feedback.textContent = 'No pudimos iniciar sesión. Volvé a intentar.';
+    } finally {
+      password.value = '';
+      setBusy(false);
+    }
+  });
+
+  async function switchAccount(value) {
+    if (!session || busy || !value || value === activeContext(session.user)) return;
+    const context = value === 'internal' ? 'internal-products' : value === 'personal' ? 'personal' : null;
+    const route = context ? '/v1/auth/context/' + context
+      : session.contexts.internal ? '/v1/auth/context/team-support' : '/v1/auth/organization';
+    setBusy(true);
+    feedback.textContent = 'Cambiando de cuenta…';
+    try {
+      const body = context ? undefined : JSON.stringify({ organization_id: value });
+      const result = await call(route, { method: 'POST', body });
+      writeToken(result.access_token);
+      session = null;
+      await refreshSession();
+      changeProductContext();
+      feedback.textContent = 'Cuenta actualizada.';
+    } catch (error) {
+      render();
+      if (!session) changeProductContext();
+      feedback.textContent = error.status === 403
+        ? (context ? 'Tu cuenta no tiene acceso a esa opción.' : 'Tu cuenta no puede entrar a esa organización desde este menú.')
+        : 'No pudimos cambiar de cuenta. Volvé a intentar.';
+    } finally {
+      setBusy(false);
+      if (dialog.open && !dialog.querySelector('[data-account-picker]').hidden) select.focus();
+    }
+  }
+
+  select.addEventListener('change', () => switchAccount(select.value));
+  supportBack.addEventListener('click', () => switchAccount('internal'));
+  logout.addEventListener('click', () => {
+    forgetSession();
+    feedback.textContent = '';
+    dialog.close();
+  });
+
+  window.HooklightProductAccess = {
+    ready,
+    state: () => ({ user: session?.user || null, ent: session?.ent || null }),
+    async request(path, options = {}) {
+      await ready;
+      const version = epoch;
+      const accessToken = token;
+      if (accessToken && !session) throw new Error('No pudimos comprobar tu cuenta. Volvé a iniciar sesión.');
+      const product = path.includes('/academy/') ? 'academy' : 'verify';
+      const clientSupport = session?.user.support;
+      if (product === 'academy' && !session) throw new Error('Iniciá sesión para ver tus prácticas.');
+      if (session) {
+        const ent = await call('/v1/entitlements/me', {}, accessToken);
+        confirmCurrent(version);
+        session.ent = ent;
+        dialog.querySelector('[data-account-plan]').textContent = ent.plan?.name || 'Sin plan activo';
+        if (!ent.products.includes(product)) {
+          throw new Error('Tu plan no incluye este producto. Podés elegir otra cuenta desde el menú.');
+        }
+      }
+      if (product === 'academy') path = path.replace('/v1/academy/', '/v1/subscriber/academy/');
+      const result = await call(path, options, accessToken);
+      confirmCurrent(version);
+      if (product === 'verify' && clientSupport) {
+        if (path.endsWith('/quota')) return { ...result, support: true };
+        if (result.quota) return { ...result, quota: { ...result.quota, support: true } };
+      }
+      return result;
+    },
+  };
 })();

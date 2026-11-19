@@ -15,6 +15,8 @@
   var state = { path: null, activeLesson: null };
   var dialog = document.querySelector("#academy-dialog");
   var statusNode = document.querySelector("#academy-status");
+  var progress = document.querySelector(".academy-progress-card");
+  var recommendations = document.querySelector("#academy-recommendation-copy");
 
   function headers() {
     return { "Content-Type": "application/json", "X-Hooklight-Academy-Learner": learnerId };
@@ -34,8 +36,11 @@
     document.querySelector("#academy-progress-bar").style.width = path.completion_percent + "%";
     document.querySelector("#academy-progress-value").textContent = path.completion_percent + "%";
     document.querySelector("#academy-progress-copy").textContent = path.completed_lessons + " de " + path.total_lessons + " prácticas completadas.";
-    document.querySelector("#academy-sync").textContent = "Recorrido actualizado";
-    document.querySelector("#academy-recommendation-copy").textContent = path.recommendations.some(function(r){return r.source!=="Base preventiva";})?"Priorizamos tus prácticas pendientes y las señales observadas en Verify y Simulator. Cada recomendación explica su origen.":"Sin datos previos. Empezá por una práctica preventiva.";
+    progress.hidden = false;
+    recommendations.hidden = false;
+    recommendations.textContent = path.recommendations.some(function(r){return r.source!=="Base preventiva";})
+      ? "Encontrá prácticas sugeridas a partir de tus consultas y lo que necesita reforzar tu equipo."
+      : "Elegí un ejercicio para empezar.";
     lessonsNode.innerHTML = path.lessons.map(function (lesson) {
       var classes = ["academy-lesson", recommended.has(lesson.slug) ? "is-recommended" : "", lesson.completed ? "is-complete" : ""].filter(Boolean).join(" ");
       return '<article class="' + classes + '"><div class="academy-lesson-top"><span class="academy-lesson-tag">' + (recommended.has(lesson.slug) ? "RECOMENDADO" : lesson.duration_minutes + " MIN") + '</span><span class="academy-lesson-state">' + (lesson.completed ? "Completado" : lesson.attempts ? lesson.attempts + " intento(s)" : "Pendiente") + '</span></div><h3>' + escapeHtml(lesson.title) + '</h3><p>' + escapeHtml(lesson.summary) + '</p>' + path.recommendations.filter(function(r){return r.lesson_slug===lesson.slug;}).map(function(r){return '<p class="academy-evidence"><strong>'+escapeHtml(r.source)+'</strong> · '+escapeHtml(r.reason)+'</p>';}).join('') + '<ul>' + lesson.topics.map(function (topic) { return "<li>" + escapeHtml(topic) + "</li>"; }).join("") + '</ul><button class="button button-light" type="button" data-lesson="' + escapeHtml(lesson.slug) + '">' + (lesson.completed ? "Repasar" : "Practicar") + " →</button></article>";
@@ -88,10 +93,18 @@
 
   function refreshPath(){return request("/v1/academy/path", { headers: headers() }).then(function(path){statusNode.textContent="";statusNode.classList.remove("is-error");renderPath(path);}).catch(function (error) {
     if(error.name==="AbortError")return;
-    statusNode.classList.add("is-error");
     statusNode.textContent = error.message;
-    document.querySelector("#academy-sync").textContent = "Requiere una cuenta con plan";
+    statusNode.classList.toggle("is-error", Boolean(window.HooklightProductAccess?.state().user));
   });}
-  window.addEventListener("hooklight-product-context",function(){if(dialog.open)dialog.close();lessonsNode.replaceChildren();state.path=null;state.activeLesson=null;document.querySelector("#academy-progress-bar").style.width="0%";document.querySelector("#academy-progress-value").textContent="0%";refreshPath();});
+  window.addEventListener("hooklight-product-context", function () {
+    if (dialog.open) dialog.close();
+    lessonsNode.replaceChildren();
+    state.path = null;
+    state.activeLesson = null;
+    progress.hidden = true;
+    recommendations.hidden = true;
+    statusNode.textContent = "";
+    refreshPath();
+  });
   refreshPath();
 })();

@@ -134,12 +134,16 @@ button, a { -webkit-tap-highlight-color: transparent; }
   display: flex;
   align-items: center;
   gap: 26px;
+  margin-left: auto;
   font-size: 16px;
   font-weight: 600;
 }
 
 .main-navigation a { text-decoration: none; }
 .main-navigation a:not(.nav-action):hover { color: var(--violet-dark); }
+.nav-tools { display: flex; flex: 0 0 auto; align-items: center; gap: 10px; }
+.nav-tools .nav-action { font-weight: 700; text-decoration: none; white-space: nowrap; }
+.main-navigation .nav-contact-mobile { display: none; }
 
 .theme-toggle {
   width: 40px;
@@ -1693,6 +1697,7 @@ h1 em {
 .footer-layout nav a { color: #d5dbe8; font-size: 14px; text-decoration: none; }
 .footer-layout nav a:hover { color: #fff; }
 .footer-copy { grid-column: 1/-1; margin: 0; padding-top: 15px; display: flex; justify-content: space-between; gap: 20px; border-top: 1px solid rgba(255,255,255,0.11); font-size: 12px; }
+.footer-rights { margin-left: auto; white-space: nowrap; }
 
 .hero-copy { animation: hooklight-enter 0.68s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .hero-video-shell { animation: hooklight-enter 0.82s 0.08s cubic-bezier(0.22, 1, 0.36, 1) both; }
@@ -1807,6 +1812,12 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--orange); outlin
   .main-navigation { position: fixed; inset: 72px 0 auto; max-height: calc(100vh - 72px); padding: 22px 20px 28px; display: grid; gap: 2px; overflow-y: auto; border-bottom: 1px solid var(--line); background: #fff; box-shadow: 0 24px 50px rgba(25,28,46,0.12); opacity: 0; visibility: hidden; transform: translateY(-14px); transition: opacity 0.2s ease, visibility 0.2s ease, transform 0.2s ease; }
   .main-navigation.is-open { opacity: 1; visibility: visible; transform: translateY(0); }
   .main-navigation a { padding: 12px 8px; }
+  .nav-shell { gap: 10px; }
+  .nav-tools { gap: 7px; }
+  .nav-tools .nav-action { display: none; }
+  .nav-tools .theme-toggle { margin: 0; }
+  .nav-shell .menu-toggle { margin-left: auto; }
+  .main-navigation .nav-contact-mobile { display: block; }
   .nav-dropdown { display: block; align-self: auto; }
   .nav-dropdown-toggle { width: 100%; padding: 12px 8px; justify-content: space-between; font-size: 17px; }
   .nav-dropdown-menu {
@@ -1890,6 +1901,7 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--orange); outlin
   .footer-layout { grid-template-columns: 1fr; }
   .footer-layout nav { justify-content: flex-start; }
   .footer-copy { grid-column: auto; flex-direction: column; gap: 5px; }
+  .footer-rights { margin-left: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

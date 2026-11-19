@@ -16,8 +16,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../hooklight-website.css?v=20261119-web">
-  <link rel="stylesheet" href="../solution-detail.css?v=20261119-web">
+  <link rel="stylesheet" href="../hooklight-website.css?v=20261119-2b">
+  <link rel="stylesheet" href="../solution-detail.css?v=20261119-2b">
+  <link rel="stylesheet" href="../product-plan-access.css?v=20261119-2b">
 </head>
 <body>
   <a class="skip-link" href="#contenido">Saltar al contenido</a>
@@ -49,9 +50,14 @@
         </div>
         <a href="../index.html#seguridad">Seguridad</a>
         <a href="../index.html#preguntas">Preguntas</a>
-        <button class="theme-toggle" type="button" aria-pressed="false" aria-label="Activar tema oscuro"><span class="theme-toggle-icon" aria-hidden="true">☾</span></button>
-        <a class="nav-action" href="../index.html#contacto">Contacto</a>
+
+        <a class="nav-action nav-contact-mobile" href="../index.html#contacto">Contacto</a>
       </nav>
+      <div class="nav-tools">
+        <button class="theme-toggle" type="button" aria-pressed="false" aria-label="Activar tema oscuro"><span class="theme-toggle-icon" aria-hidden="true">☾</span></button>
+        <button class="nav-account" type="button" data-product-access aria-haspopup="dialog" aria-controls="product-account-dialog">Iniciar sesión</button>
+        <a class="nav-action" href="../index.html#contacto">Contacto</a>
+      </div>
     </div>
   </header>
 
@@ -63,55 +69,79 @@
         <div class="detail-copy">
           <p class="eyebrow"><span></span> Hooklight Simulator</p>
           <h1>Medí cómo respondería tu equipo</h1>
-          <p class="detail-lead">Ejercicios de phishing controlados y autorizados para reconocer hábitos de riesgo, medir respuestas y decidir qué mejorar sin exponer a la organización.</p>
-          <div class="detail-audiences"><span>Para quién es</span><p><span>Organizaciones</span><span>Para tus clientes</span></p></div>
+          <p class="detail-lead">Con una práctica acordada, descubrí cómo reacciona tu equipo ante un correo sospechoso y qué le conviene reforzar.</p>
+          <div class="detail-audiences"><span>Para quién es</span><p><span>Organizaciones</span><span>Partners</span></p></div>
+          <div class="detail-actions">
+            <a class="button button-primary" href="#contactar-simulator">Consultar Simulator <span aria-hidden="true">→</span></a>
+          </div>
         </div>
         <div class="detail-media">
           <video class="detail-demo-frame" controls preload="none" poster="../assets/videos/hooklight-simulator-comercial.webp" playsinline aria-label="Video de Simulator">
-            <source src="../assets/videos/hooklight-simulator-comercial.mp4" type="video/mp4">
-            Tu navegador no puede reproducir este video.
-          </video>
-          <details class="detail-video-description">
-            <summary>Leer la descripción del video</summary>
-            <p>Una clínica de ejemplo autoriza una simulación mediante un formulario. Los correos de práctica se reparten a lo largo de la semana, en horario laboral. Al hacer clic, aparece una explicación de las señales. El informe muestra cómo respondió el equipo y qué conviene practicar en la próxima medición.</p>
+              <source src="../assets/videos/hooklight-simulator-comercial.mp4" type="video/mp4">
+              Tu navegador no puede reproducir este video.
+            </video>
+            <details class="detail-video-description">
+              <summary>Leer la descripción del video</summary>
+              <p>Una clínica de ejemplo autoriza una simulación mediante un formulario. Los correos de práctica se reparten a lo largo de la semana, en horario laboral. Al hacer clic, aparece una explicación de las señales. El informe muestra cómo respondió el equipo y qué conviene practicar en la próxima medición.</p>
+
           </details>
+          <section class="detail-how" aria-labelledby="como-funciona">
+            <h2 id="como-funciona">Cómo funciona</h2>
+            <ol class="detail-steps" role="list">
+              <li class="detail-step">
+                <span class="detail-step-number" aria-hidden="true">1</span>
+                <svg aria-hidden="true" focusable="false" width="19" height="19"><use href="../assets/pasos.svg#calendar"></use></svg>
+                <div><h3>Acordá la práctica</h3><p>Tu organización elige participantes y fechas.</p></div>
+              </li>
+              <li class="detail-step">
+                <span class="detail-step-number" aria-hidden="true">2</span>
+                <svg aria-hidden="true" focusable="false" width="19" height="19"><use href="../assets/pasos.svg#check"></use></svg>
+                <div><h3>Revisamos cada correo</h3><p>Preparamos los mensajes y una persona los revisa.</p></div>
+              </li>
+              <li class="detail-step">
+                <span class="detail-step-number" aria-hidden="true">3</span>
+                <svg aria-hidden="true" focusable="false" width="19" height="19"><use href="../assets/pasos.svg#mail"></use></svg>
+                <div><h3>Aprendé al hacer clic</h3><p>Cada clic abre una explicación de las señales.</p></div>
+              </li>
+              <li class="detail-step">
+                <span class="detail-step-number" aria-hidden="true">4</span>
+                <svg aria-hidden="true" focusable="false" width="19" height="19"><use href="../assets/pasos.svg#chart"></use></svg>
+                <div><h3>Llevate un plan de mejora</h3><p>Recibí los resultados y sugerencias para tu equipo.</p></div>
+              </li>
+            </ol>
+          </section>
         </div>
       </div>
     </section>
-
-    <div class="detail-body section-shell">
-      <section class="detail-how" aria-labelledby="como-funciona">
-        <div class="detail-intro">
-          <h2 id="como-funciona">Cómo funciona</h2>
-          <p>Hooklight o un partner autorizado opera la simulación, siempre con la autorización de tu organización.</p>
-        </div>
-        <ol class="detail-columns detail-steps detail-steps-four" role="list">
-          <li class="detail-panel detail-step">
-            <svg aria-hidden="true" focusable="false" width="24" height="24"><use href="../assets/pasos.svg#calendar"></use></svg>
-            <h3>Acordamos la práctica</h3>
-            <p>Tu organización autoriza el ejercicio y elige quiénes participan y en qué fechas.</p>
-          </li>
-          <li class="detail-panel detail-step">
-            <svg aria-hidden="true" focusable="false" width="24" height="24"><use href="../assets/pasos.svg#check"></use></svg>
-            <h3>Revisamos los correos</h3>
-            <p>Preparamos correos de práctica parecidos a los reales. Una persona los revisa antes de enviarlos.</p>
-          </li>
-          <li class="detail-panel detail-step">
-            <svg aria-hidden="true" focusable="false" width="24" height="24"><use href="../assets/pasos.svg#mail"></use></svg>
-            <h3>El equipo aprende en el momento</h3>
-            <p>Los enviamos de a poco. Si alguien hace clic, ve una página que le explica qué señales puede reconocer la próxima vez.</p>
-          </li>
-          <li class="detail-panel detail-step">
-            <svg aria-hidden="true" focusable="false" width="24" height="24"><use href="../assets/pasos.svg#chart"></use></svg>
-            <h3>Recibís un informe</h3>
-            <p>Te mostramos los resultados del equipo y qué conviene mejorar.</p>
-          </li>
-        </ol>
-      </section>
-      <div class="detail-cta"><div><h2>¿Querés hacer una simulación?</h2><p>Contanos cuántas personas participarían y qué querés evaluar.</p></div><a class="button button-light" href="../index.html#contacto">Consultar Simulator <span aria-hidden="true">→</span></a></div>
-    </div>
-    <section class="detail-body detail-faq section-shell" aria-labelledby="preguntas-frecuentes">
-      <div class="detail-intro"><h2 id="preguntas-frecuentes">Preguntas frecuentes</h2></div>
+    <section class="detail-benefits section-shell" aria-labelledby="beneficios">
+      <div class="detail-intro">
+        <h2 id="beneficios">Una práctica a la medida de tu equipo</h2>
+        <p>Antes de empezar, acordamos a quiénes incluir, cuándo enviar los correos y qué querés aprender de la experiencia. Hooklight o un partner autorizado lleva adelante la práctica con permiso de tu organización.</p>
+      </div>
+      <div class="detail-columns">
+        <article class="detail-panel">
+          <span>01 · Qué mide</span>
+          <h3>Entendé cómo reacciona tu equipo</h3>
+          <p>Observá cómo responde a correos de práctica y qué señales le conviene reconocer mejor.</p>
+        </article>
+        <article class="detail-panel">
+          <span>02 · Qué incluye</span>
+          <h3>De la práctica al informe</h3>
+          <p>Coordinamos los envíos y te entregamos resultados del equipo con recomendaciones concretas.</p>
+        </article>
+        <article class="detail-panel">
+          <span>03 · Cuidados</span>
+          <h3>Autorización y privacidad</h3>
+          <p>Tu organización aprueba la actividad. El informe del equipo sirve para aprender y mejorar.</p>
+        </article>
+      </div>
+      <div class="detail-cta" id="contactar-simulator">
+        <div><h2>¿Querés hacer una simulación?</h2><p>Contanos cuántas personas quieren participar y qué necesitás evaluar.</p></div>
+        <a class="button button-light" href="../index.html#contacto">Consultar Simulator <span aria-hidden="true">→</span></a>
+      </div>
+    </section>
+    <section class="detail-faq section-shell" aria-labelledby="preguntas-frecuentes">
+      <h2 id="preguntas-frecuentes">Preguntas frecuentes</h2>
       <div class="faq-list">
         <details class="faq-item">
           <summary><span>¿Mis empleados se enteran antes?</span><i aria-hidden="true">+</i></summary>
@@ -137,7 +167,8 @@
     </section>
   </main>
 
-  <footer class="site-footer"><div class="section-shell footer-layout"><div><a class="brand footer-brand" href="../index.html#inicio"><span class="brand-logo-frame" aria-hidden="true"><img class="brand-logo" src="../hooklogo.png" alt=""></span><span class="brand-name">Hooklight</span></a><p>Detectá señales. Evaluá riesgos. Decidí con más seguridad.</p></div><nav aria-label="Navegación secundaria"><a href="../index.html#solucion">Soluciones</a><a href="../index.html#contacto">Contacto</a></nav><p class="footer-copy">© <span id="current-year">2026</span> Hooklight · Argentina</p></div></footer>
-  <script src="../hooklight-website.js?v=20261119-web"></script>
+  <footer class="site-footer"><div class="section-shell footer-layout"><div><a class="brand footer-brand" href="../index.html#inicio"><span class="brand-logo-frame" aria-hidden="true"><img class="brand-logo" src="../hooklogo.png" alt=""></span><span class="brand-name">Hooklight</span></a><p>Detectá señales. Evaluá riesgos. Decidí con más seguridad.</p></div><nav aria-label="Navegación secundaria"><a href="../index.html#solucion">Soluciones</a><a href="../index.html#contacto">Contacto</a></nav><p class="footer-copy"><span class="footer-rights">© <span id="current-year">2026</span> Hooklight · Argentina</span></p></div></footer>
+  <script src="../hooklight-website.js?v=20261119-2b"></script>
+  <script src="../product-plan-access.js?v=20261119-2b"></script>
 </body>
 </html>

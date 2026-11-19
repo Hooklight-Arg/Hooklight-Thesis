@@ -13,7 +13,7 @@
   }
 
   var quotaNode = document.querySelector("#verify-quota");
-  var quotaChip = document.querySelector("#verify-quota-chip");
+  var planStatus = document.querySelector("#verify-plan-status");
   var button = form.querySelector('button[type=submit]');
   var requestVersion = 0;
   var timeZone = "America/Argentina/Buenos_Aires";
@@ -34,37 +34,40 @@
     return day + " a las " + time;
   }
 
-  function quotaText(quota) {
-    var unlimitedLabels = { administration: "cuenta de administración", evaluation: "cuenta de evaluación", configured: "uso ilimitado habilitado", support: "modo soporte" };
-    if (quota.remaining === null || quota.support) {
-      var reason = unlimitedLabels[quota.unlimited_reason || (quota.support ? "support" : "")];
-      return "Consultas sin límite" + (reason ? " (" + reason + ")" : "");
-    }
-    var plan = quota.plan_name || ({ free: "Gratis", plus: "Plus", pro: "Pro", clients: "Clientes" })[quota.plan] || quota.plan;
-    var label = quota.plan === "internal" ? "Equipo Hooklight" : "Plan " + plan;
-    var frequency=quota.window_hours===168?"por semana":quota.window_hours===720?"por mes":quota.window_hours===24?"por día":"cada "+quota.window_hours+" horas";
-    if(quota.limit!=null)label+=" · "+quota.limit+" "+(quota.limit===1?"consulta":"consultas")+" "+frequency;
-    if(quota.security_limited) return label + ' · Alcanzaste un límite de seguridad de Verify.' + (quota.next_available_at ? ' Podés volver a consultar el '+renewalLabel(quota.next_available_at)+'.' : '');
-    var period = quota.window_hours === 720 ? " en los últimos 30 días" : quota.window_hours === 168 ? " en los últimos 7 días" : quota.window_hours === 24 ? " hoy" : "";
+  function quotaText(quota, brief = false) {
+    var guest = !window.HooklightProductAccess?.state().user;
+    var nextDate = !brief && quota.next_available_at ? " Podés volver a consultar el " + renewalLabel(quota.next_available_at) + "." : "";
+    if (quota.security_limited) return "Alcanzaste un límite de seguridad de Verify." + nextDate;
+    if (quota.remaining === null || quota.support) return "Consultas sin límite.";
+    var frequency = quota.window_hours === 720 ? " cada 30 días" : quota.window_hours === 168 ? " cada 7 días" : quota.window_hours === 24 ? " por día" : "";
     if (quota.remaining > 0) {
-      return label + " · " + (quota.remaining === 1 ? "Te queda 1 consulta" : "Te quedan " + quota.remaining + " consultas") + period + ".";
+      var remaining = (quota.remaining === 1 ? "Te queda 1 consulta" : "Te quedan " + quota.remaining + " consultas") +
+        (guest ? " del plan gratis" : "") + ".";
+      return brief || quota.limit == null || quota.remaining === quota.limit ? remaining :
+        remaining + " El límite es de " + quota.limit + (quota.limit === 1 ? " consulta" : " consultas") + frequency + ".";
     }
-    var used = quota.limit === 1 ? "Ya usaste tu consulta" : "Ya usaste todas tus consultas";
-    return label + " · " + used + (quota.window_hours===720 ? " de los últimos 30 días" : quota.window_hours===168 ? " de los últimos 7 días" : period ? " de" + period : " del plan") + "."
-      + (quota.next_available_at ? " Se libera una consulta el " + renewalLabel(quota.next_available_at) + "." : "");
+    return "Ya usaste " + (quota.limit === 1 ? "tu consulta" : "todas tus consultas") +
+      (guest ? " del plan gratis" : "") + "." + nextDate;
   }
 
   function renderQuota(quota) {
     var unlimited = quota.remaining === null || quota.support;
     var exhausted = !unlimited && quota.remaining === 0;
-    quotaChip.textContent = unlimited ? "Ilimitado" : exhausted ? "Sin consultas" : "Disponible";
-    quotaChip.className = "status " + (exhausted ? "status-soon" : "status-available");
-    quotaChip.hidden = false;
     quotaNode.textContent = quotaText(quota);
+    showPlanStatus(quotaText(quota, true));
     button.disabled = exhausted;
     button.title = exhausted ? quotaNode.textContent : "";
     if (exhausted) button.setAttribute("aria-describedby", quotaNode.id);
     else button.removeAttribute("aria-describedby");
+  }
+
+  function showPlanStatus(text) {
+    var account = window.HooklightProductAccess?.state();
+    var plan = account?.ent?.plan?.name;
+    planStatus.hidden = !account?.user;
+    planStatus.textContent = account?.user
+      ? (plan ? "Tu plan: " + plan + " · " : "") + text
+      : "";
   }
 
   async function request(path, options) {
@@ -81,15 +84,22 @@
       .then(function (quota) { if (version === requestVersion) renderQuota(quota); })
       .catch(function (error) {
         if (version !== requestVersion || error.name === "AbortError") return;
-        quotaChip.hidden = true;
         quotaNode.textContent = error.message;
+        showPlanStatus(accountQuotaError());
         button.disabled = true;
         button.title = "";
       });
   }
+  function accountQuotaError() {
+    var plan = window.HooklightProductAccess?.state().ent;
+    return plan?.products.includes("verify")
+      ? "Por ahora no pudimos comprobar tus consultas."
+      : "Tu cuenta no tiene acceso a Verify.";
+  }
   window.addEventListener("hooklight-product-context", function () {
     button.disabled = true;
-    quotaChip.hidden = true;
+    planStatus.hidden = true;
+    planStatus.textContent = "";
     quotaNode.textContent = "Consultando disponibilidad…";
     form.reset();
     resultNode.hidden = true;
@@ -139,7 +149,9 @@
     document.querySelector("#verify-action").textContent = analysis.suggested_action;
     document.querySelector("#verify-reasons").innerHTML = (analysis.reasons.length ? analysis.reasons : [{ description: "No se detectaron señales fuertes con la información compartida." }]).map(function (item) { return "<li><strong>+"+(item.weight||0)+"</strong> " + escapeHtml(item.description) + "</li>"; }).join("");
     document.querySelector("#verify-advice").innerHTML = analysis.preventive_advice.map(function (item) { return "<li>" + escapeHtml(item) + "</li>"; }).join("");
-    document.querySelector("#verify-privacy").textContent = response.privacy_notice+' Base de reglas: '+analysis.rules_score+'/100. '+(analysis.ai_status==='available'?'Incluye segunda opinión de IA.':'Análisis por reglas; IA de refuerzo '+(analysis.ai_status==='disabled'?'desactivada.':'no disponible.'))+(analysis.catalog_status==='available'?' Catálogo de marcas consultado.':' Catálogo de marcas no disponible en este análisis.');
+    document.querySelector("#verify-privacy").textContent = response.content_retained
+      ? response.privacy_notice
+      : "El contenido que compartiste se descartó al terminar.";
     resultNode.hidden = false;
     resultNode.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: "start" });
   }

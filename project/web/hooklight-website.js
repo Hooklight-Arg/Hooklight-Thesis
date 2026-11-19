@@ -62,6 +62,7 @@ if (menuToggle && mainNavigation) {
 
   document.addEventListener("keydown", function(event) {
     if (event.key === "Escape") {
+      if (document.querySelector("dialog[open]")) return;
       var openDropdown = document.querySelector(".nav-dropdown.is-open");
       if (openDropdown) {
         var openDropdownToggle = openDropdown.querySelector(".nav-dropdown-toggle");
@@ -72,6 +73,11 @@ if (menuToggle && mainNavigation) {
         menuToggle.focus();
       }
     }
+  });
+
+  document.querySelector("[data-product-access]")?.addEventListener("click", function() {
+    setMenu(false);
+    closeNavDropdowns();
   });
 
   window.addEventListener("resize", function() {

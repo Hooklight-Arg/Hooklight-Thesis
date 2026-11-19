@@ -3,7 +3,7 @@ body[data-analysis-product]{--product:#3478ed;--product-soft:#dce9fc;--product-i
 body[data-analysis-product=academy]{--product:#8756d9;--product-soft:#ece2fc;--product-ink:#6633b2}
 :root[data-theme=dark] body[data-analysis-product]{--product:#80adff;--product-soft:#1e3558;--product-ink:#b1ccff}
 :root[data-theme=dark] body[data-analysis-product=academy]{--product:#c3a0ff;--product-soft:#34264c;--product-ink:#dec6ff}
-body[data-analysis-product] :is(.verify-form,.verify-result,.academy-progress,.academy-lesson,.academy-path-intro,.product-plan-access){background:color-mix(in srgb,var(--hl-card,#fff) 87%,transparent);border:1px solid color-mix(in srgb,var(--product) 22%,var(--hl-card-border,#d4ddec));border-radius:22px;backdrop-filter:blur(18px);box-shadow:0 16px 42px -32px #243b6b70}
+body[data-analysis-product] :is(.verify-form,.verify-result,.academy-progress,.academy-lesson,.academy-path-intro){background:color-mix(in srgb,var(--hl-card,#fff) 87%,transparent);border:1px solid color-mix(in srgb,var(--product) 22%,var(--hl-card-border,#d4ddec));border-radius:22px;backdrop-filter:blur(18px);box-shadow:0 16px 42px -32px #243b6b70}
 body[data-analysis-product] :is(.detail-breadcrumb,.eyebrow,.academy-lesson-tag,.academy-lesson.is-recommended .academy-lesson-tag){color:var(--product-ink)}
 body[data-analysis-product] :is(.button-primary,.academy-progress-track span){background:var(--product-ink);color:#fff;border-color:transparent}
 body[data-analysis-product] .academy-lesson.is-recommended{border-color:var(--product);background:linear-gradient(140deg,color-mix(in srgb,var(--product-soft) 38%,var(--hl-card,#fff)),var(--hl-card,#fff))}
