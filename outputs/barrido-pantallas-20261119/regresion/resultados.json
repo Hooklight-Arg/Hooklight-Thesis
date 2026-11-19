@@ -1,0 +1,39 @@
+[
+  {
+    "name": "Correo programado: lectura sin preview editable ni 409",
+    "ok": true
+  },
+  {
+    "name": "Destinatarios: error contenido y reintento",
+    "ok": true
+  },
+  {
+    "name": "Decisiones: error contenido y reintento",
+    "ok": true
+  },
+  {
+    "name": "Vista previa: error contenido y reintento",
+    "ok": true
+  },
+  {
+    "name": "Versiones: error contenido y reintento",
+    "ok": true
+  },
+  {
+    "name": "Campaña: revisión secundaria caída conserva encabezado y pestañas",
+    "ok": true
+  },
+  {
+    "name": "Solicitud: falla secundaria conserva organización y reintenta",
+    "ok": true
+  },
+  {
+    "name": "Favicon API: 200 e ICO válido",
+    "ok": true
+  },
+  {
+    "name": "Errores JavaScript del recorrido",
+    "ok": true,
+    "errors": []
+  }
+]

@@ -1,0 +1,44 @@
+[
+  {
+    "name": "/hooklight-ai",
+    "id": "e4e6fb6d40069c4e7c260c076703bf836e924734c965592de534ff52849bc25a",
+    "image": "hooklight-local-conjunta-b3:bcd433f",
+    "image_id": "sha256:37356033d8c1a65262bd993e260f578e8e7ab60dba9a99007c76bd33e4360722",
+    "started_at": "2026-11-18T23:01:18.838687795Z",
+    "status": "running",
+    "mounts": [
+      {
+        "type": "bind",
+        "destination": "/app/simulation-workbook"
+      },
+      {
+        "type": "bind",
+        "destination": "/run/secrets/hooklight_auth_signing_secret"
+      }
+    ]
+  },
+  {
+    "name": "/hooklight-web",
+    "id": "b461614f3d858f5da9614070bb78a36c6ac8f7511969e2477167305139b742cb",
+    "image": "hooklight-local-web-b3:bcd433f",
+    "image_id": "sha256:aa4de156b97c96908a1cf24ebf768673257bda3934f2ee2fa4d93154601eec28",
+    "started_at": "2026-11-18T23:01:18.821557252Z",
+    "status": "running",
+    "mounts": []
+  },
+  {
+    "name": "/postgres",
+    "id": "dd2f62308c8e2a86022f3e6d6060a0f7759123c893b616d4d8b96d07e8878dbf",
+    "image": "postgres:15",
+    "image_id": "sha256:f30e3de0ac9cc938dac627ef2231099867c694b5f949fadb924c8c977428c399",
+    "started_at": "2026-11-18T21:07:48.964733363Z",
+    "status": "running",
+    "mounts": [
+      {
+        "type": "volume",
+        "name": "phishing-simulation_postgres_data",
+        "destination": "/var/lib/postgresql/data"
+      }
+    ]
+  }
+]

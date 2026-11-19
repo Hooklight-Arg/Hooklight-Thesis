@@ -1,0 +1,126 @@
+{
+  "base_commit": "1540104d8563eeec4d009489104828004eba8d83",
+  "code_commit": "dfb1825725913a4579fe9ab19bde9d4e26e0632f",
+  "files": [
+    {
+      "file": "project/hooklight-ai/api/app/campaign_emails.py",
+      "sha256": "15d999491d989bb04d9faf62b5a7aed33abbf1b425dd36efd546e713521c14ce"
+    },
+    {
+      "file": "project/hooklight-ai/api/app/campaign_recipients.py",
+      "sha256": "db63a5b068fb0cee466830370a0a09e9229f3c13e488d6c290525b54801536a5"
+    },
+    {
+      "file": "project/hooklight-ai/api/app/main.py",
+      "sha256": "61160119850c89c564945ac75e36277b016164a90775b98e8dcf0d8938064273"
+    },
+    {
+      "file": "project/hooklight-ai/api/app/static/campaign-detail.js",
+      "sha256": "60c69400cbb62ad1f7b05f02209944b213200b5e8e132b2e049a08c0c1543eda"
+    },
+    {
+      "file": "project/hooklight-ai/api/app/static/operator-flow.js",
+      "sha256": "99de2aa317eade87019f85d17632d7d4a97cac44c93ac9a1f1514bac1c90ad8b"
+    },
+    {
+      "file": "project/hooklight-ai/api/app/static/operator-navigation.js",
+      "sha256": "e88be18e8bca5aa6b3af48f9af5eebc6b044d4566947d04acd5e104b1623359b"
+    },
+    {
+      "file": "project/hooklight-ai/api/app/static/organization-detail.js",
+      "sha256": "37d8fe74082e18d0a594fcd2a4d8a34edac0014da70099ff7ba3c21213ebdd58"
+    },
+    {
+      "file": "project/hooklight-ai/api/app/static/revision-review.js",
+      "sha256": "9b00070954309ca740ec398c8bcb1aba9dbbb7a48bc5c7a02ca9df89716740ac"
+    },
+    {
+      "file": "project/hooklight-ai/api/app/static/intake-complete.html",
+      "sha256": "976e9cc13aa49f5a62c1e5f506f276b52180ed43cb805e2a15a15d2017b76d68"
+    },
+    {
+      "file": "project/hooklight-ai/api/app/static/intake-resume.html",
+      "sha256": "082352f465ef6f2fa5ce7ddb3f80811c50fda2702cc79373aef0566c014f4b47"
+    },
+    {
+      "file": "project/hooklight-ai/api/app/static/intake-terms.html",
+      "sha256": "c1eab44b25e26a325e0fd65948512c75274f3760a02671575e1f75c60972fbd8"
+    },
+    {
+      "file": "project/hooklight-ai/api/app/static/intake.html",
+      "sha256": "4b180757e64baa782c904e34537a35302c2a1a5b757b096e36cbfcd0631abc99"
+    },
+    {
+      "file": "project/hooklight-ai/api/app/static/local-awareness.html",
+      "sha256": "cdae5ad1497bf8d14b622ebc2c507839c044688c41109d383316909ce3dc2640"
+    },
+    {
+      "file": "project/hooklight-ai/api/app/static/local-home.html",
+      "sha256": "b09d95403830204c9c454ab1a7f3641b3772ed99b293fde5e2b07aec952b68e2"
+    },
+    {
+      "file": "project/hooklight-ai/api/app/static/operator.html",
+      "sha256": "deffe4663cc993c98cb8f437fce82e84e0721d7c560f02ed40c2a61abebe42a9"
+    },
+    {
+      "file": "project/hooklight-ai/api/app/static/partner-activation.html",
+      "sha256": "3855a279dc6fc9e51f45f164cea2079389bf7097324d67707c2aa28e73ae2f45"
+    },
+    {
+      "file": "project/hooklight-ai/api/app/static/partner-enroll.html",
+      "sha256": "9a4606cbbdc93a249dd8afdf78b2f9fd2b6e81d81293646304809e587273bbde"
+    },
+    {
+      "file": "project/hooklight-ai/api/app/static/partner-terms.html",
+      "sha256": "196214a318587a55844e16d51fe7c1b957c4b96f74172dadfad22e867d4a93be"
+    },
+    {
+      "file": "project/hooklight-ai/api/app/static/partner.html",
+      "sha256": "2c53304558d5784d02453dca1c044aa9946b2e9098f813e4dd077f33cb1642bf"
+    },
+    {
+      "file": "project/hooklight-ai/api/app/static/password-recovery.html",
+      "sha256": "83e376502df89525035bc8e090da68de81ccdc62b94e14278dc7f2dd66b9b849"
+    },
+    {
+      "file": "project/hooklight-ai/api/app/static/favicon.ico",
+      "sha256": "155490e2f909bd7ec72fb93a881bb66654c447a06d757bbd378766891254d351"
+    },
+    {
+      "file": "project/hooklight-ai/api/tests/test_screen_read_resilience.py",
+      "sha256": "57297f3d78c416ba6f7ac118a514d61ac1b2c80af95769a1cefa4fd4cc2a5665"
+    },
+    {
+      "file": "project/web/index.html",
+      "sha256": "b833456fdb5426d26c68dc72c51a350a52120b184f3fb193d2fec7fcc7d5d6e6"
+    },
+    {
+      "file": "project/web/soluciones/academy.html",
+      "sha256": "c2e228433f8218ad7deb5d798b2e09ac17c021b068ff8ab74dd070bbecf20d3e"
+    },
+    {
+      "file": "project/web/soluciones/guard.html",
+      "sha256": "fab8fb656802febea8f3336a8d2afe2f9024672d2fd0c1192e27ab1f6f07259a"
+    },
+    {
+      "file": "project/web/soluciones/partner.html",
+      "sha256": "5b7a37cd0476d2fb8bc1728d513647bc8826f3e0206b8932cf25e8ab4fc221bf"
+    },
+    {
+      "file": "project/web/soluciones/simulator.html",
+      "sha256": "0e0dececb8c62dd4825c4de99f91cdc582cce4699c6d3af58ec6df4586753e3a"
+    },
+    {
+      "file": "project/web/soluciones/verify.html",
+      "sha256": "5ff5c55da2d79f83293191394266560f11fb5a64c574bfb9092f450cee36ff49"
+    },
+    {
+      "file": "project/web/favicon.ico",
+      "sha256": "155490e2f909bd7ec72fb93a881bb66654c447a06d757bbd378766891254d351"
+    },
+    {
+      "file": "project/web/favicon.svg",
+      "sha256": "9e287da8a5952ca95ef9c0dfe00ec1efb9e4c5856da7590485badeb19b153781"
+    }
+  ]
+}

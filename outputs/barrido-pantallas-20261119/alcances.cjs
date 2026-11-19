@@ -1,0 +1,25 @@
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {chromium}=require('C:/Program Files/WindowsApps/OpenAI.CodexPrimaryRuntime.v26-1117-835-0_26.1117.835.0_x64__3k8sg7r9htsxt/dependencies/node/node_modules/playwright');
+const ROOT=path.resolve(__dirname,'../..'),stage=process.argv[2]||'antes',api=process.env.BARRIDO_API||'http://127.0.0.1:8010',out=__dirname+'/alcances-'+stage;fs.mkdirSync(out,{recursive:true});
+const rows=[],inventory={},blocked=[];let browser;const save=()=>fs.writeFileSync(out+'/resultados.json',JSON.stringify({stage,api,rows,inventory,blocked},null,2));
+if(process.env.BARRIDO_RESUME==='1'&&fs.existsSync(out+'/resultados.json')){const previous=JSON.parse(fs.readFileSync(out+'/resultados.json','utf8'));rows.push(...previous.rows);Object.assign(inventory,previous.inventory);blocked.push(...previous.blocked);}
+(async()=>{browser=await chromium.launch({headless:true,executablePath:ROOT+'/outputs/p4-guard-20261117/navegador/chromium-1234/chrome-win64/chrome.exe'});
+ for(const role of ['gestor','aprobador','analista']){
+  const c=await browser.newContext({viewport:{width:1440,height:950}});let token;
+  for(;;){const d=JSON.parse(fs.readFileSync(ROOT+'/datos-locales/.hooklight-demo-estado.json','utf8'));const r=await c.request.post(api+'/v1/auth/local-login',{data:{email:`hooklight.demo.${role}@example.com`,password:d[role],context:'auto'}});for(const k of Object.keys(d))delete d[k];if(r.status()===429){await new Promise(resolve=>setTimeout(resolve,(Number(r.headers()['retry-after']||300)+1)*1000));continue;}assert.equal(r.status(),200);token=(await r.json()).access_token;break;}
+  const request=async(url,data,t=token)=>{const r=await c.request.fetch(api+url,{method:data?'POST':'GET',headers:{Authorization:'Bearer '+t},...(data?{data}:{}),timeout:60000});assert.equal(r.status(),200,url);return r.json();};
+  const directory=await request('/v1/auth/organizations?include_tests=true&include_archived=true&limit=100');const organizations=directory.organizations;inventory[role]=[];
+  const queue=[];
+  for(const org of organizations){const oid=org.id||org.organization_id;const scoped=await request('/v1/auth/organization',{organization_id:oid});const t=scoped.access_token,records={organization_id:oid};
+   for(const tab of ['','?tab=content','?tab=intakes','?tab=receipts'])queue.push('#/organizations/'+oid+tab);
+   for(const plural of role==='analista'?['campaigns']:['campaigns','emails','revisions']){let cursor,items=[];do{const x=await request('/v1/operator/resources/'+plural+'?'+new URLSearchParams({scope:'organization',include_tests:'true',include_archived:'true',limit:'100',...(cursor?{cursor}:{})}),undefined,t);items.push(...x.items);cursor=x.next_cursor;}while(cursor);records[plural]=items.map(x=>x.id);for(const item of items){const base='#/organizations/'+oid+'/campaigns/'+encodeURIComponent(item.campaign_id||item.id);if(plural==='campaigns')for(const tab of ['','?tab=content','?tab=recipients','?tab=schedule','?tab=review','?tab=monitoring'])queue.push(base+tab);else if(plural==='emails')queue.push(base+'/emails/'+item.id+'?tab=content');else queue.push(base+'/emails/'+item.email_id+'/revisions/'+item.id+'?tab=content');}}
+   inventory[role].push(records);
+  }
+  await c.addInitScript(token=>{if(window===window.top)sessionStorage.setItem('hooklight_operator_token',token);},token);
+  await c.route('**/v1/**',route=>{const r=route.request(),u=new URL(r.url());if(['GET','HEAD','OPTIONS'].includes(r.method())||/^\/v1\/auth\/(organization|context\/global)$/.test(u.pathname))return route.continue();blocked.push({role,path:u.pathname,method:r.method()});return route.abort();});
+  const p=await c.newPage();let active;
+  p.on('response',r=>{if(active&&r.status()>=400)active.network.push({status:r.status(),url:r.url().replace(api,'')});});p.on('console',m=>{if(active&&m.type()==='error')active.console.push(m.text());});p.on('pageerror',e=>{if(active)active.console.push(e.message);});
+  for(const route of new Set(queue)){if(rows.some(r=>r.role===role&&r.route===route&&!r.error))continue;active={role,route,network:[],console:[]};try{await p.goto(api+'/operator/'+route);await p.locator('#app-view').waitFor({state:'visible'});await p.waitForFunction(()=>document.querySelector('#navigation-panel')?.getAttribute('aria-busy')==='false'&&document.querySelector('#navigation-panel')?.dataset.route===location.hash);await p.waitForTimeout(100);active.generic_error=await p.getByText('No se pudo abrir este recurso',{exact:true}).count()>0;active.title=await p.locator('#navigation-title').innerText();active.ok=!active.generic_error&&!active.network.length&&!active.console.length;}catch(e){active.error=e.message;active.ok=false;}rows.push(active);active=null;save();}
+  console.log(stage,role,'alcances',inventory[role].length,'organizaciones,',queue.length,'visitas');await c.close();
+ }
+ await browser.close();save();})().catch(async e=>{rows.push({fatal:e.message});save();console.error(e);if(browser)await browser.close();process.exitCode=1;});

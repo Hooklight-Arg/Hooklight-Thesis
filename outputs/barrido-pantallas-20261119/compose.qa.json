@@ -1,0 +1,76 @@
+{
+  "services": {
+    "barrido-base": {
+      "image": "postgres:15",
+      "container_name": "hooklight-prueba-barrido-base",
+      "environment": {
+        "POSTGRES_USER": "barrido",
+        "POSTGRES_DB": "hooklight_barrido",
+        "POSTGRES_HOST_AUTH_METHOD": "trust"
+      },
+      "mem_limit": "384m",
+      "command": [
+        "postgres",
+        "-c",
+        "shared_buffers=32MB",
+        "-c",
+        "max_connections=30"
+      ],
+      "volumes": [
+        "barrido-datos:/var/lib/postgresql/data"
+      ]
+    },
+    "barrido-cerebro": {
+      "image": "hooklight-local-conjunta-b3:bcd433f",
+      "container_name": "hooklight-prueba-barrido-cerebro",
+      "environment": {
+        "HOOKLIGHT_AUTO_CAMPAIGN_DRAFTS_ENABLED": "true",
+        "HOOKLIGHT_ADMIN_NOTIFICATION_EMAIL_ENABLED": "false",
+        "HOOKLIGHT_LIVE_TEST_SEND_ENABLED": "false",
+        "HOOKLIGHT_AUTHORITY_NOTIFICATIONS_ENABLED": "false",
+        "HOOKLIGHT_AUTHORITY_MAILGUN_ENABLED": "false",
+        "HOOKLIGHT_BRAND_REFERENCES_ENABLED": "true",
+        "HOOKLIGHT_LOCAL_LOGIN_ENABLED": "true",
+        "HOOKLIGHT_CAMPAIGN_DETAIL_ENABLED": "true",
+        "HOOKLIGHT_ORGANIZATION_DETAIL_ENABLED": "true",
+        "HOOKLIGHT_AUTHORITY_MAILPIT_N8N_ENABLED": "true",
+        "HOOKLIGHT_TECHNICAL_TOKEN_ENABLED": "false",
+        "HOOKLIGHT_LOCAL_DELIVERY_WORKER_ENABLED": "false",
+        "HOOKLIGHT_DATABASE_URL": "postgresql://barrido@barrido-base/hooklight_barrido",
+        "HOOKLIGHT_ENVIRONMENT": "local",
+        "HOOKLIGHT_MODE": "local_safe",
+        "HOOKLIGHT_EMAIL_TRANSPORT": "mailpit",
+        "HOOKLIGHT_AI_PROVIDER": "none",
+        "HOOKLIGHT_AUTH_SIGNING_SECRET_FILE": "/tmp/secretos/hooklight_auth_signing_secret",
+        "HOOKLIGHT_WORKBOOK_SYNC_ENABLED": "false",
+        "HOOKLIGHT_CAMPAIGN_AUTOMATION_ENABLED": "false",
+        "HOOKLIGHT_INSTITUTIONAL_CAMPAIGN_AUTOMATION_ENABLED": "false",
+        "HOOKLIGHT_LOCAL_TRACKING_BASE_URL": "http://127.0.0.1:8026",
+        "HOOKLIGHT_PUBLIC_WEB_BASE_URL": "http://127.0.0.1:8776",
+        "PYTHONDONTWRITEBYTECODE": "1"
+      },
+      "mem_limit": "768m",
+      "ports": [
+        "127.0.0.1:8026:8010"
+      ],
+      "command": [
+        "sh",
+        "-c",
+        "python /app/scripts/generate_runtime_secrets.py /tmp/secretos && uvicorn app.main:app --host 0.0.0.0 --port 8010"
+      ],
+      "volumes": [
+        "C:/Users/marti/Desktop/UTN/TESIS/PHISHING-SIMULATION/Hooklight-Thesis/project/hooklight-ai/api/app:/app/app:ro",
+        "C:/Users/marti/Desktop/UTN/TESIS/PHISHING-SIMULATION/Hooklight-Thesis/project/hooklight-ai/scripts:/app/scripts:ro"
+      ]
+    }
+  },
+  "volumes": {
+    "barrido-datos": {}
+  },
+  "networks": {
+    "default": {
+      "external": true,
+      "name": "hooklight-pruebas_qa1-privada"
+    }
+  }
+}

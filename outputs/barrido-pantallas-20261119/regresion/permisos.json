@@ -1,0 +1,22 @@
+[
+  {
+    "route": "#/administration/plans",
+    "role": "analista",
+    "ok": true
+  },
+  {
+    "route": "#/administration/users",
+    "role": "analista",
+    "ok": true
+  },
+  {
+    "route": "#/metrics",
+    "role": "analista",
+    "ok": true
+  },
+  {
+    "route": "#/recipients",
+    "role": "analista",
+    "ok": true
+  }
+]

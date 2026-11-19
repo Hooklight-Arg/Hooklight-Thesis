@@ -1,0 +1,69 @@
+[
+  {
+    "name": "installed_api",
+    "http": 200,
+    "content_type": "application/json",
+    "status": "ready",
+    "email_transport": "mailpit",
+    "checks": {
+      "database_configuration": "ok",
+      "auth_signing_secret": "ok",
+      "known_local_mode": "ok",
+      "local_login": "ok",
+      "loopback_operator_redirect": "ok",
+      "ai_provider_valid": "ok",
+      "external_search_blocked": "ok",
+      "n8n_orchestration": "ok",
+      "mailpit_only": "ok",
+      "loopback_tracking": "ok",
+      "safe_tracking_selected": "ok",
+      "database_connectivity": "ok"
+    }
+  },
+  {
+    "name": "installed_web",
+    "http": 200,
+    "content_type": "text/html"
+  },
+  {
+    "name": "qa_api",
+    "http": 200,
+    "content_type": "application/json",
+    "status": "ready",
+    "email_transport": "mailpit",
+    "checks": {
+      "database_configuration": "ok",
+      "auth_signing_secret": "ok",
+      "known_local_mode": "ok",
+      "local_login": "ok",
+      "loopback_operator_redirect": "ok",
+      "ai_provider_valid": "ok",
+      "external_search_blocked": "ok",
+      "n8n_orchestration": "ok",
+      "mailpit_only": "ok",
+      "loopback_tracking": "ok",
+      "safe_tracking_selected": "ok",
+      "database_connectivity": "ok"
+    }
+  },
+  {
+    "name": "qa_web",
+    "http": 200,
+    "content_type": "text/html"
+  },
+  {
+    "name": "qa_icon_api",
+    "http": 200,
+    "content_type": "image/x-icon"
+  },
+  {
+    "name": "qa_icon_web",
+    "http": 200,
+    "content_type": "image/x-icon"
+  },
+  {
+    "name": "qa_intake_script",
+    "http": 200,
+    "content_type": "text/javascript; charset=utf-8"
+  }
+]

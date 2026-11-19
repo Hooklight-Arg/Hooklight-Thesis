@@ -1,0 +1,25 @@
+✔ review priority combines real deadlines, waiting age and category with stable ties (9.2305ms)
+✔ activity groups preserve every event including unknown actions and combine with dates and organizations (0.6855ms)
+✔ activity groups calendar days across midnight rather than rounding elapsed hours (71.2262ms)
+✔ activity combines exact action and organization filters with inclusive local calendar dates (0.3838ms)
+✔ canonical routes share identity independent of source (0.9189ms)
+✔ activity combines exact campaign identity with accent-insensitive search (2.6515ms)
+✔ hierarchy retains expected parents for backend validation (0.1564ms)
+✔ entrance opens the product hub without selecting a tenant; Simulator keeps its deep link (0.1076ms)
+✔ home only shows warnings for pending work and red for uncertain sending (0.1947ms)
+✔ activity explains the historical action, email, immutable version and organization (0.2213ms)
+✔ selection, scheduling and activation never claim a completed delivery (0.8706ms)
+✔ organization lifecycle audit actions retain the historical action and company (0.2253ms)
+✔ activity identifies targets, counts and historical outcomes without inventing delivery (0.6732ms)
+✔ home shortcuts resolve to read-only metrics and recipient selectors (0.1225ms)
+✔ unknown paths and tabs fail closed (0.6529ms)
+✔ human title and conservative legacy fallback (0.0967ms)
+✔ UX destinations preserve internal global alias and expose Local/Live without token data (0.1154ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 171.962

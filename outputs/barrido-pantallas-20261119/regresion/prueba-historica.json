@@ -1,0 +1,26 @@
+[
+  {
+    "stage": "antes",
+    "generic_error": true,
+    "network": [
+      {
+        "status": 409,
+        "url": "/v1/operator/live-tests/live-40a9e2b7-8980-4eea-9994-1174a6f7a3c5/preview"
+      }
+    ],
+    "panel_text": "No se pudo abrir este recurso",
+    "ok": true
+  },
+  {
+    "stage": "despues",
+    "generic_error": false,
+    "network": [
+      {
+        "status": 409,
+        "url": "/v1/operator/live-tests/live-40a9e2b7-8980-4eea-9994-1174a6f7a3c5/preview"
+      }
+    ],
+    "panel_text": "Vista previa de la prueba\n\nLa prueba requiere exactamente un borrador generado y revisable.\n\nVolver a intentar",
+    "ok": true
+  }
+]
