@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+  <link rel="icon" type="image/png" href="hooklogo.png">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Hooklight ayuda a personas, negocios y organizaciones a detectar engaños digitales, evaluar riesgos y tomar decisiones más seguras.">
@@ -15,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="hooklight-website.css?v=20261111-guard-pausa">
+  <link rel="stylesheet" href="hooklight-website.css?v=20261119-web">
 </head>
 <body>
   <a class="skip-link" href="#contenido">Saltar al contenido</a>
@@ -39,7 +40,7 @@
           <div class="nav-dropdown-menu" id="solutions-navigation-menu">
             <a href="soluciones/simulator.html"><strong>Simulator</strong><small>Simulaciones controladas</small></a>
             <a href="soluciones/verify.html"><strong>Verify</strong><small>Verificación de situaciones</small></a>
-            <a href="soluciones/guard.html"><strong>Guard</strong><small>Apoyo defensivo en Gmail</small></a>
+            <a href="soluciones/guard.html"><strong>Guard</strong><small>Revisión de correos en Gmail</small></a>
             <a href="soluciones/academy.html"><strong>Academy</strong><small>Aprendizaje según el riesgo</small></a>
             <a href="soluciones/partner.html"><strong>Partner</strong><small>Prevención para tus clientes</small></a>
           </div>
@@ -52,7 +53,7 @@
             <a href="#plan-gratis"><strong>Gratis</strong><small>Para empezar</small></a>
             <a href="#plan-plus"><strong>Plus</strong><small>Para personas</small></a>
             <a href="#plan-pro"><strong>Pro</strong><small>Para empresas</small></a>
-            <a href="#plan-clientes"><strong>Clientes</strong><small>Para profesionales y consultoras</small></a>
+            <a href="#plan-clientes"><strong>Partners</strong><small>Para consultoras y proveedores de tecnología</small></a>
           </div>
         </div>
         <a href="#seguridad">Seguridad</a>
@@ -122,7 +123,7 @@
           <article class="solution-card" role="listitem">
             <p class="product-name">HOOKLIGHT SIMULATOR</p>
             <h3>Medí cómo respondería tu equipo</h3>
-            <p class="solution-summary">Simulaciones de phishing controladas y autorizadas, operadas por Hooklight de principio a fin.</p>
+            <p class="solution-summary">Simulaciones operadas por Hooklight o por un partner autorizado, siempre con la autorización de tu organización.</p>
             <ul class="solution-details">
               <li>Alcance y escenarios revisados</li>
               <li>Programación gradual y medición</li>
@@ -151,7 +152,6 @@
           </article>
 
           <article class="solution-card" role="listitem">
-            <span class="status status-available">Disponible LOCAL</span>
             <p class="product-name">HOOKLIGHT GUARD</p>
             <h3>Revisá un correo desde Gmail</h3>
             <p class="solution-summary">La extensión analiza el correo que vos elegís y explica señales sospechosas sin leer automáticamente toda tu bandeja.</p>
@@ -162,7 +162,6 @@
           </article>
 
           <article class="solution-card" role="listitem">
-            <span class="status status-available">Disponible LOCAL</span>
             <p class="product-name">HOOKLIGHT ACADEMY</p>
             <h3>Convertí los riesgos en aprendizaje</h3>
             <p class="solution-summary">Orientación y contenidos breves relacionados con los problemas realmente detectados.</p>
@@ -174,11 +173,15 @@
 
           <article class="solution-card" role="listitem">
             <p class="product-name">HOOKLIGHT PARTNER</p>
-            <h3>Llevá Hooklight a tus propios clientes</h3>
-            <p class="solution-summary">Para profesionales, proveedores tecnológicos y consultoras que quieren sumar prevención digital a sus servicios.</p>
+            <h3>Llevá Hooklight a tus clientes</h3>
+            <p class="solution-summary">Si sos consultora o das servicios de tecnología a empresas, podés sumar la prevención de phishing a lo que ya ofrecés. Te damos un panel para manejar a todos tus clientes en un solo lugar, cada uno con sus datos por separado, y te acompañamos para que puedas ofrecer también Verify, Guard y Academy.</p>
             <div class="solution-card-footer">
               <p><span>Proveedores</span><span>Consultoras</span></p>
-              <a href="soluciones/partner.html">Consultar <span aria-hidden="true">→</span></a>
+              <div class="partner-card-actions">
+                <a href="#contacto">Quiero ser partner <span aria-hidden="true">→</span></a>
+                <a class="partner-signin" href="/partner/" data-partner-signin>Ya soy partner · Ingresar</a>
+                <a class="partner-signin" href="soluciones/partner.html">Conocé Partner</a>
+              </div>
             </div>
           </article>
           </div>
@@ -230,11 +233,8 @@
             <p class="plan-inherits">Todo lo de Gratis</p>
             <ul>
               <li data-verify-plan="plus"><span data-verify-label>Verify: 150 consultas por mes</span><small data-verify-window> · por persona · 30 días corridos</small></li>
-              <li>Controles de uso para prevenir automatizaciones abusivas</li>
-              <li>Prioridad en la orientación</li>
-              <li>Explicaciones más detalladas</li>
-              <li>Recomendaciones según el caso</li>
-              <li>Materiales breves de prevención</li>
+              <li>Guard: revisá correos desde Gmail</li>
+              <li>Controles para evitar usos abusivos</li>
             </ul>
             <a class="plan-card-cta" href="#contacto">Quiero Hooklight Plus <span aria-hidden="true">→</span></a>
           </article>
@@ -246,7 +246,7 @@
               <span class="plan-audience">Empresas</span>
             </div>
             <h3>Convertí cada clic en aprendizaje</h3>
-            <p class="plan-description">Para medir el riesgo humano, capacitar al equipo y mejorar con ejercicios autorizados.<span class="plan-guard-note">Mientras Simulator corre una campaña, Guard queda en pausa.</span></p>
+            <p class="plan-description">Para medir el riesgo humano, capacitar al equipo y mejorar con ejercicios autorizados.<span class="plan-guard-note">Guard queda en pausa mientras tu empresa realiza una simulación.</span></p>
             <div class="plan-price-block">
               <p class="plan-price"><span class="plan-currency">$</span><span class="plan-price-main">30.000</span></p>
               <p class="plan-billing">ARS / mes · desde este valor</p>
@@ -264,24 +264,23 @@
 
           <article class="plan-card plan-card-clients" id="plan-clientes">
             <div class="plan-name-row">
-              <p class="plan-tier">Clientes</p>
-              <span class="plan-audience">Partners</span>
+              <p class="plan-tier">Partners</p>
+              <span class="plan-audience">Para consultoras y proveedores de tecnología</span>
             </div>
             <h3>Llevá Hooklight a tus clientes</h3>
-            <p class="plan-description">Para profesionales y consultoras que quieren sumar prevención digital a sus servicios.</p>
+            <p class="plan-description">¿Atendés empresas? Ofreceles simulaciones de phishing con tu propio panel y sumá el resto de Hooklight a tu servicio.</p>
             <div class="plan-price-block">
               <p class="plan-price"><span class="plan-price-main plan-price-consult">A consultar</span></p>
-              <p class="plan-billing">Según cantidad de clientes y alcance</p>
+              <p class="plan-billing">Según tu cartera</p>
             </div>
-            <p class="plan-inherits">Todo lo de Pro</p>
             <ul>
-              <li data-verify-plan="clients"><span data-verify-label>Verify: 1.000 consultas por mes</span><small data-verify-window> · por cada empresa cliente · 30 días corridos</small></li><li>Operación coordinada por cliente</li>
-              <li>Alcances separados y autorizados</li>
-              <li>Materiales y resultados claros</li>
-              <li>Acompañamiento comercial y técnico</li>
-              <li>Escala adaptada a tu servicio</li>
+              <li>Tu propio panel para todos tus clientes</li>
+              <li>Cada cliente con su información por separado</li>
+              <li>Simulaciones para tus clientes, con su autorización</li>
+              <li>Informes con el nombre de tu empresa</li>
+              <li>Te acompañamos en cada paso</li>
             </ul>
-            <a class="plan-card-cta" href="#contacto">Hablar sobre Clientes <span aria-hidden="true">→</span></a>
+            <a class="plan-card-cta" href="#contacto">Quiero ser partner <span aria-hidden="true">→</span></a>
           </article>
         </div>
 
@@ -316,32 +315,36 @@
 
       <div class="faq-list">
         <details class="faq-item">
-          <summary><span>¿Hooklight es solamente para empresas?</span><i aria-hidden="true">+</i></summary>
-          <div class="faq-answer"><p>No. Hay modalidades pensadas para personas, emprendimientos, PyMEs, organizaciones y profesionales que trabajan con sus propios clientes.</p></div>
+          <summary><span>¿Cuál me conviene?</span><i aria-hidden="true">+</i></summary>
+          <div class="faq-answer"><p>Si te llegó algo raro y querés saber si es una estafa, usá Verify. Si usás Gmail y querés ayuda para revisar un correo, elegí Guard. Si tenés un equipo y querés saber qué tan preparado está, Simulator te ayuda a medirlo. Con Academy podés practicar cómo reconocer engaños.</p></div>
         </details>
         <details class="faq-item">
-          <summary><span>¿Hooklight lee automáticamente mis correos o mensajes de WhatsApp?</span><i aria-hidden="true">+</i></summary>
-          <div class="faq-answer"><p>No. Hooklight no accede automáticamente a tus conversaciones ni a toda tu bandeja. Solo se revisa el contenido que elegís compartir para una consulta o el alcance autorizado por una organización.</p></div>
+          <summary><span>¿Puedo probar gratis?</span><i aria-hidden="true">+</i></summary>
+          <div class="faq-answer"><p>Sí. Verify tiene un plan gratis con 3 consultas por semana, sin tarjeta.</p></div>
         </details>
         <details class="faq-item">
-          <summary><span>¿Qué puedo enviar para revisar una situación sospechosa?</span><i aria-hidden="true">+</i></summary>
-          <div class="faq-answer"><p>Según la modalidad, podés compartir un mensaje, enlace, captura o comprobante. Nunca envíes contraseñas, códigos de verificación, PIN, datos bancarios completos ni frases de recuperación.</p></div>
+          <summary><span>¿Tengo que saber de informática?</span><i aria-hidden="true">+</i></summary>
+          <div class="faq-answer"><p>No. Pegás un mensaje o tocás un botón y te explicamos las señales en palabras simples.</p></div>
         </details>
         <details class="faq-item">
-          <summary><span>¿Las simulaciones de phishing ponen en riesgo a mi equipo?</span><i aria-hidden="true">+</i></summary>
-          <div class="faq-answer"><p>Se diseñan como ejercicios controlados y autorizados: se acuerdan participantes, fechas, escenarios y límites antes de comenzar. No buscan robar credenciales ni instalar software malicioso.</p></div>
+          <summary><span>¿Ustedes leen mis correos o mis mensajes?</span><i aria-hidden="true">+</i></summary>
+          <div class="faq-answer"><p>Solo revisamos lo que vos elegís compartir. El contenido del mensaje no se guarda.</p></div>
         </details>
         <details class="faq-item">
-          <summary><span>¿Qué recibe una organización después de una evaluación?</span><i aria-hidden="true">+</i></summary>
-          <div class="faq-answer"><p>Resultados generales, hallazgos principales y recomendaciones para mejorar. El detalle individual permanece restringido y requiere autorización y un motivo válido.</p></div>
+          <summary><span>¿Qué datos nunca tengo que mandar?</span><i aria-hidden="true">+</i></summary>
+          <div class="faq-answer"><p>Contraseñas, códigos que te llegan por SMS o correo, el PIN o los datos completos de tu tarjeta. Hooklight nunca te los va a pedir.</p></div>
         </details>
         <details class="faq-item">
-          <summary><span>¿Todas las soluciones ya están disponibles?</span><i aria-hidden="true">+</i></summary>
-          <div class="faq-answer"><p>No. Verify, Academy y Guard ya funcionan en LOCAL, Simulator se ofrece como modalidad piloto y Partner continúa en desarrollo. La disponibilidad empresarial se confirma en la consulta inicial.</p></div>
+          <summary><span>Ya hice clic en un enlace raro, ¿qué hago?</span><i aria-hidden="true">+</i></summary>
+          <div class="faq-answer"><p>No cargues datos. Si ya los cargaste, cambiá la contraseña desde la app o la web oficial y avisale a tu banco o al servicio afectado. Si es del trabajo, avisale a tu área de sistemas. Después podés revisar el mensaje con Verify para entender qué señales tenía.</p></div>
         </details>
         <details class="faq-item">
-          <summary><span>¿Cómo se define el precio de un plan?</span><i aria-hidden="true">+</i></summary>
-          <div class="faq-answer"><p>Los valores publicados son estimativos de lanzamiento. El precio final depende de la modalidad, la cantidad de participantes, el alcance y los entregables; siempre lo confirmamos antes de iniciar cualquier acción.</p></div>
+          <summary><span>¿Las simulaciones son para retar a mi equipo?</span><i aria-hidden="true">+</i></summary>
+          <div class="faq-answer"><p>Son para aprender. El informe muestra resultados por grupo para entender qué puede mejorar el equipo.</p></div>
+        </details>
+        <details class="faq-item">
+          <summary><span>¿Cuánto cuesta para una empresa?</span><i aria-hidden="true">+</i></summary>
+          <div class="faq-answer"><p>Depende de cuántas personas participan y qué productos necesitás. Escribinos y te armamos una propuesta.</p></div>
         </details>
       </div>
     </section>
@@ -393,6 +396,6 @@
   </footer>
 
   <script src="verify-plan-copy.js?v=b2-20261117" defer></script>
-  <script src="hooklight-website.js?v=20260902-7"></script>
+  <script src="hooklight-website.js?v=20261119-web"></script>
 </body>
 </html>

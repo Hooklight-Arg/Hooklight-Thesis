@@ -31,7 +31,12 @@
   if(guardPage){
    guardPage.hidden=!user;
    if(user){
-    try{const status=await call('/v1/guard/status');guardPage.textContent=status.available?'Guard habilitado para esta cuenta. Iniciá sesión con la misma cuenta en la extensión de Gmail.':status.blocked_reason||'Guard no está disponible para esta cuenta.';}
+    try{
+     const status=await call('/v1/guard/status');
+     if(status.available)guardPage.textContent='Podés usar Guard. Iniciá sesión con esta cuenta en la extensión de Chrome.';
+     else if(status.campaign_active)guardPage.textContent='Guard está en pausa mientras tu organización realiza una simulación.';
+     else guardPage.textContent='Tu cuenta no tiene acceso a Guard.';
+    }
     catch(e){guardPage.textContent=e.message;}
    }
   }
@@ -41,7 +46,7 @@
   }
  }
  let capabilities={local_login_enabled:false};
- const ready=(async()=>{const response=await fetch(base+'/v1/auth/capabilities');if(!response.ok)throw new Error('No se pudo comprobar el acceso a Hooklight.');capabilities=await response.json();try{await refresh();}catch(e){if(token)throw e;await refresh();}if(!capabilities.local_login_enabled&&!user)feedback.textContent='El acceso con cuenta depende del método de inicio de sesión configurado para esta instancia.';})();
+ const ready=(async()=>{const response=await fetch(base+'/v1/auth/capabilities');if(!response.ok)throw new Error('No se pudo comprobar el acceso a Hooklight.');capabilities=await response.json();try{await refresh();}catch(e){if(token)throw e;await refresh();}if(!capabilities.local_login_enabled&&!user)feedback.textContent='Si necesitás acceder con tu cuenta, escribinos.';})();
  form.onsubmit=async event=>{event.preventDefault();const button=form.querySelector('button');button.disabled=true;feedback.textContent='Ingresando…';
   try{store(await call('/v1/auth/local-login',{method:'POST',body:JSON.stringify({email:form.elements.email.value,password:form.elements.password.value,context:'products'})}));await refresh();feedback.textContent='Sesión iniciada. El acceso se aplica según el plan de la cuenta elegida.';dispatchEvent(new Event('hooklight-product-context'));}
   catch(e){feedback.textContent=e.message;}finally{form.elements.password.value='';button.disabled=false;}
@@ -52,7 +57,7 @@
  at('[data-product-logout]').onclick=async()=>{token=null;user=null;ent=null;epoch++;sessionStorage.removeItem(key);await refresh();feedback.textContent='Sesión cerrada.';dispatchEvent(new Event('hooklight-product-context'));};
  window.HooklightProductAccess={ready,state:()=>({user,ent}),async request(path,options={}){
    await ready;const initial=epoch;if(user){const fresh=await call('/v1/entitlements/me');if(initial!==epoch)throw new DOMException('La cuenta cambió.','AbortError');ent=fresh;}const product=path.includes('/academy/')?'academy':'verify';
-   if(product==='academy'&&!user)throw new Error('Ingresá con una cuenta cuyo plan incluya Academia.');
+   if(product==='academy'&&!user)throw new Error('Ingresá con una cuenta cuyo plan incluya Academy.');
    if(user&&!ent.products.includes(product))throw new Error('El plan de esta cuenta no incluye este producto. Elegí otra cuenta autorizada o consultá a la administración.');
    if(product==='academy')path=path.replace('/v1/academy/path','/v1/subscriber/academy/path').replace('/v1/academy/lessons/','/v1/subscriber/academy/lessons/');
    if(product==='verify'&&path.endsWith('/quota')&&user?.support){const result=await call(path,options);return {...result,support:true};}

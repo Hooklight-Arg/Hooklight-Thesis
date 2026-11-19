@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+  <link rel="icon" type="image/png" href="../hooklogo.png">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Hooklight Simulator: simulaciones de phishing controladas, autorizadas y orientadas a mejorar hábitos de seguridad.">
@@ -15,8 +16,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../hooklight-website.css?v=20260911-1">
-  <link rel="stylesheet" href="../solution-detail.css?v=20260911-1">
+  <link rel="stylesheet" href="../hooklight-website.css?v=20261119-web">
+  <link rel="stylesheet" href="../solution-detail.css?v=20261119-web">
 </head>
 <body>
   <a class="skip-link" href="#contenido">Saltar al contenido</a>
@@ -32,7 +33,7 @@
           <div class="nav-dropdown-menu" id="solutions-navigation-menu">
             <a href="simulator.html"><strong>Simulator</strong><small>Simulaciones controladas</small></a>
             <a href="verify.html"><strong>Verify</strong><small>Verificación de situaciones</small></a>
-            <a href="guard.html"><strong>Guard</strong><small>Apoyo defensivo en Gmail</small></a>
+            <a href="guard.html"><strong>Guard</strong><small>Revisión de correos en Gmail</small></a>
             <a href="academy.html"><strong>Academy</strong><small>Aprendizaje según el riesgo</small></a>
             <a href="partner.html"><strong>Partner</strong><small>Prevención para tus clientes</small></a>
           </div>
@@ -43,7 +44,7 @@
             <a href="../index.html#plan-gratis"><strong>Gratis</strong><small>Para empezar</small></a>
             <a href="../index.html#plan-plus"><strong>Plus</strong><small>Para personas</small></a>
             <a href="../index.html#plan-pro"><strong>Pro</strong><small>Para empresas</small></a>
-            <a href="../index.html#plan-clientes"><strong>Clientes</strong><small>Para profesionales y consultoras</small></a>
+            <a href="../index.html#plan-clientes"><strong>Partners</strong><small>Para consultoras y proveedores de tecnología</small></a>
           </div>
         </div>
         <a href="../index.html#seguridad">Seguridad</a>
@@ -63,27 +64,80 @@
           <p class="eyebrow"><span></span> Hooklight Simulator</p>
           <h1>Medí cómo respondería tu equipo</h1>
           <p class="detail-lead">Ejercicios de phishing controlados y autorizados para reconocer hábitos de riesgo, medir respuestas y decidir qué mejorar sin exponer a la organización.</p>
-          <div class="detail-status"><span class="status status-pilot">Prueba piloto</span></div>
           <div class="detail-audiences"><span>Para quién es</span><p><span>Organizaciones</span><span>Para tus clientes</span></p></div>
         </div>
-        <div class="demo-placeholder" role="img" aria-label="Espacio reservado para video o demostración de Hooklight Simulator">
-          <div class="demo-placeholder-inner"><span class="demo-play" aria-hidden="true">▶</span><strong>Video / demo de Simulator</strong><p>Este espacio está listo para incorporar una demostración cuando esté disponible.</p></div>
+        <div class="detail-media">
+          <video class="detail-demo-frame" controls preload="none" poster="../assets/videos/hooklight-simulator-comercial.webp" playsinline aria-label="Video de Simulator">
+            <source src="../assets/videos/hooklight-simulator-comercial.mp4" type="video/mp4">
+            Tu navegador no puede reproducir este video.
+          </video>
+          <details class="detail-video-description">
+            <summary>Leer la descripción del video</summary>
+            <p>Una clínica de ejemplo autoriza una simulación mediante un formulario. Los correos de práctica se reparten a lo largo de la semana, en horario laboral. Al hacer clic, aparece una explicación de las señales. El informe muestra cómo respondió el equipo y qué conviene practicar en la próxima medición.</p>
+          </details>
         </div>
       </div>
     </section>
 
-    <section class="detail-body section-shell" aria-labelledby="detail-title">
-      <div class="detail-intro"><h2 id="detail-title">Una evaluación práctica, con alcance acordado</h2><p>Antes de empezar se define qué se quiere evaluar, quiénes participan, en qué fechas y con qué escenarios. Hooklight opera la simulación de principio a fin y convierte los resultados en acciones concretas.</p></div>
-      <div class="detail-columns">
-        <article class="detail-panel"><span>01 · OBJETIVO</span><h3>Detectar comportamientos de riesgo</h3><p>Permite observar cómo responde el equipo ante situaciones realistas sin usar mensajes maliciosos ni buscar sanciones individuales.</p></article>
-        <article class="detail-panel"><span>02 · INCLUYE</span><h3>Del escenario al informe</h3><ul><li>Alcance y escenarios revisados</li><li>Programación gradual</li><li>Medición de aperturas y clics</li><li>Hallazgos y recomendaciones</li></ul></article>
-        <article class="detail-panel"><span>03 · CUIDADOS</span><h3>Autorización y privacidad</h3><p>La organización aprueba la actividad, el detalle se restringe y los resultados se utilizan con una finalidad preventiva y de mejora.</p></article>
+    <div class="detail-body section-shell">
+      <section class="detail-how" aria-labelledby="como-funciona">
+        <div class="detail-intro">
+          <h2 id="como-funciona">Cómo funciona</h2>
+          <p>Hooklight o un partner autorizado opera la simulación, siempre con la autorización de tu organización.</p>
+        </div>
+        <ol class="detail-columns detail-steps detail-steps-four" role="list">
+          <li class="detail-panel detail-step">
+            <svg aria-hidden="true" focusable="false" width="24" height="24"><use href="../assets/pasos.svg#calendar"></use></svg>
+            <h3>Acordamos la práctica</h3>
+            <p>Tu organización autoriza el ejercicio y elige quiénes participan y en qué fechas.</p>
+          </li>
+          <li class="detail-panel detail-step">
+            <svg aria-hidden="true" focusable="false" width="24" height="24"><use href="../assets/pasos.svg#check"></use></svg>
+            <h3>Revisamos los correos</h3>
+            <p>Preparamos correos de práctica parecidos a los reales. Una persona los revisa antes de enviarlos.</p>
+          </li>
+          <li class="detail-panel detail-step">
+            <svg aria-hidden="true" focusable="false" width="24" height="24"><use href="../assets/pasos.svg#mail"></use></svg>
+            <h3>El equipo aprende en el momento</h3>
+            <p>Los enviamos de a poco. Si alguien hace clic, ve una página que le explica qué señales puede reconocer la próxima vez.</p>
+          </li>
+          <li class="detail-panel detail-step">
+            <svg aria-hidden="true" focusable="false" width="24" height="24"><use href="../assets/pasos.svg#chart"></use></svg>
+            <h3>Recibís un informe</h3>
+            <p>Te mostramos los resultados del equipo y qué conviene mejorar.</p>
+          </li>
+        </ol>
+      </section>
+      <div class="detail-cta"><div><h2>¿Querés hacer una simulación?</h2><p>Contanos cuántas personas participarían y qué querés evaluar.</p></div><a class="button button-light" href="../index.html#contacto">Consultar Simulator <span aria-hidden="true">→</span></a></div>
+    </div>
+    <section class="detail-body detail-faq section-shell" aria-labelledby="preguntas-frecuentes">
+      <div class="detail-intro"><h2 id="preguntas-frecuentes">Preguntas frecuentes</h2></div>
+      <div class="faq-list">
+        <details class="faq-item">
+          <summary><span>¿Mis empleados se enteran antes?</span><i aria-hidden="true">+</i></summary>
+          <div class="faq-answer"><p>Las políticas de tu organización informan que puede haber actividades de concientización. La fecha del ejercicio no se anuncia.</p></div>
+        </details>
+        <details class="faq-item">
+          <summary><span>¿Qué pasa si alguien hace clic?</span><i aria-hidden="true">+</i></summary>
+          <div class="faq-answer"><p>Ve una página que le explica las señales del correo. Si escribe algo ahí, Hooklight no lo guarda.</p></div>
+        </details>
+        <details class="faq-item">
+          <summary><span>¿Se puede frenar?</span><i aria-hidden="true">+</i></summary>
+          <div class="faq-answer"><p>Sí. Tu organización puede pedir que se detenga la simulación en cualquier momento.</p></div>
+        </details>
+        <details class="faq-item">
+          <summary><span>¿Cuánto dura?</span><i aria-hidden="true">+</i></summary>
+          <div class="faq-answer"><p>Al menos una semana hábil. Los envíos se hacen en horario laboral.</p></div>
+        </details>
+        <details class="faq-item">
+          <summary><span>¿Qué recibo al final?</span><i aria-hidden="true">+</i></summary>
+          <div class="faq-answer"><p>Un informe con los resultados del equipo y recomendaciones para seguir aprendiendo.</p></div>
+        </details>
       </div>
-      <div class="detail-cta"><div><h2>¿Querés evaluar un piloto?</h2><p>Contanos el tamaño del equipo y qué riesgo necesitás comprender.</p></div><a class="button button-light" href="../index.html#contacto">Consultar Simulator <span aria-hidden="true">→</span></a></div>
     </section>
   </main>
 
   <footer class="site-footer"><div class="section-shell footer-layout"><div><a class="brand footer-brand" href="../index.html#inicio"><span class="brand-logo-frame" aria-hidden="true"><img class="brand-logo" src="../hooklogo.png" alt=""></span><span class="brand-name">Hooklight</span></a><p>Detectá señales. Evaluá riesgos. Decidí con más seguridad.</p></div><nav aria-label="Navegación secundaria"><a href="../index.html#solucion">Soluciones</a><a href="../index.html#contacto">Contacto</a></nav><p class="footer-copy">© <span id="current-year">2026</span> Hooklight · Argentina</p></div></footer>
-  <script src="../hooklight-website.js"></script>
+  <script src="../hooklight-website.js?v=20261119-web"></script>
 </body>
 </html>

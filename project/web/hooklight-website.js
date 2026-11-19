@@ -303,6 +303,14 @@ function syncHeroTypewriterMotion() {
 syncHeroTypewriterMotion();
 reducedMotion.addEventListener("change", syncHeroTypewriterMotion);
 
+if (["127.0.0.1", "localhost"].includes(location.hostname) && location.port === "8765") {
+  document.querySelectorAll("[data-partner-signin]").forEach(function(link) {
+    var destination = new URL(link.href);
+    destination.port = "8010";
+    link.href = destination.href;
+  });
+}
+
 var contactForm = document.querySelector("#contact-form");
 if (contactForm) {
   contactForm.addEventListener("submit", function(event) {

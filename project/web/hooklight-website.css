@@ -2156,6 +2156,12 @@ h1 em {
 .solution-card-footer p span { color: var(--hl-muted); background: rgba(75, 132, 185, 0.1); }
 .solution-card-footer a { color: var(--hl-text); }
 .solution-card-footer a:hover { color: var(--hl-aqua); }
+.partner-card-actions { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 14px; }
+.partner-signin,
+.solution-card-footer .partner-signin { color: var(--hl-muted); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.partner-signin:hover,
+.solution-card-footer .partner-signin:hover { color: var(--hl-text); }
+#plan-clientes .plan-name-row { flex-wrap: wrap; }
 .solutions-carousel.reveal-item { opacity: 1; transform: none; }
 .solutions-carousel.reveal-item .solution-card { opacity: 0; transform: translateY(30px) rotateX(3deg); }
 .solutions-carousel.is-visible .solution-card { opacity: 1; transform: translateY(0) rotateX(0); transition: opacity 0.58s ease, transform 0.68s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.24s ease, box-shadow 0.24s ease; }
@@ -2262,6 +2268,7 @@ h1 em {
 .faq-item:hover { border-color: rgba(56, 187, 154, 0.55); background: var(--hl-surface-strong); transform: translateX(5px); box-shadow: 0 16px 34px rgba(18, 65, 108, 0.12); }
 .faq-item[open] { border-color: rgba(56, 187, 154, 0.62); background: var(--hl-surface-strong); }
 .faq-item summary { padding: 17px 20px; color: var(--hl-text); }
+.faq-item summary:focus-visible { outline: 2px solid var(--hl-aqua); outline-offset: -3px; border-radius: 15px; }
 .faq-item summary i { border: 1px solid var(--hl-card-border); color: #08213d; background: var(--hl-aqua-bright); }
 .faq-item[open] summary i { color: #08213d; background: var(--hl-orange); transform: rotate(45deg) scale(1.06); }
 .faq-answer { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease; }
@@ -2347,6 +2354,7 @@ h1 em {
   border-top: 1px solid rgba(165, 205, 239, 0.12);
   background: #06172c;
 }
+.footer-brand .brand-name { color: inherit; }
 .footer-layout nav a { position: relative; }
 .footer-layout nav a::after { content: ""; position: absolute; left: 0; right: 100%; bottom: -3px; height: 1px; background: var(--hl-aqua-bright); transition: right 0.24s ease; }
 .footer-layout nav a:hover::after { right: 0; }
@@ -2462,6 +2470,7 @@ h1 em {
   .contact-section::before,
   .contact-form::before { animation: none !important; }
   .solutions-carousel.reveal-item .solution-card,
+  .plans-grid.reveal-item .plan-card,
   .security-layout.reveal-item .security-copy,
   .security-layout.reveal-item .security-list article,
   .security-layout.reveal-item .security-list article:nth-child(even),
