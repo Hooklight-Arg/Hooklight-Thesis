@@ -1,23 +1,35 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es-AR">
 <head>
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Hooklight Verify: revisá voluntariamente mensajes y enlaces sospechosos sin compartir credenciales.">
   <title>Hooklight Verify | Verificá antes de actuar</title>
-  <script>
-    (function() {
-      var savedTheme = localStorage.getItem("hooklight-theme");
-      var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-      document.documentElement.dataset.theme = savedTheme || (prefersDark ? "dark" : "light");
-    })();
-  </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../hooklight-website.css?v=20261119-2b"><link rel="stylesheet" href="../solution-detail.css?v=20261119-2b"><link rel="stylesheet" href="../verify.css?v=20261119-2b">
-<link rel="stylesheet" href="../product-plan-access.css?v=20261119-2b">
-<link rel="stylesheet" href="../analysis-experience.css?v=20261119-2b">
+  <script src="/public-theme.js?v=20261119-2c"></script>
+
+
+  <link rel="stylesheet" href="../hooklight-website.css?v=20261119-2c"><link rel="stylesheet" href="../solution-detail.css?v=20261119-2c"><link rel="stylesheet" href="../verify.css?v=20261119-2c">
+<link rel="stylesheet" href="../product-plan-access.css?v=20261119-2c">
+<link rel="stylesheet" href="../analysis-experience.css?v=20261119-2c">
+  <link rel="stylesheet" href="/fonts.css?v=20261119-2c">
+  <link rel="stylesheet" href="/public-content.css?v=20261119-2c">
+  <link rel="canonical" href="https://hooklight.org/soluciones/verify.html">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_AR">
+  <meta property="og:site_name" content="Hooklight">
+  <meta property="og:title" content="Hooklight Verify | Verificá antes de actuar">
+  <meta property="og:description" content="Hooklight Verify: revisá voluntariamente mensajes y enlaces sospechosos sin compartir credenciales.">
+  <meta property="og:url" content="https://hooklight.org/soluciones/verify.html">
+  <meta property="og:image" content="https://hooklight.org/assets/hooklight-compartir.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Marca Hooklight. Detectá riesgos antes de actuar.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Hooklight Verify | Verificá antes de actuar">
+  <meta name="twitter:description" content="Hooklight Verify: revisá voluntariamente mensajes y enlaces sospechosos sin compartir credenciales.">
+  <meta name="twitter:image" content="https://hooklight.org/assets/hooklight-compartir.jpg">
+  <meta name="twitter:image:alt" content="Marca Hooklight. Detectá riesgos antes de actuar.">
 </head>
 <body data-analysis-product="verify">
   <a class="skip-link" href="#contenido">Saltar al contenido</a>
@@ -44,7 +56,7 @@
         </div>
         <div class="detail-media">
           <figure class="detail-poster" aria-labelledby="video-verify-title">
-          <img class="detail-demo-frame" src="../assets/videos/hooklight-verify-comercial.webp" width="1280" height="720" alt="">
+          <img class="detail-demo-frame" src="../assets/videos/hooklight-verify-comercial.webp" width="1280" height="720" alt="¿Es real o es phishing? Consultá un mensaje sospechoso antes de actuar.">
           <figcaption id="video-verify-title">Video de Verify · Próximamente</figcaption>
         </figure>
           <section class="detail-how" aria-labelledby="como-funciona">
@@ -104,13 +116,19 @@
           <p class="verify-quota" id="verify-quota" role="status">Consultando disponibilidad…</p>
           <div class="verify-safety"><strong>No compartas</strong><p>Contraseñas, códigos de verificación, PIN, números completos de tarjeta ni datos de acceso a tu banco. Si aparecen en el mensaje o comprobante, ocultalos antes de copiar el texto.</p></div>
         </div>
-        <form class="verify-form" id="verify-form">
+        <div class="verify-examples" aria-label="Ejemplos de Verify">
+        <button type="button" class="button button-secondary" data-verify-example="sospechoso">Probá con un ejemplo</button>
+        <button type="button" class="button button-secondary" data-verify-example="seguro">Probar con un ejemplo seguro</button>
+        <p>Los ejemplos no usan tus consultas.</p>
+      </div>
+      <form class="verify-form" id="verify-form">
         <div class="verify-field-row"><label>Tipo de situación<select name="consultation_type" required><option value="message">Mensaje</option><option value="email">Correo</option><option value="link">Enlace</option><option value="receipt">Comprobante</option></select></label><label>Remitente visible <span>(opcional)</span><input name="sender" maxlength="320" placeholder="Ej.: Soporte &lt;aviso@dominio.com&gt;"></label></div>
         <label>Asunto <span>(opcional)</span><input name="subject" maxlength="240" placeholder="Ej.: Último aviso de seguridad"></label>
         <label>Contenido a revisar<textarea name="content" minlength="4" maxlength="12000" rows="8" required placeholder="Pegá el texto visible. Antes, ocultá cualquier dato secreto o financiero."></textarea></label>
         <label>Enlaces mencionados <span>(opcional, uno por línea)</span><textarea name="links" rows="3" placeholder="https://ejemplo.com/verificar"></textarea></label>
         <label>Adjuntos <span>(opcional, solo nombres; uno por línea)</span><textarea name="attachment_names" rows="2" placeholder="factura.html"></textarea></label>
         <label class="verify-consent"><input type="checkbox" name="voluntary_submission" required><span>Confirmo que elegí compartir este contenido y que oculté contraseñas y datos financieros.</span></label>
+        <p class="verify-terms">Al usar Verify aceptás los <a href="/terminos.html">Términos de uso</a> y la <a href="/privacidad.html">Política de privacidad</a>.</p>
         <button class="button button-primary" type="submit">Analizar situación <span aria-hidden="true">→</span></button>
         <p class="verify-form-status" id="verify-form-status" role="status" aria-live="polite"></p>
       </form>
@@ -134,7 +152,7 @@
         </details>
         <details class="faq-item">
           <summary><span>¿Me dice con seguridad si es una estafa?</span><i aria-hidden="true">+</i></summary>
-          <div class="faq-answer"><p>Verify te da una segunda opinión y te explica las señales. Si seguís con dudas, confirmá con la empresa por sus canales oficiales.</p></div>
+          <div class="faq-answer"><p>Verify te da una segunda opinión y te explica las señales. Si seguís con dudas, confirmá con la empresa por sus canales oficiales. Si el mensaje parece de un banco, podés seguir <a href="/guias/correo-falso-banco.html">esta guía de verificación</a>.</p></div>
         </details>
         <details class="faq-item">
           <summary><span>¿Qué pasa si se terminan mis consultas?</span><i aria-hidden="true">+</i></summary>
@@ -143,8 +161,41 @@
       </div>
     </section>
   </main>
-  <footer class="site-footer"><div class="section-shell footer-layout"><div><a class="brand footer-brand" href="../index.html#inicio"><span class="brand-logo-frame" aria-hidden="true"><img class="brand-logo" src="../hooklogo.png" alt=""></span><span class="brand-name">Hooklight</span></a><p>Detectá señales. Evaluá riesgos. Decidí con más seguridad.</p></div><nav aria-label="Navegación secundaria"><a href="../index.html#solucion">Soluciones</a><a href="../index.html#contacto">Contacto</a></nav><p class="footer-copy"><span class="footer-rights">© <span id="current-year">2026</span> Hooklight · Argentina</span></p></div></footer>
-  <script src="../hooklight-website.js?v=20261119-2b"></script><script src="../product-plan-access.js?v=20261119-2b"></script><script src="../verify-plan-copy.js?v=b2-20261117" defer></script>
-  <script src="../verify.js?v=20261119-2b"></script>
+  <footer class="site-footer">
+    <div class="section-shell public-footer">
+      <a class="brand footer-brand" href="/" aria-label="Hooklight, volver al inicio">
+        <span class="brand-logo-frame" aria-hidden="true"><img class="brand-logo" src="/hooklogo.png" alt=""></span>
+        <span class="brand-name">Hooklight</span>
+      </a>
+      <nav class="public-footer-links" aria-label="Enlaces del pie de página">
+        <div><h2>Productos</h2><ul>
+          <li><a href="/soluciones/simulator.html">Simulator</a></li>
+          <li><a href="/soluciones/verify.html">Verify</a></li>
+          <li><a href="/soluciones/guard.html">Guard</a></li>
+          <li><a href="/soluciones/academy.html">Academy</a></li>
+          <li><a href="/soluciones/partner.html">Partner</a></li>
+        </ul></div>
+        <div><h2>Planes</h2><ul>
+          <li><a href="/#plan-gratis">Gratis</a></li><li><a href="/#plan-plus">Plus</a></li>
+          <li><a href="/#plan-pro">Pro</a></li><li><a href="/#plan-clientes">Partners</a></li>
+          <li><a href="/#comparar-planes">Comparar planes</a></li>
+        </ul></div>
+        <div><h2>Ayuda</h2><ul>
+          <li><a href="/#preguntas">Preguntas frecuentes</a></li><li><a href="/#contacto">Contacto</a></li>
+          <li><a href="/#aprende">Aprendé a reconocer estafas</a></li>
+        </ul></div>
+        <div><h2>Legal</h2><ul>
+          <li><a href="/privacidad.html">Política de privacidad</a></li>
+          <li><a href="/terminos.html">Términos de uso</a></li>
+        </ul></div>
+      </nav>
+      <div class="public-footer-bottom">
+        <p class="footer-rights">© <span id="current-year">2026</span> Hooklight · Argentina</p>
+        <p class="trust-line">Desarrollado en Argentina · UTN Facultad Regional Mendoza · Diseñado según la Ley 25.326 de protección de datos · Sin cookies de seguimiento · Nunca pedimos contraseñas por correo o mensaje</p>
+      </div>
+    </div>
+  </footer>
+  <script src="../hooklight-website.js?v=20261119-2c"></script><script src="../product-plan-access.js?v=20261119-2c"></script><script src="../verify-plan-copy.js?v=b2-20261117" defer></script>
+  <script src="../verify.js?v=20261119-2c"></script>
 </body>
 </html>

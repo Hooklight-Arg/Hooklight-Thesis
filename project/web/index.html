@@ -1,23 +1,35 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es-AR">
 <head>
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Hooklight ayuda a personas, negocios y organizaciones a detectar engaños digitales, evaluar riesgos y tomar decisiones más seguras.">
   <title>Hooklight | Detectá riesgos antes de actuar</title>
-  <script>
-    (function() {
-      var savedTheme = localStorage.getItem("hooklight-theme");
-      var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-      document.documentElement.dataset.theme = savedTheme || (prefersDark ? "dark" : "light");
-    })();
-  </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="hooklight-website.css?v=20261119-2b">
-  <link rel="stylesheet" href="product-plan-access.css?v=20261119-2b">
+  <script src="/public-theme.js?v=20261119-2c"></script>
+
+
+
+  <link rel="stylesheet" href="hooklight-website.css?v=20261119-2c">
+  <link rel="stylesheet" href="product-plan-access.css?v=20261119-2c">
+  <link rel="stylesheet" href="/fonts.css?v=20261119-2c">
+  <link rel="stylesheet" href="/public-content.css?v=20261119-2c">
+  <link rel="canonical" href="https://hooklight.org/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_AR">
+  <meta property="og:site_name" content="Hooklight">
+  <meta property="og:title" content="Hooklight | Detectá riesgos antes de actuar">
+  <meta property="og:description" content="Hooklight ayuda a personas, negocios y organizaciones a detectar engaños digitales, evaluar riesgos y tomar decisiones más seguras.">
+  <meta property="og:url" content="https://hooklight.org/">
+  <meta property="og:image" content="https://hooklight.org/assets/hooklight-compartir.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Marca Hooklight. Detectá riesgos antes de actuar.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Hooklight | Detectá riesgos antes de actuar">
+  <meta name="twitter:description" content="Hooklight ayuda a personas, negocios y organizaciones a detectar engaños digitales, evaluar riesgos y tomar decisiones más seguras.">
+  <meta name="twitter:image" content="https://hooklight.org/assets/hooklight-compartir.jpg">
+  <meta name="twitter:image:alt" content="Marca Hooklight. Detectá riesgos antes de actuar.">
 </head>
 <body>
   <a class="skip-link" href="#contenido">Saltar al contenido</a>
@@ -82,7 +94,8 @@
         <p class="hero-lead">Mensajes, enlaces, comprobantes y otras situaciones pueden estar diseñados para engañarte. Hooklight te ayuda a detectar señales, evaluar riesgos y tomar decisiones más seguras.</p>
         <div class="hero-actions">
           <a class="button button-primary" href="#solucion">Encontrá tu solución <span aria-hidden="true">→</span></a>
-          <a class="button button-secondary" href="#planes">Ver planes</a>
+          <a class="button button-secondary" href="/soluciones/verify.html#consulta">Probá Verify gratis</a>
+          <a class="hero-demo-link" href="/soluciones/verify.html?ejemplo=sospechoso#consulta">Ver un ejemplo</a>
         </div>
         <ul class="hero-trust" aria-label="Principios principales">
           <li>Vos elegís qué compartir</li>
@@ -218,7 +231,6 @@
               <li data-verify-plan="free"><span data-verify-label>Verify: 3 consultas por semana</span><small data-verify-window> · por persona · 7 días corridos</small></li>
               <li>Mensaje, correo, enlace o texto de un comprobante</li>
               <li>Señales de riesgo explicadas</li>
-              <li>Próximo paso seguro recomendado</li>
               <li>Sin pedir contraseñas ni códigos</li>
             </ul>
             <a class="plan-card-cta" href="soluciones/verify.html">Crear consulta gratis <span aria-hidden="true">→</span></a>
@@ -245,7 +257,6 @@
           </article>
 
           <article class="plan-card plan-card-featured" id="plan-pro">
-            <p class="plan-badge">Más elegido</p>
             <div class="plan-name-row">
               <p class="plan-tier">Pro</p>
               <span class="plan-audience">Empresas</span>
@@ -259,8 +270,6 @@
             <p class="plan-inherits">Todo lo de Plus para tu equipo</p>
             <ul>
               <li data-verify-plan="pro"><span data-verify-label>Verify: 1.000 consultas por mes</span><small data-verify-window> · para toda la empresa · 30 días corridos</small></li><li>Simulación de phishing controlada</li>
-              <li>Alcance y participantes acordados</li>
-              <li>Métricas generales y hallazgos</li>
               <li>Capacitación según riesgos detectados</li>
               <li>Recomendaciones e informe final</li>
             </ul>
@@ -279,8 +288,7 @@
               <p class="plan-billing">Según tu cartera</p>
             </div>
             <ul>
-              <li>Tu propio panel para todos tus clientes</li>
-              <li>Cada cliente con su información por separado</li>
+              <li>Un panel con la información de cada cliente por separado</li>
               <li>Simulaciones para tus clientes, con su autorización</li>
               <li>Informes con el nombre de tu empresa</li>
               <li>Te acompañamos en cada paso</li>
@@ -289,6 +297,23 @@
           </article>
         </div>
 
+        <details class="plan-comparison" id="comparar-planes">
+          <summary>Comparar planes <span aria-hidden="true">▾</span></summary>
+          <div class="plan-comparison-scroll" role="region" aria-label="Comparación de planes" tabindex="0">
+            <table>
+              <thead><tr><th scope="col">Incluye</th><th scope="col">Gratis</th><th scope="col">Plus</th><th scope="col">Pro</th><th scope="col">Partners</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Verify</th><td data-verify-plan="free" data-verify-label data-verify-prefix="Verify">Verify: 3 consultas por semana</td><td data-verify-plan="plus" data-verify-label>Verify: 150 consultas por mes</td><td><span data-verify-plan="pro" data-verify-label>Verify: 1.000 consultas por mes</span><br>Para toda la empresa</td><td>A consultar</td></tr>
+                <tr><th scope="row">Guard</th><td><span role="img" aria-label="No incluido">—</span></td><td><span role="img" aria-label="Incluido">✓</span></td><td><span role="img" aria-label="Incluido">✓</span> En pausa durante simulaciones</td><td><span role="img" aria-label="Incluido">✓</span> En pausa durante simulaciones</td></tr>
+                <tr><th scope="row">Academy</th><td><span role="img" aria-label="No incluido">—</span></td><td><span role="img" aria-label="No incluido">—</span></td><td><span role="img" aria-label="Incluido">✓</span></td><td><span role="img" aria-label="Incluido">✓</span></td></tr>
+                <tr><th scope="row">Simulator</th><td><span role="img" aria-label="No incluido">—</span></td><td><span role="img" aria-label="No incluido">—</span></td><td><span role="img" aria-label="Incluido">✓</span></td><td><span role="img" aria-label="Incluido">✓</span> Para clientes autorizados</td></tr>
+                <tr><th scope="row">Métricas</th><td><span role="img" aria-label="No incluido">—</span></td><td><span role="img" aria-label="No incluido">—</span></td><td><span role="img" aria-label="Incluido">✓</span> Del equipo</td><td><span role="img" aria-label="Incluido">✓</span> Por cliente</td></tr>
+                <tr><th scope="row">Informe</th><td><span role="img" aria-label="No incluido">—</span></td><td><span role="img" aria-label="No incluido">—</span></td><td><span role="img" aria-label="Incluido">✓</span> De la simulación</td><td><span role="img" aria-label="Incluido">✓</span> Con el nombre del partner</td></tr>
+                <tr><th scope="row">Soporte</th><td><span role="img" aria-label="No incluido">—</span></td><td><span role="img" aria-label="No incluido">—</span></td><td>Según la propuesta</td><td><span role="img" aria-label="Incluido">✓</span> Acompañamiento</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
         <p class="plans-note">Precios estimativos de lanzamiento en ARS. La disponibilidad, los límites y el alcance se confirman antes de activar cada modalidad; no iniciamos evaluaciones automáticamente.</p>
       </div>
     </section>
@@ -333,15 +358,15 @@
         </details>
         <details class="faq-item">
           <summary><span>¿Ustedes leen mis correos o mis mensajes?</span><i aria-hidden="true">+</i></summary>
-          <div class="faq-answer"><p>Solo revisamos lo que vos elegís compartir. El contenido del mensaje no se guarda.</p></div>
+          <div class="faq-answer"><p>Solo revisamos lo que vos elegís compartir. El contenido del mensaje no se guarda. Leé la <a href="/privacidad.html">Política de privacidad</a>.</p></div>
         </details>
         <details class="faq-item">
           <summary><span>¿Qué datos nunca tengo que mandar?</span><i aria-hidden="true">+</i></summary>
-          <div class="faq-answer"><p>Contraseñas, códigos que te llegan por SMS o correo, el PIN o los datos completos de tu tarjeta. Hooklight nunca te los va a pedir.</p></div>
+          <div class="faq-answer"><p>Contraseñas, códigos que te llegan por SMS o correo, el PIN o los datos completos de tu tarjeta. Compartí tu contraseña de Hooklight únicamente en el formulario de inicio de sesión del sitio.</p></div>
         </details>
         <details class="faq-item">
           <summary><span>Ya hice clic en un enlace raro, ¿qué hago?</span><i aria-hidden="true">+</i></summary>
-          <div class="faq-answer"><p>No cargues datos. Si ya los cargaste, cambiá la contraseña desde la app o la web oficial y avisale a tu banco o al servicio afectado. Si es del trabajo, avisale a tu área de sistemas. Después podés revisar el mensaje con Verify para entender qué señales tenía.</p></div>
+          <div class="faq-answer"><p>No cargues datos. Si ya los cargaste, cambiá la contraseña desde la app o la web oficial y avisale a tu banco o al servicio afectado. Si es del trabajo, avisale a tu área de sistemas. Consultá <a href="/guias/hice-clic.html">los primeros cinco pasos</a> según lo que pasó.</p></div>
         </details>
         <details class="faq-item">
           <summary><span>¿Las simulaciones son para retar a mi equipo?</span><i aria-hidden="true">+</i></summary>
@@ -354,54 +379,90 @@
       </div>
     </section>
 
+    <section class="public-guides section-shell" id="aprende" aria-labelledby="aprende-titulo">
+      <h2 id="aprende-titulo">Aprendé a reconocer estafas</h2>
+      <div class="public-guides-grid">
+        <article><h3><a href="/guias/correo-falso-banco.html">Cómo detectar un correo falso de tu banco</a></h3><p>Identificá pedidos sospechosos, verificá el remitente y entrá al banco por un canal que ya conozcas.</p></article>
+        <article><h3><a href="/guias/whatsapp-urgente.html">Mensajes de WhatsApp con urgencia: qué hacer</a></h3><p>Reconocé los pedidos de dinero o códigos que intentan apurarte y confirmá quién te escribe antes de actuar.</p></article>
+        <article><h3><a href="/guias/hice-clic.html">Ya hice clic en un enlace raro: los primeros 5 pasos</a></h3><p>Protegé tus cuentas y conservá la información útil según lo que pasó después de abrir el enlace.</p></article>
+      </div>
+    </section>
+
     <section class="contact-section" id="contacto" aria-labelledby="contact-title">
       <div class="section-shell contact-layout">
         <div class="contact-copy">
           <p class="eyebrow"><span></span> Contanos tu caso</p>
           <h2 id="contact-title">Empecemos por lo que necesitás resolver</h2>
-          <p>Elegí una opción, contanos brevemente la situación y prepararemos tu consulta para enviarla a Hooklight.</p>
-          <a href="mailto:hooklightar@gmail.com">hooklightar@gmail.com</a>
+          <p>Contanos qué necesitás. El equipo de Hooklight recibe el mensaje y te responde al correo que indiques.</p>
         </div>
 
-        <form class="contact-form" id="contact-form">
+        <form class="contact-form" id="contact-form" method="post" action="/v1/public/contact">
           <div class="form-row">
-            <label>Nombre<input type="text" name="name" autocomplete="name" required placeholder="Tu nombre"></label>
-            <label>Correo<input type="email" name="email" autocomplete="email" required placeholder="nombre@ejemplo.com"></label>
+            <label>Nombre<input type="text" name="name" autocomplete="name" required minlength="2" maxlength="100" placeholder="Tu nombre"></label>
+            <label>Correo<input type="email" name="email" autocomplete="email" required maxlength="254" placeholder="nombre@ejemplo.com"></label>
           </div>
           <label>¿Qué necesitás?
             <select name="need" required>
               <option value="">Elegí una opción</option>
-              <option>Comprobar un mensaje, enlace o comprobante</option>
-              <option>Conocer la extensión para Gmail</option>
-              <option>Realizar una simulación en mi organización</option>
-              <option>Capacitación según riesgos detectados</option>
-              <option>Ofrecer Hooklight a mis clientes</option>
-              <option>Otra consulta</option>
+              <option value="verify">Revisar un mensaje, enlace o comprobante</option>
+              <option value="guard">Conocer la extensión para Gmail</option>
+              <option value="simulator">Hacer una simulación en mi organización</option>
+              <option value="academy">Practicar con Academy</option>
+              <option value="partner">Ofrecer Hooklight a mis clientes</option>
+              <option value="privacy">Una consulta sobre mis datos</option>
+              <option value="other">Otra consulta</option>
             </select>
           </label>
-          <label>Contanos brevemente<textarea name="message" rows="4" required placeholder="No incluyas contraseñas, códigos ni datos bancarios."></textarea></label>
-          <button class="button button-light" type="submit">Preparar mi consulta <span aria-hidden="true">→</span></button>
-          <p class="form-note">Al continuar se abrirá tu aplicación de correo. Revisá el mensaje antes de enviarlo.</p>
+          <label>Contanos brevemente<textarea name="message" rows="4" required minlength="10" maxlength="2000" placeholder="No incluyas contraseñas, códigos ni datos bancarios."></textarea></label>
+          <div hidden><label>Sitio web<input type="text" name="website" tabindex="-1" autocomplete="off" maxlength="200"></label></div>
+          <div class="contact-consent">
+            <label><input name="privacy_accepted" type="checkbox" required> Acepto el tratamiento de mis datos según la política de privacidad.</label>
+            <a href="/privacidad.html">Leer la Política de privacidad</a>
+          </div>
+          <button class="button button-light" type="submit">Enviar consulta <span aria-hidden="true">→</span></button>
+          <p class="contact-status" id="contact-status" role="status" hidden></p>
         </form>
       </div>
     </section>
   </main>
 
   <footer class="site-footer">
-    <div class="section-shell footer-layout">
-      <a class="brand footer-brand" href="#inicio" aria-label="Hooklight, volver al inicio">
-        <span class="brand-logo-frame" aria-hidden="true"><img class="brand-logo" src="hooklogo.png" alt=""></span>
+    <div class="section-shell public-footer">
+      <a class="brand footer-brand" href="/" aria-label="Hooklight, volver al inicio">
+        <span class="brand-logo-frame" aria-hidden="true"><img class="brand-logo" src="/hooklogo.png" alt=""></span>
         <span class="brand-name">Hooklight</span>
       </a>
-      <nav aria-label="Navegación secundaria">
-        <a href="#solucion">Soluciones</a><a href="#planes">Planes</a><a href="#preguntas">Preguntas</a><a href="#contacto">Contacto</a>
+      <nav class="public-footer-links" aria-label="Enlaces del pie de página">
+        <div><h2>Productos</h2><ul>
+          <li><a href="/soluciones/simulator.html">Simulator</a></li>
+          <li><a href="/soluciones/verify.html">Verify</a></li>
+          <li><a href="/soluciones/guard.html">Guard</a></li>
+          <li><a href="/soluciones/academy.html">Academy</a></li>
+          <li><a href="/soluciones/partner.html">Partner</a></li>
+        </ul></div>
+        <div><h2>Planes</h2><ul>
+          <li><a href="/#plan-gratis">Gratis</a></li><li><a href="/#plan-plus">Plus</a></li>
+          <li><a href="/#plan-pro">Pro</a></li><li><a href="/#plan-clientes">Partners</a></li>
+          <li><a href="/#comparar-planes">Comparar planes</a></li>
+        </ul></div>
+        <div><h2>Ayuda</h2><ul>
+          <li><a href="/#preguntas">Preguntas frecuentes</a></li><li><a href="/#contacto">Contacto</a></li>
+          <li><a href="/#aprende">Aprendé a reconocer estafas</a></li>
+        </ul></div>
+        <div><h2>Legal</h2><ul>
+          <li><a href="/privacidad.html">Política de privacidad</a></li>
+          <li><a href="/terminos.html">Términos de uso</a></li>
+        </ul></div>
       </nav>
-      <p class="footer-copy"><span>Detectá señales. Evaluá riesgos. Decidí con más seguridad.</span> <span class="footer-rights">© <span id="current-year">2026</span> Hooklight · Argentina</span></p>
+      <div class="public-footer-bottom">
+        <p class="footer-rights">© <span id="current-year">2026</span> Hooklight · Argentina</p>
+        <p class="trust-line">Desarrollado en Argentina · UTN Facultad Regional Mendoza · Diseñado según la Ley 25.326 de protección de datos · Sin cookies de seguimiento · Nunca pedimos contraseñas por correo o mensaje</p>
+      </div>
     </div>
   </footer>
 
   <script src="verify-plan-copy.js?v=b2-20261117" defer></script>
-  <script src="hooklight-website.js?v=20261119-2b"></script>
-  <script src="product-plan-access.js?v=20261119-2b"></script>
+  <script src="hooklight-website.js?v=20261119-2c"></script>
+  <script src="product-plan-access.js?v=20261119-2c"></script>
 </body>
 </html>

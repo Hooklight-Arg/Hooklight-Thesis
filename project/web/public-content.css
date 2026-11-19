@@ -1,0 +1,126 @@
+:root:not([data-theme="dark"]) { --hl-aqua: #096d57; --hl-muted: #405770; }
+:root:not([data-theme="dark"]) body[data-analysis-product="verify"] { --product: #245ab3; }
+:root:not([data-theme="dark"]) body[data-analysis-product="academy"] { --product: #6937a9; }
+:root:not([data-theme="dark"]) .hero h1 em {
+  background-image: linear-gradient(92deg, #994410 0%, #096d57 68%);
+}
+.plans-section .eyebrow, .security-section .eyebrow, .contact-section .eyebrow { color: var(--hl-aqua-bright); }
+.plans-note { color: #edf6ff; }
+.detail-video-description { color: var(--hl-muted); }
+.detail-video-description p {
+  padding: 10px 12px;
+  border-radius: 10px;
+  color: var(--hl-text);
+  background: var(--hl-page);
+}
+.verify-form :is(input, textarea)::placeholder { color: var(--hl-muted); opacity: 1; }
+
+.plans-heading, .plans-heading > p:last-child, .faq-heading,
+.security-copy > p:not(.eyebrow), .contact-copy > p:not(.eyebrow) { max-width: none; }
+.plans-heading > p:last-child { white-space: normal; }
+.contact-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.contact-copy > p:not(.eyebrow) { margin: 12px 0 0; }
+.contact-consent { display: grid; gap: 7px; }
+.contact-consent label { grid-template-columns: 20px 1fr; align-items: start; }
+.contact-consent input[type="checkbox"] { width: 17px; margin: 3px 0 0; accent-color: var(--hl-aqua-bright); }
+.contact-consent a { width: fit-content; color: var(--hl-aqua-bright); text-underline-offset: 3px; }
+.contact-status { margin: 0; padding: 10px 14px; border-radius: 10px; color: #f3f8ff; background: #123454; }
+.contact-status[data-error="true"] { background: #732d3d; }
+.contact-form :disabled { opacity: .75; cursor: wait; }
+
+.hero-demo-link { color: var(--hl-text); font-weight: 700; text-underline-offset: 4px; }
+.hero-actions { align-items: center; }
+.faq-answer a, .verify-terms a, .public-article a:not(.button),
+.public-guides a, .product-account-legal a { color: inherit; font-weight: 700; text-underline-offset: 4px; }
+.faq-answer a:hover, .public-article a:not(.button):hover,
+.public-guides a:hover, .product-account-legal a:hover { color: var(--hl-aqua); }
+.public-article .public-category, .public-guides a { color: var(--hl-aqua); }
+.academy-lessons { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.academy-learning-header { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.verify-examples { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 14px; }
+.verify-examples p, .verify-terms { margin: 0; color: var(--hl-muted); font-size: 15px; }
+.verify-examples button { cursor: pointer; }
+.verify-quota[hidden], .contact-form [hidden] { display: none !important; }
+
+.plan-comparison {
+  margin-top: 20px;
+  border: 1px solid #83a9cf;
+  border-radius: 16px;
+  color: #eaf3ff;
+  background: #102c4d;
+}
+.plan-comparison summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 17px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.plan-comparison[open] summary span { transform: rotate(180deg); }
+.plan-comparison-scroll { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
+.plan-comparison-scroll table { width: 100%; min-width: 700px; border-collapse: separate; border-spacing: 0; }
+.plan-comparison-scroll th, .plan-comparison-scroll td {
+  padding: 9px 12px;
+  border-top: 1px solid #44688e;
+  text-align: left;
+  vertical-align: top;
+}
+.plan-comparison-scroll td, .plan-comparison-scroll tbody th { font-size: 15px; }
+.plan-comparison-scroll th:first-child { position: sticky; left: 0; z-index: 1; background: #102c4d; }
+.plan-card li[data-verify-plan] {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 3px 8px;
+}
+.plan-card li[data-verify-plan] small { grid-column: 2; }
+
+.public-guides, .public-article { padding-block: clamp(42px, 6vw, 80px); }
+.public-guides h2, .public-article h2 {
+  margin: 0 0 14px;
+  font-size: clamp(27px, 3.1vw, 45px);
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+}
+.public-article h1 { max-width: none; font-size: clamp(38px, 4.6vw, 65px); line-height: 1.04; letter-spacing: -0.045em; }
+.public-article > header { padding-bottom: 24px; border-bottom: 1px solid var(--hl-card-border); }
+.public-article .public-category { margin: 0 0 12px; font-weight: 700; }
+.public-article > section { padding-top: 26px; }
+.public-article .public-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.public-article p { margin: 12px 0 0; color: var(--hl-muted); font-size: 18px; }
+.public-article code { color: var(--hl-text); font-size: 0.94em; }
+.public-guides-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.public-guides-grid article {
+  padding: 21px;
+  border: 1px solid var(--hl-card-border);
+  border-radius: 18px;
+  background: var(--hl-surface);
+}
+.public-guides-grid h3 { margin-bottom: 8px; font-size: 21px; line-height: 1.25; }
+.public-guides-grid p { margin: 0; color: var(--hl-muted); }
+
+.public-footer { display: grid; gap: 23px; }
+.public-footer .footer-brand { width: fit-content; }
+.public-footer .brand-logo-frame { width: 42px; height: 42px; flex-basis: 42px; border-radius: 12px; }
+.public-footer .brand-logo { width: 138px; }
+.public-footer-links { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; }
+.public-footer-links h2 { margin: 0 0 8px; color: #fff; font-size: 16px; }
+.public-footer-links ul { list-style: none; margin: 0; padding: 0; }
+.public-footer-links a { display: inline-block; padding-block: 3px; color: #d5e4f5; font-size: 15px; text-underline-offset: 3px; }
+.public-footer-bottom { border-top: 1px solid #416181; padding-top: 13px; }
+.public-footer-bottom p { margin: 0 0 6px; font-size: 14px; color: #d5e4f5; }
+.trust-line { line-height: 1.5; }
+.product-account-legal { margin: 14px 0 0; padding-top: 9px; border-top: 1px solid var(--hl-card-border); color: var(--hl-muted); font-size: 14px; }
+
+:focus-visible { outline: 3px solid #127c64; outline-offset: 3px; }
+:root[data-theme="dark"] :focus-visible, .site-footer :focus-visible,
+.contact-section :focus-visible, .plans-section :focus-visible, .security-section :focus-visible { outline-color: #81f0ce; }
+.plan-comparison summary:focus-visible { outline-offset: -4px; border-radius: inherit; }
+.faq-item summary:focus-visible { outline-offset: -4px; }
+#aprende, #comparar-planes, #contacto { scroll-margin-top: calc(var(--header-height) + 12px); }
+
+@media (max-width: 760px) {
+  .public-guides-grid { grid-template-columns: 1fr; }
+  .public-footer-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .verify-examples .button { width: 100%; justify-content: center; }
+}

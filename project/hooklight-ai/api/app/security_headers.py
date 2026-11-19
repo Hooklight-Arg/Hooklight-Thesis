@@ -33,7 +33,7 @@ class _Inline(HTMLParser):
 
 
 @lru_cache(maxsize=4)
-def content_policy(source):
+def content_policy(source, *, allow_external_fonts=True, browser_api_origin=""):
     parser=_Inline()
     for path in sorted(Path(source).rglob('*.html')):
         parser.feed(path.read_text(encoding='utf-8'))
@@ -48,30 +48,35 @@ def content_policy(source):
     # Explicit sibling origins are required when web and API use separate ports.
     origins=[]
     from urllib.parse import urlsplit
-    for key in ('HOOKLIGHT_PUBLIC_WEB_BASE_URL','HOOKLIGHT_LOCAL_BASE_URL','HOOKLIGHT_BROWSER_API_ORIGIN'):
-        value=urlsplit(os.getenv(key,''))
+    configured = [os.getenv(key, '') for key in
+                  ('HOOKLIGHT_PUBLIC_WEB_BASE_URL','HOOKLIGHT_LOCAL_BASE_URL','HOOKLIGHT_BROWSER_API_ORIGIN')]
+    for origin in [*configured, browser_api_origin]:
+        value=urlsplit(origin)
         if value.scheme in {'http','https'} and value.netloc and not value.username:
             origins.append(value.scheme+'://'+value.netloc)
+    font_styles = " https://fonts.googleapis.com" if allow_external_fonts else ""
+    font_hosts = " https://fonts.gstatic.com" if allow_external_fonts else ""
     return '; '.join([
         "default-src 'self'", "base-uri 'self'", "object-src 'none'",
         "frame-ancestors 'none'", "form-action 'self'",
         "script-src 'self' "+scripts, "script-src-attr 'none'",
-        "style-src 'self' https://fonts.googleapis.com "+styles,
+        "style-src 'self'"+font_styles+" "+styles,
         "style-src-attr 'unsafe-hashes' "+attrs,
-        "font-src 'self' https://fonts.gstatic.com data:",
+        "font-src 'self'"+font_hosts+" data:",
         "img-src 'self' data: blob: https:",
         "connect-src 'self' "+' '.join(sorted(set(origins))),
         "frame-src 'self' blob:", "worker-src 'self' blob:",
     ])
 
 
-def headers(source, *, https=False, docs_path=None):
+def headers(source, *, https=False, docs_path=None, allow_external_fonts=True, browser_api_origin=""):
     result={
         'X-Content-Type-Options':'nosniff',
         'X-Frame-Options':'DENY',
         'Referrer-Policy':'strict-origin-when-cross-origin',
         'Permissions-Policy':'camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()',
-        'Content-Security-Policy':content_policy(str(source)),
+        'Content-Security-Policy':content_policy(
+            str(source), allow_external_fonts=allow_external_fonts, browser_api_origin=browser_api_origin),
     }
     if docs_path in {'/docs','/redoc','/docs/oauth2-redirect'}:
         # Only the library's constant documentation bootstrap is trusted here.

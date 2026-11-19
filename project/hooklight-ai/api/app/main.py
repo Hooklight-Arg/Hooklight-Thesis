@@ -349,6 +349,8 @@ def intake_sites_script():
     return FileResponse(STATIC_DIR / 'intake-sites.js', media_type='text/javascript', headers={'Cache-Control':'no-cache'})
 from .scheduled_maintenance import router as scheduled_maintenance_router
 app.include_router(scheduled_maintenance_router)
+from .public_contact import router as public_contact_router
+app.include_router(public_contact_router)
 
 
 @app.middleware('http')

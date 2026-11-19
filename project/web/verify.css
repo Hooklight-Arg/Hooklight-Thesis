@@ -1,4 +1,4 @@
-.verify-layout { display: grid; grid-template-columns: minmax(0, .8fr) minmax(480px, 1.2fr); gap: clamp(38px, 6vw, 84px); align-items: start; }
+.verify-layout { display: grid; gap: clamp(20px, 3vw, 32px); }
 .status-available { color: #075f45; background: #dff8ed; }
 .verify-quota { align-self: center; color: var(--hl-muted); font-size: 13px; font-weight: 700; }
 .verify-safety { margin-top: 28px; padding: 18px 20px; border: 1px solid #f0cf8f; border-radius: 16px; background: #fff8e8; }
@@ -36,5 +36,4 @@
 
 :root[data-theme="dark"] .verify-safety strong { color: var(--hl-orange); }
 :root[data-theme="dark"] .verify-safety p { color: #f0cfad; }
-@media (max-width: 960px) { .verify-layout { grid-template-columns: 1fr; } }
 @media (max-width: 600px) { .verify-field-row, .verify-result-grid { grid-template-columns: 1fr; } .verify-form { padding: 21px; } .verify-result-card { grid-template-columns: 1fr; } }

@@ -19,6 +19,8 @@
   var timeZone = "America/Argentina/Buenos_Aires";
   var statusNode = document.querySelector("#verify-form-status");
   var resultNode = document.querySelector("#verify-result");
+  var exampleChoice = 0;
+  var examplesPromise;
 
   function headers() {
     return { "Content-Type": "application/json", "X-Hooklight-Verify-Visitor": visitorId };
@@ -53,7 +55,9 @@
   function renderQuota(quota) {
     var unlimited = quota.remaining === null || quota.support;
     var exhausted = !unlimited && quota.remaining === 0;
-    quotaNode.textContent = quotaText(quota);
+    var signedIn = Boolean(window.HooklightProductAccess?.state().user);
+    quotaNode.hidden = signedIn && !exhausted && !quota.security_limited;
+    quotaNode.textContent = quotaNode.hidden ? "" : quotaText(quota);
     showPlanStatus(quotaText(quota, true));
     button.disabled = exhausted;
     button.title = exhausted ? quotaNode.textContent : "";
@@ -85,6 +89,7 @@
       .catch(function (error) {
         if (version !== requestVersion || error.name === "AbortError") return;
         quotaNode.textContent = error.message;
+        quotaNode.hidden = false;
         showPlanStatus(accountQuotaError());
         button.disabled = true;
         button.title = "";
@@ -97,10 +102,13 @@
       : "Tu cuenta no tiene acceso a Verify.";
   }
   window.addEventListener("hooklight-product-context", function () {
+    exampleChoice++;
+    form.removeAttribute("aria-busy");
     button.disabled = true;
     planStatus.hidden = true;
     planStatus.textContent = "";
     quotaNode.textContent = "Consultando disponibilidad…";
+    quotaNode.hidden = false;
     form.reset();
     resultNode.hidden = true;
     statusNode.textContent = "";
@@ -111,6 +119,9 @@
 
   form.addEventListener("submit", async function (event) {
     event.preventDefault();
+    if (form.hasAttribute("aria-busy")) return;
+    form.setAttribute("aria-busy", "true");
+    exampleChoice++;
     statusNode.classList.remove("is-error");
     statusNode.textContent = "Analizando señales…";
     var version = requestVersion;
@@ -137,19 +148,62 @@
       statusNode.classList.add("is-error");
       statusNode.textContent = error.message;
     } finally {
-      if (version === requestVersion) await refreshQuota();
+      if (version === requestVersion) {
+        form.removeAttribute("aria-busy");
+        await refreshQuota();
+      }
     }
   });
 
-  function renderResult(response) {
+  async function showExample(name) {
+    var choice = ++exampleChoice;
+    try {
+      examplesPromise ??= fetch("/assets/verify-ejemplos.json").then(function(response) {
+        if (!response.ok) throw new Error();
+        return response.json();
+      }).catch(function(error) {
+        examplesPromise = null;
+        throw error;
+      });
+      var example = (await examplesPromise)[name];
+      if (choice !== exampleChoice) return;
+      form.reset();
+      form.elements.consultation_type.value = "email";
+      form.elements.sender.value = example.sender;
+      form.elements.subject.value = example.subject;
+      form.elements.content.value = example.content;
+      form.elements.links.value = example.links.join("\n");
+      statusNode.classList.remove("is-error");
+      statusNode.textContent = "";
+      renderResult({ analysis: example.analysis }, true);
+    } catch {
+      if (choice !== exampleChoice) return;
+      statusNode.classList.add("is-error");
+      statusNode.textContent = "No pudimos abrir el ejemplo. Volvé a intentar.";
+    }
+  }
+
+  document.querySelectorAll("[data-verify-example]").forEach(function(control) {
+    control.addEventListener("click", function() {
+      if (!form.hasAttribute("aria-busy")) showExample(control.dataset.verifyExample);
+    });
+  });
+  var initialExample = new URLSearchParams(location.search).get("ejemplo");
+  if (["sospechoso", "seguro"].includes(initialExample)) showExample(initialExample);
+
+  function renderResult(response, example = false) {
     var analysis = response.analysis;
-    resultNode.dataset.consultationId = response.consultation_id;
+    if (example) delete resultNode.dataset.consultationId;
+    else resultNode.dataset.consultationId = response.consultation_id;
+    resultNode.querySelector(".eyebrow").textContent = example ? "Ejemplo de Verify · sin usar consultas" : "Resultado orientativo";
     document.querySelector("#verify-score").textContent = analysis.risk_score + "/100";
     document.querySelector("#verify-result-title").textContent = "Riesgo " + analysis.risk_level;
     document.querySelector("#verify-action").textContent = analysis.suggested_action;
     document.querySelector("#verify-reasons").innerHTML = (analysis.reasons.length ? analysis.reasons : [{ description: "No se detectaron señales fuertes con la información compartida." }]).map(function (item) { return "<li><strong>+"+(item.weight||0)+"</strong> " + escapeHtml(item.description) + "</li>"; }).join("");
     document.querySelector("#verify-advice").innerHTML = analysis.preventive_advice.map(function (item) { return "<li>" + escapeHtml(item) + "</li>"; }).join("");
-    document.querySelector("#verify-privacy").textContent = response.content_retained
+    document.querySelector("#verify-privacy").textContent = example
+      ? "El contenido y las direcciones son ficticios. El ejemplo no descuenta consultas."
+      : response.content_retained
       ? response.privacy_notice
       : "El contenido que compartiste se descartó al terminar.";
     resultNode.hidden = false;

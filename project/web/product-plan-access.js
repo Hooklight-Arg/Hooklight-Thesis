@@ -2,6 +2,7 @@
 (() => {
   const trigger = document.querySelector('[data-product-access]');
   if (!trigger) return;
+  trigger.setAttribute('aria-expanded', 'false');
 
   const splitOrigin = ['127.0.0.1', 'localhost'].includes(location.hostname) && location.port === '8765';
   const base = document.querySelector('meta[name=hooklight-api-base]')?.content ||
@@ -41,6 +42,7 @@
       <button type="button" class="product-account-logout" data-account-logout>Cerrar sesión</button>
     </div>
     <p data-account-feedback class="product-account-feedback" role="status">Consultando el acceso…</p>
+    <p class="product-account-legal"><a href="/privacidad.html">Política de privacidad</a> · <a href="/terminos.html">Términos de uso</a></p>
   `;
   document.body.append(dialog);
 
@@ -226,10 +228,12 @@
 
   trigger.addEventListener('click', () => {
     if (!dialog.open) dialog.showModal();
+    trigger.setAttribute('aria-expanded', 'true');
     if (!form.hidden && !busy) form.elements.email.focus();
   });
   close.addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => {
+    trigger.setAttribute('aria-expanded', 'false');
     form.elements.password.value = '';
     trigger.focus();
   });

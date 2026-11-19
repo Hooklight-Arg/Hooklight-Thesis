@@ -1,4 +1,6 @@
 import os
+import hmac
+import secrets
 import threading
 from math import ceil
 import time
@@ -42,15 +44,32 @@ def client_identifier(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
-def rate_limit(*, namespace: str, limit: int, window_seconds: int) -> Callable[[Request], None]:
+def rate_limit(*, namespace: str, limit: int, window_seconds: int,
+               private: bool = False) -> Callable[[Request], None]:
+    secret = secrets.token_bytes(32) if private else None
+    private_requests: dict[str, deque[float]] = {}
+    next_cleanup = 0.0
+    full_message = "Demasiadas consultas. Volvé a intentar más tarde." if private else "Too many requests. Try again later."
+
     def dependency(request: Request) -> None:
+        nonlocal next_cleanup
         client = client_identifier(request)
-        key = f"{namespace}:{client}"
+        key = hmac.digest(secret, client.encode(), "sha256").hex() if secret else f"{namespace}:{client}"
         now = time.monotonic()
         cutoff = now - window_seconds
 
         with _LOCK:
-            bucket = _REQUESTS[key]
+            if private:
+                if now >= next_cleanup:
+                    expired = [entry for entry, attempts in private_requests.items() if attempts[-1] <= cutoff]
+                    for entry in expired:
+                        del private_requests[entry]
+                    next_cleanup = now + 60
+                if key not in private_requests and len(private_requests) >= 20_000:
+                    raise HTTPException(429, full_message, headers={"Retry-After": "60"})
+                bucket = private_requests.setdefault(key, deque())
+            else:
+                bucket = _REQUESTS[key]
             while bucket and bucket[0] <= cutoff:
                 bucket.popleft()
             if len(bucket) >= limit:
@@ -61,7 +80,8 @@ def rate_limit(*, namespace: str, limit: int, window_seconds: int) -> Callable[[
                     duration += (' y ' if minutes else '')+f'{seconds} segundo'+('s' if seconds!=1 else '')
                 raise HTTPException(
                     status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                    detail=f"Demasiados intentos de ingreso. Volvé a intentar en {duration}." if namespace in {'local-login','oidc-exchange'} else "Too many requests. Try again later.",
+                    detail=(f"Demasiados intentos de ingreso. Volvé a intentar en {duration}."
+                            if namespace in {'local-login','oidc-exchange'} else full_message),
                     headers={"Retry-After": str(retry)},
                 )
             bucket.append(now)

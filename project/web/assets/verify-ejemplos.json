@@ -1,0 +1,51 @@
+{
+  "sospechoso": {
+    "sender": "Banco de Ejemplo <aviso@seguridad.invalid>",
+    "subject": "Aviso urgente en un correo ficticio",
+    "content": "Ejemplo didáctico. El mensaje dice que la cuenta está suspendida. Solicita la contraseña y pide hacer clic en un enlace que no pertenece al banco.",
+    "links": [
+      "http://cuenta.invalid/revision"
+    ],
+    "analysis": {
+      "risk_level": "Medio",
+      "risk_score": 40,
+      "suggested_action": "Se detectaron algunas señales. Se recomienda verificar el remitente antes de abrir enlaces o adjuntos.",
+      "preventive_advice": [
+        "Se detectaron algunas señales. Se recomienda verificar el remitente antes de abrir enlaces o adjuntos."
+      ],
+      "reasons": [
+        {
+          "weight": 15,
+          "description": "El mensaje usa lenguaje de urgencia o presion temporal."
+        },
+        {
+          "weight": 10,
+          "description": "El dominio del remitente usa palabras que buscan parecer confiables."
+        },
+        {
+          "weight": 10,
+          "description": "1 enlace usa una conexión sin HTTPS (cuenta.invalid)."
+        },
+        {
+          "weight": 5,
+          "description": "El correo contiene enlaces que deben revisarse antes de hacer clic."
+        }
+      ]
+    }
+  },
+  "seguro": {
+    "sender": "Biblioteca de Ejemplo <actividades@biblioteca.invalid>",
+    "subject": "Horarios de la sala de lectura",
+    "content": "Este sábado la sala de lectura abre de 10 a 13. La agenda de la próxima semana estará en el cartel de la entrada. Gracias por participar.",
+    "links": [],
+    "analysis": {
+      "risk_level": "Bajo",
+      "risk_score": 0,
+      "suggested_action": "No se detectaron señales de riesgo relevantes. Puede continuar con normalidad.",
+      "preventive_advice": [
+        "No se detectaron señales de riesgo relevantes. Puede continuar con normalidad."
+      ],
+      "reasons": []
+    }
+  }
+}
