@@ -48,7 +48,7 @@ def get(url,limit):
 
 
 def cache(row,output):
-    website=row['website'];candidates=[]
+    website=row['website'];candidates=[row['asset_url']] if row.get('asset_url') else []
     try:
         html,final=get(website,1200000);parser=Icons();parser.feed(html.decode('utf-8',errors='replace'))
         if parser.refresh:

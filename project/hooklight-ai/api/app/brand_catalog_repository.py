@@ -105,6 +105,17 @@ def save_brand_rows(cursor, brands: list[dict[str, str | None]]) -> None:
                   official_email = EXCLUDED.official_email,
                   local_context = EXCLUDED.local_context,
                   updated_at = NOW()
+                WHERE (
+                  brand_catalog.canonical_name, brand_catalog.sector, brand_catalog.origin,
+                  brand_catalog.scope, brand_catalog.organization_type, brand_catalog.official_website,
+                  brand_catalog.official_source, brand_catalog.visual_source, brand_catalog.official_email,
+                  brand_catalog.local_context
+                ) IS DISTINCT FROM (
+                  EXCLUDED.canonical_name, EXCLUDED.sector, EXCLUDED.origin,
+                  EXCLUDED.scope, EXCLUDED.organization_type, EXCLUDED.official_website,
+                  EXCLUDED.official_source, EXCLUDED.visual_source, EXCLUDED.official_email,
+                  EXCLUDED.local_context
+                )
                 """,
             brand,
         )

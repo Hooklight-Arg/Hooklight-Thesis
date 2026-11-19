@@ -43,7 +43,7 @@ def coverage(cursor):
     """Live LEFT JOIN semantics: new catalog entries appear even before any discovery."""
     from .research_v2 import parse_reference,eligible,POLICY
     from .research_contracts import evidence_hash
-    cursor.execute('SELECT id::text,canonical_name,origin,scope,sector FROM brand_catalog ORDER BY canonical_name')
+    cursor.execute('SELECT id::text,canonical_name,origin,scope,sector,official_website,official_source,visual_source,local_context FROM brand_catalog ORDER BY canonical_name')
     brands=list(cursor.fetchall())
     cursor.execute('''SELECT r.brand_id::text,r.document,r.content_hash,e.decision,e.approved_reference_id::text
         FROM brand_phishing_references r LEFT JOIN LATERAL

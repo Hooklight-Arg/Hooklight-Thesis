@@ -77,8 +77,9 @@ function createOrganizationDetail({api,context,onError,onDeleted,onNewCampaign,o
     $('#od-dialog-body').onsubmit=submit;
   }
   function receiptsList(){
-    if(!data.requests.length)return '<p class="note">Sin constancia archivada</p>';
-    return '<ul class="card">'+data.requests.map(item=>`<li><strong>${E(item.title)}</strong> · ${date(item.created_at)}
+    const systems = data.authorized_systems?.length ? `<section class="card"><h2>Sistemas autorizados</h2><p>Última autorización registrada</p><ul>${data.authorized_systems.map(system=>`<li>${E(system)}</li>`).join('')}</ul></section>` : '';
+    if(!data.requests.length)return systems+'<p class="note">Sin constancia archivada</p>';
+    return systems+'<ul class="card">'+data.requests.map(item=>`<li><strong>${E(item.title)}</strong> · ${date(item.created_at)}
       ${item.receipt_available?btn('Ver / descargar PDF','receipt:'+item.id,'sm'):'<span class="note">Sin constancia archivada</span>'}</li>`).join('')+'</ul>';
   }
   function onboarding(){const o=data.organization;return `<section class="card onboarding"><h2>Empresa nueva · por confirmar</h2><p>${o.review_state==='rejected'?'Los datos fueron rechazados. Revisá y editá la información del formulario.':'Revisá que los datos del formulario estén completos y sean correctos antes de activar la empresa.'}</p>${data.permissions.review_company?`<div class="actions">${btn('Confirmar datos y activar','confirm-org','primary',o.correction_required)}${btn('Editar datos','edit-org')}${btn('Rechazar','reject-org','danger')}</div>`:'<p class="note">La confirmación de datos requiere un administrador.</p>'}</section>`;}

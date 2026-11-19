@@ -180,6 +180,20 @@ def metrics(cur, oid):
         last_simulation=history[-1]['end_date'] or history[-1]['start_date'] if history else None)
 
 
+def latest_authorized_systems(cur, oid, *, authorization_ids=None):
+    cur.execute('''
+        SELECT COALESCE(i.payload->'systems', '[]'::jsonb) AS systems
+        FROM organization_authorizations a
+        JOIN intake_submissions i ON i.organization_id = a.organization_id AND i.id = a.id
+        WHERE a.organization_id = %s AND a.authorization_confirmed
+          AND (%s::uuid[] IS NULL OR a.id = ANY(%s::uuid[]))
+        ORDER BY a.created_at DESC, a.id DESC LIMIT 1
+    ''', (oid, authorization_ids, authorization_ids))
+    row = cur.fetchone()
+    systems = row['systems'] if row and isinstance(row['systems'], list) else []
+    return [system['name'] for system in systems if isinstance(system, dict) and system.get('name')]
+
+
 def detail(principal, oid):
     require_enabled()
     manage_simulations = principal.token_kind == 'user' and principal.role in {'platform_admin', 'campaign_manager'}
@@ -210,10 +224,11 @@ def detail(principal, oid):
              SELECT 1 FROM intake_submissions i WHERE i.organization_id=p.organization_id
               AND hooklight_recipient_in_authorization(i.organization_id,p.id,i.id))''',(oid,))
         summary['recipients']=cur.fetchone()['count']
+        authorized_systems = latest_authorized_systems(cur, oid)
     can_manage=principal.token_kind=='user' and principal.role in {'platform_admin','campaign_manager','approver'}
     from .authorization_renewals import renewal_availability
 
-    return dict(organization=profile,profile_hash=profile_hash(profile),requests=requests,campaigns=campaigns,summary=summary,
+    return dict(organization=profile,profile_hash=profile_hash(profile),requests=requests,campaigns=campaigns,summary=summary,authorized_systems=authorized_systems,
         renewal_availability=renewal_availability(campaigns) if profile['state'] != 'archived' else None,
         can_start_simulation=can_start,
         permissions=dict(manage_simulations=manage_simulations,permanent_delete=principal.token_kind=='user' and principal.role=='platform_admin',review_company=principal.token_kind=='user' and principal.role=='platform_admin' and profile['state']!='archived',

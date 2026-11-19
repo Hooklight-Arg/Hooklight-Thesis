@@ -811,5 +811,168 @@
     "source_url": "https://images.deliveryhero.io/image/vrm-self-signup/landing-pages/PY/logos/logo.svg?width=384",
     "sha256": "bc2bec8a380b0bae21eb795fcf4188a208a2a6c076f50a4b9aa3dd73534b8b66",
     "source_sha256": "97261ef52f40873decf94ef9c3001b0b1b08b2f8a356b37cdfbc791d9e0c2668"
+  },
+  "andina art": {
+    "name": "Andina ART",
+    "website": "https://www.andinaart.com.ar/",
+    "source_url": "https://www.andinaart.com.ar/favicon_andina.svg",
+    "file": "3c23c5b49c2728f67c3d.png",
+    "sha256": "748f137e167644f382be806577d24696ebc82a81a4e6a345cf9bc7121558db22"
+  },
+  "art mutual rural": {
+    "name": "ART Mutual Rural",
+    "file": "1de8fe1ba98a1d2ebb04.png",
+    "website": "https://www.artmutualrural.org.ar/institucional/",
+    "source_url": "https://www.artmutualrural.org.ar/wp-content/uploads/2023/04/favicon.png",
+    "sha256": "9a547a06c05854dc1e3389cc0d799f7ee289b121ca36a48ae5a30bc8704230b8"
+  },
+  "asociart art": {
+    "name": "Asociart ART",
+    "file": "fcfce4ae2d7cef27f4ef.png",
+    "website": "https://www.asociart.com.ar/",
+    "source_url": "https://www.asociart.com.ar/wp-content/uploads/2022/07/asociart-favicon-fondo-blanco.png",
+    "sha256": "d2f9df81dcf009fc3e2265004f4db473309e95e5a8b806b27ab2d77f81c481b7"
+  },
+  "berkley art": {
+    "name": "Berkley ART",
+    "file": "a788c87da3f533886e60.png",
+    "website": "https://www.berkley.com.ar/art",
+    "source_url": "https://www.berkley.com.ar/img/favicon.ico",
+    "sha256": "2b1daa1ac64db73214c6a1f6af8f8e50cc704bf8881b6ae7a19198ef7bf5e16c"
+  },
+  "caja popular art": {
+    "name": "Caja Popular ART",
+    "file": "83db9bbf1f7fcfe16309.png",
+    "website": "https://www.cajapopular.gov.ar/index.php/art-3/",
+    "source_url": "https://www.cajapopular.gov.ar/wp-content/uploads/2024/11/cropped-Recurso-5-180x180.png",
+    "sha256": "8cb8a251db78595ba7eb5296b6e23e82870cace81e323d03afed63250fdea6e6"
+  },
+  "experta art": {
+    "name": "Experta ART",
+    "file": "ed56bc00e29aade8dbfc.png",
+    "website": "https://www.experta.com.ar/",
+    "source_url": "https://www.experta.com.ar/wp-content/uploads/2025/11/cropped-experta-seguros-favicon-32x32.png",
+    "sha256": "6ff65dac86614d9c4ecd26eb0bf2ef68d3d6c7b4d8f3737af681b14cf8b98f13"
+  },
+  "federacion patronal art": {
+    "name": "Federación Patronal ART",
+    "file": "73a5e0eb95dcaaec9252.png",
+    "website": "https://www.fedpat.com.ar/",
+    "source_url": "https://www.fedpat.com.ar/wp-content/uploads/2025/09/Logo-FEDPAT-SEGUROS-1024x271.png",
+    "sha256": "ef3e9933e1cb71ae1d21a5a9048a7ef05b0acad12a9faa426c4053335d074f5e"
+  },
+  "horizonte art": {
+    "name": "Horizonte ART",
+    "website": "https://horizonte.com.ar/",
+    "source_url": "https://horizonte.com.ar/wp-content/uploads/2024/04/favicon-horizonte-seguros.png",
+    "file": "3024f72f366e316935b7.png",
+    "sha256": "b598a4469fafb7125946ed06897735dfc3f64e0341299669ebcaea0141d6f4b4"
+  },
+  "iapser art": {
+    "name": "IAPSER ART",
+    "file": "f69c9b61a2c7921aeb59.png",
+    "website": "https://www.iapserseguros.seg.ar/art-riesgos-del-trabajo/",
+    "source_url": "https://iapserseguros.seg.ar/wp-content/uploads/2024/06/instituto-del-seguro-fav-152.png",
+    "sha256": "3aa5dce153557fac020f1e7aad139b5a77007124686aa63cefbd116723b4884c"
+  },
+  "la holando art": {
+    "name": "La Holando ART",
+    "file": "4ef0a5e0d65064ffa18e.png",
+    "website": "https://www.laholando.com/",
+    "source_url": "https://www.laholando.com/images/favicon.ico",
+    "sha256": "b286b4fc1c960d77d35538055d42105a138713e224db72ac5c910a40bf4e638a"
+  },
+  "la segunda art": {
+    "name": "La Segunda ART",
+    "file": "45641802f9e5acaa8d16.png",
+    "website": "https://www.lasegunda.com.ar/",
+    "source_url": "https://www.lasegunda.com.ar/favicon.ico",
+    "sha256": "2368181fa10ea39131f5f83f12321413368fb88e08f5f93efa7067a0e8a7f501"
+  },
+  "latitud sur art": {
+    "name": "Latitud Sur ART",
+    "file": "56465c75374326eb8f63.png",
+    "website": "https://www.latitudsursa.com.ar/",
+    "source_url": "https://www.latitudsursa.com.ar/app.latitud/favicon.ico",
+    "sha256": "83b667435e31e9550c278271f931ae22017d06ddc38096ae4049da4e265b55c8"
+  },
+  "meopp art mutual": {
+    "name": "MEOPP ART Mutual",
+    "file": "e39bc3ab51399450e5a3.png",
+    "website": "https://meopp-art.org.ar/",
+    "source_url": "https://meopp-art.org.ar/images/logo.webp",
+    "sha256": "1a1ab6a41b5fcd9f3fe2f129c67292c0fb1b90f9c4e4a28c5fa9612be62b00e3"
+  },
+  "parana art": {
+    "name": "Paraná ART",
+    "file": "8686da3740056f2ef2b8.png",
+    "website": "https://paranaart.com.ar/institucional/",
+    "source_url": "https://paranaart.com.ar/wp-content/uploads/2024/04/ParanaArt-Logo2Blanco-1024x576.png",
+    "sha256": "497405fdc9dbb5cfcac5b6881f1656488fe06306731f404f962c594572000b22",
+    "background": "#1e293b"
+  },
+  "prevencion art": {
+    "name": "Prevención ART",
+    "file": "139839dffb82996725ea.png",
+    "website": "https://www.prevencionart.com.ar/",
+    "source_url": "https://www.prevencionart.com.ar/favicon.ico",
+    "sha256": "947ad86d7fa958eba03b29eafc1bad90c7d640dd8a8f04f87ee1761582ae5023"
+  },
+  "provincia art": {
+    "name": "Provincia ART",
+    "file": "aecfcea0cfc1d500948d.png",
+    "website": "https://www.provinciart.com.ar/",
+    "source_url": "https://www.provinciart.com.ar/hubfs/Logos/favicon.png",
+    "sha256": "662f2234494ddb37f7ebd3cee2466b051d70fa7e1a5afc3e8a41128ad9377279"
+  },
+  "reconquista art": {
+    "name": "Reconquista ART",
+    "file": "e869d0f6ebb2fcf3bf94.png",
+    "website": "https://www.reconquistart.com.ar/",
+    "source_url": "https://www.reconquistart.com.ar/wp-content/uploads/2020/10/logo-rec-2022-01.png",
+    "sha256": "9e497a027f998c1a36c4566e556ed90e9c05357ca9ea5b3c0888e8d58f9f37ee"
+  },
+  "san francisco art mutual": {
+    "name": "San Francisco ART Mutual",
+    "file": "23b5e1688e27bada8dc6.png",
+    "website": "https://sanfranciscoart.com.ar/",
+    "source_url": "https://sanfranciscoart.com.ar/wp-content/uploads/2026/04/logo-png-200x60.png",
+    "sha256": "c182ff7e8905744a89cc320af9c1cb3e72bb58bbc531e65daa4d10e83585af29"
+  },
+  "serena art": {
+    "name": "Serena ART",
+    "file": "740e5e6aaa263e116dad.png",
+    "website": "https://www.serenaart.com.ar/preguntas-frecuentes",
+    "source_url": "https://www.serenaart.com.ar/hubfs/logos-art/serena-art-logo-verde-violeta.png",
+    "sha256": "7c8bdd57bdaf10c79fc1c6e143fe6dc5b4a3d1c8671719bfc640f300a6358b9c"
+  },
+  "superintendencia de riesgos del trabajo": {
+    "name": "SRT",
+    "file": "3763ca091d9c265ba2bc.png",
+    "website": "https://www.argentina.gob.ar/srt",
+    "source_url": "https://www.argentina.gob.ar/sites/default/files/styles/isologo/public/imagenEncabezado/logo_srt_horizontal_blanco_mesa_de_trabajo_1_1.png?itok=GMvDYVQC",
+    "sha256": "d2f902061b9f0a329fec3841d5a75ccf3756540f6fb3daa08c8528a208e08e8b",
+    "background": "#1e293b"
+  },
+  "swiss medical art": {
+    "name": "Swiss Medical ART",
+    "file": "82e5ac6b01e331881dba.png",
+    "website": "https://www.swissmedicalseguros.com/",
+    "source_url": "https://www.swissmedicalseguros.com/favicon.png",
+    "sha256": "ecf4aa64f1bebb587e55f2db2486eed7b6b7a74703139fb256e4d047f7f286c4"
+  },
+  "victoria art": {
+    "name": "Victoria ART",
+    "website": "https://www.victoria.com.ar/",
+    "source_url": "https://www.victoria.com.ar/wp-content/uploads/2026/02/favicon-victoria-seguros-icon.svg",
+    "file": "5fa6593858871f39837a.png",
+    "sha256": "54e2370115117d434e16a44886f57aa86e19f43837a91bb14dcf4ff426924273"
+  },
+  "zona art": {
+    "name": "Zona ART",
+    "file": "93c5c2d680019b20dd21.png",
+    "website": "https://www.zonaart.com.ar/prevencion",
+    "source_url": "https://www.zonaart.com.ar/assets/images/logo.png",
+    "sha256": "bc02b4e39f041cd3005ca5374abc2c4c110b54d30d2d7e8d32cc6628b7ab15d9"
   }
 }

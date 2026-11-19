@@ -1,0 +1,38 @@
+{
+  "consultado": "2026-11-19",
+  "padron": "https://www.srt.gob.ar/arg/datosart.php",
+  "cobertura": "https://www.srt.gob.ar/estadisticas/boletin_total_sistema/BOLETIN%20TOTAL%20SISTEMA%20-%20Agosto%20de%202026.pdf",
+  "bajas": {
+    "Galeno ART": "https://www.boletinoficial.gob.ar/detalleAviso/primera/338935/20260302",
+    "Productores de Frutas Argentinas": "https://www.boletinoficial.gob.ar/detalleAviso/primera/349554/20261026"
+  },
+  "funcion_art": "https://www.argentina.gob.ar/srt/art/funcion-de-las-art-ea",
+  "categoria_art": "Riesgos del trabajo (ART)",
+  "contexto_art": "Gestión de denuncias de accidentes y enfermedades laborales, altas y bajas de personal cubierto, certificados de cobertura, exámenes periódicos, prestaciones y prevención de riesgos laborales.",
+  "areas_art": ["RR. HH.", "Administración", "Operaciones", "Seguridad e Higiene"],
+  "entidades": [
+    {"srt": 60, "corto": "Andina ART", "oficial": "Andina ART S.A.", "sitio": "https://www.andinaart.com.ar/"},
+    {"srt": 38, "corto": "Asociart ART", "oficial": "Asociart S.A. Aseguradora de Riesgos del Trabajo", "sitio": "https://www.asociart.com.ar/"},
+    {"srt": 1, "corto": "Berkley ART", "oficial": "Berkley International A.R.T. S.A.", "sitio": "https://www.berkley.com.ar/art"},
+    {"srt": 41, "corto": "Caja Popular ART", "alias": ["PopulART"], "oficial": "Caja Popular de Ahorros de la Provincia de Tucumán", "sitio": "https://www.cajapopular.gov.ar/index.php/art-3/"},
+    {"srt": 22, "corto": "Experta ART", "oficial": "Experta Aseguradora de Riesgos del Trabajo S.A.", "sitio": "https://www.experta.com.ar/"},
+    {"srt": 9, "corto": "Federación Patronal ART", "oficial": "Federación Patronal Seguros S.A.U.", "sitio": "https://www.fedpat.com.ar/"},
+    {"srt": 40, "corto": "Horizonte ART", "oficial": "Horizonte Compañía Argentina de Seguros Generales S.A.", "sitio": "https://horizonte.com.ar/"},
+    {"srt": 31, "corto": "IAPSER ART", "oficial": "Instituto Autárquico Provincial del Seguro de Entre Ríos", "sitio": "https://www.iapserseguros.seg.ar/art-riesgos-del-trabajo/"},
+    {"srt": 18, "corto": "La Holando ART", "oficial": "La Holando Sudamericana Compañía de Seguros S.A.", "sitio": "https://www.laholando.com/"},
+    {"srt": 6, "corto": "La Segunda ART", "oficial": "La Segunda Aseguradora de Riesgos del Trabajo S.A.", "sitio": "https://www.lasegunda.com.ar/"},
+    {"srt": 44, "corto": "Latitud Sur ART", "oficial": "Compañía Argentina de Seguros Latitud Sur S.A.", "sitio": "https://www.latitudsursa.com.ar/"},
+    {"srt": 58, "corto": "MEOPP ART Mutual", "oficial": "Mutual de Empleados y Obreros Petroleros Privados ART Mutual", "sitio": "https://meopp-art.org.ar/"},
+    {"srt": 59, "corto": "ART Mutual Rural", "oficial": "ART Mutual Rural de Seguros de Riesgos del Trabajo", "sitio": "https://www.artmutualrural.org.ar/institucional/"},
+    {"srt": 62, "corto": "Paraná ART", "oficial": "Paraná Aseguradora de Riesgos del Trabajo S.A.", "sitio": "https://paranaart.com.ar/institucional/"},
+    {"srt": 2, "corto": "Prevención ART", "oficial": "Prevención Aseguradora de Riesgos del Trabajo S.A.", "sitio": "https://www.prevencionart.com.ar/"},
+    {"srt": 5, "corto": "Provincia ART", "oficial": "Provincia Aseguradora de Riesgos del Trabajo S.A.", "sitio": "https://www.provinciart.com.ar/"},
+    {"srt": 45, "corto": "Reconquista ART", "oficial": "Reconquista Aseguradora de Riesgos del Trabajo S.A.", "sitio": "https://www.reconquistart.com.ar/"},
+    {"srt": 61, "corto": "San Francisco ART Mutual", "oficial": "ART Mutual de Empleados Mecánicos y Afines del Transporte Automotor San Francisco", "sitio": "https://sanfranciscoart.com.ar/", "norma": "https://www.boletinoficial.gob.ar/detalleAviso/primera/325737/20250522?anexos=1"},
+    {"srt": 55, "corto": "Serena ART", "oficial": "Serena Aseguradora de Riesgos del Trabajo S.A.U.", "sitio": "https://www.serenaart.com.ar/preguntas-frecuentes", "dominios_adicionales": {"serenaseguros.com.ar": "https://www.serenaart.com.ar/preguntas-frecuentes"}},
+    {"srt": 28, "corto": "Swiss Medical ART", "alias": ["SMG ART"], "oficial": "Swiss Medical ART S.A.U.", "sitio": "https://www.swissmedicalseguros.com/", "dominios_adicionales": {"smg.com.ar": "https://www.swissmedical.com.ar/smgnewsite/images/comunicaciones/instructivo_gestion_de_siniestros.pdf"}},
+    {"srt": 24, "corto": "Victoria ART", "oficial": "Compañía Argentina de Seguros Victoria S.A.", "sitio": "https://www.victoria.com.ar/"},
+    {"srt": 66, "corto": "Zona ART", "oficial": "Zona Aseguradora de Riesgos del Trabajo S.A.", "sitio": "https://www.zonaart.com.ar/prevencion", "norma": "https://www.boletinoficial.gob.ar/detalleAviso/primera/338291/20260209"},
+    {"corto": "SRT", "oficial": "Superintendencia de Riesgos del Trabajo", "sitio": "https://www.argentina.gob.ar/srt", "dominios_adicionales": {"srt.gob.ar": "https://www.argentina.gob.ar/srt/art"}, "contexto": "Organismo nacional de control de las ART y empleadores autoasegurados. Informa sobre cobertura, prevención, fiscalización, trámites y comisiones médicas."}
+  ]
+}

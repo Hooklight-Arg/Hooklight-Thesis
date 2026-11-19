@@ -639,7 +639,8 @@ function renderClient({client,requests,authorizations}, tab) {
       '<button class="button primary" type="submit">Guardar datos</button></form>' :
       (analyst() ? '' : fields.map(([field,text]) => '<p><strong>' + text + '</strong> ' + E(client[field] || '—') + '</p>').join('')));
   const body = {results:report,campaigns:card('Campañas del cliente',campaignTable([client],false,requests)),
-    authorizations:card('Autorizaciones y constancias',authorizationsTable(authorizations)),
+    authorizations:(client.authorized_systems?.length ? card('Sistemas autorizados', '<p>Última autorización registrada</p><ul>'+client.authorized_systems.map(system=>'<li>'+E(system)+'</li>').join('')+'</ul>') : '')
+      +card('Autorizaciones y constancias',authorizationsTable(authorizations)),
     data:card('Datos del cliente',clientData + (manager() ? onboardingForm(client) : '')) +
       (manager()&&client.operational_organization_id?card('Plan de Simulator',simulatorPlanForm(client)):'')};
   renderBreadcrumb('clients',nameOf(client));

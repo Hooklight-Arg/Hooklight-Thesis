@@ -232,11 +232,34 @@ function normalizeName(value) {
 }
 
 const selectedBrands = new Set();
+const artCategory = "Riesgos del trabajo (ART)";
+const srtName = "Superintendencia de Riesgos del Trabajo";
 
 function renderBrandCatalog(query = "") {
   const normalizedQuery = normalizeName(query);
   const matches = brandCatalog.filter((brand) => [brand.name, ...brand.aliases, brand.category].some((value) => normalizeName(value).includes(normalizedQuery)));
   suggestedSystems.replaceChildren();
+  const groups = new Map();
+  const groupedCatalog = (key, title, help) => {
+    if (!groups.has(key)) {
+      const section = document.createElement("section");
+      section.className = "catalog-category";
+      const heading = document.createElement("h3");
+      heading.textContent = title;
+      section.append(heading);
+      if (help) {
+        const note = document.createElement("p");
+        note.textContent = help;
+        section.append(note);
+      }
+      const cards = document.createElement("div");
+      cards.className = "option-grid";
+      section.append(cards);
+      suggestedSystems.append(section);
+      groups.set(key, cards);
+    }
+    return groups.get(key);
+  };
   matches.forEach((brand) => {
     const label = document.createElement("label");
     label.className = "option-card";
@@ -256,9 +279,16 @@ function renderBrandCatalog(query = "") {
       renderSelectedSystems();
     });
     const text = document.createElement("span");
-    text.innerHTML = `<strong>${escapeHtml(brand.name)}</strong><small>${escapeHtml(brand.category)}</small>`;
+    const grouped = brand.category === artCategory || brand.name === srtName;
+    text.innerHTML = `<strong>${escapeHtml(brand.name)}</strong>${grouped ? "" : `<small>${escapeHtml(brand.category)}</small>`}`;
     label.append(input, brandMark(brand.name), text);
-    suggestedSystems.appendChild(label);
+    let container = suggestedSystems;
+    if (brand.category === artCategory) {
+      container = groupedCatalog("art", artCategory, "Elegí la ART que tiene contratada la organización");
+    } else if (brand.name === srtName) {
+      container = groupedCatalog("srt", "Organismo público");
+    }
+    container.append(label);
   });
   if (!matches.length) suggestedSystems.textContent = "No hay coincidencias en el catálogo. Puede agregar el nombre en el campo inferior.";
 }

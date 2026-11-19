@@ -100,19 +100,19 @@ def _values(values):
     return [value.isoformat() if isinstance(value, datetime) else value for value in values]
 
 
-def _preserved_package(path, workbook, target):
-    """Replace only the systems worksheet and its table; preserve every other ZIP part."""
+def _preserved_package(path, workbook, target, *, sheet_name='Sistemas por empresa', table_name='CompanySystemsTable'):
+    """Replace only the selected worksheet data and its table range."""
     rendered = BytesIO()
     workbook.save(rendered)
     ns = {'m': 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'}
     rid = '{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id'
     def parts(archive):
         sheets = ET.fromstring(archive.read('xl/workbook.xml'))
-        sheet = next(s for s in sheets.find('m:sheets', ns) if s.attrib['name'] == 'Sistemas por empresa')
+        sheet = next(s for s in sheets.find('m:sheets', ns) if s.attrib['name'] == sheet_name)
         rels = ET.fromstring(archive.read('xl/_rels/workbook.xml.rels'))
         ref = next(r.attrib['Target'] for r in rels if r.attrib['Id'] == sheet.attrib[rid])
         name = ref.lstrip('/') if ref.startswith('/') else 'xl/' + ref
-        table = next(n for n in archive.namelist() if n.startswith('xl/tables/') and n.endswith('.xml') and ET.fromstring(archive.read(n)).attrib.get('displayName') == 'CompanySystemsTable')
+        table = next(n for n in archive.namelist() if n.startswith('xl/tables/') and n.endswith('.xml') and ET.fromstring(archive.read(n)).attrib.get('displayName') == table_name)
         return name, table
     with ZipFile(path) as original, ZipFile(rendered) as edited, ZipFile(target, 'w') as output:
         original_parts, edited_parts = parts(original), parts(edited)
@@ -134,6 +134,53 @@ def _preserved_package(path, workbook, target):
         replacements[original_parts[1]] = table_source.replace(b'ref="' + old_ref + b'"', b'ref="' + new_ref + b'"')
         for info in original.infolist():
             output.writestr(info, replacements.get(info.filename, original.read(info.filename)))
+
+
+def export_brand_catalog_rows(source: Path, target: Path, rows: list[dict]) -> None:
+    """Write catalog rows into a separate workbook while preserving the source package."""
+    from openpyxl.utils.cell import get_column_letter, range_boundaries
+    from .brand_matching import normalize_brand_name
+    from .simulation_workbook import REQUIRED_HEADERS, parse_brand_catalog
+
+    if source.resolve() == target.resolve():
+        raise ValueError('La exportación requiere una copia de destino distinta del original.')
+    sheet_name = 'Catálogo de marcas'
+    table_name = 'BrandCatalogTable'
+    with _sync_lock, tempfile.TemporaryDirectory(dir=target.parent) as directory:
+        workbook = load_workbook(source)
+        temporary = Path(directory) / target.name
+        try:
+            sheet = workbook[sheet_name]
+            headers = {cell.value: cell.column for cell in sheet[1] if cell.value is not None}
+            if not set(REQUIRED_HEADERS).issubset(headers):
+                raise ValueError('Faltan columnas del catálogo de marcas.')
+            name_column = headers['Organización / marca']
+            existing = {
+                normalize_brand_name(sheet.cell(row, name_column).value): row
+                for row in range(2, sheet.max_row + 1) if sheet.cell(row, name_column).value
+            }
+            table = sheet.tables[table_name]
+            first_column, first_row, last_column, last_row = range_boundaries(table.ref)
+            for values in rows:
+                key = normalize_brand_name(values['Organización / marca'])
+                row = existing.get(key)
+                if row is None:
+                    row = max(sheet.max_row, last_row) + 1
+                    last_row = row
+                    existing[key] = row
+                    for column in range(first_column, last_column + 1):
+                        sheet.cell(row, column)._style = copy(sheet.cell(row - 1, column)._style)
+                for header, value in values.items():
+                    cell = sheet.cell(row, headers[header])
+                    cell.value = value
+                    if isinstance(value, str):
+                        cell.data_type = 's'
+            table.ref = f'{get_column_letter(first_column)}{first_row}:{get_column_letter(last_column)}{last_row}'
+            _preserved_package(source, workbook, temporary, sheet_name=sheet_name, table_name=table_name)
+            parse_brand_catalog(temporary.read_bytes())
+            os.replace(temporary, target)
+        finally:
+            workbook.close()
 
 
 def merge_company_system_rows(path: Path, rows: list[dict], checkpoints=None) -> bool:

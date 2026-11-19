@@ -320,8 +320,18 @@ def detail(principal, client_id, portfolio_id=None):
         local_day = datetime.now(ZoneInfo('America/Argentina/Buenos_Aires')).date()
         client['can_start_simulation'] = False
         client['missing_signed_form'] = False
+        client['authorized_systems'] = []
         owner = client['operational_organization_id']
         if owner and principal.role in MANAGERS and principal.token_kind == 'user':
+            from .organization_detail import latest_authorized_systems
+
+            cur.execute('''SELECT institutional_request_id::text AS id
+                FROM partner_client_authorizations WHERE client_id=%s AND product_code='simulator'
+                AND status='approved' AND institutional_request_id IS NOT NULL''', (client_id,))
+            authorization_ids = [row['id'] for row in cur.fetchall()]
+            if authorization_ids:
+                with _client_metrics_scope(cur, principal.organization_id, owner):
+                    client['authorized_systems'] = latest_authorized_systems(cur, owner, authorization_ids=authorization_ids)
             cur.execute("""SELECT institutional_request_id::text AS authorization_id
                 FROM partner_client_authorizations
                 WHERE client_id=%s AND product_code='simulator' AND status='approved'
