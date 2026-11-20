@@ -68,7 +68,7 @@ function createCampaignDetail({api,context,onError,onNewEmail,onEmail,ask,partne
     if (!partner) $('#campaign-more').onclick=()=>{const menu=$('#campaign-menu');menu.hidden=!menu.hidden;$('#campaign-more').setAttribute('aria-expanded',String(!menu.hidden));};
     $('.tabs').onkeydown=event=>{const items=$$('[role=tab]'),i=items.indexOf(document.activeElement);if(i<0)return;let j;if(event.key==='ArrowRight')j=(i+1)%items.length;if(event.key==='ArrowLeft')j=(i+items.length-1)%items.length;if(event.key==='Home')j=0;if(event.key==='End')j=items.length-1;if(j!==undefined){event.preventDefault();const tab=items[j].dataset.tab;navigate(tab);$('#campaign-tab-'+tab).focus();}};
     if(partner&&activeTab==='review'&&partner.actions){const box=$('[data-partner-actions]');if(box)partner.actions(box,resource,()=>refresh());}
-    if(activeTab==='results'&&data.report_available){
+    if(activeTab==='results'&&data.status==='Terminada'){
       const role=partner ? partner.role?.() : context?.()?.user?.role;
       if(role&&individualReportRole(role, Boolean(partner))){
         const path=base()+'/individual-reports';
