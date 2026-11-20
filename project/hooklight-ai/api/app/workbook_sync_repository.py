@@ -53,9 +53,14 @@ def public_catalog():
     import os
     import psycopg
     from psycopg.rows import dict_row
+    from .brand_catalog_sectors import catalog_group
     with audited_connect(os.environ['HOOKLIGHT_DATABASE_URL'], row_factory=dict_row) as connection:
-        rows = connection.execute('''SELECT b.canonical_name AS name, COALESCE(b.sector, 'Otros') AS category,
+        rows = connection.execute('''SELECT b.id, b.canonical_name AS name, COALESCE(b.sector, 'Otros') AS category,
             COALESCE(array_agg(a.alias ORDER BY a.alias) FILTER (WHERE a.alias IS NOT NULL), ARRAY[]::text[]) AS aliases
             FROM brand_catalog b LEFT JOIN brand_aliases a ON a.brand_id=b.id
             GROUP BY b.id ORDER BY b.canonical_name''').fetchall()
-    return {'items': rows}
+    return {'items': [
+        {'name': row['name'], 'category': row['category'], 'aliases': row['aliases'],
+         'group': catalog_group(row['category'], row['id'])}
+        for row in rows
+    ]}

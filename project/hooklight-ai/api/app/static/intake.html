@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Autorización institucional | Hooklight</title>
-  <link rel="stylesheet" href="intake.css?v=20261119-art">
+  <link rel="stylesheet" href="intake.css?v=20261119-rubros">
   <style>
     .grid > label, .custom-system-row > label { display: block; }
     .grid > label > input, .grid > label > select, .custom-system-row > label > input { margin-top: 6px; }
@@ -23,7 +23,7 @@
     .catalog-panel { border: 1px solid #cfd6df; background: #fafbfc; padding: 16px; }
     #suggested-systems { max-height: 235px; overflow-y: auto; padding: 3px; }
     .option-card { background: #fff; padding: 9px 11px; }
-    .selection-summary { margin-top: 16px; padding-top: 15px; border-top: 1px solid #d9dee6; }
+    .selection-summary { margin: 16px 0 12px; padding-top: 15px; border-top: 1px solid #d9dee6; }
     .selection-summary h3 { margin: 0 0 8px; color: #1e293b; font-size: .95rem; }
     .selection-count { color: #667085; font-weight: 500; }
     .consent-section { background: #fff; border: 1px solid #9aa4b2; border-top: 5px solid #1e293b; padding: 28px; }
@@ -120,9 +120,9 @@
           <h2>Marcas, aplicaciones y sistemas utilizados</h2>
           <p class="help">Declare únicamente las marcas, plataformas y sistemas efectivamente utilizados por la organización. Esta información delimita el contexto autorizado para la preparación de escenarios y no habilita el acceso a cuentas, servicios ni información confidencial.</p>
           <div class="catalog-panel">
-            <label class="catalog-search">Buscar en el catálogo institucional<input id="system-search" type="search" placeholder="Ej.: ARCA, Microsoft, Mercado Pago…" autocomplete="off"></label>
-            <div id="suggested-systems" class="option-grid" aria-live="polite"></div>
+            <label class="catalog-search">Buscar en el catálogo institucional<input id="system-search" type="search" placeholder="Nombre, alias o rubro…" autocomplete="off"></label>
             <div class="selection-summary"><h3>Elementos seleccionados <span id="selection-count" class="selection-count">(0)</span></h3><div id="selected-systems" class="tag-list" aria-live="polite"><span class="empty-selection">Aún no se seleccionaron elementos.</span></div></div>
+            <div id="suggested-systems" class="option-grid" aria-live="polite"></div>
           </div>
           <div class="custom-system-row">
             <label class="grow">Agregar otra marca, aplicación o sistema <small>(opcional)</small><input id="custom-system-name" maxlength="160" list="brand-suggestions" placeholder="Comience a escribir el nombre" autocomplete="off"><datalist id="brand-suggestions"></datalist></label>
@@ -304,7 +304,7 @@
   </template>
 
   <script src="intake-sites.js?v=20261021-sites"></script>
-  <script src="intake.js?v=20261119-art"></script>
+  <script src="intake.js?v=20261119-rubros"></script>
   <script src="renewal-diff.js?v=20261019-intake-refined"></script>
   <script src="intake-renewal.js?v=20261019-intake-refined"></script>
 </body>

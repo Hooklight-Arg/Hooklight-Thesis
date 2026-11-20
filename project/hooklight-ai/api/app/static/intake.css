@@ -119,9 +119,9 @@ footer{margin-top:38px;padding-top:16px;border-top:1px solid #e5e7eb;color:#6b72
 .brand-mark-fallback { color:#667085;font-size:.7rem;font-weight:700; }
 .brand-mark [hidden] { display:none; }
 .option-card .brand-mark { display:inline-grid; }
-.catalog-category { grid-column:1/-1; }
-.catalog-category h3 { margin:.4rem 0 .3rem; }
-.catalog-category p { margin:0 0 .65rem; }
+.catalog-category { grid-column:1/-1; border:1px solid var(--line); border-radius:10px; padding:0 12px; }
+.catalog-category summary { cursor:pointer; font-weight:650; padding:12px 0; }
+.catalog-category .option-grid { margin-bottom:12px; }
 .option-card>span:last-child { min-width:0;overflow-wrap:anywhere; }
 .system-tag { border-radius:7px;max-width:100%; }
 .system-tag .brand-mark { flex-basis:27px;width:27px;height:27px;border-radius:5px; }

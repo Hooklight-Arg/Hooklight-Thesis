@@ -103,8 +103,12 @@ def add_brand(principal, payload):
 
 
 def load_catalog(principal):
+    from .brand_catalog_sectors import catalog_group
     with catalog_cursor(principal,read_only=True) as cur:
         data = coverage(cur)
+        cur.execute('''SELECT brand_id::text, array_agg(alias ORDER BY alias) AS aliases
+            FROM brand_aliases GROUP BY brand_id''')
+        aliases = {row['brand_id']: row['aliases'] for row in cur.fetchall()}
         cur.execute('''SELECT s.id::text,s.brand_id::text,s.document,s.item_hash,s.created_at,
             coalesce(r.decision,'pending_human_review') AS decision,r.reviewed_by::text,r.reviewed_at,r.notes,r.manual_verification,
             coalesce(u.email,'') AS reviewer_email
@@ -124,6 +128,8 @@ def load_catalog(principal):
     manifest=json.loads((Path(__file__).parent/'static/brand-logos/manifest.json').read_text())
     pending=[]
     for b in data['brands']:
+        b['group'] = catalog_group(b['sector'], b['id'])
+        b['aliases'] = aliases.get(b['id'], [])
         items=[s for s in submissions if s['brand_id']==b['id']]
         for s in items:
             s['source_checks']=[x for x in sources if x['submission_id']==s['id']]

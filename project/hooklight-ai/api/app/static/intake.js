@@ -232,68 +232,76 @@ function normalizeName(value) {
 }
 
 const selectedBrands = new Set();
-const artCategory = "Riesgos del trabajo (ART)";
-const srtName = "Superintendencia de Riesgos del Trabajo";
+const openBrandGroups = new Set();
+const brandSearch = document.querySelector("#system-search");
+let catalogIsFiltered = false;
 
-function renderBrandCatalog(query = "") {
+function renderBrandCatalog(query = brandSearch.value) {
   const normalizedQuery = normalizeName(query);
-  const matches = brandCatalog.filter((brand) => [brand.name, ...brand.aliases, brand.category].some((value) => normalizeName(value).includes(normalizedQuery)));
+  if (!catalogIsFiltered) {
+    openBrandGroups.clear();
+    for (const section of suggestedSystems.querySelectorAll("details[open]")) {
+      openBrandGroups.add(section.dataset.group);
+    }
+  }
+  catalogIsFiltered = Boolean(normalizedQuery);
   suggestedSystems.replaceChildren();
   const groups = new Map();
-  const groupedCatalog = (key, title, help) => {
-    if (!groups.has(key)) {
-      const section = document.createElement("section");
-      section.className = "catalog-category";
-      const heading = document.createElement("h3");
-      heading.textContent = title;
-      section.append(heading);
-      if (help) {
-        const note = document.createElement("p");
-        note.textContent = help;
-        section.append(note);
-      }
-      const cards = document.createElement("div");
-      cards.className = "option-grid";
-      section.append(cards);
-      suggestedSystems.append(section);
-      groups.set(key, cards);
-    }
-    return groups.get(key);
-  };
-  matches.forEach((brand) => {
-    const label = document.createElement("label");
-    label.className = "option-card";
-    const input = document.createElement("input");
-    input.type = "checkbox";
-    input.value = brand.name;
-    input.className = "system-option";
-    input.checked = selectedBrands.has(brand.name);
-    input.addEventListener("change", () => {
-      if (input.checked) {
-        selectedBrands.add(brand.name);
-        const duplicateIndex = customSystems.findIndex((item) => normalizeName(item) === normalizeName(brand.name));
-        if (duplicateIndex >= 0) customSystems.splice(duplicateIndex, 1);
-      } else {
-        selectedBrands.delete(brand.name);
-      }
-      renderSelectedSystems();
-    });
-    const text = document.createElement("span");
-    const grouped = brand.category === artCategory || brand.name === srtName;
-    text.innerHTML = `<strong>${escapeHtml(brand.name)}</strong>${grouped ? "" : `<small>${escapeHtml(brand.category)}</small>`}`;
-    label.append(input, brandMark(brand.name), text);
-    let container = suggestedSystems;
-    if (brand.category === artCategory) {
-      container = groupedCatalog("art", artCategory, "Elegí la ART que tiene contratada la organización");
-    } else if (brand.name === srtName) {
-      container = groupedCatalog("srt", "Organismo público");
-    }
-    container.append(label);
-  });
-  if (!matches.length) suggestedSystems.textContent = "No hay coincidencias en el catálogo. Puede agregar el nombre en el campo inferior.";
+  for (const brand of brandCatalog) {
+    const group = brand.group || brand.category || "Otros";
+    if (!groups.has(group)) groups.set(group, []);
+    groups.get(group).push(brand);
+  }
+  for (const group of [...groups.keys()].sort((a, b) => a.localeCompare(b, "es"))) {
+    const brands = groups.get(group);
+    const matches = brands.filter((brand) =>
+      [brand.name, ...brand.aliases, brand.category, group].some((value) =>
+        normalizeName(value || "").includes(normalizedQuery)));
+    if (!matches.length) continue;
+
+    const section = document.createElement("details");
+    section.className = "catalog-category";
+    section.dataset.group = group;
+    section.open = catalogIsFiltered || openBrandGroups.has(group);
+    const heading = document.createElement("summary");
+    const count = matches.length === brands.length ? brands.length : `${matches.length} de ${brands.length}`;
+    heading.textContent = `${group} · ${count} ${brands.length === 1 ? "marca" : "marcas"}`;
+    const cards = document.createElement("div");
+    cards.className = "option-grid";
+    cards.append(...matches.map(brandOption));
+    section.append(heading, cards);
+    suggestedSystems.append(section);
+  }
+  if (!suggestedSystems.children.length) suggestedSystems.textContent = "No hay coincidencias en el catálogo. Puede agregar el nombre en el campo inferior.";
 }
 
-document.querySelector("#system-search").addEventListener("input", (event) => renderBrandCatalog(event.target.value));
+function brandOption(brand) {
+  const label = document.createElement("label");
+  label.className = "option-card";
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  input.value = brand.name;
+  input.className = "system-option";
+  input.checked = selectedBrands.has(brand.name);
+  input.addEventListener("change", () => {
+    if (input.checked) {
+      selectedBrands.add(brand.name);
+      const duplicateIndex = customSystems.findIndex((item) => normalizeName(item) === normalizeName(brand.name));
+      if (duplicateIndex >= 0) customSystems.splice(duplicateIndex, 1);
+    } else {
+      selectedBrands.delete(brand.name);
+    }
+    renderSelectedSystems();
+  });
+  const text = document.createElement("span");
+  const name = document.createElement("strong");
+  name.textContent = brand.name;
+  text.append(name);
+  label.append(input, brandMark(brand.name), text);
+  return label;
+}
+
+brandSearch.addEventListener("input", (event) => renderBrandCatalog(event.target.value));
 const brandDatalist = document.querySelector("#brand-suggestions");
 function renderBrandDatalist() { brandDatalist.replaceChildren(); brandCatalog.forEach((brand) => {
   const option = document.createElement("option");

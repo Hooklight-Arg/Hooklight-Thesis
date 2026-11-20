@@ -1,7 +1,12 @@
 /* Imported claims stay pending until a named administrator reviews the evidence. */
 function createBrandCatalog({api,state,escapeHtml:E,current}){
   const $=s=>document.querySelector(s),labels={with_case:'Con caso real',no_case:'Sin caso real',pending:'Pendiente de aprobación'};
-  let data,version,route,filters={q:'',origin:'',sector:'',status:''},page=1;
+  let data,version,route,filters={q:'',origin:'',group:'',status:''},page=1;
+  const openGroups = new Set();
+  let catalogIsFiltered = false;
+  const groupOf = brand => brand.group || brand.sector || 'Otros';
+  const normalize = value => (value || '').normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
+    .toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
   const explain={with_case:'Caso documentado de email con aprobación humana vigente. Puede usarse si cumple la política de la marca.',no_case:'No hay un caso real aprobado. Se usa un patrón educativo genérico.',pending:'Hay evidencia propuesta que aún requiere revisión humana. Mientras tanto se usa el patrón genérico.'};
   const caseLabel=value=>({documented_case:'Caso documentado propuesto',generic_educational:'Patrón educativo genérico',general_alert:'Alerta general'})[value]||'Evidencia por revisar';
   const channelLabel=value=>({email:'Correo electrónico',sms:'SMS',whatsapp:'WhatsApp',web:'Sitio web',mixed:'Varios canales',unknown:'Canal sin confirmar'})[value]||value;
@@ -24,14 +29,16 @@ function createBrandCatalog({api,state,escapeHtml:E,current}){
     host.innerHTML=`<div class="bc-workspace">
       ${pending?'':`<div class="bc-banner"><div><strong>${data.totals.pending_human_review} pendientes de aprobación</strong><p>Las referencias nuevas esperan una decisión humana. Hasta entonces se usa el patrón genérico.</p></div><a class="button primary" href="#/administration/catalog/pending">Revisar pendientes →</a></div>`}
       ${pending?`<div class="bc-review-note"><strong>Tu decisión queda registrada</strong><p>Se guardan tu usuario, fecha y motivo. Solo se puede aprobar un caso documentado de email con fuente recuperada o verificada manualmente y revisión de la evidencia.</p></div>`:`<div class="bc-summary">${Object.entries(labels).map(([k,label])=>`<div><strong>${data.totals[k]}</strong><span>${label}</span></div>`).join('')}<div><strong>${data.totals.catalog}</strong><span>Marcas del catálogo</span></div></div>`}
-      <div class="bc-toolbar"><label class="bc-search">Buscar marca<input type="search" data-bc-search placeholder="Nombre de la marca…" autocomplete="off"></label>${pending?'':'<button class="button primary" data-bc-add>＋ Agregar marca</button>'}</div>
-      <div class="bc-filters"><label>Origen<select data-bc-filter="origin"><option value="">Todos los orígenes</option>${options([...new Set(data.brands.map(b=>b.origin).filter(Boolean))].sort())}</select></label><label>Sector<select data-bc-filter="sector"><option value="">Todos los sectores</option>${options([...new Set(data.brands.map(b=>b.sector).filter(Boolean))].sort())}</select></label><label>${pending?'Tipo de referencia':'Estado'}<select data-bc-filter="status"><option value="">${pending?'Todas las pendientes':'Todos los estados'}</option>${pending?'<option value="documented_case">Caso documentado propuesto</option><option value="generic_educational">Patrón genérico</option>':Object.entries(labels).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label><button class="button secondary" data-bc-clear>Limpiar filtros</button></div>
+      <div class="bc-toolbar"><label class="bc-search">Buscar marca<input type="search" data-bc-search placeholder="Nombre, alias o rubro…" autocomplete="off"></label>${pending?'':'<button class="button primary" data-bc-add>＋ Agregar marca</button>'}</div>
+      <div class="bc-filters"><label>Origen<select data-bc-filter="origin"><option value="">Todos los orígenes</option>${options([...new Set(data.brands.map(b=>b.origin).filter(Boolean))].sort())}</select></label><label>Rubro<select data-bc-filter="group"><option value="">Todos los rubros</option>${options([...new Set(data.brands.map(groupOf))].sort((a,b)=>a.localeCompare(b,'es')))}</select></label><label>${pending?'Tipo de referencia':'Estado'}<select data-bc-filter="status"><option value="">${pending?'Todas las pendientes':'Todos los estados'}</option>${pending?'<option value="documented_case">Caso documentado propuesto</option><option value="generic_educational">Patrón genérico</option>':Object.entries(labels).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label><button class="button secondary" data-bc-clear>Limpiar filtros</button></div>
       <p class="bc-result-count" role="status" aria-live="polite" data-bc-count></p><div data-bc-results></div><nav class="bc-pages" aria-label="Páginas del catálogo" data-bc-pages></nav>
       <details class="bc-help" ${pending?'':'open'}><summary>Qué significa cada estado</summary><div>${Object.entries(labels).map(([k,v])=>`<p><strong>${v}.</strong> ${explain[k]}</p>`).join('')}<p>Los patrones genéricos del dataset también esperan revisión de ingreso, pero no habilitan “Con caso real”. Una URL o un logo por sí solos no acreditan un incidente.</p></div></details></div>`;
-    filters={q:'',origin:'',sector:'',status:''};page=1;
+    filters={q:'',origin:'',group:'',status:''};page=1;
+    catalogIsFiltered = false;
+    openGroups.clear();
     $('[data-bc-search]').oninput=e=>{filters.q=e.target.value;page=1;results();};
     document.querySelectorAll('[data-bc-filter]').forEach(el=>el.onchange=()=>{filters[el.dataset.bcFilter]=el.value;page=1;results();});
-    $('[data-bc-clear]').onclick=()=>{filters={q:'',origin:'',sector:'',status:''};page=1;$('[data-bc-search]').value='';document.querySelectorAll('[data-bc-filter]').forEach(s=>s.value='');results();};
+    $('[data-bc-clear]').onclick=()=>{filters={q:'',origin:'',group:'',status:''};page=1;$('[data-bc-search]').value='';document.querySelectorAll('[data-bc-filter]').forEach(s=>s.value='');results();};
     if(!pending)$('[data-bc-add]').onclick=add;
     results();
   }
@@ -39,17 +46,60 @@ function createBrandCatalog({api,state,escapeHtml:E,current}){
     if(!current(version))return;
     const pending=route.subsection==='pending',byId=new Map(data.brands.map(b=>[b.id,b]));
     let items=pending?data.pending.map(s=>({...s,brand:byId.get(s.brand_id)||data.brands.find(b=>b.canonical_name===s.brand_name)})):data.brands;
-    const norm=s=>(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es');
-    items=items.filter(x=>{const b=pending?x.brand:x;return b&&norm(b.canonical_name).includes(norm(filters.q))&&(!filters.origin||b.origin===filters.origin)&&(!filters.sector||b.sector===filters.sector)&&(!filters.status||(pending?x.document.case_type:b.status)===filters.status);});
+    const query = normalize(filters.q);
+    if (!pending && !catalogIsFiltered) {
+      openGroups.clear();
+      for (const section of document.querySelectorAll('[data-bc-group][open]')) {
+        openGroups.add(section.dataset.bcGroup);
+      }
+    }
+    catalogIsFiltered = Boolean(query || filters.group || filters.origin || filters.status);
+    items = items.filter(item => {
+      const brand = pending ? item.brand : item;
+      return brand
+        && [brand.canonical_name, ...(brand.aliases || []), brand.sector, groupOf(brand)]
+          .some(value => normalize(value).includes(query))
+        && (!filters.origin || brand.origin === filters.origin)
+        && (!filters.group || groupOf(brand) === filters.group)
+        && (!filters.status || (pending ? item.document.case_type : brand.status) === filters.status);
+    });
     const pages=Math.max(1,Math.ceil(items.length/24));page=Math.min(page,pages);
-    $('[data-bc-count]').textContent=`${items.length} ${pending?'referencias pendientes':'marcas'}${items.length?` · ${24*(page-1)+1}–${Math.min(page*24,items.length)} de ${items.length}`:''}`;
-    const shown=items.slice((page-1)*24,page*24);
-    $('[data-bc-results]').innerHTML=items.length?`<div class="${pending?'bc-pending-list':'bc-grid'}">${shown.map(x=>pending?pendingCard(x):brandCard(x)).join('')}</div>`:'<div class="bc-empty"><strong>No hay resultados con estos filtros</strong><p>Probá otro nombre o limpiá los filtros.</p></div>';
-    $('[data-bc-pages]').innerHTML=`<button class="button secondary" data-bc-prev ${page===1?'disabled':''}>← Anterior</button><span>Página ${page} de ${pages}</span><button class="button secondary" data-bc-next ${page===pages?'disabled':''}>Siguiente →</button>`;
-    $('[data-bc-prev]').onclick=()=>{page--;results();};$('[data-bc-next]').onclick=()=>{page++;results();};
+    $('[data-bc-count]').textContent=`${items.length} ${pending?'referencias pendientes':'marcas'}${pending&&items.length?` · ${24*(page-1)+1}–${Math.min(page*24,items.length)} de ${items.length}`:''}`;
+    const contents = pending
+      ? `<div class="bc-pending-list">${items.slice((page-1)*24,page*24).map(pendingCard).join('')}</div>`
+      : groupedCards(items, catalogIsFiltered);
+    $('[data-bc-results]').innerHTML=items.length?contents:'<div class="bc-empty"><strong>No hay resultados con estos filtros</strong><p>Probá otro nombre o limpiá los filtros.</p></div>';
+    const pagination = $('[data-bc-pages]');
+    pagination.hidden = !pending;
+    if (pending) {
+      pagination.innerHTML=`<button class="button secondary" data-bc-prev ${page===1?'disabled':''}>← Anterior</button><span>Página ${page} de ${pages}</span><button class="button secondary" data-bc-next ${page===pages?'disabled':''}>Siguiente →</button>`;
+      $('[data-bc-prev]').onclick=()=>{page--;results();};$('[data-bc-next]').onclick=()=>{page++;results();};
+    }
     document.querySelectorAll('[data-bc-brand]').forEach(el=>el.onclick=()=>detail(data.brands.find(b=>b.id===el.dataset.bcBrand)));
     document.querySelectorAll('[data-bc-review]').forEach(el=>el.onclick=()=>review(data.pending.find(s=>s.id===el.dataset.bcReview)));
     document.querySelectorAll('.bc-logo img').forEach(img=>{const fallback=img.nextElementSibling;const loaded=()=>{img.hidden=false;fallback.hidden=true;};const failed=()=>{img.hidden=true;fallback.hidden=false;};img.onload=loaded;img.onerror=failed;if(img.complete)(img.naturalWidth?loaded:failed)();});
+  }
+  function groupedCards(items, filtered) {
+    const totals = new Map();
+    const groups = new Map();
+    for (const brand of data.brands) {
+      const group = groupOf(brand);
+      totals.set(group, (totals.get(group) || 0) + 1);
+    }
+    for (const brand of items) {
+      const group = groupOf(brand);
+      if (!groups.has(group)) groups.set(group, []);
+      groups.get(group).push(brand);
+    }
+    return [...groups.keys()].sort((a,b)=>a.localeCompare(b,'es')).map(group => {
+      const brands = groups.get(group);
+      const total = totals.get(group);
+      const count = brands.length === total ? total : `${brands.length} de ${total}`;
+      return `<details class="bc-group" data-bc-group="${E(group)}" ${filtered || openGroups.has(group) ? 'open' : ''}>
+        <summary>${E(group)} · ${count} ${total === 1 ? 'marca' : 'marcas'}</summary>
+        <div class="bc-grid">${brands.map(brandCard).join('')}</div>
+      </details>`;
+    }).join('');
   }
   function logo(b){const background=/^#[a-f0-9]{6}$/i.test(b.logo_background||'')?` data-ui-background="${b.logo_background}"`:'';return `<span class="bc-logo"${background}>${b.logo_url?`<img hidden src="${E(b.logo_url)}" alt="Logo de ${E(b.canonical_name)}" loading="eager" decoding="async" width="30" height="30"><span>${E(b.canonical_name.slice(0,2).toUpperCase())}</span>`:`<span title="Logo no disponible">${E(b.canonical_name.slice(0,2).toUpperCase())}</span>`}</span>`;}
   function brandCard(b){return `<button class="bc-brand" data-bc-brand="${E(b.id)}">${logo(b)}<span class="bc-brand-content"><strong>${E(b.canonical_name)}</strong><span class="bc-meta">${E(b.origin||'Sin origen')} · ${E(b.sector||'Sin sector')}</span>${chip(b.status)}</span><span class="bc-arrow" aria-hidden="true">↗</span></button>`;}

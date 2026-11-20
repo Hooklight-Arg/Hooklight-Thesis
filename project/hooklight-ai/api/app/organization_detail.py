@@ -460,13 +460,25 @@ def filter_generation_rows(cur,cid,rows):
     cur.execute('SELECT edits FROM organization_simulation_requests WHERE campaign_id=%s',(cid,))
     row=cur.fetchone()
     if not row or not row['edits']:return rows
-    value=row['edits'];selected=set(value.get('participant_ids',[]));brands=set(value.get('brands',[]))
+    from .brand_matching import normalize_brand_name
+
+    value=row['edits'];selected=set(value.get('participant_ids',[]))
+    brands = {normalize_brand_name(name) for name in value.get('brands', [])}
     answer=[dict(r) for r in rows if not selected or r['participant_id'] in selected]
     for r in answer:
         if brands:
-            r['authorized_brand_names']=', '.join(sorted(brands))
+            signed_names = [
+                name.strip() for name in (r.get('authorized_brand_names') or '').split(',')
+                if name.strip() and normalize_brand_name(name) in brands
+            ]
+            r['authorized_brand_names'] = ', '.join(signed_names)
+            allowed = {normalize_brand_name(name) for name in signed_names}
             for key in ('system_names','declared_system_contexts','brand_contexts'):
-                if key in r:r[key]=[x for x in r[key] if (x if isinstance(x,str) else x.get('name')) in brands]
+                if key in r:
+                    r[key] = [
+                        item for item in r[key]
+                        if normalize_brand_name((item if isinstance(item, str) else item.get('name')) or '') in allowed
+                    ]
     if not answer:raise OperatorRepositoryError('No hay destinatarios autorizados para la selección de la solicitud.',status_code=409)
     return answer
 
