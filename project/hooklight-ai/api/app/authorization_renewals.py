@@ -6,11 +6,12 @@ from datetime import datetime
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Response
+from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Response
 from pydantic import Field, model_validator
 
 from .auth import require_operator_read_access
 from .institutional_requests import _admin, _command
+from .institutional_terms import TERMS_COOKIE, acknowledged_version
 from .models import IntakeSubmissionRequest, IntakeParticipantInput, IntakeSharedMailboxInput, IntakeSystemInput
 from .operator_repository import OperatorRepositoryError
 from .rate_limit import limit_intake_submission
@@ -226,6 +227,7 @@ def submit_renewal(header, payload):
         source = c.execute('SELECT hooklight_load_renewal_link(%s) AS result', (digest,)).fetchone()['result']
         before = document_from_source(source)
         body = payload.model_dump(mode='json')
+        terms_version = body.pop('institutional_terms_version', None)
         legacy_sites={str(s['id']) for s in source.get('sites',[]) if s.get('legacy_incomplete')}
         for site in body.get('sites',[]):
             if any(not site.get(key) for key in ('country','province','department','locality')) and str(site['id']) not in legacy_sites:
@@ -240,8 +242,10 @@ def submit_renewal(header, payload):
         for system in body['systems']:
             system['normalized_name'] = normalize_brand_name(system['name'])
         encoded = json.dumps(body, sort_keys=True, ensure_ascii=False, separators=(',', ':'))
+        if terms_version:
+            body['institutional_terms_version'] = terms_version
         result = c.execute('SELECT hooklight_receive_renewal(%s,%s,%s,%s::jsonb) AS result',
-                           (digest, payload.submission_key, hashlib.sha256(encoded.encode()).hexdigest(), encoded)).fetchone()['result']
+                           (digest, payload.submission_key, hashlib.sha256(encoded.encode()).hexdigest(), json.dumps(body))).fetchone()['result']
         from .institutional_receipts import finish_receipt
         from .pdf_documents import build_authorization_receipt
         archived = finish_receipt(c,result['id'],build_authorization_receipt(payload,result['id']))
@@ -276,7 +280,9 @@ def prefill(response: Response, authorization: str | None = Header(default=None)
 
 
 @router.post('/intake/renewal', dependencies=[Depends(limit_intake_submission)])
-def submit(payload: RenewalInput, authorization: str | None = Header(default=None)):
+def submit(payload: RenewalInput, authorization: str | None = Header(default=None),
+           terms_version: str | None = Cookie(default=None, alias=TERMS_COOKIE)):
+    payload.institutional_terms_version = acknowledged_version(terms_version)
     return result(lambda: submit_renewal(authorization, payload))
 
 

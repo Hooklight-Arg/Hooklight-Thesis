@@ -1,103 +1,54 @@
-"""Fixed institutional narration. Only the five documented fields are replaced."""
+"""Institutional notices from the campaign authority queue."""
+
 from html import escape
-import re
 
 TEMPLATES = {
- 'started': (
-  'Hooklight · Tu campaña empezó · {{organizacion}}',
-  '''Estimado/a {{responsable}}:
-
-La campaña de simulación autorizada por {{organizacion}} comenzó. Los correos simulados se enviarán conforme a la programación aprobada, dentro del período del {{fecha_inicio}} al {{fecha_fin}}.
-
-La actividad tiene fines educativos y preventivos. No se solicitan credenciales reales ni datos bancarios.
-
-Consultas: {{contacto}}.
-
-Equipo de Hooklight — Proyecto académico de concientización en ciberseguridad.'''),
- 'completed': (
-  'Hooklight · Tu campaña terminó · {{organizacion}}',
-  '''Estimado/a {{responsable}}:
-
-La campaña de simulación autorizada por {{organizacion}} finalizó y sus resultados quedaron cerrados. El período autorizado fue del {{fecha_inicio}} al {{fecha_fin}}.
-
-El informe de resultados se remite por separado, con información agregada y anonimizada.
-
-Consultas: {{contacto}}.
-
-Equipo de Hooklight — Proyecto académico de concientización en ciberseguridad.'''),
- 'before_start': (
-  'Hooklight · Tu campaña empieza mañana · {{organizacion}}',
-  '''Estimado/a {{responsable}}:
-
-Por medio de la presente le informamos que la simulación controlada de phishing autorizada por {{organizacion}} dará comienzo conforme al detalle que se indica a continuación.
-
-Período autorizado
-
-- Inicio: {{fecha_inicio}}, a partir de las 07:00 h (hora de la República Argentina).
-- Finalización: {{fecha_fin}}, hasta las 23:00 h.
-- El registro de aperturas e interacciones continuará hasta setenta y dos (72) horas posteriores al último envío, momento en que se procederá al cierre de los resultados.
-
-Durante dicho período, las personas y casillas comprendidas en la autorización recibirán correos simulados con fines exclusivamente educativos y preventivos. Se reitera que en ningún caso se solicitarán credenciales reales, códigos de autenticación, datos bancarios ni información ajena a la finalidad autorizada.
-
-En caso de que la información consignada resulte correcta, no se requiere acción alguna de su parte: la actividad se ejecutará conforme a lo autorizado.
-
-Si usted deseara suspender o posponer la simulación, podrá hacerlo con anterioridad a la fecha de inicio comunicándose a {{contacto}}.
-
-Quedamos a su entera disposición ante cualquier consulta.
-
-Atentamente,
-Equipo de Hooklight — Proyecto académico de concientización en ciberseguridad.'''),
- 'before_end': (
-  'Hooklight · Tu campaña está por terminar · {{organizacion}}',
-  '''Estimado/a {{responsable}}:
-
-Nos dirigimos a usted a fin de informarle que la simulación de concientización correspondiente a {{organizacion}} se encuentra próxima a su finalización.
-
-- Finalización de los envíos: {{fecha_fin}}, a las 23:00 h (hora de la República Argentina).
-- Durante las setenta y dos (72) horas posteriores al último envío se continuará registrando la actividad, a efectos de cerrar adecuadamente los resultados.
-
-Una vez cerrados los resultados, le será remitido por este mismo medio el informe correspondiente, con las métricas de la simulación presentadas de forma agregada y anonimizada, sin atribución a personas individuales.
-
-Ante cualquier consulta, podrá comunicarse a {{contacto}}.
-
-Atentamente,
-Equipo de Hooklight — Proyecto académico de concientización en ciberseguridad.'''),
- 'results': (
-  'Hooklight · Informe de resultados · {{organizacion}}',
-  '''Estimado/a {{responsable}}:
-
-Por medio de la presente le hacemos llegar el informe de resultados correspondiente a la simulación de concientización realizada para {{organizacion}}, cuyo período autorizado comprendió del {{fecha_inicio}} al {{fecha_fin}}.
-
-El informe contiene las métricas de la actividad (aperturas, clics e indicadores de concientización asociados), presentadas de forma agregada y anonimizada, de conformidad con lo oportunamente autorizado.
-
-Se adjunta a la presente el informe en formato PDF.
-
-Agradecemos la confianza depositada en Hooklight y quedamos a su disposición ante cualquier consulta relativa a los resultados.
-
-Atentamente,
-Equipo de Hooklight — Proyecto académico de concientización en ciberseguridad.''')
+    'before_start': (
+        'Tu campaña empieza mañana',
+        'Mañana empieza la simulación de concientización en {organizacion}. Los correos se enviarán según '
+        'la programación acordada. Si necesitás ajustar o suspender la actividad, escribinos antes del inicio.',
+    ),
+    'started': (
+        'Tu campaña empezó',
+        'Ya comenzó la simulación de concientización en {organizacion}. Durante el período acordado, '
+        'las personas y casillas compartidas autorizadas recibirán los correos del ejercicio.',
+    ),
+    'before_end': (
+        'Tu campaña termina pronto',
+        'Está por terminar el envío de correos de la simulación en {organizacion}. Después del último envío, '
+        'el registro seguirá abierto durante {ventana_resultados} horas para incluir interacciones tardías. '
+        'Al cerrar esa ventana, te enviaremos el informe de resultados.',
+    ),
+    'completed': (
+        'Tu campaña terminó',
+        'Terminó la simulación en {organizacion} y cerró el registro de resultados. '
+        'Recibirás por separado el informe con los resultados generales y propuestas para seguir practicando.',
+    ),
+    'results': (
+        'Informe de resultados',
+        'Te adjuntamos el informe en PDF de la simulación en {organizacion}. Incluye los resultados agregados '
+        'y recomendaciones para planificar la capacitación. Gracias por acompañar la actividad.',
+    ),
 }
 
 
 def render(kind, fields):
-    def replace(template, html=False):
-        return re.sub(r'{{(organizacion|responsable|fecha_inicio|fecha_fin|contacto)}}',
-                      lambda match: escape(fields[match[1]]) if html else fields[match[1]], template)
-    subject, body = TEMPLATES[kind]
-    hours=int(fields.get('ventana_resultados',72))
-    if hours!=72:body=body.replace('setenta y dos (72)',str(hours))
-    # Escape data before adding fixed presentation markup. No tracking or remote assets.
+    title, intro = TEMPLATES[kind]
+    sender = fields.get('marca') or 'Hooklight'
+    subject = f"{sender} · {title} · {fields['organizacion']}"
+    paragraphs = [
+        f"Hola, {fields['responsable']}:",
+        intro.format_map(fields),
+        f"Período autorizado: del {fields['fecha_inicio']} al {fields['fecha_fin']} (hora de Argentina).",
+        'Durante el ejercicio, nadie debe cargar contraseñas, códigos de acceso ni otros datos reales.',
+        f"Ante cualquier consulta o inquietud, escribinos a {fields['contacto']}.",
+    ]
+    signature = 'Equipo de Hooklight'
+    academic = 'Proyecto académico de concientización en ciberseguridad.'
+    text_body = '\n\n'.join([*paragraphs, signature + '\n' + academic])
     html = '<html lang="es"><body style="font-family:Arial,sans-serif;line-height:1.6;color:#273548">'
-    for paragraph in body.split('\n\n'):
-        presentation=paragraph.replace('{{organizacion}}','<strong>{{organizacion}}</strong>')
-        if paragraph=='Período autorizado':presentation='<strong>'+paragraph+'</strong>'
-        if kind=='results':presentation=presentation.replace('agregada y anonimizada','<strong>agregada y anonimizada</strong>')
-        presentation=presentation.replace('Equipo de Hooklight — Proyecto académico de concientización en ciberseguridad.',
-            '<strong>Equipo de Hooklight</strong> — <em>Proyecto académico de concientización en ciberseguridad.</em>')
-        value=replace(presentation,html=True)
-        if paragraph.startswith('- '):
-            html += '<ul>'+''.join('<li>'+line[2:]+'</li>' for line in value.splitlines())+'</ul>'
-        else:
-            html += '<p>'+value.replace('\n','<br>')+'</p>'
-    html += '</body></html>'
-    return {'subject':replace(subject),'text_body':replace(body),'html_body':html}
+    if fields.get('marca'):
+        html += f'<p><strong>{escape(sender)}</strong></p>'
+    html += ''.join(f'<p>{escape(paragraph)}</p>' for paragraph in paragraphs)
+    html += f'<p><strong>{signature}</strong><br><small>{academic}</small></p></body></html>'
+    return {'subject': subject, 'text_body': text_body, 'html_body': html}

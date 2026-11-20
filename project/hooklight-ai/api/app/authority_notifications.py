@@ -72,11 +72,20 @@ def fields(source):
         text=str(value).strip()
         if any(ord(c)<32 or ord(c)==127 for c in text):raise ValueError('Campo institucional con caracteres de control.')
         return text
+    brand = source.get('partner_brand') or {}
+    partner_name = clean(brand.get('name') or '')
+    contact = (brand.get('support_email') or (f'{partner_name} por tu canal habitual' if partner_name else
+               os.getenv('HOOKLIGHT_AUTHORITY_CONTACT','').strip() or 'hooklightar@gmail.com'))
     return {'ventana_resultados':str(source.get('results_grace_hours',72)),'organizacion':clean(source['organization_name']),
         'responsable':clean(' '.join(str(source[k] or '').strip() for k in ('authority_first_name','authority_last_name')).strip()),
         'fecha_inicio':source['start_date'].astimezone(LOCAL_TIMEZONE).strftime('%d/%m/%Y'),
         'fecha_fin':source['end_date'].astimezone(LOCAL_TIMEZONE).strftime('%d/%m/%Y'),
-        'contacto':clean(os.getenv('HOOKLIGHT_AUTHORITY_CONTACT','hooklightar@gmail.com'))}
+        'contacto':clean(contact), 'marca': partner_name}
+
+
+def sender_name(source):
+    partner_name = (source.get('partner_brand') or {}).get('name')
+    return f'{partner_name} vía Hooklight' if partner_name else 'Equipo de Hooklight'
 
 
 def results_pdf(source):
@@ -103,6 +112,7 @@ def results_pdf(source):
              'authorization_id':str(source['authorization_id']),
              'retention_days':getattr(report,'retention_days',None),
              'sent_emails':getattr(report,'sent_emails',()),
+             'request_contact':source.get('partner_brand') or getattr(report, 'request_contact', None),
              'dimension_metrics':report.metrics,
              'research_references':report.metrics.get('research_references',())}
     if getattr(report,'participant_count',0)>0:
@@ -116,7 +126,10 @@ def results_pdf(source):
 
 def mime_message(identity, source, rendered, pdf=None):
     message=EmailMessage()
-    message['From']=formataddr(('Equipo de Hooklight','no-reply@mg.hooklight.org'))
+    message['From']=formataddr((sender_name(source),'no-reply@mg.hooklight.org'))
+    support = (source.get('partner_brand') or {}).get('support_email')
+    if support:
+        message['Reply-To'] = str(TypeAdapter(EmailStr).validate_python(support))
     message['To']=str(source['authority_email']).strip().lower()
     message['Subject']=rendered['subject']
     message['Message-ID']=f'<authority-{identity}@hooklight.local>'
@@ -267,7 +280,7 @@ def prepare_external(payload:NotificationReference,x_hooklight_orchestration:str
             result=None
         else:
             conn.execute('UPDATE campaign_authority_notifications SET prepared_at=NOW() WHERE id=%s',(row['id'],))
-            result={'notification_email_id':str(row['id']),'to_email':row['recipient_email'],'sender_name':'Equipo de Hooklight',
+            result={'notification_email_id':str(row['id']),'to_email':row['recipient_email'],'sender_name':sender_name(source),
                 'sender_email':'no-reply@mg.hooklight.org','subject':row['subject'],'text_body':row['text_body'],'html_body':row['html_body'],
                 'attachment_pdf_base64':base64.b64encode(bytes(row['attachment_pdf'])).decode() if row['attachment_pdf'] else None,
                 'completion_capability':issue_orchestration('hooklight-authority-notification-complete',str(row['id']))}

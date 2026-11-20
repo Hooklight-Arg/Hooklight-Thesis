@@ -693,6 +693,7 @@ class IntakeSubmissionRequest(BaseModel):
     authorization_confirmed: bool
     detailed_information_opened: bool
     information_acknowledged: bool
+    institutional_terms_version: str | None = Field(default=None, pattern=r'^\d{4}-\d{2}-\d{2}$')
     # Devolución del tribunal (C1): la autoridad declara que la organización informa previamente a sus integrantes.
     participants_informed: bool = False
     accepts_no_real_credentials: bool = True
@@ -708,6 +709,7 @@ class IntakeSubmissionRequest(BaseModel):
         if self.organization_locality is None:data.pop('organization_locality',None)
         if self.organization_cuit is None:data.pop('organization_cuit',None)
         if not self.participants_informed:data.pop('participants_informed',None)
+        if self.institutional_terms_version is None:data.pop('institutional_terms_version',None)
         return data
 
     @model_validator(mode='before')

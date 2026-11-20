@@ -6,6 +6,7 @@ from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from .auth import AuthPrincipal
+from .campaign_report_contact import CAMPAIGN_PARTNER_JOIN
 from .campaign_scheduler import build_campaign_schedule_preview
 from .models import (
     CampaignScheduleCommitResponse,
@@ -333,6 +334,11 @@ AUTHORITY_SOURCE = f'''SELECT c.organization_id,c.id AS campaign_id,c.authorizat
  a.authorization_confirmed,a.accepts_aggregate_reporting,a.anonymized_reporting,a.authorized_scope,
  a.accepts_no_real_credentials,a.accepts_educational_use,a.accepts_data_minimization,
  a.allowed_start_date,a.allowed_end_date,
+ CASE WHEN partner_org.id IS NOT NULL THEN jsonb_build_object(
+   'name',COALESCE(NULLIF(partner_profile.details->>'legal_name',''),partner_org.name),
+   'support_email',partner_profile.details->>'support_email',
+   'phone',partner_profile.details->>'phone'
+ ) END AS partner_brand,
  (SELECT max(d.sent_at) FROM campaign_deliveries d WHERE d.campaign_id=c.id AND d.organization_id=c.organization_id) AS last_sent_at,
  EXISTS(SELECT 1 FROM campaign_deliveries d WHERE d.campaign_id=c.id AND d.organization_id=c.organization_id
    AND d.status IN ('planned','claimed')) OR EXISTS(SELECT 1 FROM campaign_schedule_intentions i
@@ -345,7 +351,10 @@ AUTHORITY_SOURCE = f'''SELECT c.organization_id,c.id AS campaign_id,c.authorizat
   AND {_ACTIVE_ORGANIZATION.format(organization_id='c.organization_id')}
  JOIN organization_authorizations a ON a.id=c.authorization_id AND a.organization_id=c.organization_id
  JOIN campaign_authority_notification_enrollments n ON n.campaign_id=c.id
-  AND n.organization_id=c.organization_id AND n.authorization_id=c.authorization_id'''
+  AND n.organization_id=c.organization_id AND n.authorization_id=c.authorization_id
+ {CAMPAIGN_PARTNER_JOIN}
+ LEFT JOIN organizations partner_org ON partner_org.id=campaign_partner.partner_organization_id
+ LEFT JOIN partner_portfolio_profiles partner_profile ON partner_profile.organization_id=partner_org.id'''
 
 
 def authority_context(conn, campaign_id, authorization_id, *, lock=False):

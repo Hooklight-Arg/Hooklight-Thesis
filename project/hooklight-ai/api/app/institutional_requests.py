@@ -85,6 +85,7 @@ def receive_request(payload,key,consent_token=None,invitation_token=None):
     if consent_token and invitation_token:
         raise OperatorRepositoryError('La solicitud usa un solo enlace.',status_code=422)
     body=payload.model_dump(mode='json')
+    terms_version=body.pop('institutional_terms_version',None)
     # Keep hashes of pre-logo submissions stable when the optional field is absent.
     if body.get('organization_logo') is None:body.pop('organization_logo', None)
     if body.get('organization_cuit') is None:body.pop('organization_cuit', None)
@@ -109,6 +110,9 @@ def receive_request(payload,key,consent_token=None,invitation_token=None):
                 raise HTTPException(409,'Esta invitación ya se usó para enviar un formulario.')
             body['_invitation']={'id':invitation['id'],'portfolio_id':invitation.get('portfolio_id')}
             digest=hashlib.sha256(json.dumps(body,sort_keys=True,ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
+        # Terms evidence belongs to the original request, including across idempotent retries.
+        if terms_version:
+            body['institutional_terms_version']=terms_version
         result=c.execute('SELECT hooklight_receive_institutional_request(%s,%s,%s::jsonb) AS result',(key,digest,json.dumps(body))).fetchone()['result']
         if linked and result.get('replayed') and linked['request_id'] != key:
             raise HTTPException(409,'La solicitud ya está registrada con otro enlace.')

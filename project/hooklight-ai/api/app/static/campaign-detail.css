@@ -203,3 +203,14 @@ body{padding:0;font-size:14px}.previewbar{min-height:38px;background:var(--soft)
 .campaign-detail .recipient-error{color:var(--red)}.campaign-detail .chart-empty{color:var(--mut);padding:28px 0}
 @media(max-width:600px){.content:has(.campaign-detail){padding:14px 10px}.campaign-detail .tabs{max-width:calc(100vw - 30px)}.campaign-detail .b-line{gap:10px}.campaign-detail .b-line .v{overflow-wrap:anywhere;text-align:right}.campaign-detail .batch-top{gap:14px}.campaign-detail .headrow .actions{width:100%}.campaign-detail .metric-grid{grid-template-columns:1fr 1fr}.campaign-detail .form-grid{grid-template-columns:1fr}.campaign-detail .cal .day{padding:5px 2px}.campaign-detail .progress-copy{gap:5px;flex-wrap:wrap}}
 @media(max-width:800px){body:has(.campaign-detail) .sidebar{display:none}.workspace:has(.campaign-detail){display:block}}
+.campaign-detail .individual-report-people {
+  max-height: 15rem;
+  overflow-y: auto;
+}
+.campaign-detail .individual-report-person {
+  display: flex;
+  gap: .65rem;
+  align-items: baseline;
+  padding: .5rem;
+  overflow-wrap: anywhere;
+}

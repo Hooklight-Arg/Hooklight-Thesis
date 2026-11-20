@@ -68,6 +68,19 @@ function createCampaignDetail({api,context,onError,onNewEmail,onEmail,ask,partne
     if (!partner) $('#campaign-more').onclick=()=>{const menu=$('#campaign-menu');menu.hidden=!menu.hidden;$('#campaign-more').setAttribute('aria-expanded',String(!menu.hidden));};
     $('.tabs').onkeydown=event=>{const items=$$('[role=tab]'),i=items.indexOf(document.activeElement);if(i<0)return;let j;if(event.key==='ArrowRight')j=(i+1)%items.length;if(event.key==='ArrowLeft')j=(i+items.length-1)%items.length;if(event.key==='Home')j=0;if(event.key==='End')j=items.length-1;if(j!==undefined){event.preventDefault();const tab=items[j].dataset.tab;navigate(tab);$('#campaign-tab-'+tab).focus();}};
     if(partner&&activeTab==='review'&&partner.actions){const box=$('[data-partner-actions]');if(box)partner.actions(box,resource,()=>refresh());}
+    if(activeTab==='results'&&data.report_available){
+      const role=partner ? partner.role?.() : context?.()?.user?.role;
+      if(role&&individualReportRole(role, Boolean(partner))){
+        const path=base()+'/individual-reports';
+        const owner=resource.organization_id;
+        mountIndividualReport($('#campaign-pane'),{request:partner ? partner.individualReport(resource) : async ({includePeople,body}={})=>{
+          const params=new URLSearchParams();
+          if(owner)params.set('organization_id',owner);
+          if(includePeople)params.set('include_people','true');
+          return api(path+'?'+params,body ? {method:'POST',body:JSON.stringify(body)} : {});
+        }});
+      }
+    }
     if(activeTab==='schedule'&&!partner)wireCalendar();if(activeTab==='recipients'&&group)wirePeopleSearch();
     if(batchReadError){
       const warning=document.createElement('div'),v=epoch,error=batchReadError;let first=true;

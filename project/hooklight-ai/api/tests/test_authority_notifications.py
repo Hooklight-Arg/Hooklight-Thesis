@@ -59,15 +59,28 @@ def test_invalid_or_revoked_source_is_never_admitted(field,value):
 
 @pytest.mark.parametrize('kind',TEMPLATES)
 def test_narration_only_substitutes_documented_fields_and_escapes_html(kind):
-    fields=dict(organizacion='<Organización & Hijos>',responsable='Ana Ejemplo',fecha_inicio='11/02/2027',fecha_fin='17/02/2027',contacto='contacto@example.org')
+    fields=dict(organizacion='<Organización & Hijos>',responsable='Ana Ejemplo',fecha_inicio='11/02/2027',
+                fecha_fin='17/02/2027',contacto='contacto@example.org',ventana_resultados='72')
     message=render(kind,fields)
-    expected=TEMPLATES[kind][1]
-    for key,value in fields.items():expected=expected.replace('{{'+key+'}}',value)
-    assert message['text_body']==expected
+    assert TEMPLATES[kind][1].format_map(fields) in message['text_body']
+    assert 'Ante cualquier consulta o inquietud, escribinos' in message['text_body']
+    assert 'nadie debe cargar contraseñas' in message['text_body']
+    assert 'Equipo de Hooklight\nProyecto académico' in message['text_body']
     assert '{{' not in message['subject']+message['text_body']
     assert '<Organización' not in message['html_body'] and '&lt;Organización &amp; Hijos&gt;' in message['html_body']
     assert 'TRACKING' not in message['html_body']
-    if kind=='results':assert 'Se adjunta a la presente el informe en formato PDF.' in message['text_body']
+    if kind=='results':assert 'Te adjuntamos el informe en PDF' in message['text_body']
+
+
+def test_partner_brand_and_support_are_used_for_the_notice():
+    data=source()
+    data['partner_brand']={'name':'Norte & Sur','support_email':'apoyo@example.org'}
+    rendered=render('before_end',notifications.fields(data))
+    message=notifications.mime_message(uuid4(),data,rendered)
+    assert 'Norte & Sur vía Hooklight' in str(message['From'])
+    assert message['Reply-To']=='apoyo@example.org'
+    assert rendered['subject'].startswith('Norte & Sur ·')
+    assert 'Norte &amp; Sur' in rendered['html_body']
 
 
 def setup_worker(monkeypatch,kind='before_start'):
@@ -110,6 +123,17 @@ def test_final_email_carries_generated_pdf_as_mime_attachment(monkeypatch):
     assert len(attachments)==1
     assert attachments[0].get_content_type()=='application/pdf'
     assert attachments[0].get_payload(decode=True)==b'%PDF-synthetic-report'
+
+
+@pytest.mark.parametrize('kind', TEMPLATES)
+def test_worker_uses_each_lifecycle_template_for_the_claimed_job(monkeypatch, kind):
+    _, data, calls = setup_worker(monkeypatch, kind)
+    data['tracking_status'] = 'closed' if kind in {'completed', 'results'} else 'open'
+    monkeypatch.setattr(notifications, 'results_pdf', lambda _: b'%PDF-synthetic-report')
+    assert notifications.process_one(NOW) == 'sent'
+    message = calls[2]
+    assert TEMPLATES[kind][0] in str(message['Subject'])
+    assert bool(list(message.iter_attachments())) == (kind == 'results')
 
 
 def test_preflight_failure_leaves_queue_unclaimed(monkeypatch):

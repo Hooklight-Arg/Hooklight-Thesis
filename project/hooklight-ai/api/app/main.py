@@ -6,7 +6,8 @@ from pathlib import Path
 from typing import Literal
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
+from fastapi import Cookie, Depends, FastAPI, Header, HTTPException, Query, Request
+from .institutional_terms import TERMS_COOKIE, TERMS_VERSION, acknowledged_version
 from fastapi.middleware.cors import CORSMiddleware
 from .auth import require_operator_internal_access
 from .models import OrganizationClassification, OrganizationClassificationUpdateRequest
@@ -322,6 +323,8 @@ app.include_router(notifications_router)
 app.include_router(administrative_notifications_router)
 from .authority_notifications import router as authority_notifications_router
 app.include_router(authority_notifications_router)
+from .individual_reports import router as individual_reports_router
+app.include_router(individual_reports_router)
 from .campaign_automation import router as campaign_automation_router
 app.include_router(campaign_automation_router)
 from .campaign_batch_reviews import router as campaign_batch_reviews_router
@@ -514,13 +517,12 @@ def intake_brand_logo(filename: str):
 
 
 @app.get("/intake/terminos", include_in_schema=False)
-def intake_terms() -> FileResponse:
-    return FileResponse(STATIC_DIR / "intake-terms.html")
-
-
 @app.get("/intake/intake-terms.html", include_in_schema=False)
-def intake_terms_file() -> FileResponse:
-    return FileResponse(STATIC_DIR / "intake-terms.html")
+def intake_terms(request: Request) -> FileResponse:
+    response = FileResponse(STATIC_DIR / "intake-terms.html", headers={'Cache-Control': 'no-store'})
+    response.set_cookie(TERMS_COOKIE, TERMS_VERSION, path='/intake', httponly=True,
+                        secure=request.url.scheme == 'https', samesite='lax')
+    return response
 
 
 @app.get("/intake/intake-complete.html", include_in_schema=False)
@@ -534,6 +536,7 @@ def intake_information_pdf() -> FileResponse:
         STATIC_DIR / "documento_informativo_previo_hooklight.pdf",
         media_type="application/pdf",
         filename="documento_informativo_previo_hooklight.pdf",
+        headers={'Cache-Control': 'no-store'},
     )
 
 
@@ -733,6 +736,11 @@ def campaign_detail_script() -> FileResponse:
     return FileResponse(STATIC_DIR / 'campaign-detail.js', media_type='text/javascript')
 
 
+@app.get('/operator/individual-report.js', include_in_schema=False)
+def individual_report_script() -> FileResponse:
+    return FileResponse(STATIC_DIR / 'individual-report.js', media_type='text/javascript')
+
+
 @app.get('/operator/campaign-detail.css', include_in_schema=False)
 def campaign_detail_styles() -> FileResponse:
     return FileResponse(STATIC_DIR / 'campaign-detail.css', media_type='text/css')
@@ -814,7 +822,9 @@ async def intake_participants_parse(request: Request) -> dict[str, object]:
 
 @app.post("/intake/submissions", response_model=IntakeSubmissionResponse, dependencies=[Depends(limit_intake_submission)])
 def intake_submissions(payload: IntakeSubmissionRequest, x_hooklight_partner_consent: str | None = Header(default=None),
-                       x_hooklight_invitation: str | None = Header(default=None)) -> IntakeSubmissionResponse:
+                       x_hooklight_invitation: str | None = Header(default=None),
+                       terms_version: str | None = Cookie(default=None, alias=TERMS_COOKIE)) -> IntakeSubmissionResponse:
+    payload.institutional_terms_version = acknowledged_version(terms_version)
     return submit_intake(payload,x_hooklight_partner_consent,x_hooklight_invitation)
 
 

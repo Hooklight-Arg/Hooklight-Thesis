@@ -76,7 +76,7 @@ $('#theme').onclick = () => {
 };
 const hideLoginPassword = bindPasswordVisibility($('#login-password'), $('#toggle-login-password'));
 
-async function api(path, options = {}) {
+async function api(path, options = {}, {raw = false} = {}) {
   const headers = new Headers(options.headers);
   const token = state.token;
   if (token) headers.set('Authorization', 'Bearer ' + token);
@@ -85,6 +85,7 @@ async function api(path, options = {}) {
   if (response.status === 401 && token && token === state.token && path !== '/v1/auth/local-login') {
     expireSession();
   }
+  if (raw && response.ok) return response;
   const body = await response.json().catch(() => null);
   if (!response.ok) {
     const detail = body?.detail;
@@ -358,7 +359,8 @@ const partnerActivityTitle = ({action}) => ({
   'password_recovery_requested':'Recupero de contraseña solicitado','password_recovery_changed':'Contraseña recuperada',
   'partner.organization.linked':'Organización vinculada','partner.campaign.requested':'Campaña solicitada',
   campaign_created:'Campaña creada',campaign_activated:'Campaña activada',campaign_deactivated:'Campaña detenida',
-    campaign_results_closed_successfully:'Resultados cerrados'
+    campaign_results_closed_successfully:'Resultados cerrados',
+    'individual_report.generated':'Informes individuales generados'
 }[action] || 'Cambio registrado');
 
 function partnerActivityRow(item, history=false) {
@@ -1091,6 +1093,12 @@ const campaignDetail = createCampaignDetail({partner: {
   load: ({client,id}) => api('/v1/partner/organizations/' + encodeURIComponent(client.id) + '/campaign-detail?' +
     new URLSearchParams({campaign_id:id,portfolio_id:state.portfolio})),
   download: ({client,id},brand) => downloadReport(client.id,id,brand),
+  role: () => state.user?.role,
+  individualReport: ({client,id}) => ({includePeople,body}={}) => {
+    const path = '/v1/partner/organizations/' + encodeURIComponent(client.id) + '/campaigns/' +
+      encodeURIComponent(id) + '/individual-reports' + (includePeople ? '?include_people=true' : '');
+    return api(path, body ? {method:'POST',body:JSON.stringify(body)} : {}, {raw: Boolean(body)});
+  },
   noteForm: (data,{client,id}) => data.can_note ? '<div class="card"><h2>Seguimiento de Partner</h2>' +
     '<form class="form-grid" data-client="' + E(client.id) + '" data-campaign-note="' + E(id) + '">' +
     '<label>Nota de seguimiento<textarea name="note" maxlength="1200">' + E(data.note) + '</textarea></label>' +

@@ -8,9 +8,10 @@ from reportlab.lib.enums import TA_JUSTIFY, TA_LEFT, TA_RIGHT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
-from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from .models import IntakeSubmissionRequest
+from .institutional_terms import INDIVIDUAL_DETAIL_CLAUSE, TERMS_VERSION
 
 
 NAVY = colors.HexColor("#1E293B")
@@ -104,8 +105,8 @@ def build_information_document() -> bytes:
             "Las marcas, plataformas y sistemas declarados solo podrán utilizarse como contexto autorizado dentro del alcance consentido.",
         ]),
         ("5. Confidencialidad y presentación de resultados", [
-            "La información será tratada de forma confidencial y limitada a la finalidad informada. Los reportes institucionales se presentarán de manera agregada o anonimizada por defecto.",
-            "El acceso excepcional a información individual requerirá una finalidad educativa o defensiva concreta, personal autorizado y registro de auditoría.",
+            "La información será tratada de forma confidencial y limitada a la finalidad informada. Los informes institucionales presentan resultados agregados.",
+            INDIVIDUAL_DETAIL_CLAUSE,
         ]),
         ("6. Responsabilidades de la autoridad firmante", [
             "La persona firmante declara actuar en representación de la organización, contar con atribuciones suficientes y estar facultada para proporcionar los datos de las personas y casillas incluidas. También declara que los datos son correctos, pertinentes y limitados a lo necesario.",
@@ -130,10 +131,14 @@ def build_information_document() -> bytes:
     ]
 
     story = [header, Spacer(1, 7 * mm), Paragraph("Condiciones de la simulación controlada de phishing", title), Paragraph("Este documento explica la naturaleza, el alcance y las condiciones de la actividad antes de que la autoridad institucional complete y firme la autorización de Hooklight.", lead)]
+    story.append(Paragraph(f"Versión {TERMS_VERSION}", lead))
     for section_title, paragraphs in sections:
         section_items = [Paragraph(section_title, heading)]
         section_items.extend(Paragraph(text, contact if section_title.startswith("9.") else body) for text in paragraphs)
-        story.extend(section_items)
+        if section_title.startswith("5."):
+            story.append(KeepTogether(section_items))
+        else:
+            story.extend(section_items)
 
     document.build(story, onFirstPage=footer, onLaterPages=footer)
     return buffer.getvalue()
@@ -172,7 +177,10 @@ def build_authorization_receipt(payload: IntakeSubmissionRequest, submission_id:
         [Paragraph("ESTADO", small), Paragraph("Autorización institucional recibida", metadata_value), Paragraph("ORIGEN", small), Paragraph("Formulario institucional Hooklight", metadata_value)],
     ], colWidths=[32 * mm, 60 * mm, 27 * mm, 49 * mm])
     metadata.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#F8FAFC")), ("GRID", (0, 0), (-1, -1), 0.5, LINE), ("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 6), ("RIGHTPADDING", (0, 0), (-1, -1), 6), ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 6)]))
-    story.extend([metadata, Paragraph("1. ORGANIZACIÓN", heading)])
+    story.append(metadata)
+    if payload.institutional_terms_version:
+        story.append(Paragraph(f"Documento Informativo Previo aceptado · Versión {escape(payload.institutional_terms_version)}", small))
+    story.append(Paragraph("1. ORGANIZACIÓN", heading))
 
     email_setup_labels = {
         "corporate_domain": "Dominio propio",

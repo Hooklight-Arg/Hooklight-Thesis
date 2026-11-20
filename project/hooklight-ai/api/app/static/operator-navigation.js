@@ -116,6 +116,7 @@
     campaign_activation_authorized:['Activación autorizada','play','success'],
     campaign_deactivated:['Campaña pausada','pause','warning'],
     campaign_results_closed_successfully:['Resultados cerrados','report','success'],
+    'individual_report.generated':['Informes individuales generados','report','success'],
     campaign_drafts_generated:['Borradores generados','document','info'],
     campaign_drafts_approved:['Borradores aprobados','check','success'],
     campaign_drafts_rejected:['Borradores rechazados','reject','error'],

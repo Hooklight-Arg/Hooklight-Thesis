@@ -35,6 +35,7 @@ ACTIONS = {
     "campaign_preferences_updated": "Cambió las preferencias de la campaña",
     "campaign_programming_edited": "Editó la programación de la campaña",
     "campaign_results_closed_successfully": "Cerró los resultados de la campaña",
+    "individual_report.generated": "Generó informes individuales",
     "campaign_settings_updated": "Actualizó la configuración de la campaña",
     "campaign_started": "Inició la campaña",
     "confirm_schedule": "Confirmó la programación",
