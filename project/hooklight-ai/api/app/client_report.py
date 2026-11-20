@@ -380,9 +380,17 @@ def _environment():
 def build_client_report_html(organization_name, start, end, closed_at, summary, *, partner_brand=None):
     from .product_offer import product_offer
 
+    contact = partner_brand or summary.get('request_contact')
+    request_contact = ({
+        'name': contact.get('legal_name') or contact.get('name'),
+        'email': contact.get('support_email'),
+        'phone': contact.get('phone'),
+    } if contact else {
+        'name': 'Hooklight', 'email': product_offer()['support_email'], 'phone': None,
+    })
     return _environment().get_template('final_report.html').render(
         **report_context(organization_name, start, end, closed_at, summary),
-        offer=product_offer(partner_brand), partner_brand=partner_brand)
+        offer=product_offer(partner_brand), partner_brand=partner_brand, request_contact=request_contact)
 
 
 def _blocked_url_fetcher(url, *args, **kwargs):

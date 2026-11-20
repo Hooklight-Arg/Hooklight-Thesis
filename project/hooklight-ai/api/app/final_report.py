@@ -49,6 +49,7 @@ class CampaignFinalReportData:
     click_timeline: tuple[dict, ...] = ()
     organization_cuit: str | None = None
     site_segments: tuple[dict, ...] = ()
+    request_contact: dict | None = None
 
 
 def load_campaign_final_report(campaign_id: str, principal: AuthPrincipal, *, partner_client_id=None) -> CampaignFinalReportData:
@@ -162,6 +163,8 @@ def load_campaign_final_report(campaign_id: str, principal: AuthPrincipal, *, pa
                     executed_origins = cursor.fetchall()
                     generation_modes = tuple(sorted({row[0] for row in executed_origins}))
                     metrics['generation_description'] = _executed_generation_label(executed_origins)
+        from .campaign_report_contact import load_campaign_partner
+        request_contact = load_campaign_partner(database_url, principal.organization_id, campaign_id)
     except FinalReportError:
         raise
     except Exception as exc:
@@ -182,6 +185,7 @@ def load_campaign_final_report(campaign_id: str, principal: AuthPrincipal, *, pa
         hooklight_risk_score=risk_score, area_segments=area_segments, age_segments=age_segments,
         authorization_id=campaign[12], retention_days=campaign[13], sent_emails=sent_emails,
         click_timeline=click_timeline, organization_cuit=campaign[14], site_segments=site_segments,
+        request_contact=request_contact,
     )
 
 
@@ -242,6 +246,7 @@ def client_report_summary(data: CampaignFinalReportData) -> dict:
         'unique_clickers': data.unique_clickers, 'click_timeline': data.click_timeline,
         'sent_emails': data.sent_emails,
         'individual_clickers': ((data.metrics or {}).get('reaction_time') or {}).get('individual_clickers'),
+        'request_contact': data.request_contact,
     }
     if data.participant_count > 0 and 0 < data.unique_bounced_recipients <= data.participant_count:
         summary['bounce_percent'] = data.unique_bounced_recipients * 100 / data.participant_count

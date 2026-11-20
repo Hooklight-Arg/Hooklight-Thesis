@@ -32,6 +32,19 @@ def text_of(html):
     return ' '.join(root(html).find('body').itertext())
 
 
+@pytest.mark.parametrize('contact,brand,expected', [
+    (None, None, 'hooklight@example.org'),
+    ({'name': 'Partner Ejemplo', 'support_email': 'equipo@example.org'}, None, 'equipo@example.org'),
+    (None, {'legal_name': 'Partner Ejemplo', 'support_email': 'equipo@example.org', 'logo': None}, 'equipo@example.org'),
+])
+def test_individual_report_request_contact(monkeypatch, contact, brand, expected):
+    monkeypatch.setenv('HOOKLIGHT_AUTHORITY_CONTACT', 'hooklight@example.org')
+    html = build_campaign_final_report_html(report(request_contact=contact), partner_brand=brand)
+    block = next(node for node in root(html).iter('div') if node.get('id') == 'detalle-individual')
+    assert 'qué personas, correos o áreas' in ' '.join(block.itertext())
+    assert [node.get('href') for node in block.iter('a')] == ['mailto:' + expected]
+
+
 def product_offer(html):
     # Match the semantic class token; padding classes may change independently.
     offers=[node for node in root(html).iter('section') if 'product-offer' in node.get('class','').split()]

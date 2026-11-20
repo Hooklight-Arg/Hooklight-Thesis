@@ -430,6 +430,7 @@ def aggregate_report(principal, client_id, campaign_id, portfolio_id=None, *, br
         partner_brand = {
             'legal_name': REPORT_EMAIL.sub('[correo omitido]', details.get('legal_name') or portfolio.organization_name),
             'support_email': details.get('support_email'),
+            'phone': details.get('phone'),
             'logo': logo,
         }
     try:
