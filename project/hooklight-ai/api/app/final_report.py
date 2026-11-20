@@ -196,22 +196,19 @@ def _load_client_metrics(cursor, principal, campaign_id):
     formula once at campaign scope; averaging already-rounded area scores would
     produce a different index. Never substitute the click percentage for it.
     """
+    from .campaign_metrics import load_area_results
+
     scope = (campaign_id, principal.organization_id)
     risk_sql = (Path(__file__).with_name('report_queries') / 'campaign_risk.sql').read_text(encoding='utf-8')
     cursor.execute('SELECT hooklight_risk_score FROM (' + risk_sql +
                    ') risk WHERE campaign_id=%s AND organization_id=%s::uuid', scope)
     risk_row = cursor.fetchone()
     score = risk_row[0] if risk_row else None
-    segments = []
-    for statement in (
-        '''SELECT area,sent_users,click_users FROM anonymized_area_metrics
-           WHERE campaign_id=%s AND organization_id=%s::uuid ORDER BY area''',
-        '''SELECT age_band,sent_users,click_users FROM anonymized_age_metrics
-           WHERE campaign_id=%s AND organization_id=%s::uuid ORDER BY age_band''',
-    ):
-        cursor.execute(statement, scope)
-        segments.append(tuple(dict(label=label, sent_users=n, click_users=clicks) for label, n, clicks in cursor.fetchall()))
-    return score, *segments
+    areas = tuple(load_area_results(cursor, *scope))
+    cursor.execute('''SELECT age_band,sent_users,click_users FROM anonymized_age_metrics
+        WHERE campaign_id=%s AND organization_id=%s::uuid ORDER BY age_band''', scope)
+    ages = tuple(dict(label=label, sent_users=n, click_users=clicks) for label, n, clicks in cursor.fetchall())
+    return score, areas, ages
 
 
 def _load_site_segments(cursor, campaign_id, organization_id, start, closed_at):

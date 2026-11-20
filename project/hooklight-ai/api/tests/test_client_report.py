@@ -191,6 +191,23 @@ def test_worst_requires_one_distinct_nonzero_maximum(counts, expected):
     assert [r['label'] for r in rows if r['worst']] == expected
 
 
+def test_area_privacy_displays_labels_and_excludes_hidden_counts_and_rankings():
+    areas = (
+        dict(label='Equipo pequeño', sent_users=4, click_users=3),
+        dict(label='Equipo complementario', sent_users=5, click_users=1),
+        dict(label='Ventas', sent_users=9, click_users=3),
+    )
+    doc = root(build_campaign_final_report_html(report(area_segments=areas)))
+    hidden = doc.findall('.//div[@class="area area-withheld"]')
+
+    assert [' '.join(node.itertext()) for node in hidden] == [
+        'Equipo pequeño Sin datos · menos de 5 personas',
+        'Equipo complementario Sin datos · para proteger otro grupo',
+    ]
+    assert all(node.find('.//svg') is None and node.find('.//small') is None for node in hidden)
+    assert doc.find('.//span[@class="tag-worst"]') is None
+
+
 def test_indistinguishable_displayed_rates_are_not_a_clear_maximum():
     rows = clean_segments([dict(label='A', sent_users=100000, click_users=58001),
                            dict(label='B', sent_users=100000, click_users=58002)])

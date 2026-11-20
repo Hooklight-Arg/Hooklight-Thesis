@@ -364,6 +364,8 @@ def detail(principal, client_id, portfolio_id=None):
 
 
 def campaign_detail(principal, client_id, campaign_id, portfolio_id=None):
+    from .campaign_metrics import load_area_results
+
     principal = resolve_portfolio(principal, portfolio_id)
     with _partner_cursor(principal) as cur:
         _client(cur, client_id)
@@ -381,6 +383,7 @@ def campaign_detail(principal, client_id, campaign_id, portfolio_id=None):
                 replace(principal, organization_id=owner), campaign_id, scoped_cursor=cur, aggregates_only=True,
             )
             aggregate = next(item for item in _report_results(cur, owner) if item['id'] == campaign_id)
+            area_segments = load_area_results(cur, campaign_id, owner) if aggregate['report_ready'] else []
         can_note = principal.role in MANAGERS and principal.token_kind == 'user'
         note = ''
         if can_note:
@@ -405,6 +408,7 @@ def campaign_detail(principal, client_id, campaign_id, portfolio_id=None):
         'schedule': {'approved': operational['schedule']['approved'], 'deliveries': []},
         'company_preferences': {}, 'holidays': operational['holidays'],
         'aggregate': {key: aggregate[key] for key in ('participants', 'click_rate', 'median', 'exposure_score')},
+        'area_segments': area_segments,
         'report_available': aggregate['report_ready'], 'can_note': can_note, 'note': note,
     }
 

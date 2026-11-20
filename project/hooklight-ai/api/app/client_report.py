@@ -10,6 +10,8 @@ from math import isfinite
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from .report_privacy import redact_area_results
+
 TEMPLATES = Path(__file__).with_name('report_templates')
 BANDS = (
     dict(range='0–25', name='bajo', exposure='baja', maximum=25, color='#1f9d6b', soft='#e9f6ef'),
@@ -218,11 +220,16 @@ def report_context(organization_name, start, end, closed_at, summary):
     if score is not None and score.is_integer():
         risk = {**next(b for b in BANDS if score <= b['maximum']), 'value':int(score), 'offset':round(326.7 * (1-score/100), 3)}
     click_rate = number(summary.get('click_percent'), maximum=100)
-    segments = [dict(title=title, rows=clean_segments(summary.get(key))) for key, title in
-                [('area_segments', 'Por área'), ('site_segments', 'Por sede'), ('age_segments', 'Por rango de edad')]]
-    segments = [g for g in segments if g['rows']]
-    comparable_groups = [group for group in segments
-                         if len({round(row['percent'], 2) for row in group['rows']}) > 1]
+    area_rows = redact_area_results(summary.get('area_segments') or ())
+    segments = [
+        dict(title='Por área', rows=clean_segments(area_rows),
+             unavailable=[row for row in area_rows if row.get('unavailable_reason')]),
+        dict(title='Por sede', rows=clean_segments(summary.get('site_segments')), unavailable=[]),
+        dict(title='Por rango de edad', rows=clean_segments(summary.get('age_segments')), unavailable=[]),
+    ]
+    segments = [group for group in segments if group['rows'] or group['unavailable']]
+    comparable_groups = [group for group in segments if not group['unavailable']
+                         and len({round(row['percent'], 2) for row in group['rows']}) > 1]
     targets = [row['label'] for group in comparable_groups for row in group['rows']
                if row['percent'] > 0 and round(row['percent'], 2) == max(round(r['percent'], 2) for r in group['rows'])]
     segment_gap = bool(comparable_groups)
@@ -336,7 +343,7 @@ def report_context(organization_name, start, end, closed_at, summary):
         impact = 'No se registraron clicks en esta medición. Mantener la práctica de verificar ayuda a proteger los fondos, la operación y los datos de tus clientes.'
     positive_segments = []
     area_group = next((group for group in segments if group['title'] == 'Por área'), None)
-    if area_group and len(area_group['rows']) > 1:
+    if area_group and not area_group['unavailable'] and len(area_group['rows']) > 1:
         lowest = min(row['percent'] for row in area_group['rows'])
         if lowest < max(row['percent'] for row in area_group['rows']):
             names = ', '.join(row['label'] for row in area_group['rows'] if row['percent'] == lowest)
@@ -358,7 +365,7 @@ def report_context(organization_name, start, end, closed_at, summary):
                          'En resumen, los datos disponibles no permiten concluir sobre la tasa de click. '
                          'Conviene revisar la evidencia antes de definir la capacitación y otra medición autorizada.'),
         funnel=funnel, reaction=reaction, reaction_status=reaction_status, segments=segments, accepted_summary=accepted_summary,
-        long_segments=len(segments) > 2 or any(len(group['rows']) > 10 for group in segments),
+        long_segments=len(segments) > 2 or any(len(group['rows']) + len(group['unavailable']) > 10 for group in segments),
         positive_segments=positive_segments,
         emails=emails, recommendations=recommendations, plans=PLANS,
         educational_guarantee=educational_guarantee(summary.get('research_references')),

@@ -113,6 +113,8 @@ h3 { font-size:15px; line-height:1.35; margin:0 0 14px; }
 .av small { display:block; font-size:12px; font-weight:400; color:var(--muted); margin-top:3px; }
 .tag-worst { display:inline-block; white-space:nowrap; font-size:10.5px; font-weight:600; color:#99420f; background:var(--orange-soft); padding:2px 6px; border-radius:var(--radius-small); margin-left:10px; }
 .single-group-note { font-size:12px; color:var(--muted); line-height:1.5; margin-bottom:12px; }
+.area.area-withheld { padding-right:0; min-height:0; }
+.area-withheld .al { margin-bottom:3px; }
 .descriptive-segment { background:var(--pale); border-radius:var(--radius-small); padding:14px 160px 14px 16px; min-height:64px; }
 .descriptive-segment .al { margin:3px 0 0; }
 .descriptive-segment .av { top:12px; right:16px; }

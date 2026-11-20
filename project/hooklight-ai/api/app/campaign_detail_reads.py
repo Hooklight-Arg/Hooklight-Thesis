@@ -49,7 +49,7 @@ def _campaign(cur,cid):
 def detail(principal,cid, *, scoped_cursor=None, aggregates_only=False):
     from .campaign_controls import settings
     from .campaign_policy import TZ
-    from .campaign_metrics import load_metrics
+    from .campaign_metrics import load_area_results, load_metrics
     with (nullcontext(scoped_cursor) if scoped_cursor is not None else _organization_cursor(principal,read_only=True)) as cur:
         campaign=_campaign(cur,cid)
         control=settings(cur,cid)
@@ -99,6 +99,9 @@ def detail(principal,cid, *, scoped_cursor=None, aggregates_only=False):
             dates['results_close_at']=(campaign['end_date']+timedelta(hours=campaign.get('results_grace_hours',72))).astimezone(TZ).date().isoformat()
         holidays=json.loads(Path(__file__).with_name('campaign_holidays_ar.json').read_text(encoding='utf-8'))
         metrics=load_metrics(cur,principal,cid) if not aggregates_only and status!='En preparación' else None
+        report_available = bool(campaign['results_closed_at'] and campaign['tracking_status'] == 'closed'
+                                and campaign['start_date'] and campaign['end_date'])
+        area_segments = load_area_results(cur, cid, principal.organization_id) if report_available and not aggregates_only else []
         from .platform_settings import settings as platform_settings
         global_policy=platform_settings()[0]
         if control is None:organization.update(preferred_send_start=global_policy['work_start'],preferred_send_end=global_policy['work_end'])
@@ -109,6 +112,6 @@ def detail(principal,cid, *, scoped_cursor=None, aggregates_only=False):
           'preferences':control,'company_preferences':{'preferred_send_start':organization['preferred_send_start'],'preferred_send_end':organization['preferred_send_end']},
           'recipient_counts':counts,'groups':groups,'emails':emails,'drafts':drafts,
           'schedule':{'version':schedule['version'] if schedule else None,'approved':bool(control and schedule and control['approved_schedule_hash']==schedule['content_hash']),
-                      'deliveries':deliveries},'metrics':metrics,'holidays':holidays['days'],'holiday_years':holidays['years'],
-          'report_available':bool(campaign['results_closed_at'] and campaign['tracking_status']=='closed' and campaign['start_date'] and campaign['end_date']),
+                      'deliveries':deliveries},'metrics':metrics,'area_segments':area_segments,'holidays':holidays['days'],'holiday_years':holidays['years'],
+          'report_available':report_available,
           'tabs':['Resumen','Contenido (correos)','Destinatarios','Programación','Revisión','Resultados e informe']}

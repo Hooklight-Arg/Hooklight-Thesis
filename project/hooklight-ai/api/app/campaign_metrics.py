@@ -36,6 +36,18 @@ def _rows(cursor, statement, parameters):
     return [dict(zip(names, row)) for row in rows]
 
 
+def load_area_results(cursor, campaign_id, organization_id):
+    from .report_privacy import redact_area_results
+
+    cursor.execute('''SELECT area, sent_users, click_users FROM anonymized_area_metrics
+        WHERE campaign_id=%s AND organization_id=%s::uuid ORDER BY area''', (campaign_id, organization_id))
+    return redact_area_results(
+        row | {'label': row['area']} if isinstance(row, dict) else
+        dict(label=row[0], sent_users=row[1], click_users=row[2])
+        for row in cursor.fetchall()
+    )
+
+
 def load_metrics(cursor, principal, campaign_id, *, email_id=None, revision_id=None):
     # Repository callers also enforce this; internal use cannot bypass read roles.
     from .operator_repository import OperatorRepositoryError

@@ -109,13 +109,27 @@ function createCampaignDetail({api,context,onError,onNewEmail,onEmail,ask,partne
   function partnerReview(){
     return `<div class="card"><h2>Revisión de campaña</h2>${fact('Contenido',data.content_counts.approved+' / '+data.content_counts.total+' aprobados')}${fact('Programación',data.schedule.approved?'Aprobada':'Pendiente')}</div><div data-partner-actions></div>`;
   }
+  function areaResults(){
+    const areas = data.area_segments || [];
+    if (!areas.length) return '';
+    const formatPercent = new Intl.NumberFormat('es-AR', {style:'percent', maximumFractionDigits:1});
+    return `<section class="card" aria-labelledby="campaign-area-title"><h2 id="campaign-area-title">Clic por área</h2>
+      ${areas.map(area => {
+        const name = esc(area.label);
+        if (area.unavailable_reason) return fact(name, esc(area.unavailable_reason));
+        const rate = area.click_users / area.sent_users;
+        return `<div class="bar-row"><span>${name}</span><div class="bar-track" aria-hidden="true"><div class="bar-fill" data-ui-width="${rate * 100}"></div></div><b>${formatPercent.format(rate)}</b></div>`;
+      }).join('')}
+      <p class="note">Personas con clic sobre las personas con envío registrado en cada área.</p>
+    </section>`;
+  }
   function partnerResults(){
     const {participants,click_rate,median,exposure_score}=data.aggregate;
     const fmt=value=>value==null?'—':Number(value).toLocaleString('es-AR',{maximumFractionDigits:1});
     const metrics=[['Participantes únicos',fmt(participants)],['Tasa de clic',click_rate==null?'—':fmt(click_rate)+' %'],
       ['Mediana apertura → clic',median==null?'—':fmt(median/60)+' min'],['Índice de exposición',exposure_score==null?'—':fmt(exposure_score)+'/100']];
     return `<div class="metric-grid">${metrics.map(([key,value])=>`<div class="metric"><span>${key}</span><b>${value}</b></div>`).join('')}</div>
-      <div class="card report-row"><div><h3>Informe de campaña</h3><p>${data.report_available?'El informe de resultados agregados está disponible.':'Disponible con resultados cerrados y una muestra suficiente.'}</p></div><div class="actions">${button('↓ Informe Hooklight','download-report','primary',!data.report_available)}${button('↓ Informe con marca Partner','download-partner-report','',!data.report_available)}</div></div>`;
+      ${areaResults()}<div class="card report-row"><div><h3>Informe de campaña</h3><p>${data.report_available?'El informe de resultados agregados está disponible.':'Disponible con resultados cerrados y una muestra suficiente.'}</p></div><div class="actions">${button('↓ Informe Hooklight','download-report','primary',!data.report_available)}${button('↓ Informe con marca Partner','download-partner-report','',!data.report_available)}</div></div>`;
   }
   function contentView(){const b=evaluation.batch,visible=exceptionsOnly?state.emails.filter(e=>b.exception_ids.includes(e.id)):state.emails;
     return `${state.campaign.state!=='done'?`<div class="card batch"><h2>Revisión en lote</h2><div class="batch-top"><div class="batch-stat"><strong>${b.validated}</strong> validados pendientes</div><div class="batch-stat exception"><strong>${b.exceptions}</strong> excepciones</div><span class="small muted">${b.approved} de ${b.total} ya aprobados</span></div><p class="recommend">${esc(b.recommendation)}</p><p class="small muted">La aprobación en lote incluye solo validados. Las excepciones se revisan una por una.</p><div class="actions">${canApprove()?button('Aprobar lote','batch','primary',!b.validated):''}${button('Revisar excepciones','exceptions','',!b.exceptions)}</div></div>`:''}
@@ -153,7 +167,7 @@ function wireCalendar(){
     const rows=[['Enviados',sent],['Abiertos',open?.numerator??0],['Clics',click?.numerator??0]],weeks=new Map();
     for(const d of data.schedule.deliveries.filter(d=>d.sent)){const date=new Date(d.sent_at),day=(date.getUTCDay()+6)%7;date.setUTCDate(date.getUTCDate()-day);const key=date.toISOString().slice(0,10);weeks.set(key,(weeks.get(key)||0)+1);}
     const max=Math.max(1,...weeks.values());
-    return `<div class="metric-grid">${[...rows,['Tasa de clic',click?.percent==null?'N/D':Number(click.percent).toLocaleString('es-AR')+'%']].map(([key,val])=>`<div class="metric"><span>${key}</span><b>${val}</b></div>`).join('')}</div><div class="chart-grid"><div class="card"><h2>Interacción con los correos</h2>${rows.map(([key,val])=>`<div class="bar-row"><span>${key}</span><div class="bar-track"><div class="bar-fill" data-ui-width="${sent?val/sent*100:0}"></div></div><b>${val}</b></div>`).join('')}<p class="note">Cohorte enviada · aperturas registradas o inferidas por clic.</p></div><div class="card"><h2>Envíos por semana</h2>${weeks.size?`<div class="weekly-bars">${[...weeks].sort().map(([key,n])=>`<div class="week-bar" data-ui-height="${n/max*95}"><b>${n}</b><span>${dateLabel(key)}</span></div>`).join('')}</div>`:'<p class="chart-empty">Todavía no hay envíos registrados.</p>'}</div></div><div class="card report-row"><div><h3>Informe de campaña</h3><p>${data.report_available?'El cierre de resultados está registrado. El informe está disponible.':'Disponible al finalizar la campaña y su ventana de resultados.'}</p></div>${button('↓ Descargar informe','download-report','primary',!data.report_available)}</div>`;
+    return `<div class="metric-grid">${[...rows,['Tasa de clic',click?.percent==null?'N/D':Number(click.percent).toLocaleString('es-AR')+'%']].map(([key,val])=>`<div class="metric"><span>${key}</span><b>${val}</b></div>`).join('')}</div><div class="chart-grid"><div class="card"><h2>Interacción con los correos</h2>${rows.map(([key,val])=>`<div class="bar-row"><span>${key}</span><div class="bar-track"><div class="bar-fill" data-ui-width="${sent?val/sent*100:0}"></div></div><b>${val}</b></div>`).join('')}<p class="note">Cohorte enviada · aperturas registradas o inferidas por clic.</p></div><div class="card"><h2>Envíos por semana</h2>${weeks.size?`<div class="weekly-bars">${[...weeks].sort().map(([key,n])=>`<div class="week-bar" data-ui-height="${n/max*95}"><b>${n}</b><span>${dateLabel(key)}</span></div>`).join('')}</div>`:'<p class="chart-empty">Todavía no hay envíos registrados.</p>'}</div></div>${areaResults()}<div class="card report-row"><div><h3>Informe de campaña</h3><p>${data.report_available?'El cierre de resultados está registrado. El informe está disponible.':'Disponible al finalizar la campaña y su ventana de resultados.'}</p></div>${button('↓ Descargar informe','download-report','primary',!data.report_available)}</div>`;
   }
   function dialog(title,body){$('#campaign-dialog-title').textContent=title;$('#campaign-dialog-body').innerHTML=body;$('dialog').showModal();}
   function closeDialog(){$('dialog')?.close();}
