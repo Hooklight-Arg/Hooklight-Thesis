@@ -55,16 +55,13 @@
           <rect x="155" y="93" width="9" height="9" fill="#e3e8ef"/><text x="174" y="102" font-size="12">{{ donut.remainder }} sin click registrado</text>
         </svg>
       </div>{% endif %}
-      {% if thermometer %}<div class="chart-card" id="referencia-general"><h3>Referencia general externa</h3>
-        <svg fill="#20344c" viewBox="0 0 340 180" role="img" aria-label="Tu tasa {{ click_percent|pct }}. Referencia general KnowBe4 {{ external_benchmark.year }}: {{ external_benchmark.percent|pct }}">
+      {% if thermometer %}<div class="chart-card" id="tasa-clic-campana"><h3>Tasa de clic de la campaña</h3>
+        <svg fill="#20344c" viewBox="0 0 340 180" role="img" aria-label="Tasa de clic de la campaña {{ click_percent|pct }}">
           <rect x="20" y="76" width="300" height="14" rx="7" fill="#e3e8ef"/>
           <line x1="{{ thermometer.x }}" y1="43" x2="{{ thermometer.x }}" y2="88" stroke="#df5d13" stroke-width="2"/><circle cx="{{ thermometer.x }}" cy="83" r="5" fill="#df5d13"/>
           <text x="{{ thermometer.x }}" y="30" text-anchor="{{ thermometer.anchor }}" font-size="12" font-weight="700">Tu medición {{ click_percent|pct }}</text>
-          <line x1="{{ thermometer.reference_x }}" y1="78" x2="{{ thermometer.reference_x }}" y2="119" stroke="#14243a" stroke-width="2"/>
-          <text x="{{ thermometer.reference_x }}" y="140" text-anchor="middle" font-size="12">Referencia: {{ external_benchmark.percent|pct }}</text>
           <text x="20" y="108" font-size="12">0%</text><text x="320" y="108" text-anchor="end" font-size="12">100%</text>
-          <text x="20" y="163" font-size="12">KnowBe4 · {{ external_benchmark.year }}</text>
-        </svg><p class="chart-note">Contexto general previo a la capacitación de KnowBe4. La comparación de tu evolución será con una nueva medición.</p>
+        </svg><p class="chart-note">Para comparar la evolución de la empresa, hace falta otra medición comparable.</p>
       </div>{% endif %}
     </div>
     {% if risk %}<div class="secondary-score score" style="--score-color:{{ risk.color }};--score-soft:{{ risk.soft }}">
@@ -180,7 +177,6 @@
       <div class="glossary-entry"><dt>Índice de exposición Hooklight (Risk Score)</dt><dd>Indicador interno de 0 a 100 que combina apertura, click y dificultad de la simulación. Resume esta medición; no es una probabilidad de sufrir un ataque ni equivale a la tasa de click. Su cálculo detallado está disponible a pedido.</dd></div>
       <div class="glossary-entry"><dt>Escala de exposición</dt><dd>{% for band in bands %}{{ band.range }} {{ band.name }}{% if not loop.last %} · {% endif %}{% endfor %}. Describe el índice de esta medición; la mejora se comprueba con otra simulación comparable.</dd></div>
       <div class="glossary-entry"><dt>Tasa de click</dt><dd>Porcentaje de destinatarios con al menos un click.</dd></div>
-      {% if click_percent is not none %}<div class="glossary-entry" id="fuente-referencia-general"><dt>Referencia general externa</dt><dd><a href="{{ external_benchmark.url }}">{{ external_benchmark.source }}</a>. Referencia global de {{ external_benchmark.percent|pct }} antes de la capacitación de KnowBe4; no corresponde al rubro específico de esta empresa ni garantiza un resultado futuro. La evolución propia requiere otra medición comparable.</dd></div>{% endif %}
       <div class="glossary-entry"><dt>Casilla compartida</dt><dd>Dirección o proceso, no una persona.</dd></div>
       <div class="glossary-entry"><dt>Mediana</dt><dd>Valor central del grupo, que reduce la influencia de tiempos extremos.</dd></div>
       <div class="glossary-entry"><dt>Anonimizado</dt><dd>Sin datos que identifiquen a individuos.</dd></div>

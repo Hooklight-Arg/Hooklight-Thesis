@@ -72,7 +72,7 @@ def test_missing_or_invalid_score_is_omitted(score):
     assert root(build_campaign_final_report_html(report(hooklight_risk_score=score))).find('.//div[@class="secondary-score score"]') is None
 
 
-def test_missing_data_has_no_mockup_numbers_or_external_benchmark():
+def test_missing_data_has_no_mockup_numbers():
     html = build_client_report_html('Empresa', NOW, NOW, NOW, {})
     text = text_of(html)
     for absent in ['Mockup v7','AUTH-2027-0048','Cooperativa Sintética de Avisos','KnowBe4','33%','48 acreditados','4 min','fuera de horario laboral']:
@@ -90,36 +90,28 @@ def test_canonical_empty_population_never_falls_back_to_historical_rate():
 
 
 @pytest.mark.parametrize('score, click_rate', [(72, 60), (10, 0), (None, 35)])
-def test_external_benchmark_uses_click_percent_separately_from_internal_score(score, click_rate):
+def test_summary_shows_only_campaign_click_rate_separately_from_internal_score(score, click_rate):
     summary = dict(hooklight_risk_score=score, click_percent=click_rate)
-    context = report_context('Empresa', NOW, NOW, NOW, summary)
-    assert context['external_benchmark']['percent'] == 33.1 and context['external_benchmark']['year'] == 2025
-    doc = root(build_client_report_html('Empresa', NOW, NOW, NOW, summary))
-    assert doc.find('.//*[@id="referencia-externa"]') is None
+    html = build_client_report_html('Empresa', NOW, NOW, NOW, summary)
+    assert 'knowbe4' not in html.casefold()
+    assert '33,1%' not in html
+    assert 'Referencia general externa' not in html
+    doc = root(html)
     summary_node = doc.find('.//*[@id="resumen"]')
     assert not any(e.find('div[@class="t"]').text == 'Tasa de click' for e in summary_node.findall('.//div[@class="kcard"]'))
-    external = summary_node.find('.//*[@id="referencia-general"]')
-    assert f'Tu medición {click_rate}%' in ' '.join(external.itertext())
-    assert external.find('.//{*}svg') is not None and 'Contexto general previo a la capacitación de KnowBe4.' in ' '.join(external.itertext())
-    summary_text = ' '.join(summary_node.itertext())
-    assert 'KnowBe4 · 2025' in summary_text and '~4%' not in summary_text
-    glossary_source = doc.find('.//*[@id="metodologia"]').find('.//*[@id="fuente-referencia-general"]')
-    source_text = ''.join(glossary_source.find('dd').itertext())
-    assert 'Referencia global de 33,1%' in source_text and 'no corresponde al rubro específico' in source_text
-    assert '~4%' not in text_of(build_client_report_html('Empresa', NOW, NOW, NOW, summary))
+    campaign_rate = summary_node.find('.//*[@id="tasa-clic-campana"]')
+    assert f'Tu medición {click_rate}%' in ' '.join(campaign_rate.itertext())
+    assert campaign_rate.find('.//{*}svg').get('aria-label') == f'Tasa de clic de la campaña {click_rate}%'
     internal = doc.find('.//*[@id="escala-interna"]')
     assert (internal is not None) == (score is not None)
     if internal is not None:
         assert internal.find('.//div[@class="scale-zone current"]') is not None
-        assert 'KnowBe4' not in ' '.join(internal.itertext())
 
 
-def test_missing_click_rate_omits_external_reference_even_when_score_exists():
+def test_missing_click_rate_omits_rate_chart_even_when_score_exists():
     doc = root(build_client_report_html('Empresa', NOW, NOW, NOW, dict(hooklight_risk_score=72)))
     assert doc.find('.//*[@id="escala-interna"]') is not None
-    assert doc.find('.//*[@id="referencia-externa"]') is None
-    assert doc.find('.//*[@id="referencia-general"]') is None
-    assert doc.find('.//*[@id="fuente-referencia-general"]') is None
+    assert doc.find('.//*[@id="tasa-clic-campana"]') is None
 
 
 def test_diagnostic_priorities_and_recommendations_have_no_product_mapping():
@@ -322,7 +314,8 @@ def test_pdf_keeps_client_sections_and_omits_technical_annexes():
     for expected in ['AUT-QA-LOCAL','72/100','Área de prueba 24','90 días','2 minutos']:
         assert expected.casefold() in text.casefold()
     assert 'Anexo A' not in text and 'Anexo B' not in text
-    assert 'KnowBe4, 2025 Phishing by Industry Benchmarking Report' in text and '■' not in text
+    assert 'Tasa de clic de la campaña' in text
+    assert 'knowbe4' not in text.casefold() and '■' not in text
     assert all(len(p.extract_text())>100 for p in reader.pages)
 
 
@@ -555,7 +548,7 @@ def test_long_segment_lists_start_under_the_heading_and_flow_by_row():
 
 def test_missing_data_omits_charts_and_zero_failures_are_not_printed():
     doc=root(build_client_report_html('Empresa',None,None,None,{}))
-    for name in ['click-donut','embudo','referencia-general','curva-clicks','evolucion','reaccion']:
+    for name in ['click-donut','embudo','tasa-clic-campana','curva-clicks','evolucion','reaccion']:
         assert doc.find(f'.//*[@id="{name}"]') is None
     html=build_campaign_final_report_html(report())
     assert 'Rebote' not in text_of(html) and 'Correos que no llegaron' not in text_of(html)

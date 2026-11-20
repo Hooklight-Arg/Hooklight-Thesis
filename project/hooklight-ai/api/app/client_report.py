@@ -218,9 +218,6 @@ def report_context(organization_name, start, end, closed_at, summary):
     if score is not None and score.is_integer():
         risk = {**next(b for b in BANDS if score <= b['maximum']), 'value':int(score), 'offset':round(326.7 * (1-score/100), 3)}
     click_rate = number(summary.get('click_percent'), maximum=100)
-    external_benchmark = dict(percent=33.1, year=2025,
-        source='KnowBe4, 2025 Phishing by Industry Benchmarking Report',
-        url='https://www.knowbe4.com/press/knowbe4-report-reveals-security-training-reduces-global-phishing-click-rates-by-86')
     segments = [dict(title=title, rows=clean_segments(summary.get(key))) for key, title in
                 [('area_segments', 'Por área'), ('site_segments', 'Por sede'), ('age_segments', 'Por rango de edad')]]
     segments = [g for g in segments if g['rows']]
@@ -350,9 +347,9 @@ def report_context(organization_name, start, end, closed_at, summary):
                       dict(title='Sobre la retención', points=[retention])]
     return dict(organization=organization_name, campaign_title=summary.get('campaign_title'), organization_cuit=summary.get('organization_cuit'), cover_meta=cover_meta, authorization_id=summary.get('authorization_id'),
         scope=scope, risk=risk, bands=BANDS, click_percent=click_rate, impact=impact, kpis=kpis, main_recommendation=main_recommendation,
-        external_benchmark=external_benchmark, contact=CONTACT, watermark_uri=report_watermark()[0], volume=volume, donut=donut,
+        contact=CONTACT, watermark_uri=report_watermark()[0], volume=volume, donut=donut,
         section_numbers={key:f'{i:02}' for i,key in enumerate(sections,1)},
-        thermometer=(dict(x=round(20+click_rate*3,2), reference_x=round(20+external_benchmark['percent']*3,2), anchor='start' if click_rate<15 else 'end' if click_rate>85 else 'middle') if click_rate is not None else None),
+        thermometer=(dict(x=round(20+click_rate*3,2), anchor='start' if click_rate<15 else 'end' if click_rate>85 else 'middle') if click_rate is not None else None),
         click_curve=curve,
         diagnosis_close=('En resumen, los clicks registrados muestran la necesidad de reforzar la verificación antes de actuar. '
                          'Conviene capacitar y volver a medir con una nueva autorización para comprobar la evolución.' if click_rate is not None and click_rate > 0 else
