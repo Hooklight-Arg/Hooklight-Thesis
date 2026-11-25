@@ -459,8 +459,8 @@ def test_local_mailpit_transport_is_explicit_and_never_external(monkeypatch):
         def __exit__(self, *_args):
             return False
 
-        def send_message(self, message):
-            captured_messages.append(message)
+        def send_message(self, message, *, from_addr, to_addrs):
+            captured_messages.append((message, from_addr, to_addrs))
 
     monkeypatch.setenv("HOOKLIGHT_ENVIRONMENT", "local")
     monkeypatch.setenv("HOOKLIGHT_EMAIL_TRANSPORT", "mailpit")
@@ -488,7 +488,10 @@ def test_local_mailpit_transport_is_explicit_and_never_external(monkeypatch):
     assert response.json()["transport"] == "mailpit"
     assert response.json()["external_delivery"] is False
     assert len(captured_messages) == 1
-    assert captured_messages[0]["X-Hooklight-Transport"] == "mailpit-local-capture"
+    message, from_addr, to_addrs = captured_messages[0]
+    assert message["X-Hooklight-Transport"] == "mailpit-local-capture"
+    assert from_addr == "no-reply@local.hooklight.test"
+    assert to_addrs == [payload["to_email"]]
 
 
 def test_final_report_endpoint_returns_pdf_after_results_close(monkeypatch):

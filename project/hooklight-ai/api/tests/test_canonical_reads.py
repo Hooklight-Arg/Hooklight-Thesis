@@ -50,7 +50,9 @@ def test_every_emitted_audit_action_has_a_human_presentation():
     from pathlib import Path
     root=Path(__file__).parents[1]/'app'
     source=(root/'static/operator-navigation.js').read_text(encoding='utf-8')
-    catalog=set(re.findall(r'^    (\w+):',source.split('const activityTypes={',1)[1].split('\n  };',1)[0],re.M))
+    activity_types = source.split('const activityTypes={', 1)[1].split('\n  };', 1)[0]
+    keys = re.findall(r"""^    ('[\w.]+'|"[\w.]+"|\w+)\s*:""", activity_types, re.M)
+    catalog = {key.strip("'\"") for key in keys}
     emitted=set()
     partner_emitted=set()
     for path in root.glob('*.py'):

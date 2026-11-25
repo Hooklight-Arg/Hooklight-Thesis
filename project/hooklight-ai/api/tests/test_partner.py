@@ -140,10 +140,17 @@ def test_partner_simulation_availability(monkeypatch, linked, signed, unused, ex
 
         def execute(self, statement, params=()):
             self.rows = []
-            if "institutional_request_id" in statement:
+            if "institutional_request_id::text AS id" in statement:
+                assert params == ("cliente",)
+                assert "institutional_request_id IS NOT NULL" in statement
+                self.rows = [{"id": "autorizacion"}] if linked else []
+            elif "institutional_request_id::text AS authorization_id" in statement:
                 assert params[0] == "cliente"
                 self.rows = [{"authorization_id": "autorizacion" if linked else None}]
-            if "organization_authorizations" in statement:
+            elif "AS systems" in statement:
+                assert linked and params == ("operativa", ["autorizacion"], ["autorizacion"])
+                self.rows = [{"systems": [{"name": "Sistema de prueba"}]}]
+            elif "organization_authorizations" in statement:
                 assert signed and params == ("operativa", ["autorizacion"])
                 assert "c.authorization_id=a.id" in statement
                 assert "c.organization_id=a.organization_id" in statement
@@ -176,6 +183,7 @@ def test_partner_simulation_availability(monkeypatch, linked, signed, unused, ex
                                 organization_id="cartera", organization_name="Cartera")
     result = partner_portfolio.detail(principal, "cliente")["client"]
     assert (result["can_start_simulation"], result["missing_signed_form"]) == expected
+    assert result["authorized_systems"] == (["Sistema de prueba"] if linked else [])
 
 
 @pytest.mark.parametrize("role", [
@@ -228,5 +236,5 @@ def test_partner_web_surface_is_operational_and_responsive():
     assert "/v1/partner/team" in javascript
     assert "@media (max-width:780px)" in css
     assert "[hidden] { display:none !important }" in css
-    assert "Disponible en LOCAL" in public_page
+    assert 'href="/partner/" data-partner-signin' in public_page
     assert "Prueba piloto" not in public_page

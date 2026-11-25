@@ -140,8 +140,10 @@ def test_academy_web_surface_is_operational_and_not_marked_as_coming_soon():
     page = (web_root / "soluciones" / "academy.html").read_text(encoding="utf-8")
     javascript = (web_root / "academy.js").read_text(encoding="utf-8")
 
-    assert "Disponible en LOCAL" in page
+    assert 'id="practicas"' in page
+    assert "data-academy-access" in page
     assert "Próximamente" not in page
-    assert "rankings punitivos" in page
+    assert "Progreso privado" in page
+    assert "Solo vos podés ver tu avance. Tu organización ve resultados del equipo." in page
     assert "/v1/academy/path" in javascript
     assert "X-Hooklight-Academy-Learner" in javascript

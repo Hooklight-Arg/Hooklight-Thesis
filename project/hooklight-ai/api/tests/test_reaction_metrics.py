@@ -235,7 +235,7 @@ def test_grafana_uses_campaign_view_and_keeps_null_values():
     assert 'JOIN campaign_reaction_metrics r ON (c.organization_id,c.id)=(r.organization_id,r.campaign_id)' in query
     assert 'Muestra insuficiente' in query
     projection = query.rpartition('\nSELECT ')[2]
-    assert projection.startswith('c.name AS')
+    assert projection.startswith("concat_ws(' · ', c.organization_name, c.name) AS \"Campaña\"")
     assert 'r.median_open_to_click_seconds AS' in projection
     assert 'r.first_hour_click_percent AS' in projection
     assert 'COALESCE(' not in projection and '$__timeFilter' not in query
