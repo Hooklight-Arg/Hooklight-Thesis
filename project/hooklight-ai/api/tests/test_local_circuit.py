@@ -66,11 +66,13 @@ def test_tracking_routes_require_signature_and_return_only_local_content(monkeyp
     query = parse_qs(urlparse(click_url).query)
 
     invalid = client.get(f"/track/local/{DELIVERY_ID}/click?sig=invalid")
-    valid = client.get(f"/track/local/{DELIVERY_ID}/click?sig={query['sig'][0]}")
+    valid = client.get(f"/track/local/{DELIVERY_ID}/click?sig={query['sig'][0]}", follow_redirects=False)
 
     assert invalid.status_code == 200
     assert "No se registro ningun evento" in invalid.text
     assert valid.status_code == 200
+    assert "location" not in valid.headers
+    assert valid.headers["content-type"].startswith("text/html")
     assert "Content-Security-Policy" in valid.text
     assert "Esta vez, fue" in valid.text
     assert "avisos@avisos-corporativos.invalid" in valid.text
