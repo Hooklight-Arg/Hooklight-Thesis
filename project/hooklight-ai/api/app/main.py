@@ -513,7 +513,7 @@ def intake_brand_logo(filename: str):
         raise HTTPException(status_code=404, detail='Imagen no disponible.')
     path=STATIC_DIR / 'brand-logos' / filename
     if not path.is_file():raise HTTPException(status_code=404, detail='Imagen no disponible.')
-    return FileResponse(path, media_type='image/png', headers={'Cache-Control':'public, max-age=86400'})
+    return FileResponse(path, media_type='image/png', headers={'Cache-Control':'no-cache'})
 
 
 @app.get("/intake/terminos", include_in_schema=False)

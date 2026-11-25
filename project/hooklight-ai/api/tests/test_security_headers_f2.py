@@ -50,6 +50,29 @@ def test_default_referrer_policy():
     assert headers(Path(__file__).parent)['Referrer-Policy']=='strict-origin-when-cross-origin'
 
 
+def test_real_app_only_successful_public_intake_logos_allow_caching():
+    from fastapi.testclient import TestClient
+    from app.main import app
+
+    client = TestClient(app)
+    manifest = client.get('/intake/brand-logos/manifest.json')
+    assert manifest.status_code == 200
+    assert manifest.headers['cache-control'] == 'no-cache'
+    assert manifest.headers['referrer-policy'] == 'no-referrer'
+
+    logo = manifest.json()['arca']['file']
+    for path, status, cache in [
+        (f'/intake/brand-logos/{logo}', 200, 'no-cache'),
+        (f"/intake/brand-logos/{'a' * 20}.png", 404, 'no-store'),
+        ('/intake/', 200, 'no-store'),
+        ('/intake/intake.css', 200, 'no-store'),
+    ]:
+        response = client.get(path)
+        assert response.status_code == status
+        assert response.headers['cache-control'] == cache
+        assert response.headers['referrer-policy'] == 'no-referrer'
+
+
 def test_real_app_unhandled_error_keeps_headers_and_hides_exception():
     from fastapi.testclient import TestClient
     from app.main import app

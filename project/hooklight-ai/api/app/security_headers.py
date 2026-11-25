@@ -109,9 +109,17 @@ class SecurityHeadersMiddleware:
         async def secure(message):
             if message['type']=='http.response.start':
                 existing=list(message.get('headers',[]))
-                if scope.get('path','').startswith(('/intake/','/reviews/','/partner/activar','/partner/inscripcion','/operator/recupero','/partner/recupero')):
-                    existing=[(k,v) for k,v in existing if k.lower() not in {b'referrer-policy',b'cache-control'}]
-                    existing.extend([(b'referrer-policy',b'no-referrer'),(b'cache-control',b'no-store')])
+                path = scope.get('path', '')
+                if path.startswith(('/intake/','/reviews/','/partner/activar','/partner/inscripcion','/operator/recupero','/partner/recupero')):
+                    public_logo = message['status'] in {200, 206, 304} and re.fullmatch(
+                        r'/intake/brand-logos/(?:manifest\.json|[a-f0-9]{20}\.png)', path,
+                    )
+                    overrides = [(b'referrer-policy', b'no-referrer')]
+                    if not public_logo:
+                        overrides.append((b'cache-control', b'no-store'))
+                    replaced = {name for name, _ in overrides}
+                    existing = [(name, value) for name, value in existing if name.lower() not in replaced]
+                    existing.extend(overrides)
                 names={k.lower() for k,v in existing}
                 for key,value in headers(Path(__file__).with_name('static'),https=scope.get('scheme')=='https',docs_path=scope.get('path')).items():
                     if key.lower().encode() not in names:
