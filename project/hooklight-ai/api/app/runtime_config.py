@@ -67,13 +67,24 @@ def n8n_webhook_base_url() -> str:
 def tracking_base_url() -> str:
     if is_local_live_test_mode():
         value = os.getenv("HOOKLIGHT_PUBLIC_BASE_URL", "").strip().rstrip("/")
-        if not _is_temporary_https_url(value):
+        if not _is_tracking_origin(value) or not _is_temporary_https_url(value):
             raise RuntimeConfigurationError("local_live_test requires a temporary HTTPS tracking URL")
         return value
     value = os.getenv("HOOKLIGHT_LOCAL_BASE_URL", "http://127.0.0.1:8010").strip().rstrip("/")
-    if not _is_loopback_http_url(value):
+    if not _is_tracking_origin(value) or not _is_loopback_http_url(value):
         raise RuntimeConfigurationError("local_safe tracking must use a loopback URL")
     return value
+
+
+def _is_tracking_origin(value: str) -> bool:
+    if re.search(r'[\s\x00-\x1f\x7f\\<>"\'&?#@]', value):
+        return False
+    try:
+        parsed = urlparse(value)
+        port = parsed.port
+    except ValueError:
+        return False
+    return bool(parsed.hostname) and not parsed.path and not parsed.params and port != 0
 
 
 def live_test_allowlist() -> set[str]:

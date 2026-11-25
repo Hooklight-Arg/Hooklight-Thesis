@@ -80,13 +80,26 @@ def render_email(content,sender):
     return html
 
 
-def validate_safe_email(html,*,allow_bindings=False):
+def validate_safe_email(html,*,allow_bindings=False,tracking_link='{{TRACKING_LINK}}',open_pixel='{{OPEN_PIXEL}}'):
     tags={'html','head','meta','title','body','table','tbody','thead','tr','td','th','p','div','span','h1','h2','h3','ul','ol','li','a','img','br','hr','strong','b','em'}
     attributes={'lang','charset','style','role','width','height','cellpadding','cellspacing','align','alt','href','src','title'}
     properties={'margin','margin-top','margin-bottom','padding','border','border-top','border-bottom','border-left','border-radius','background',
         'background-color','font-family','font-size','font-weight','line-height','color','text-decoration','display','width','height','max-width','opacity','text-align'}
     links=[];images=[]
     class SafeHTML(HTMLParser):
+        def handle_comment(self, data):
+            raise ValueError('Comentarios HTML no permitidos.')
+
+        def handle_decl(self, decl):
+            if decl.strip().lower() != 'doctype html':
+                raise ValueError('Declaración HTML no permitida.')
+
+        def unknown_decl(self, data):
+            raise ValueError('Declaración HTML no permitida.')
+
+        def handle_pi(self, data):
+            raise ValueError('Instrucción HTML no permitida.')
+
         def handle_starttag(self,tag,attrs):
             if tag not in tags:raise ValueError('Componente HTML no permitido: '+tag)
             names=[key for key,value in attrs]
@@ -94,13 +107,13 @@ def validate_safe_email(html,*,allow_bindings=False):
             for key,value in attrs:
                 if key not in attributes or value is None:raise ValueError('Atributo no permitido: '+key)
                 if key=='href':
-                    if tag!='a' or value!='{{TRACKING_LINK}}':raise ValueError('Link ajeno a Hooklight.')
+                    if tag!='a' or value!=tracking_link:raise ValueError('Link ajeno a Hooklight.')
                     links.append(value)
                 if key=='src':
                     from .brand_visual_identity import safe_cached_logo
-                    if tag!='img' or (value!='{{OPEN_PIXEL}}' and not safe_cached_logo(value)):
+                    if tag!='img' or (value!=open_pixel and not safe_cached_logo(value)):
                         raise ValueError('Sólo se permiten el píxel y logos cacheados verificados.')
-                    if value=='{{OPEN_PIXEL}}':images.append(value)
+                    if value==open_pixel:images.append(value)
                 if key=='style':
                     if re.search(r'url\s*\(|@|expression|\\|[<>]',value,re.I):raise ValueError('CSS activo/remoto no permitido.')
                     for declaration in value.split(';'):
@@ -109,8 +122,8 @@ def validate_safe_email(html,*,allow_bindings=False):
             if tag=='meta' and set(names)!={'charset'}:raise ValueError('Meta no permitida.')
         def handle_startendtag(self,tag,attrs):self.handle_starttag(tag,attrs)
     SafeHTML().feed(html)
-    if links!=['{{TRACKING_LINK}}'] or images!=['{{OPEN_PIXEL}}']:raise ValueError('Se requiere un CTA y un píxel controlados.')
+    if links!=[tracking_link] or images!=[open_pixel]:raise ValueError('Se requiere un CTA y un píxel controlados.')
     if not allow_bindings:
-        if any(m not in {'{{TRACKING_LINK}}','{{OPEN_PIXEL}}'} for m in re.findall(r'\{\{[^}]+\}\}',html)):
+        if any(m not in {tracking_link,open_pixel} for m in re.findall(r'\{\{[^}]+\}\}',html)):
             raise ValueError('Identidad sin resolver.')
     return True

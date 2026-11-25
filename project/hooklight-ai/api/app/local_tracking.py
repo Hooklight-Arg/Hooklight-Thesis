@@ -6,9 +6,9 @@ import os
 import re
 from html import escape
 from pathlib import Path
-from urllib.parse import urlparse
 from uuid import UUID
 
+from .educational_templates import validate_safe_email
 from .runtime_config import auth_signing_secret, is_local_environment, tracking_base_url
 
 
@@ -31,7 +31,11 @@ def render_local_delivery_html(html_body: str, delivery_id: UUID) -> str:
     open_url = _signed_url(base_url, delivery_id, "open", "open.gif")
     click_url = _signed_url(base_url, delivery_id, "click", "click")
     rendered = html_body.replace("{{OPEN_PIXEL}}", open_url).replace("{{TRACKING_LINK}}", click_url)
-    _reject_external_references(rendered)
+    try:
+        validate_safe_email(html_body)
+        validate_safe_email(rendered, tracking_link=click_url, open_pixel=open_url)
+    except ValueError as exc:
+        raise LocalTrackingError(f"El HTML contiene referencias externas o contenido no autorizado. {exc}") from exc
     return rendered
 
 
@@ -115,15 +119,6 @@ def _signature(delivery_id: UUID, event_type: str) -> str:
         hashlib.sha256,
     ).digest()
     return base64.urlsafe_b64encode(digest).decode("ascii").rstrip("=")
-
-
-def _reject_external_references(html_body: str) -> None:
-    allowed_hostname = urlparse(tracking_base_url()).hostname
-    for match in re.finditer(r"(?i)(?:https?:)?//[^\s'\"<>]+", html_body):
-        candidate = match.group(0)
-        parsed = urlparse(f"http:{candidate}" if candidate.startswith("//") else candidate)
-        if parsed.hostname != allowed_hostname:
-            raise LocalTrackingError("El contenido no puede cargar referencias externas al tracking autorizado.")
 
 
 def _educational_page(title: str, message: str) -> str:
