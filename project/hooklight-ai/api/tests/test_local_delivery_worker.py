@@ -53,7 +53,7 @@ def test_worker_captures_and_confirms_one_due_delivery(monkeypatch):
     monkeypatch.setattr(
         local_delivery_worker,
         "capture_email_in_mailpit",
-        lambda payload, token: confirmed.append((payload, token)),
+        lambda payload, token, **kwargs: confirmed.append((payload, token, kwargs)),
     )
     monkeypatch.setattr(
         local_delivery_worker,
@@ -67,6 +67,7 @@ def test_worker_captures_and_confirms_one_due_delivery(monkeypatch):
     assert confirmed[0][0].delivery_id == DELIVERY_ID
     assert confirmed[0][0].to_email == "participante@example.com"
     assert confirmed[0][1] == "test-local-transport-token"
+    assert confirmed[0][2] == {"simulation": True}
     assert confirmed[1]["draft_id"] == DRAFT_ID
 
 
@@ -77,7 +78,7 @@ def test_worker_marks_failed_when_mailpit_rejects_the_message(monkeypatch):
     monkeypatch.setattr(
         local_delivery_worker,
         "capture_email_in_mailpit",
-        lambda *_args: (_ for _ in ()).throw(HTTPException(status_code=502, detail="Mailpit no disponible")),
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(HTTPException(status_code=502, detail="Mailpit no disponible")),
     )
     monkeypatch.setattr(
         local_delivery_worker,
@@ -95,7 +96,7 @@ def test_worker_does_not_retry_when_capture_cannot_be_confirmed(monkeypatch):
     enable_worker(monkeypatch)
     failures = []
     monkeypatch.setattr(local_delivery_worker, "_claim_due_delivery", lambda *_args: claimed_delivery())
-    monkeypatch.setattr(local_delivery_worker, "capture_email_in_mailpit", lambda *_args: None)
+    monkeypatch.setattr(local_delivery_worker, "capture_email_in_mailpit", lambda *_args, **_kwargs: None)
     monkeypatch.setattr(
         local_delivery_worker,
         "_mark_delivery_sent",

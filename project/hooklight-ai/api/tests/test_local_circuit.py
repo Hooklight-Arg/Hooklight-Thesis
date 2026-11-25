@@ -73,6 +73,8 @@ def test_tracking_routes_require_signature_and_return_only_local_content(monkeyp
     assert valid.status_code == 200
     assert "Content-Security-Policy" in valid.text
     assert "Esta vez, fue" in valid.text
+    assert "avisos@avisos-corporativos.invalid" in valid.text
+    assert "es ficticio" in valid.text
     assert "Aprendizaje LOCAL" not in valid.text
     assert calls == ["click"]
 
