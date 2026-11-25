@@ -178,7 +178,14 @@ def test_delivery_audit_records_simulation_in_its_organization(isolated_safeguar
     }
 
 
-def test_c_only_currently_consented_participants_in_authorized_organization(monkeypatch, isolated_safeguards_db):
+@pytest.mark.parametrize('authorization_update', [
+    'authorization_confirmed=false',
+    "allowed_start_date=NOW()-INTERVAL '2 days', allowed_end_date=NOW()-INTERVAL '1 day'",
+    'accepts_educational_use=false',
+], ids=['confirmation-revoked', 'expired', 'educational-use-revoked'])
+def test_c_only_currently_consented_participants_in_authorized_organization(
+    monkeypatch, isolated_safeguards_db, authorization_update,
+):
     connection = isolated_safeguards_db
     monkeypatch.setenv('HOOKLIGHT_CAMPAIGN_DETAIL_ENABLED', 'false')
     organization, foreign_org, authorization, other_authorization, foreign_authorization = (uuid4() for _ in range(5))
@@ -215,7 +222,8 @@ def test_c_only_currently_consented_participants_in_authorized_organization(monk
             authorized_rows(cursor, campaign_id)
         cursor.execute('RESET ROLE')
         cursor.execute('UPDATE participants SET consent=true WHERE id=%s', (consenting,))
-        cursor.execute('UPDATE organization_authorizations SET authorization_confirmed=false WHERE id=%s', (authorization,))
+        cursor.execute(f'UPDATE organization_authorizations SET {authorization_update} WHERE id=%s', (authorization,))
         cursor.execute('SET LOCAL ROLE hooklight_rls_runtime')
-        with pytest.raises(OperatorRepositoryError):
+        with pytest.raises(OperatorRepositoryError) as error:
             authorized_rows(cursor, campaign_id)
+        assert error.value.status_code == 409
