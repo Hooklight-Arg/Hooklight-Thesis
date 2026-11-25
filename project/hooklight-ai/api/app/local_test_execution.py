@@ -11,7 +11,9 @@ from .campaign_execution import (configuration, _lock, _latest, _validate, _load
     claim_manifest_execution, load_manifest_execution, ExecutionDispatchInput,
     ExecutionCompletionInput, complete_manifest_execution)
 from .campaign_manifest_schedule import schedule_hash
+from .email_transport import validate_campaign_sender
 from .local_test_authorizations import require_authorized_address
+from .local_tracking import render_local_delivery_html
 
 
 class LiveExecutionRunInput(Contract):
@@ -72,6 +74,7 @@ def run_authorized_live_execution(principal,cid,payload):
                 _lock(cur,principal,cid)
                 row=_load_unit(cur,principal,reference)
                 if row['state']!='claimed':break
+                validate_campaign_sender(row['payload']['content']['sender_email'])
                 require_authorized_address(cur,row['payload']['recipient']['address'])
                 _validate(cur,cid,_latest(cur,cid),active=True)
                 cur.execute('INSERT INTO local_test_send_intents(execution_id,organization_id,run_id) VALUES(%s,%s,%s)',
@@ -119,9 +122,12 @@ def prepare_live_manifest_payload(principal,reference):
         payload=row['payload']
         if payload['configuration']!=config or schedule_hash('execution_payload',payload)!=row['payload_hash']:
             raise OperatorRepositoryError('Cambió el contenido o configuración.',status_code=409)
+        content=payload['content']
+        validate_campaign_sender(content['sender_email'])
+        if render_local_delivery_html(content['html_body'],reference.delivery_id)!=payload['rendered_html']:
+            raise OperatorRepositoryError('Cambió el tracking autorizado.',status_code=409)
         require_authorized_address(cur,payload['recipient']['address'])
         cur.execute('UPDATE local_test_send_intents SET prepared_at=NOW() WHERE execution_id=%s',(reference.execution_id,))
-        content=payload['content']
         from .orchestration_security import issue_orchestration,execution_resource
         return {'to_email':payload['recipient']['address'],'subject':content['subject'],'html_body':payload['rendered_html'],
             'sender_name':content['sender_name'],'sender_email':content['sender_email'],'reference':reference.model_dump(mode='json'),

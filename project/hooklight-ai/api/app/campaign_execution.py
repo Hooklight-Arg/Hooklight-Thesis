@@ -18,8 +18,9 @@ from .campaign_manifest_schedule import _latest, schedule_hash
 from .campaign_selections import _current, _read_selection
 from .domain_commands import ActivateRequest
 from .domain_contracts import Contract, Digest, ExecutionSelection, document_hash
+from .email_transport import validate_campaign_sender
 from .local_tracking import render_local_delivery_html
-from .operator_repository import OperatorRepositoryError, _audit, _organization_cursor
+from .operator_repository import OperatorRepositoryError, _audit, _organization_cursor, audit_simulation_delivery
 from .runtime_config import is_local_environment, is_local_safe_mode, is_local_live_test_mode, tracking_base_url, RuntimeConfigurationError
 from .models import OperatorCampaignActivationRequest
 
@@ -182,6 +183,7 @@ def _validate(cursor, cid, schedule, *, active):
             stored=cursor.fetchone()
             if stored['document']!=artifact.model_dump(mode='json') or stored['content_hash']!=document_hash('artifact',artifact):
                 raise OperatorRepositoryError('Artefacto incompatible.',status_code=409)
+            validate_campaign_sender(artifact.content.sender_email)
     cursor.execute('SELECT document FROM campaign_schedule_intentions WHERE schedule_id=%s AND schedule_version=%s ORDER BY position',
         (schedule['schedule_id'],schedule['version']))
     if [r['document'] for r in cursor.fetchall()]!=doc['items']:
@@ -354,6 +356,8 @@ def complete_manifest_execution(principal,reference):
                 (reference.delivery_id,row['payload']['participant_id'],reference.campaign_id))
         elif reference.outcome=='failed':
             cursor.execute("UPDATE campaign_deliveries SET status='failed',failure_reason='B10 transport failure',updated_at=NOW() WHERE id=%s AND status='claimed'",(reference.delivery_id,))
+        audit_simulation_delivery(cursor, principal.organization_id, reference.campaign_id, reference.delivery_id,
+                                  transport=result['transport'], outcome=reference.outcome)
         return result
 
 
@@ -370,6 +374,7 @@ def dispatch_manifest_execution(principal,reference):
         payload=row['payload']
         if payload['configuration']!=config or schedule_hash('execution_payload',payload)!=row['payload_hash']:
             raise OperatorRepositoryError('Cambió configuración o payload.',status_code=409)
+        validate_campaign_sender(payload['content']['sender_email'])
         schedule=_latest(cursor,reference.campaign_id)
         _validate(cursor,reference.campaign_id,schedule,active=True)
         if render_local_delivery_html(payload['content']['html_body'],reference.delivery_id)!=payload['rendered_html']:
@@ -382,7 +387,7 @@ def dispatch_manifest_execution(principal,reference):
     message=LocalEmailCaptureRequest(delivery_id=reference.delivery_id,to_email=payload['recipient']['address'],
         subject=content['subject'],html_body=payload['rendered_html'],from_name=content['sender_name'],from_email=content['sender_email'])
     try:
-        capture_email_in_mailpit(message,os.getenv('HOOKLIGHT_LOCAL_TRANSPORT_TOKEN',''))
+        capture_email_in_mailpit(message,os.getenv('HOOKLIGHT_LOCAL_TRANSPORT_TOKEN',''),simulation=True)
     except Exception:
         outcome='uncertain'  # SMTP exceptions may follow acceptance; never auto resend.
     else:

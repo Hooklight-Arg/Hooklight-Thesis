@@ -15,7 +15,7 @@ from .models import (
     ParticipantContext,
 )
 from .prompt_builder import build_campaign_prompt
-from .generation_context import resolve_bindings,identity
+from .generation_context import TECHNICAL_SENDER, resolve_bindings,identity
 
 
 def generate_campaign(request: CampaignGenerationRequest, *, force_offline: bool = False) -> GeneratedCampaign:
@@ -268,7 +268,7 @@ def _fallback_campaign(
         <a href="{{{{TRACKING_LINK}}}}" style="background:#174ea6; color:#ffffff; text-decoration:none; padding:13px 20px; border-radius:6px; font-weight:bold; display:inline-block;">{blueprint['button']}</a>
       </p>
       <p>Si ya realizaste esta revision, no es necesario responder este mensaje.</p>
-      <p>Atentamente,<br><strong>{sender_name}</strong></p>
+      <p>Atentamente,<br><strong>{escape(sender_name)}</strong></p>
       <hr style="border:none; border-top:1px solid #e5e7eb; margin:24px 0;">
       <p style="font-size:12px; color:#6b7280;">Mensaje automatico de simulacion controlada Hooklight. No ingresar credenciales reales.</p>
     </td></tr>
@@ -304,7 +304,7 @@ def _fallback_campaign(
         scenario=blueprint["scenario"].format(area=area, company=company, role=role, industry=industry),
         subject=subject,
         sender_name=sender_name,
-        sender_email="no-reply@mg.hooklight.org",
+        sender_email=TECHNICAL_SENDER,
         html_body=html_body,
         landing_html=landing_html,
         risk_signals=[

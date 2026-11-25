@@ -74,6 +74,19 @@ def _audit(cursor, principal: AuthPrincipal, action: str, resource_type: str, re
     )
 
 
+def audit_simulation_delivery(cursor, organization_id, campaign_id, delivery_id, *, transport, outcome):
+    cursor.execute(
+        """
+        INSERT INTO security_audit_logs (
+            id, organization_id, actor_email, actor_role, action, resource_type, resource_id, details
+        ) VALUES (%s, %s, '', 'system', 'campaign_simulation_delivery', 'campaign_delivery', %s, %s::jsonb)
+        """,
+        (uuid4(), organization_id, str(delivery_id), json.dumps({
+            'campaign_id': campaign_id, 'simulation': True, 'transport': transport, 'outcome': outcome,
+        })),
+    )
+
+
 def load_operator_overview(principal: AuthPrincipal) -> dict[str, object]:
     with _organization_cursor(principal) as cursor:
         cursor.execute(
@@ -388,7 +401,8 @@ def _generation_rows(cursor, campaign_id):
           recipient.shared_mailbox_estimated_users
         FROM campaigns campaign
         JOIN organizations organization ON organization.id = campaign.organization_id
-        JOIN organization_authorizations authz ON authz.id = campaign.authorization_id
+        JOIN organization_authorizations authz
+          ON (authz.id, authz.organization_id) = (campaign.authorization_id, campaign.organization_id)
         JOIN intake_submissions intake ON intake.id = authz.id
         JOIN participants recipient
           ON recipient.organization_id = campaign.organization_id

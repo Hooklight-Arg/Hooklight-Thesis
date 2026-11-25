@@ -43,11 +43,14 @@ def authorized_brand(cursor,principal,campaign_id,email_id,brand_id):
     # Historical AFIP relationship already used by Hooklight catalog normalization;
     # preserve the observed name, NEVER manufacture a new brand/alias record.
     if normalize_brand_name(brand['canonical_name'])=='arca' and 'AFIP' not in names:names.append('AFIP')
-    cursor.execute('''SELECT a.authorized_brand_names FROM campaigns c JOIN organization_authorizations a ON a.id=c.authorization_id
-        WHERE c.id=%s AND c.organization_id=%s''',(campaign_id,principal.organization_id))
+    cursor.execute('''SELECT a.authorized_brand_names FROM campaigns c JOIN organization_authorizations a
+        ON (a.organization_id, a.id)=(c.organization_id, c.authorization_id)
+        WHERE c.id=%s AND c.organization_id=%s AND a.authorization_confirmed''',(campaign_id,principal.organization_id))
     authorization=cursor.fetchone()
     permitted={normalize_brand_name(n) for n in (authorization.get('authorized_brand_names') or '').split(',')} if authorization else set()
-    cursor.execute('SELECT submitted_name FROM company_systems WHERE brand_id=%s AND approval_status=\'approved\'',(brand_id,))
+    cursor.execute('''SELECT submitted_name FROM company_systems
+        WHERE organization_id=%s AND brand_id=%s AND approval_status='approved' ''',
+        (principal.organization_id,brand_id))
     if not permitted & {normalize_brand_name(n) for n in names+[r['submitted_name'] for r in cursor.fetchall()]}:
         raise OperatorRepositoryError('La autorización de campaña no incluye esta marca.',status_code=403)
     brand['id']=str(brand['id']);brand['names']=list(dict.fromkeys(names))[:3]

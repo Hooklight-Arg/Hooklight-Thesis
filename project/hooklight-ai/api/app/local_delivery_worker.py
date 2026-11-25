@@ -9,7 +9,7 @@ from uuid import UUID
 
 from fastapi import HTTPException
 
-from .email_transport import capture_email_in_mailpit
+from .email_transport import capture_email_in_mailpit, validate_campaign_sender
 from .models import LocalEmailCaptureRequest
 from .runtime_config import (
     is_local_environment,
@@ -18,6 +18,7 @@ from .runtime_config import (
     live_test_allowlist,
 )
 from .local_tracking import render_local_delivery_html
+from .operator_repository import audit_simulation_delivery
 
 
 logger = logging.getLogger(__name__)
@@ -99,6 +100,7 @@ def _deliver_claim(database_url: str, claim: dict[str, object]) -> DeliveryResul
 
     delivery_id = UUID(str(claim["delivery_id"]))
     try:
+        validate_campaign_sender(claim["sender_email"])
         payload = LocalEmailCaptureRequest(
             delivery_id=delivery_id,
             to_email=claim["email"],
@@ -107,7 +109,7 @@ def _deliver_claim(database_url: str, claim: dict[str, object]) -> DeliveryResul
             from_name=claim["sender_name"],
             from_email=claim["sender_email"],
         )
-        capture_email_in_mailpit(payload, os.getenv("HOOKLIGHT_LOCAL_TRANSPORT_TOKEN", ""))
+        capture_email_in_mailpit(payload, os.getenv("HOOKLIGHT_LOCAL_TRANSPORT_TOKEN", ""), simulation=True)
     except Exception as exc:
         _mark_delivery_failed(database_url, delivery_id, _safe_failure_reason(exc))
         logger.warning("La entrega LOCAL %s no pudo capturarse en Mailpit.", delivery_id)
@@ -263,6 +265,15 @@ def _claim_next_local_demo_delivery(database_url: str, campaign_id: str, organiz
                 return {'model':'domain_v1','unit':result['unit']} if 'unit' in result else None
             cursor.execute("SELECT set_config('hooklight.execution_mode', 'local_safe', TRUE)")
             cursor.execute("SELECT * FROM hooklight_advance_campaign_schedule(NOW())")
+            cursor.execute("""
+                SELECT 1 FROM campaigns c JOIN organization_authorizations a
+                  ON (a.id, a.organization_id) = (c.authorization_id, c.organization_id)
+                WHERE c.id = %s AND c.organization_id = hooklight_current_organization_id()
+                  AND a.authorization_confirmed AND NOW() BETWEEN a.allowed_start_date AND a.allowed_end_date
+                FOR SHARE OF a
+                """, (campaign_id,))
+            if cursor.fetchone() is None:
+                return None
             cursor.execute(
                 "SELECT * FROM hooklight_claim_next_local_demo_delivery(%s, NOW(), %s)",
                 (campaign_id, owner),
@@ -366,21 +377,23 @@ def _mark_delivery_sent(
                   SET status = 'sent', sent_at = NOW(), failure_reason = NULL,
                       transport = %s, provider_message_id = %s, updated_at = NOW()
                   WHERE id IN (SELECT delivery_id FROM sent_event)
-                  RETURNING draft_id
+                  RETURNING draft_id, organization_id
                 )
                 UPDATE ai_campaign_drafts
                 SET approval_status = 'sent'
                 WHERE id = %s
                   AND id IN (SELECT draft_id FROM marked_delivery)
-                RETURNING id
+                RETURNING (SELECT organization_id FROM marked_delivery)
                 """,
                 (
                     delivery_id, user_id, campaign_id, delivery_id, campaign_id,
                     transport, provider_message_id, draft_id,
                 ),
             )
-            if cursor.fetchone() is None:
+            completed = cursor.fetchone()
+            if completed is None:
                 raise RuntimeError("La entrega capturada no pudo confirmarse como enviada.")
+            audit_simulation_delivery(cursor, completed[0], campaign_id, delivery_id, transport=transport, outcome='sent')
 
 
 def _mark_delivery_failed(database_url: str, delivery_id: UUID, reason: str) -> None:
