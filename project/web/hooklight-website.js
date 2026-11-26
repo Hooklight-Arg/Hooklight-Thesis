@@ -317,48 +317,6 @@ if (["127.0.0.1", "localhost"].includes(location.hostname) && location.port === 
   });
 }
 
-var contactForm = document.querySelector("#contact-form");
-if (contactForm) {
-  var contactStatus = document.querySelector("#contact-status");
-  var contactSubmit = contactForm.querySelector('[type="submit"]');
-  var apiBase = document.querySelector('meta[name="hooklight-api-base"]')?.content ||
-    (["127.0.0.1", "localhost"].includes(location.hostname) && location.port === "8765"
-      ? "http://127.0.0.1:8010" : location.origin);
-  contactForm.addEventListener("submit", async function(event) {
-    event.preventDefault();
-    if (contactSubmit.disabled) return;
-    var payload = Object.fromEntries(new FormData(contactForm));
-    payload.privacy_accepted = contactForm.elements.privacy_accepted.checked;
-    contactSubmit.disabled = true;
-    contactStatus.hidden = false;
-    contactStatus.dataset.error = "false";
-    contactStatus.textContent = "Enviando tu consulta…";
-    try {
-      var response = await fetch(apiBase + contactForm.getAttribute("action"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
-      if (!response.ok) {
-        if (response.status === 429) throw new Error("Alcanzaste el límite de consultas. Volvé a intentar más tarde.");
-        if (response.status === 422 || response.status === 413) throw new Error("Revisá los datos y el largo del mensaje.");
-        throw new Error("Por ahora no pudimos enviar tu consulta. Volvé a intentar.");
-      }
-      var delivered = await response.json().catch(() => null);
-      if (delivered?.received !== true) throw new Error("No pudimos confirmar el envío. Volvé a intentar.");
-      contactForm.reset();
-      contactStatus.textContent = "Recibimos tu consulta, te respondemos a la brevedad.";
-    } catch (error) {
-      contactStatus.dataset.error = "true";
-      contactStatus.textContent = error instanceof TypeError
-        ? "No pudimos conectarnos. Revisá tu conexión y volvé a intentar."
-        : error.message;
-    } finally {
-      contactSubmit.disabled = false;
-    }
-  });
-}
-
 document.querySelectorAll("details.faq-item, details.plan-comparison").forEach(function(details, index) {
   var summary = details.querySelector("summary");
   var content = summary.nextElementSibling;

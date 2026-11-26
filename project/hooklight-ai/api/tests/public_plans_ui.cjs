@@ -193,13 +193,13 @@ async function checkPlans(browser, {width, theme, captures}) {
     await shot('comparar', section.locator('#comparar-planes'));
     await section.locator('#comparar-planes summary').click();
     for (const href of await section.locator('a.plan-card-cta').evaluateAll(links => links.map(link => link.getAttribute('href')))) {
-      assert.equal(href, '#contacto');
+      assert.match(href, /[?&]contact=[a-z_]+(?:&pro_size=\d+)?#contacto$/);
     }
     await section.getByRole('link', {name: 'Quiero ser revendedor'}).click();
     await expect(page).toHaveURL(/#contacto$/);
     await expect(page.getByText('Contanos tu caso', {exact: true})).toBeVisible();
-    await expect(page.locator('#contacto textarea[name="message"]')).toHaveValue('');
-    await expect(page.locator('#contacto select[name="need"]')).toHaveValue('');
+    await expect(page.locator('#contacto textarea[name="message"]')).toHaveValue(/Partner Revendedor/);
+    await expect(page.locator('#contacto select[name="need"]')).toHaveValue('partner_reseller');
 
     await page.goto(new URL('/#plan-plus', base).href);
     await expect(people).toHaveAttribute('aria-selected', 'true');
