@@ -15,4 +15,5 @@ COPY scripts /app/scripts
 
 EXPOSE 8010
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8010"]
+# The application resolves proxy hops itself for IP rate limiting.
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8010", "--no-proxy-headers"]
