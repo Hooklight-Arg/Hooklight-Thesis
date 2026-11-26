@@ -344,6 +344,7 @@
       feedback.textContent = error.message;
     } finally {
       setBusy(false);
+      handleAccountHash();
       if (mode === 'step' && dialog.open && !dialog.contains(document.activeElement)) {
         (stepForm.querySelector('input, button') || close).focus();
       }
@@ -502,6 +503,10 @@
     else guidance({});
   }
 
+  function handleAccountHash() {
+    if (!busy && location.hash.startsWith('#account-')) followAccountLink();
+  }
+
   function readGuardConnection() {
     const params = new URLSearchParams(location.search);
     const redirect_uri = params.get('guard_redirect');
@@ -558,13 +563,14 @@
     }
     render();
     guardConnection = readGuardConnection();
-    if (/^#account-/.test(location.hash)) followAccountLink();
+    if (location.hash.startsWith('#account-')) handleAccountHash();
     else if (guardConnection) {
       openAccount();
       if (session) showGuardConnect();
       else feedback.textContent = 'Iniciá sesión para conectar tu cuenta personal con Guard.';
     }
   })();
+  window.addEventListener('hashchange', () => { void ready.then(handleAccountHash); });
 
   trigger.addEventListener('click', () => openAccount());
   for (const tab of tabs) tab.addEventListener('click', () => showTab(tab.dataset.tab));
