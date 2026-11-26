@@ -53,9 +53,19 @@
     <div data-account-entry>
       <p class="product-account-intro"></p>
       <div class="product-account-providers" aria-label="Acceso con otra cuenta">
-        <button type="button" data-provider="google"><span aria-hidden="true" class="account-google">G</span>Continuar con Google</button>
-        <button type="button" data-provider="microsoft"><span aria-hidden="true" class="account-microsoft"></span>Continuar con Microsoft</button>
-        <button type="button" data-provider="apple">Continuar con Apple</button>
+        <button type="button" data-provider="google">
+          <img src="/assets/sso/google.svg" alt="" width="20" height="20">
+          <span>Continuar con Google</span>
+        </button>
+        <button type="button" data-provider="microsoft">
+          <img src="/assets/sso/microsoft.svg" alt="" width="21" height="21">
+          <span>Continuar con Microsoft <span class="account-microsoft-accounts">Outlook / Hotmail</span></span>
+        </button>
+        <button type="button" data-provider="apple">
+          <img class="account-apple-white" src="/assets/sso/apple-white.svg" alt="" width="31" height="44">
+          <img class="account-apple-black" src="/assets/sso/apple-black.svg" alt="" width="31" height="44">
+          <span>Continuar con Apple</span>
+        </button>
       </div>
       <p class="product-account-divider" data-email-divider>o con tu correo</p>
       <form data-account-login hidden>
