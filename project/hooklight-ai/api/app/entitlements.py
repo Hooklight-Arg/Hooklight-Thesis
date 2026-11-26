@@ -232,7 +232,7 @@ class PlanInput(Input):
     price_ars: int|None=Field(default=None,ge=0,le=100000000)
     billing_note: str=Field(min_length=1,max_length=120)
     products: list[str]=Field(max_length=6)
-    verify_limit: int=Field(ge=1,le=10000)
+    verify_limit: int|None=Field(ge=1,le=10000)
     verify_window_hours: int=Field(ge=1,le=8760)
 
     @model_validator(mode='after')
@@ -479,6 +479,7 @@ def edit_plan(code:str,payload:PlanInput,p=Depends(admin)):
         if before['revision']!=payload.revision: raise HTTPException(409,'El plan cambió. Recargá antes de guardar.')
         before['products']=[r['product_code'] for r in c.execute('SELECT product_code FROM entitlement_plan_products WHERE plan_code=%s ORDER BY product_code',(code,))]
         if code=='free' and payload.price_ars!=0: raise HTTPException(422,'Gratis debe conservar precio cero.')
+        if code=='free' and payload.verify_limit is None: raise HTTPException(422,'Gratis requiere una cuota de Verify.')
         # Do not let a personal plan grant campaign/partner privileges accidentally.
         if before['audience']=='person' and set(payload.products)&{'simulation','metrics','partners'}:
             raise HTTPException(422,'Los productos organizacionales requieren Empresa o Partner.')
@@ -584,22 +585,27 @@ def quota(c,subject,plan,*,internal=False,reason=None,person_hash=None):
     hours=plan['verify_window_hours']
     person_filter = sql.SQL(' AND learning_subject_hash=%s') if person_hash is not None else sql.SQL('')
     person_params = (person_hash,) if person_hash is not None else ()
-    row=c.execute(sql.SQL('''SELECT
-        count(*) AS used,(array_agg(created_at ORDER BY created_at DESC))[%s] AS renews_from
-        FROM {} WHERE {}=%s AND created_at>now()-make_interval(hours=>%s){}
-        ''').format(sql.Identifier(table),sql.Identifier(column),person_filter),(limit,subject,hours,*person_params)).fetchone()
+    remaining = None
+    commercial_at = None
+    if limit is not None:
+        row=c.execute(sql.SQL('''SELECT
+            count(*) AS used,(array_agg(created_at ORDER BY created_at DESC))[%s] AS renews_from
+            FROM {} WHERE {}=%s AND created_at>now()-make_interval(hours=>%s){}
+            ''').format(sql.Identifier(table),sql.Identifier(column),person_filter),(limit,subject,hours,*person_params)).fetchone()
+        remaining = max(0, limit - row['used'])
+        if row['renews_from']:
+            commercial_at = row['renews_from'] + timedelta(hours=hours)
     daily_limit=plan['verify_daily_limit']
     daily=c.execute(sql.SQL('''SELECT count(*) AS used,
         (array_agg(created_at ORDER BY created_at DESC))[%s] AS renews_from
         FROM {} WHERE {}=%s AND created_at>now()-interval '24 hours'{}
         ''').format(sql.Identifier(table),sql.Identifier(column),person_filter),(daily_limit,subject,*person_params)).fetchone() if daily_limit else {'used':0,'renews_from':None}
-    monthly_at=row['renews_from']+timedelta(hours=hours) if row['renews_from'] else None
     daily_at=daily['renews_from']+timedelta(hours=24) if daily['renews_from'] else None
-    security_limited=bool(daily_limit and daily['used']>=daily_limit and row['used']<limit)
-    return VerifyQuotaResponse(plan=plan['code'],limit=limit,window_hours=hours,
-        remaining=max(0,limit-row['used']) if not security_limited else 0,
+    security_limited=bool(daily_limit and daily['used']>=daily_limit and remaining!=0)
+    return VerifyQuotaResponse(plan=plan['code'],limit=limit,window_hours=hours if limit is not None else None,
+        remaining=0 if security_limited else remaining,
         security_limited=security_limited,
-        next_available_at=max((v for v in (monthly_at,daily_at) if v),default=None))
+        next_available_at=max((v for v in (commercial_at,daily_at) if v),default=None))
 
 
 def verify_security_actor(principal,visitor_id):
@@ -609,7 +615,7 @@ def verify_security_actor(principal,visitor_id):
 
 
 def minute_quota(c,available,actor):
-    if available.remaining is None:
+    if available.unlimited_reason:
         return available
     row=c.execute('''SELECT count(*) AS used,(array_agg(created_at ORDER BY created_at DESC))[10] AS renews_from
       FROM verify_security_consultations WHERE actor_hash=%s AND created_at>clock_timestamp()-interval '1 minute' ''',(actor,)).fetchone()
@@ -707,7 +713,7 @@ def subscription_verify_consultation(authorization,visitor_id,payload,*,anonymou
             plan=internal_verify_plan(c)
             reason=verify_exemption(c,principal)
             actor=verify_security_actor(principal,visitor_id)
-            require_available(minute_quota(c,VerifyQuotaResponse(plan=plan['code'],remaining=None if reason else 1),actor))
+            require_available(minute_quota(c,VerifyQuotaResponse(plan=plan['code'],unlimited_reason=reason),actor))
             with workspace.verify_cursor(c,principal) as cur:
                 require_available(quota(cur,principal.user_id,plan,internal=True,reason=reason))
                 analysis=analyze_email_risk(EmailAnalysisRequest(sender=payload.sender,subject=payload.subject,body=payload.content,

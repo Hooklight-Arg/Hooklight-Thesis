@@ -27,7 +27,8 @@ def load_subscriber_usage(connection, days=30):
             CASE WHEN s.active AND s.plan_code IS NOT NULL THEN
                 CASE WHEN hooklight_platform_role(s.user_id)='platform_admin' THEN 'administration'
                      WHEN hooklight_platform_role(s.user_id) IS NOT NULL AND u.unlimited_product_usage THEN 'configured'
-                     WHEN s.evaluation THEN 'evaluation' END
+                     WHEN s.evaluation THEN 'evaluation'
+                     WHEN p.verify_limit IS NULL THEN 'plan' END
             END AS unlimited_reason,
             COALESCE(NULLIF(NULLIF(trim(u.display_name),''),u.email),o.name) AS name, u.email, o.industry, o.cuit,
             COALESCE(products.codes,ARRAY[]::text[]) AS products,

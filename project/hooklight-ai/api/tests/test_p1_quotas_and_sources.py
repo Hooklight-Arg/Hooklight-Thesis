@@ -6,8 +6,65 @@ import pytest
 from fastapi import HTTPException
 from pydantic import ValidationError
 
-from app.entitlements import quota,require_available,ProductInput
+from app.entitlements import minute_quota, quota, require_available, ProductInput
+from app.verify_usage import organization_verify_quotas
 from app.research_v2 import PublicSource
+
+
+@pytest.mark.parametrize(('code', 'daily_limit'), [('plus', 20), ('pro', 100), ('clients', 100)])
+def test_paid_verify_without_commercial_quota_still_checks_daily_limit(code, daily_limit):
+    now = datetime.now(timezone.utc)
+    plan = dict(code=code, verify_limit=None, verify_window_hours=720, verify_daily_limit=daily_limit)
+    person_hash = None if code == 'plus' else 'member'
+    connection = Mock()
+    connection.execute.return_value.fetchone.side_effect = [
+        {'used': daily_limit - 1, 'renews_from': None},
+        {'used': daily_limit, 'renews_from': now - timedelta(hours=2)},
+    ]
+
+    available = quota(connection, 'subscriber', plan, person_hash=person_hash)
+    assert (available.limit, available.window_hours, available.remaining) == (None, None, None)
+    assert not available.security_limited
+    require_available(available)
+
+    blocked = quota(connection, 'subscriber', plan, person_hash=person_hash)
+    assert blocked.limit is None
+    assert blocked.remaining == 0
+    assert blocked.security_limited
+    assert blocked.next_available_at == now + timedelta(hours=22)
+    with pytest.raises(HTTPException) as caught:
+        require_available(blocked)
+    assert caught.value.status_code == 429
+    assert int(caught.value.headers['Retry-After']) > 0
+    expected_params = (daily_limit, 'subscriber') + ((person_hash,) if person_hash else ())
+    assert connection.execute.call_count == 2
+    for query, params in (call.args for call in connection.execute.call_args_list):
+        assert "interval '24 hours'" in query.as_string()
+        assert params == expected_params
+
+
+def test_paid_verify_keeps_minute_limit_and_respects_explicit_exemption():
+    now = datetime.now(timezone.utc)
+    plan = dict(code='plus', verify_limit=None, verify_window_hours=720, verify_daily_limit=20)
+    connection = Mock()
+    connection.execute.return_value.fetchone.side_effect = [
+        {'used': 10, 'renews_from': None},
+        {'used': 10, 'renews_from': now - timedelta(seconds=10)},
+    ]
+    available = quota(connection, 'subscriber', plan)
+    blocked = minute_quota(connection, available, 'actor')
+    assert blocked.remaining == 0
+    assert blocked.security_limited
+    assert blocked.next_available_at == now + timedelta(seconds=50)
+    exempt = quota(connection, 'subscriber', plan, reason='evaluation')
+    assert minute_quota(connection, exempt, 'actor') is exempt
+    assert connection.execute.call_count == 2
+
+
+def test_organization_usage_skips_commercial_thresholds_for_unlimited_plans():
+    connection = Mock()
+    assert organization_verify_quotas(connection, {'account': {'verify_limit': None}}) == {}
+    connection.execute.assert_not_called()
 
 
 def test_monthly_and_daily_quota_wait_for_both_windows():

@@ -5,6 +5,7 @@ from .academy_repository import learning_subject_hash
 
 def organization_verify_quotas(connection, accounts):
     """Return the peak usage per subscriber without exposing a person's identity."""
+    accounts = {account: plan for account, plan in accounts.items() if plan['verify_limit'] is not None}
     if not accounts:
         return {}
     members = connection.execute('''
