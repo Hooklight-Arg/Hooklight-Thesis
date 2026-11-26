@@ -1,0 +1,224 @@
+{
+  "estados_migracion": {
+    "antes": {
+      "clients": {
+        "verify_limit": 30,
+        "verify_window_hours": 720,
+        "verify_daily_limit": 100,
+        "revision": 5
+      },
+      "free": {
+        "verify_limit": 3,
+        "verify_window_hours": 168,
+        "verify_daily_limit": null,
+        "revision": 7
+      },
+      "plus": {
+        "verify_limit": 30,
+        "verify_window_hours": 720,
+        "verify_daily_limit": 20,
+        "revision": 5
+      },
+      "pro": {
+        "verify_limit": 30,
+        "verify_window_hours": 720,
+        "verify_daily_limit": 100,
+        "revision": 5
+      }
+    },
+    "aplicada": {
+      "clients": {
+        "verify_limit": null,
+        "verify_window_hours": 720,
+        "verify_daily_limit": 100,
+        "revision": 6
+      },
+      "free": {
+        "verify_limit": 3,
+        "verify_window_hours": 168,
+        "verify_daily_limit": null,
+        "revision": 7
+      },
+      "plus": {
+        "verify_limit": null,
+        "verify_window_hours": 720,
+        "verify_daily_limit": 20,
+        "revision": 6
+      },
+      "pro": {
+        "verify_limit": null,
+        "verify_window_hours": 720,
+        "verify_daily_limit": 100,
+        "revision": 6
+      }
+    },
+    "revertida": {
+      "clients": {
+        "verify_limit": 30,
+        "verify_window_hours": 720,
+        "verify_daily_limit": 100,
+        "revision": 7
+      },
+      "free": {
+        "verify_limit": 3,
+        "verify_window_hours": 168,
+        "verify_daily_limit": null,
+        "revision": 7
+      },
+      "plus": {
+        "verify_limit": 30,
+        "verify_window_hours": 720,
+        "verify_daily_limit": 20,
+        "revision": 7
+      },
+      "pro": {
+        "verify_limit": 30,
+        "verify_window_hours": 720,
+        "verify_daily_limit": 100,
+        "revision": 7
+      }
+    },
+    "reaplicada": {
+      "clients": {
+        "verify_limit": null,
+        "verify_window_hours": 720,
+        "verify_daily_limit": 100,
+        "revision": 8
+      },
+      "free": {
+        "verify_limit": 3,
+        "verify_window_hours": 168,
+        "verify_daily_limit": null,
+        "revision": 7
+      },
+      "plus": {
+        "verify_limit": null,
+        "verify_window_hours": 720,
+        "verify_daily_limit": 20,
+        "revision": 8
+      },
+      "pro": {
+        "verify_limit": null,
+        "verify_window_hours": 720,
+        "verify_daily_limit": 100,
+        "revision": 8
+      }
+    }
+  },
+  "cuotas_en_postgres": {
+    "plus": {
+      "antes_de_alcanzar_el_tope": {
+        "limit": null,
+        "window_hours": null,
+        "plan": "plus",
+        "remaining": null,
+        "unlimited_reason": null,
+        "plus_expires_at": null,
+        "next_available_at": null,
+        "security_limited": false
+      },
+      "al_alcanzar_el_tope": {
+        "limit": null,
+        "window_hours": null,
+        "plan": "plus",
+        "remaining": 0,
+        "unlimited_reason": null,
+        "plus_expires_at": null,
+        "next_available_at": "2026-11-27T14:24:39.154663-03:00",
+        "security_limited": true
+      },
+      "http_al_alcanzar_el_tope": 429,
+      "otra_persona_de_la_organizacion": null
+    },
+    "pro": {
+      "antes_de_alcanzar_el_tope": {
+        "limit": null,
+        "window_hours": null,
+        "plan": "pro",
+        "remaining": null,
+        "unlimited_reason": null,
+        "plus_expires_at": null,
+        "next_available_at": null,
+        "security_limited": false
+      },
+      "al_alcanzar_el_tope": {
+        "limit": null,
+        "window_hours": null,
+        "plan": "pro",
+        "remaining": 0,
+        "unlimited_reason": null,
+        "plus_expires_at": null,
+        "next_available_at": "2026-11-27T14:24:39.154663-03:00",
+        "security_limited": true
+      },
+      "http_al_alcanzar_el_tope": 429,
+      "otra_persona_de_la_organizacion": {
+        "limit": null,
+        "window_hours": null,
+        "plan": "pro",
+        "remaining": null,
+        "unlimited_reason": null,
+        "plus_expires_at": null,
+        "next_available_at": null,
+        "security_limited": false
+      }
+    },
+    "clients": {
+      "antes_de_alcanzar_el_tope": {
+        "limit": null,
+        "window_hours": null,
+        "plan": "clients",
+        "remaining": null,
+        "unlimited_reason": null,
+        "plus_expires_at": null,
+        "next_available_at": null,
+        "security_limited": false
+      },
+      "al_alcanzar_el_tope": {
+        "limit": null,
+        "window_hours": null,
+        "plan": "clients",
+        "remaining": 0,
+        "unlimited_reason": null,
+        "plus_expires_at": null,
+        "next_available_at": "2026-11-27T14:24:39.154663-03:00",
+        "security_limited": true
+      },
+      "http_al_alcanzar_el_tope": 429,
+      "otra_persona_de_la_organizacion": {
+        "limit": null,
+        "window_hours": null,
+        "plan": "clients",
+        "remaining": null,
+        "unlimited_reason": null,
+        "plus_expires_at": null,
+        "next_available_at": null,
+        "security_limited": false
+      }
+    },
+    "free": {
+      "antes_de_alcanzar_el_tope": {
+        "limit": 3,
+        "window_hours": 168,
+        "plan": "free",
+        "remaining": 3,
+        "unlimited_reason": null,
+        "plus_expires_at": null,
+        "next_available_at": null,
+        "security_limited": false
+      },
+      "al_alcanzar_el_tope": {
+        "limit": 3,
+        "window_hours": 168,
+        "plan": "free",
+        "remaining": 0,
+        "unlimited_reason": null,
+        "plus_expires_at": null,
+        "next_available_at": "2026-12-03T14:24:39.154663-03:00",
+        "security_limited": false
+      },
+      "http_al_alcanzar_el_tope": 429,
+      "otra_persona_de_la_organizacion": null
+    }
+  }
+}
