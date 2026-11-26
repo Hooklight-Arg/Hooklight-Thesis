@@ -17,6 +17,7 @@ from psycopg.rows import dict_row, tuple_row
 from pydantic import EmailStr, Field, SecretStr
 
 from .admin_audit import connect
+from .account_mail import mail_enabled, send_account_link
 from .auth_repository import _context
 from .client_report import report_logo
 from .domain_contracts import Contract
@@ -28,7 +29,8 @@ from .runtime_config import local_login_enabled, tracking_base_url
 from .verify_repository import content_hash
 
 STATIC = Path(__file__).with_name('static')
-PANEL = Literal['partner','operator']
+PANEL = Literal['partner','operator','account']
+PUBLIC_EMAIL_ISSUER = 'hooklight-self-service-email'
 OPERATOR_ROLES = {'platform_admin','campaign_manager','approver','analyst'}
 PARTNER_ROLES = {'partner_admin','partner_manager','partner_analyst','platform_admin'}
 CONFIRMATION = 'Si existe una cuenta asociada a ese correo, vas a recibir un enlace para crear una contraseña nueva.'
@@ -59,6 +61,7 @@ class RecoveryAccessFilter(logging.Filter):
         if isinstance(record.args, tuple) and len(record.args) == 5:
             address, method, path, protocol, status = record.args
             path = re.sub(r'/(partner|operator)/recupero/[^?\s]+',r'/\1/recupero/[oculto]',path)
+            path = re.sub(r'(/v1/auth/account/oauth/[^/?\s]+/callback)\?[^\s]+',r'\1?[oculto]',path)
             record.args = (address,method,path,protocol,status)
         return True
 
@@ -87,12 +90,15 @@ def digest(token):
     return hashlib.sha256(token.encode('ascii')).digest()
 
 
-def enabled():
-    if not local_login_enabled():
+def enabled(panel):
+    if not (mail_enabled() if panel == 'account' else local_login_enabled()):
         raise HTTPException(404,'Recupero no disponible en este entorno.')
 
 
 def eligible(c, user, panel):
+    if panel == 'account':
+        from .entitlements import personal_membership_in_connection
+        return personal_membership_in_connection(c,user['id'],user['email'])
     # Identity resolution shares the authentication context, including current
     # memberships. It expects tuple rows; the other SQL uses named fields.
     c.row_factory, previous = tuple_row, c.row_factory
@@ -127,9 +133,11 @@ def increment(c, namespace, key):
 
 
 def audit(c, user, membership, panel, action):
-    organization_id = membership.organization_id or c.execute(
-        'SELECT organization_id FROM hooklight_operator_organizations(%s,true) LIMIT 1',
-        (user['id'],)).fetchone()
+    organization_id = membership.organization_id
+    if not organization_id and panel != 'account':
+        organization_id = c.execute(
+            'SELECT organization_id FROM hooklight_operator_organizations(%s,true) LIMIT 1',
+            (user['id'],)).fetchone()
     if isinstance(organization_id,dict):
         organization_id = organization_id['organization_id']
     import json
@@ -146,6 +154,10 @@ def audit(c, user, membership, panel, action):
 
 
 def send(panel, email, token):
+    if panel == 'account':
+        send_account_link(email, fragment='account-reset', token=token, subject='Recuperá tu contraseña de Hooklight',
+                          instruction='Abrí este enlace para crear una contraseña nueva.')
+        return
     url = html.escape(f'{tracking_base_url()}/{panel}/recupero#token={token}',quote=True)
     name = 'Partner' if panel == 'partner' else 'Panel operativo'
     logo, _ = report_logo()
@@ -161,15 +173,20 @@ def send(panel, email, token):
         html_body=message),os.environ.get('HOOKLIGHT_LOCAL_TRANSPORT_TOKEN'))
 
 
+def issuer_for(panel):
+    return PUBLIC_EMAIL_ISSUER if panel == 'account' else 'hooklight-local'
+
+
 def request_in_background(panel, email, ip):
     try:
         with database() as c:
             c.execute("DELETE FROM password_recovery_tokens WHERE expires_at<now()-interval '1 day'")
             c.execute("DELETE FROM password_recovery_limits WHERE window_start<now()-interval '1 day'")
-            if increment(c,'ip',ip)>8 or increment(c,'email',email)>3:
+            namespace = 'account-' if panel == 'account' else ''
+            if increment(c,namespace+'ip',ip)>8 or increment(c,namespace+'email',email)>3:
                 return
             user = c.execute("""SELECT id,email,local_password_changed_at FROM app_users WHERE lower(email)=%s
-              AND is_active AND oidc_issuer='hooklight-local' AND local_password_hash IS NOT NULL FOR UPDATE""",(email,)).fetchone()
+              AND is_active AND oidc_issuer=%s AND local_password_hash IS NOT NULL FOR UPDATE""",(email,issuer_for(panel))).fetchone()
             membership = eligible(c,user,panel) if user else None
             if not membership:
                 return
@@ -184,7 +201,7 @@ def request_in_background(panel, email, ip):
 
 @router.post('/v1/password-recovery/{panel}/request')
 def request_link(panel: PANEL, payload: RequestInput, request: Request, response: Response, tasks: BackgroundTasks):
-    enabled()
+    enabled(panel)
     response.headers.update(HEADERS)
     tasks.add_task(request_in_background,panel,str(payload.email).lower(),client_identifier(request))
     return {'message':CONFIRMATION}
@@ -194,13 +211,13 @@ def active_token(c, panel, token):
     return c.execute("""SELECT u.id,u.email,u.local_password_hash FROM password_recovery_tokens r
       JOIN app_users u ON u.id=r.user_id
       WHERE r.digest=%s AND r.panel=%s AND r.used_at IS NULL AND r.expires_at>clock_timestamp()
-        AND u.is_active AND u.oidc_issuer='hooklight-local' AND u.local_password_hash IS NOT NULL
-        AND u.local_password_changed_at IS NOT DISTINCT FROM r.credential_stamp""",(digest(token),panel)).fetchone()
+        AND u.is_active AND u.oidc_issuer=%s AND u.local_password_hash IS NOT NULL
+        AND u.local_password_changed_at IS NOT DISTINCT FROM r.credential_stamp""",(digest(token),panel,issuer_for(panel))).fetchone()
 
 
 @router.post('/v1/password-recovery/{panel}/check')
 def check(panel: PANEL, payload: TokenInput, response: Response):
-    enabled()
+    enabled(panel)
     response.headers.update(HEADERS)
     with database() as c:
         if not active_token(c,panel,payload.token):
@@ -210,7 +227,7 @@ def check(panel: PANEL, payload: TokenInput, response: Response):
 
 @router.post('/v1/password-recovery/{panel}/change')
 def change(panel: PANEL, payload: ChangeInput, request: Request, response: Response):
-    enabled()
+    enabled(panel)
     limit_reset(request)
     response.headers.update(HEADERS)
     new = payload.new_password.get_secret_value()
@@ -241,7 +258,9 @@ def change(panel: PANEL, payload: ChangeInput, request: Request, response: Respo
 @router.get('/{panel}/recupero',include_in_schema=False)
 @router.get('/{panel}/recupero/{token}',include_in_schema=False)
 def recovery_page(panel: PANEL, token: str | None = None):
-    enabled()
+    if panel == 'account':
+        raise HTTPException(404)
+    enabled(panel)
     return FileResponse(STATIC/'password-recovery.html',headers=HEADERS)
 
 

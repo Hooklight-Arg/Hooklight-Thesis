@@ -72,7 +72,12 @@ def configured_extension_origins() -> list[str]:
 
 
 def configured_cors_origins() -> list[str]:
+    from .account_mail import site_origin
+
     origins = set(configured_extension_origins())
+    origin = site_origin()
+    if origin:
+        origins.add(origin)
     origins.update(value.strip() for value in os.getenv("HOOKLIGHT_WEB_ORIGINS", "").split(",") if value.strip())
     if is_local_environment():
         origins.update({"http://127.0.0.1:8765", "http://localhost:8765"})
@@ -374,7 +379,7 @@ def issue_access_token(
         "iat": now,
         "exp": now + (lifetime or _token_lifetime_seconds(token_kind=token_kind)),
     }
-    if is_local_environment() and token_kind=='user':
+    if token_kind == 'user' and (is_local_environment() or claims['context'] == 'personal'):
         claims['credential_stamp']=_credential_stamp(membership.user_id)
     header = {"alg": "HS256", "typ": "JWT"}
     encoded_header = _base64url(json.dumps(header, separators=(",", ":")).encode("utf-8"))
@@ -427,7 +432,7 @@ def verify_access_token(token: str, *, check_credential_stamp: bool = True) -> A
     if any(not isinstance(claims.get(name), str) or not claims[name] for name in required_claims):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Access token is invalid")
 
-    if check_credential_stamp and is_local_environment() and token_kind=='user':
+    if check_credential_stamp and token_kind == 'user' and (is_local_environment() or personal_context):
         stamp=_credential_stamp(claims['sub'])
         if claims.get('credential_stamp')!=stamp:
             # Legacy sessions are allowed only if issued after the credential's last change.

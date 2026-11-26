@@ -334,6 +334,8 @@ from .intake_drafts import router as intake_drafts_router
 app.include_router(intake_drafts_router)
 from .password_recovery import router as password_recovery_router
 app.include_router(password_recovery_router)
+from .self_service import router as self_service_router
+app.include_router(self_service_router)
 from .partner_account import router as partner_account_router
 app.include_router(partner_account_router)
 from .operator_account import router as operator_account_router

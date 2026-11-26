@@ -9,3 +9,4 @@ WeasyPrint==70.0
 Jinja2==3.1.6
 Pillow==12.3.0
 tzdata==2025.2
+PyJWT[crypto]==2.12.1

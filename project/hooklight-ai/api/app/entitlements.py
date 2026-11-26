@@ -565,6 +565,17 @@ def verify_subject(c,principal,visitor_id):
     if not enabled: raise HTTPException(403,'Verificación Gratis no disponible.')
     return visitor_hash(visitor_id),plan
 
+
+def anonymous_trial_quota(c, subject):
+    used = c.execute('SELECT 1 FROM verify_consultations WHERE visitor_hash=%s LIMIT 1', (subject,)).fetchone()
+    return VerifyQuotaResponse(plan='free', limit=1, remaining=0 if used else 1)
+
+
+def subscriber_or_trial_quota(c, principal, subject, plan, *, reason, person_hash):
+    if principal is None:
+        return anonymous_trial_quota(c, subject)
+    return quota(c, subject, plan, reason=reason, person_hash=person_hash)
+
 def quota(c,subject,plan,*,internal=False,reason=None,person_hash=None):
     if reason:
         return VerifyQuotaResponse(plan=plan['code'],remaining=None,unlimited_reason=reason)
@@ -644,6 +655,8 @@ def internal_verify_plan(c):
 
 def require_available(available):
     if available.remaining==0:
+        if available.next_available_at is None:
+            raise HTTPException(429, 'Ya usaste la consulta sin cuenta. Registrate para seguir usando Verify.')
         from datetime import datetime, timezone
         retry=max(1,int((available.next_available_at-datetime.now(timezone.utc)).total_seconds())+1)
         when=available.next_available_at.astimezone(ZoneInfo('America/Argentina/Buenos_Aires')).strftime('%d/%m/%Y a las %H:%M:%S')
@@ -665,7 +678,7 @@ def subscription_verify_quota(authorization,visitor_id,*,anonymous_ip=None):
             return minute_quota(c,available,verify_security_actor(principal,visitor_id))
         subject,plan=verify_subject(c,principal,visitor_id)
         person_hash=learning_subject_hash(principal.user_id) if principal and principal.organization_id else None
-        available=quota(c,subject,plan,reason=reason,person_hash=person_hash)
+        available=subscriber_or_trial_quota(c,principal,subject,plan,reason=reason,person_hash=person_hash)
         return anonymous_ip_quota(c,minute_quota(c,available,verify_security_actor(principal,visitor_id)),ip_actor)
 
 def subscription_verify_consultation(authorization,visitor_id,payload,*,anonymous_ip=None):
@@ -723,7 +736,7 @@ def subscription_verify_consultation(authorization,visitor_id,payload,*,anonymou
             subject=content_hash('exempt-operator',principal.user_id,subject)
         c.execute('INSERT INTO verify_accounts(visitor_hash) VALUES(%s) ON CONFLICT DO NOTHING',(subject,))
         c.execute('SELECT visitor_hash FROM verify_accounts WHERE visitor_hash=%s FOR UPDATE',(subject,))
-        available=quota(c,subject,plan,reason=reason,person_hash=person_hash)
+        available=subscriber_or_trial_quota(c,principal,subject,plan,reason=reason,person_hash=person_hash)
         require_available(anonymous_ip_quota(c,minute_quota(c,available,actor),ip_actor))
         analysis=analyze_email_risk(EmailAnalysisRequest(sender=payload.sender,subject=payload.subject,body=payload.content,
             links=payload.links,attachments=payload.attachment_names,
@@ -735,7 +748,7 @@ def subscription_verify_consultation(authorization,visitor_id,payload,*,anonymou
             json.dumps([r.code for r in analysis.reasons]),content_hash(payload.sender,payload.subject,payload.content,*payload.links,*payload.attachment_names,*fingerprint_metadata(payload)),analysis.model_dump_json(),learning_hash))
         record_verify_security(c,actor,cid,reason)
         record_anonymous_ip(c,ip_actor,cid)
-        available=quota(c,subject,plan,reason=reason,person_hash=person_hash)
+        available=subscriber_or_trial_quota(c,principal,subject,plan,reason=reason,person_hash=person_hash)
         return VerifyConsultationResponse(consultation_id=cid,analysis=analysis,
             quota=anonymous_ip_quota(c,minute_quota(c,available,actor),ip_actor))
 
