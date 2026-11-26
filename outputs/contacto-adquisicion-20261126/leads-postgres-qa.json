@@ -1,0 +1,42 @@
+[
+  {
+    "name": "Contacto QA",
+    "email": "contacto-qa@example.com",
+    "need": "plus",
+    "pro_size": null,
+    "message": "Hola, quiero contratar el plan Plus para uso personal. Me gustaría conocer los pasos para empezar. Quiero coordinar una demostración.",
+    "privacy_accepted": true,
+    "delivery_status": "sent",
+    "delivered_at": "2026-11-26 17:58:13.308460-03:00"
+  },
+  {
+    "name": "Persona Contacto QA",
+    "email": "persona-contacto-qa@example.com",
+    "need": "pro",
+    "pro_size": 135,
+    "message": "Hola, quiero contratar el plan Pro para mi organización. El tamaño seleccionado es de 135 personas. Quiero coordinar una demostración.",
+    "privacy_accepted": true,
+    "delivery_status": "sent",
+    "delivered_at": "2026-11-26 17:58:23.671575-03:00"
+  },
+  {
+    "name": "Contacto QA",
+    "email": "contacto-qa@example.com",
+    "need": "partner_reseller",
+    "pro_size": null,
+    "message": "Hola, quiero sumarme como Partner Revendedor y gestionar Hooklight para mis clientes. Me gustaría conocer los pasos para empezar. Quiero coordinar una demostración.",
+    "privacy_accepted": true,
+    "delivery_status": "sent",
+    "delivered_at": "2026-11-26 17:58:28.795632-03:00"
+  },
+  {
+    "name": "Contacto QA",
+    "email": "contacto-qa@example.com",
+    "need": "guard",
+    "pro_size": null,
+    "message": "Hola, quiero contratar Guard como producto suelto para Gmail. Me gustaría conocer los pasos para empezar. Quiero coordinar una demostración.",
+    "privacy_accepted": true,
+    "delivery_status": "sent",
+    "delivered_at": "2026-11-26 17:58:36.930885-03:00"
+  }
+]

@@ -1,0 +1,1 @@
+API y SMTP de QA detenidos. PostgreSQL de QA detenido; datos conservados en outputs. Sin contenedores, redes ni volúmenes de contacto creados en Docker.

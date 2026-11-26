@@ -1,0 +1,6 @@
+{
+  "honeypot_http": 400,
+  "limite_por_ip_http": 429,
+  "retry_after": "3551",
+  "xff_falso_no_evade": true
+}
