@@ -204,7 +204,7 @@ if (themeToggle) {
 }
 
 var revealTargets = document.querySelectorAll(
-  ".solutions-heading, .solutions-carousel, .plans-heading, .plans-grid, .security-layout, .faq-heading, .faq-list, .contact-layout"
+  ".solutions-heading, .solutions-carousel, .plans-heading, .security-layout, .faq-heading, .faq-list, .contact-layout"
 );
 
 if ("IntersectionObserver" in window) {
@@ -223,7 +223,7 @@ if ("IntersectionObserver" in window) {
 }
 
 var interactiveSurfaces = Array.from(document.querySelectorAll(
-  ".hero-video-shell, .plan-card, .solution-card, .security-list article, .contact-form"
+  ".hero-video-shell, .solution-card, .security-list article, .contact-form"
 ));
 var supportsPointerEffects = window.matchMedia("(hover: hover) and (pointer: fine)");
 

@@ -5,7 +5,6 @@
   background-image: linear-gradient(92deg, #994410 0%, #096d57 68%);
 }
 .plans-section .eyebrow, .security-section .eyebrow, .contact-section .eyebrow { color: var(--hl-aqua-bright); }
-.plans-note { color: #edf6ff; }
 .detail-video-description { color: var(--hl-muted); }
 .detail-video-description p {
   padding: 10px 12px;
@@ -15,9 +14,8 @@
 }
 .verify-form :is(input, textarea)::placeholder { color: var(--hl-muted); opacity: 1; }
 
-.plans-heading, .plans-heading > p:last-child, .faq-heading,
+.faq-heading,
 .security-copy > p:not(.eyebrow), .contact-copy > p:not(.eyebrow) { max-width: none; }
-.plans-heading > p:last-child { white-space: normal; }
 .contact-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
 .contact-copy > p:not(.eyebrow) { margin: 12px 0 0; }
 .contact-consent { display: grid; gap: 7px; }
@@ -43,37 +41,58 @@
 .verify-quota[hidden], .contact-form [hidden] { display: none !important; }
 
 .plan-comparison {
-  margin-top: 20px;
-  border: 1px solid #83a9cf;
-  border-radius: 16px;
+  margin-top: 12px;
+  border: 1px solid var(--plan-border);
+  border-radius: 14px;
   color: #eaf3ff;
-  background: #102c4d;
+  background: #10222f;
 }
+.plan-products { margin-top: 20px; }
 .plan-comparison summary {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  padding: 13px 17px;
+  padding: 12px 17px;
+  border-radius: inherit;
+  font-size: 17px;
   font-weight: 700;
   cursor: pointer;
 }
+.plan-comparison summary:hover { background: #1c3745; }
+.plan-comparison summary span { color: #78d9bb; }
 .plan-comparison[open] summary span { transform: rotate(180deg); }
 .plan-comparison-scroll { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
-.plan-comparison-scroll table { width: 100%; min-width: 700px; border-collapse: separate; border-spacing: 0; }
+.plan-comparison-scroll table { width: 100%; min-width: 800px; border-collapse: separate; border-spacing: 0; }
 .plan-comparison-scroll th, .plan-comparison-scroll td {
-  padding: 9px 12px;
-  border-top: 1px solid #44688e;
+  padding: 10px 13px;
+  border-top: 1px solid var(--plan-border);
   text-align: left;
   vertical-align: top;
 }
-.plan-comparison-scroll td, .plan-comparison-scroll tbody th { font-size: 15px; }
-.plan-comparison-scroll th:first-child { position: sticky; left: 0; z-index: 1; background: #102c4d; }
-.plan-card li[data-verify-plan] {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 3px 8px;
+.plan-comparison-scroll th, .plan-comparison-scroll td { font-size: 15px; }
+.plan-comparison-scroll :is(thead th:first-child, th[scope="row"]) { width: 128px; position: sticky; left: 0; z-index: 1; background: #10222f; }
+.plan-comparison-scroll :is(.plan-comparison-pro, tbody td:nth-child(4)) { background: #143832; }
+.plan-comparison-scroll .plan-comparison-group th { color: #bcefdc; background: #1c3340; }
+.plan-comparison-badge { display: block; margin-top: 2px; color: #a0f3d5; font-size: 12px; white-space: nowrap; }
+
+.plan-products-content { padding: 0 16px 16px; }
+.plan-products-content > p { margin: 0 0 14px; color: var(--plan-muted); font-size: 15px; }
+.plan-products-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.plan-product {
+  padding: 15px;
+  border-radius: 12px;
+  background: #142b3b;
 }
-.plan-card li[data-verify-plan] small { grid-column: 2; }
+.plan-product h3 { font-size: 19px; }
+.plan-product p { margin: 8px 0 0; color: var(--plan-muted); font-size: 15px; }
+.plan-product .plan-product-price { margin: 8px 0 12px; color: #fff; font: 700 22px/1.2 "Space Grotesk", sans-serif; }
+.plan-product-price small { color: var(--plan-muted); font: 400 14px "Source Sans 3", sans-serif; }
+@media (max-width: 820px) {
+  .plan-products-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 510px) {
+  .plan-products-grid { grid-template-columns: minmax(0, 1fr); }
+}
 
 .public-guides, .public-article { padding-block: clamp(42px, 6vw, 80px); }
 .public-guides h2, .public-article h2 {

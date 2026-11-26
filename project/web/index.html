@@ -10,10 +10,10 @@
 
 
 
-  <link rel="stylesheet" href="hooklight-website.css?v=20261126-modelo">
+  <link rel="stylesheet" href="hooklight-website.css?v=20261126-planes">
   <link rel="stylesheet" href="product-plan-access.css?v=20261126-cuentas">
   <link rel="stylesheet" href="/fonts.css?v=20261119-2c">
-  <link rel="stylesheet" href="/public-content.css?v=20261119-2c">
+  <link rel="stylesheet" href="/public-content.css?v=20261126-planes">
   <link rel="canonical" href="https://hooklight.org/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="es_AR">
@@ -211,116 +211,180 @@
       <div class="section-shell">
         <div class="section-heading plans-heading">
           <p class="eyebrow eyebrow-dark"><span></span> Planes Hooklight</p>
-          <h2 id="plans-title">Protección clara para cada etapa</h2>
-          <p>Empezá gratis, sumá más acompañamiento cuando lo necesites o llevá Hooklight a tu empresa y a tus propios clientes.</p>
+          <h2 id="plans-title">Protegé a todo tu equipo</h2>
+          <p id="plans-subtitle">Medí el riesgo humano, capacitá a tu equipo y mejorá con ejercicios autorizados.</p>
         </div>
 
-        <div class="plans-grid">
-          <article class="plan-card plan-card-free" id="plan-gratis">
-            <div class="plan-name-row">
-              <p class="plan-tier">Gratis</p>
-              <span class="plan-audience">Personas</span>
-            </div>
-            <h3>Empezá a verificar</h3>
-            <p class="plan-description">Para resolver una primera duda y reconocer señales sospechosas antes de actuar.</p>
-            <div class="plan-price-block">
-              <p class="plan-price"><span class="plan-price-main" data-plan-price="free">USD 0</span></p>
-              <p class="plan-billing">Para siempre</p>
-            </div>
-            <ul>
-              <li data-verify-plan="free"><span data-verify-label>Verify: 3 consultas por semana</span><small data-verify-window> · por persona · 7 días corridos</small></li>
-              <li data-guard-plan="free">Guard: revisá correos desde Gmail</li>
-              <li>Mensaje, correo, enlace o texto de un comprobante</li>
-              <li>Señales de riesgo explicadas</li>
-              <li>Sin pedir contraseñas ni códigos</li>
-            </ul>
-            <a class="plan-card-cta" href="soluciones/verify.html">Crear consulta gratis <span aria-hidden="true">→</span></a>
-          </article>
+        <div class="plans-tabs" role="tablist" aria-label="Público">
+          <button type="button" id="tab-personas" role="tab" aria-selected="false" aria-controls="planes-personas" tabindex="-1">Personas</button>
+          <button type="button" id="tab-empresas" role="tab" aria-selected="true" aria-controls="planes-empresas">Empresas</button>
+          <button type="button" id="tab-partners" role="tab" aria-selected="false" aria-controls="planes-partners" tabindex="-1">Partners</button>
+        </div>
 
-          <article class="plan-card plan-card-plus" id="plan-plus">
-            <div class="plan-name-row">
-              <p class="plan-tier">Plus</p>
-              <span class="plan-audience">Personas</span>
-            </div>
-            <h3>Más tranquilidad cada mes</h3>
-            <p class="plan-description">Para quienes reciben situaciones sospechosas con frecuencia y quieren acompañamiento continuo.</p>
-            <div class="plan-price-block">
-              <p class="plan-price"><span class="plan-price-main" data-plan-price="plus">USD 10</span></p>
-              <p class="plan-billing">Por mes</p>
-            </div>
-            <p class="plan-inherits">Todo lo de Gratis</p>
-            <ul>
-              <li data-verify-plan="plus"><span data-verify-label>Verify: 30 consultas por mes</span><small data-verify-window> · por persona · 30 días corridos</small></li>
-              <li data-guard-plan="plus">Guard: revisá correos desde Gmail</li>
-              <li>Controles para evitar usos abusivos</li>
-            </ul>
-            <a class="plan-card-cta" href="#contacto">Quiero Hooklight Plus <span aria-hidden="true">→</span></a>
-          </article>
+        <div id="planes-personas" role="tabpanel" aria-labelledby="tab-personas" hidden
+             data-title="Verificá antes de actuar"
+             data-subtitle="Empezá gratis y sumá más acompañamiento si recibís mensajes sospechosos con frecuencia.">
+          <div class="plans-grid">
+            <article class="plan-card" id="plan-gratis">
+              <div class="plan-name-row"><h3>Gratis</h3><span class="plan-audience" data-audience="personas">Personas</span></div>
+              <p class="plan-description">Para resolver una primera duda y reconocer señales sospechosas antes de actuar.</p>
+              <p class="plan-price"><span class="plan-price-main" data-plan-price="free">USD 0</span><span class="plan-billing">Para siempre</span></p>
+              <ul>
+                <li data-verify-plan="free" data-verify-label>Verify: 3 consultas por semana</li>
+                <li data-guard-plan="free">Guard: 3 revisiones por semana</li>
+                <li>Señales de riesgo explicadas en mensajes, correos y enlaces</li>
+              </ul>
+              <a class="plan-card-cta" href="#contacto">Quiero Gratis <span aria-hidden="true">→</span></a>
+            </article>
 
+            <article class="plan-card plan-card-plus" id="plan-plus">
+              <div class="plan-name-row"><h3>Plus</h3><span class="plan-audience" data-audience="personas">Personas</span></div>
+              <p class="plan-description">Más consultas de Verify y revisiones de correos desde Gmail.</p>
+              <p class="plan-price"><span class="plan-price-main" data-plan-price="plus">USD 10</span><span class="plan-billing">/ mes</span></p>
+              <ul>
+                <li data-verify-plan="plus" data-verify-label>Verify: 30 consultas por mes</li>
+                <li data-guard-plan="plus">Guard: sin tope comercial</li>
+                <li>Señales de riesgo explicadas en mensajes, correos y enlaces</li>
+              </ul>
+              <a class="plan-card-cta" href="#contacto">Quiero Plus <span aria-hidden="true">→</span></a>
+            </article>
+          </div>
+        </div>
+
+        <div id="planes-empresas" role="tabpanel" aria-labelledby="tab-empresas">
           <article class="plan-card plan-card-featured" id="plan-pro">
-            <div class="plan-name-row">
-              <p class="plan-tier">Pro</p>
-              <span class="plan-audience">Empresas</span>
+            <div class="plan-pro-quote" data-pro-quote>
+              <div class="plan-name-row">
+                <h3>Pro</h3><span class="plan-audience" data-audience="empresas">Empresas</span>
+              </div>
+              <p class="plan-price plan-quote-price">
+                <output id="pro-quote-value" class="plan-price-main" for="tramo-pro-10 tramo-pro-50 tramo-pro-100 tramo-pro-mas pro-size" aria-live="polite" aria-atomic="true" data-state="message">Cargando cotización…</output>
+              </p>
+              <p class="plan-billing">Precio mensual por equipo</p>
+              <fieldset class="plan-tramos">
+                <legend>Personas cubiertas</legend>
+                <div class="plan-tramo-options">
+                  <label><input id="tramo-pro-10" name="tramo-pro" type="radio" value="10" checked><span>≤10</span></label>
+                  <label><input id="tramo-pro-50" name="tramo-pro" type="radio" value="50"><span>11–50</span></label>
+                  <label><input id="tramo-pro-100" name="tramo-pro" type="radio" value="100"><span>51–100</span></label>
+                  <label><input id="tramo-pro-mas" name="tramo-pro" type="radio" value="101"><span>100+</span></label>
+                </div>
+              </fieldset>
+              <div class="plan-quote-size" hidden>
+                <label for="pro-size">Cantidad exacta (101 o más)</label>
+                <input id="pro-size" type="number" min="101" step="1" inputmode="numeric" value="101" aria-describedby="pro-quote-value">
+              </div>
+              <button class="plan-quote-retry" type="button" hidden>Volver a cotizar</button>
+              <a class="plan-card-cta" href="#contacto">Contratar Pro <span aria-hidden="true">→</span></a>
             </div>
-            <h3>Convertí cada clic en aprendizaje</h3>
-            <p class="plan-description">Para medir el riesgo humano, capacitar al equipo y mejorar con ejercicios autorizados.<span class="plan-guard-note">Guard queda en pausa mientras tu empresa realiza una simulación.</span></p>
-            <div class="plan-price-block">
-              <p class="plan-price"><span class="plan-price-main">USD 25</span></p>
-              <p class="plan-billing">Desde este valor por mes</p>
+            <div class="plan-pro-products">
+              <h4>Convertí cada clic en aprendizaje</h4>
+              <ul>
+                <li><span><span data-verify-plan="pro" data-verify-label>Verify: 30 consultas por mes</span> · por persona</span></li>
+                <li>Guard para Gmail, con pausa durante las simulaciones</li>
+                <li>Simulator con ejercicios autorizados por tu organización</li>
+                <li>Academy con capacitación según los riesgos detectados</li>
+                <li>Métricas del equipo, recomendaciones e informe final</li>
+              </ul>
             </div>
-            <form class="plan-quote" data-pro-quote>
-              <label for="pro-size">Personas cubiertas</label>
-              <div><input id="pro-size" name="personas" type="number" min="1" step="1" inputmode="numeric" required><button type="submit">Cotizar</button></div>
-              <output for="pro-size" aria-live="polite"></output>
-            </form>
-            <p class="plan-inherits">Todo lo de Plus para tu equipo</p>
-            <ul>
-              <li data-verify-plan="pro"><span data-verify-label>Verify: 30 consultas por mes</span><small data-verify-window> · por persona · 30 días corridos</small></li><li>Simulación de phishing controlada</li>
-              <li>Capacitación según riesgos detectados</li>
-              <li>Recomendaciones e informe final</li>
-            </ul>
-            <a class="plan-card-cta" href="#contacto">Solicitar propuesta Pro <span aria-hidden="true">→</span></a>
-          </article>
-
-          <article class="plan-card plan-card-clients" id="plan-clientes">
-            <div class="plan-name-row">
-              <p class="plan-tier">Partners</p>
-              <span class="plan-audience">Para consultoras y proveedores de tecnología</span>
-            </div>
-            <h3>Llevá Hooklight a tus clientes</h3>
-            <p class="plan-description">¿Atendés empresas? Ofreceles simulaciones de phishing con tu propio panel y sumá el resto de Hooklight a tu servicio.</p>
-            <div class="plan-price-block">
-              <p class="plan-price"><span class="plan-price-main plan-price-consult">A consultar</span></p>
-              <p class="plan-billing">En USD según el tamaño de cada empresa</p>
-            </div>
-            <ul>
-              <li>Un panel con la información de cada cliente por separado</li>
-              <li>Simulaciones para tus clientes, con su autorización</li>
-              <li>Informes con el nombre de tu empresa</li>
-              <li>Te acompañamos en cada paso</li>
-            </ul>
-            <a class="plan-card-cta" href="#contacto">Quiero ser partner <span aria-hidden="true">→</span></a>
           </article>
         </div>
+
+        <div id="planes-partners" role="tabpanel" aria-labelledby="tab-partners" hidden
+             data-title="Llevá Hooklight a tus clientes"
+             data-subtitle="Sumá prevención de phishing a tu propuesta como consultora o proveedor de servicios de tecnología.">
+          <div class="plans-grid" id="plan-clientes">
+            <article class="plan-card">
+              <div class="plan-name-row"><h3>Referido</h3><span class="plan-audience" data-audience="consultoras">Consultoras</span></div>
+              <p class="plan-description">Presentanos a las empresas que atendés. Hooklight acompaña a cada cliente en la contratación.</p>
+              <p class="plan-price"><span class="plan-price-main">30%</span><span class="plan-billing">de comisión · sin costo</span></p>
+              <ul><li>Comisión por contrataciones referidas</li><li>Acompañamiento de Hooklight</li></ul>
+              <a class="plan-card-cta" href="#contacto">Quiero ser referido <span aria-hidden="true">→</span></a>
+            </article>
+            <article class="plan-card plan-card-plus">
+              <div class="plan-name-row"><h3>Revendedor / MSSP</h3><span class="plan-audience" data-audience="consultoras">Consultoras</span></div>
+              <p class="plan-description">Ofrecé Hooklight a tu cartera y gestioná las simulaciones autorizadas desde tu panel.</p>
+              <p class="plan-price"><span class="plan-price-main">50%</span><span class="plan-billing">de comisión</span></p>
+              <ul>
+                <li>Consola Partner por USD 19 / mes</li>
+                <li>Datos separados por cliente e informes con tu marca</li>
+              </ul>
+              <a class="plan-card-cta" href="#contacto">Quiero ser revendedor <span aria-hidden="true">→</span></a>
+            </article>
+          </div>
+        </div>
+
+        <details class="plan-comparison plan-products" id="productos-sueltos">
+          <summary>¿Querés un solo producto? <span aria-hidden="true">▾</span></summary>
+          <div class="plan-products-content">
+            <p>Precios mensuales estimativos. Las opciones de Empresas corresponden a equipos de hasta 10 personas.</p>
+            <div class="plan-products-grid">
+              <article class="plan-product">
+                <div class="plan-name-row"><h3>Verify</h3><span class="plan-audience" data-audience="personas">Personas</span></div>
+                <p>15 consultas cada 30 días</p>
+                <p class="plan-product-price">USD 5 <small>/ mes</small></p>
+                <a class="plan-card-cta" href="#contacto">Quiero Verify <span aria-hidden="true">→</span></a>
+              </article>
+              <article class="plan-product">
+                <div class="plan-name-row"><h3>Guard</h3><span class="plan-audience" data-audience="personas">Personas</span></div>
+                <p>10 revisiones de correo al mes</p>
+                <p class="plan-product-price">USD 6 <small>/ mes</small></p>
+                <a class="plan-card-cta" href="#contacto">Quiero Guard <span aria-hidden="true">→</span></a>
+              </article>
+              <article class="plan-product">
+                <div class="plan-name-row"><h3>Verify</h3><span class="plan-audience" data-audience="empresas">Empresas</span></div>
+                <p>Verificación de mensajes y enlaces</p>
+                <p class="plan-product-price">USD 7 <small>/ mes</small></p>
+                <a class="plan-card-cta" href="#contacto">Quiero Verify <span aria-hidden="true">→</span></a>
+              </article>
+              <article class="plan-product">
+                <div class="plan-name-row"><h3>Guard</h3><span class="plan-audience" data-audience="empresas">Empresas</span></div>
+                <p>Revisión de correos desde Gmail</p>
+                <p class="plan-product-price">USD 7 <small>/ mes</small></p>
+                <a class="plan-card-cta" href="#contacto">Quiero Guard <span aria-hidden="true">→</span></a>
+              </article>
+              <article class="plan-product">
+                <div class="plan-name-row"><h3>Academy</h3><span class="plan-audience" data-audience="empresas">Empresas</span></div>
+                <p>Capacitación según el riesgo</p>
+                <p class="plan-product-price">USD 6 <small>/ mes</small></p>
+                <a class="plan-card-cta" href="#contacto">Quiero Academy <span aria-hidden="true">→</span></a>
+              </article>
+              <article class="plan-product">
+                <div class="plan-name-row"><h3>Simulator</h3><span class="plan-audience" data-audience="empresas">Empresas</span></div>
+                <p>Simulaciones controladas</p>
+                <p class="plan-product-price">USD 15 <small>/ mes</small></p>
+                <a class="plan-card-cta" href="#contacto">Quiero Simulator <span aria-hidden="true">→</span></a>
+              </article>
+            </div>
+          </div>
+        </details>
 
         <details class="plan-comparison" id="comparar-planes">
           <summary>Comparar planes <span aria-hidden="true">▾</span></summary>
           <div class="plan-comparison-scroll" role="region" aria-label="Comparación de planes" tabindex="0">
             <table>
-              <thead><tr><th scope="col">Incluye</th><th scope="col">Gratis</th><th scope="col">Plus</th><th scope="col">Pro</th><th scope="col">Partners</th></tr></thead>
+              <thead>
+                <tr><th scope="col">Incluye</th><th scope="col">Gratis</th><th scope="col">Plus</th><th scope="col" class="plan-comparison-pro">Pro <span class="plan-comparison-badge">★ Más elegido</span></th><th scope="col">Referido</th><th scope="col">Revendedor / MSSP</th></tr>
+              </thead>
               <tbody>
-                <tr><th scope="row">Verify</th><td data-verify-plan="free" data-verify-label data-verify-prefix="Verify">Verify: 3 consultas por semana</td><td data-verify-plan="plus" data-verify-label>Verify: 30 consultas por mes</td><td><span data-verify-plan="pro" data-verify-label>Verify: 30 consultas por mes</span><br>Por persona</td><td><span data-verify-plan="clients" data-verify-label>Verify: 30 consultas por mes</span><br>Por persona</td></tr>
-                <tr><th scope="row">Guard</th><td><span data-guard-plan="free">Incluido</span></td><td><span data-guard-plan="plus">Incluido</span></td><td><span role="img" aria-label="Incluido">✓</span> En pausa durante simulaciones</td><td><span role="img" aria-label="Incluido">✓</span> En pausa durante simulaciones</td></tr>
-                <tr><th scope="row">Academy</th><td><span role="img" aria-label="No incluido">—</span></td><td><span role="img" aria-label="No incluido">—</span></td><td><span role="img" aria-label="Incluido">✓</span></td><td><span role="img" aria-label="Incluido">✓</span></td></tr>
-                <tr><th scope="row">Simulator</th><td><span role="img" aria-label="No incluido">—</span></td><td><span role="img" aria-label="No incluido">—</span></td><td><span role="img" aria-label="Incluido">✓</span></td><td><span role="img" aria-label="Incluido">✓</span> Para clientes autorizados</td></tr>
-                <tr><th scope="row">Métricas</th><td><span role="img" aria-label="No incluido">—</span></td><td><span role="img" aria-label="No incluido">—</span></td><td><span role="img" aria-label="Incluido">✓</span> Del equipo</td><td><span role="img" aria-label="Incluido">✓</span> Por cliente</td></tr>
-                <tr><th scope="row">Informe</th><td><span role="img" aria-label="No incluido">—</span></td><td><span role="img" aria-label="No incluido">—</span></td><td><span role="img" aria-label="Incluido">✓</span> De la simulación</td><td><span role="img" aria-label="Incluido">✓</span> Con el nombre del partner</td></tr>
-                <tr><th scope="row">Soporte</th><td><span role="img" aria-label="No incluido">—</span></td><td><span role="img" aria-label="No incluido">—</span></td><td>Según la propuesta</td><td><span role="img" aria-label="Incluido">✓</span> Acompañamiento</td></tr>
+                <tr class="plan-comparison-group"><th scope="rowgroup" colspan="6">Protección personal</th></tr>
+                <tr><th scope="row">Verify</th><td><span data-verify-plan="free" data-verify-label data-verify-prefix="">3 consultas por semana</span></td><td><span data-verify-plan="plus" data-verify-label data-verify-prefix="">30 consultas por mes</span></td><td><span data-verify-plan="pro" data-verify-label data-verify-prefix="">30 consultas por mes</span> · por persona</td><td>—</td><td>Disponible para clientes</td></tr>
+                <tr><th scope="row">Guard</th><td><span data-guard-plan="free" data-guard-prefix="">3 revisiones por semana</span></td><td><span data-guard-plan="plus" data-guard-prefix="">Sin tope comercial</span></td><td>Incluido, con pausa durante simulaciones</td><td>—</td><td>Disponible para clientes</td></tr>
+              </tbody>
+              <tbody>
+                <tr class="plan-comparison-group"><th scope="rowgroup" colspan="6">Para tu equipo</th></tr>
+                <tr><th scope="row">Academy</th><td>—</td><td>—</td><td>Incluida</td><td>—</td><td>Disponible para clientes</td></tr>
+                <tr><th scope="row">Simulator</th><td>—</td><td>—</td><td>Incluido</td><td>—</td><td>Para clientes autorizados</td></tr>
+                <tr><th scope="row">Métricas e informes</th><td>—</td><td>—</td><td>Del equipo</td><td>—</td><td>Por cliente, con tu marca</td></tr>
+              </tbody>
+              <tbody>
+                <tr class="plan-comparison-group"><th scope="rowgroup" colspan="6">Soporte</th></tr>
+                <tr><th scope="row">Acompañamiento</th><td>—</td><td>—</td><td>Según la propuesta</td><td>En la contratación</td><td>En el uso de la consola</td></tr>
               </tbody>
             </table>
           </div>
         </details>
-        <p class="plans-note">Precios estimativos de lanzamiento en ARS. La disponibilidad, los límites y el alcance se confirman antes de activar cada modalidad; no iniciamos evaluaciones automáticamente.</p>
+        <p class="plans-note">Confirmamos la disponibilidad, los límites y el alcance antes de activar cada modalidad.</p>
       </div>
     </section>
 
@@ -467,8 +531,9 @@
     </div>
   </footer>
 
-  <script src="verify-plan-copy.js?v=20261126-modelo" defer></script>
-  <script src="hooklight-website.js?v=20261119-2c"></script>
+  <script src="verify-plan-copy.js?v=20261126-planes" defer></script>
+  <script src="public-plans.js?v=20261126-planes" defer></script>
+  <script src="hooklight-website.js?v=20261126-planes"></script>
   <script src="product-plan-access.js?v=20261126-cuentas"></script>
 </body>
 </html>
