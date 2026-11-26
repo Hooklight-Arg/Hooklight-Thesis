@@ -105,6 +105,7 @@
 .product-account-dialog button:disabled { cursor: default; }
 [data-guard-install] { scroll-margin-top: calc(var(--header-height) + 18px); }
 [data-guard-install] a[hidden], [data-verify-register][hidden] { display: none; }
+.verify-result [data-verify-register] { margin-block: 0 24px; }
 .product-account-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .product-account-heading h2 { margin: 0; color: var(--hl-text); font-size: 25px; letter-spacing: -0.7px; }
 .product-account-close {

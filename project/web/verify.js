@@ -14,6 +14,7 @@
 
   var quotaNode = document.querySelector("#verify-quota");
   var registerButton = document.querySelector("[data-verify-register]");
+  var registerHome = registerButton?.parentElement;
   var planStatus = document.querySelector("#verify-plan-status");
   var button = form.querySelector('button[type=submit]');
   var requestVersion = 0;
@@ -60,7 +61,14 @@
     var unlimited = quota.remaining === null || quota.support;
     var exhausted = !unlimited && quota.remaining === 0;
     var signedIn = Boolean(window.HooklightProductAccess?.state().user);
-    if (registerButton) registerButton.hidden = signedIn || !exhausted;
+    if (registerButton) {
+      registerButton.hidden = signedIn || !exhausted;
+      if (!registerButton.hidden && !resultNode.hidden) {
+        if (registerButton.parentElement !== resultNode) resultNode.append(registerButton);
+      } else if (registerButton.parentElement !== registerHome) {
+        quotaNode.after(registerButton);
+      }
+    }
     quotaNode.hidden = signedIn && !exhausted && !quota.security_limited;
     quotaNode.textContent = quotaNode.hidden ? "" : quotaText(quota);
     showPlanStatus(quotaText(quota, true));
