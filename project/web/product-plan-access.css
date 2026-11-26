@@ -1,11 +1,3 @@
-@font-face {
-  font-family: "Google Sans";
-  src: url("/assets/fonts/google-sans-latin-medium.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-}
-
 .nav-account {
   min-height: 40px;
   padding: 7px 13px;
@@ -69,47 +61,30 @@
 .product-account-intro { margin: 13px 0 12px; color: var(--hl-muted); overflow-wrap: anywhere; }
 .product-account-providers { display: grid; gap: 7px; }
 .product-account-providers button {
-  min-height: 44px;
+  height: 64px;
   min-width: 0;
-  padding: 0 12px;
-  display: flex;
+  padding: 4px 10px;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 24px;
   align-items: center;
-  gap: 10px;
-  border: 1px solid #747775;
+  column-gap: 6px;
+  border: 1px solid var(--hl-card-border);
   border-radius: 8px;
-  background: #fff;
-  color: #1f1f1f;
-  text-align: left;
+  background: var(--hl-surface);
+  color: var(--hl-text);
+  font: 600 15px/18px "Source Sans 3", sans-serif;
+  text-align: center;
   cursor: pointer;
 }
-.product-account-providers img { display: block; flex: none; }
+.product-account-providers img { display: block; grid-column: 1; grid-row: 1; justify-self: center; }
+.product-account-providers button > span { grid-column: 2; grid-row: 1; }
+.product-account-providers button:enabled:hover { border-color: var(--hl-aqua); background: var(--hl-surface-strong); }
 .product-account-providers button:enabled:active { transform: translateY(1px); }
-.product-account-providers [data-provider="google"] { font: 500 14px/20px "Google Sans", sans-serif; }
-.product-account-providers [data-provider="google"]:enabled:hover { background: #f8faff; }
-.product-account-providers [data-provider="microsoft"] { color: #5e5e5e; font: 600 14px/1.25 "Segoe UI", sans-serif; }
-.account-microsoft-accounts { display: block; font-size: 12px; font-weight: 400; }
-.product-account-providers [data-provider="microsoft"]:enabled:hover { background: #f5f5f5; }
-.product-account-providers [data-provider="apple"] {
-  min-width: 140px;
-  height: 44px;
-  padding: 0 8% 0 5px;
-  gap: 0;
-  border: 0;
-  color: #fff;
-  background: #000;
-  font: 500 19px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-}
-.product-account-providers [data-provider="apple"]:enabled:hover { box-shadow: inset 0 0 0 1px #747775; }
-.product-account-providers .account-apple-black { display: none; }
-:root[data-theme="dark"] .product-account-providers [data-provider="microsoft"] {
-  border-color: #8c8c8c;
-  color: #fff;
-  background: #2f2f2f;
-}
-:root[data-theme="dark"] .product-account-providers [data-provider="microsoft"]:enabled:hover { background: #3b3b3b; }
-:root[data-theme="dark"] .product-account-providers [data-provider="apple"] { color: #000; background: #fff; }
-:root[data-theme="dark"] .product-account-providers .account-apple-white { display: none; }
-:root[data-theme="dark"] .product-account-providers .account-apple-black { display: block; }
+.account-microsoft-accounts { display: block; }
+.product-account-providers .account-apple-white { display: none; mix-blend-mode: screen; }
+.product-account-providers .account-apple-black { mix-blend-mode: multiply; }
+:root[data-theme="dark"] .product-account-providers .account-apple-white { display: block; }
+:root[data-theme="dark"] .product-account-providers .account-apple-black { display: none; }
 .product-account-divider {
   display: flex;
   align-items: center;
