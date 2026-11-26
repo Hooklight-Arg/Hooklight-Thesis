@@ -1,0 +1,209 @@
+/* Run against the candidate web and API on an isolated local database.
+   node public_plans_ui.cjs http://127.0.0.1:18827 path/to/captures */
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const {chromium, expect} = require('playwright/test');
+
+const base = new URL(process.argv[2] || 'http://127.0.0.1:18827');
+const output = path.resolve(process.argv[3] || 'outputs/planes-publicos/capturas');
+const quotePath = '/v1/plans/pro/quote';
+const usd = value => 'USD ' + new Intl.NumberFormat('es-AR', {maximumFractionDigits: 2}).format(Number(value));
+
+assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(base.hostname), 'Usá una API local de QA');
+
+async function quote(page, size) {
+  const response = await page.request.get(new URL(`${quotePath}?personas=${size}`, base).href);
+  assert.equal(response.status(), 200);
+  const plan = await response.json();
+  assert.equal(plan.currency, 'USD');
+  assert.equal(plan.personas, size);
+  return usd(plan.price_usd);
+}
+
+async function checkPlans(browser, {width, theme, captures}) {
+  const context = await browser.newContext({
+    viewport: {width, height: 1000},
+    colorScheme: theme,
+    reducedMotion: 'reduce',
+  });
+  try {
+    const page = await context.newPage();
+    const errors = [];
+    const writes = [];
+    const requests = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.route('**/*', route => {
+      const request = route.request();
+      if (new URL(request.url()).origin !== base.origin) return route.abort();
+      if (!['GET', 'HEAD'].includes(request.method())) {
+        writes.push(request.url());
+        return route.abort();
+      }
+      return route.continue();
+    });
+    page.on('request', request => {
+      const url = new URL(request.url());
+      if (url.pathname === quotePath) requests.push(Number(url.searchParams.get('personas')));
+    });
+    const section = page.locator('#planes');
+    const heading = section.getByRole('heading', {level: 2});
+    const subtitle = section.locator('#plans-subtitle');
+    const plans = section.getByRole('tablist');
+    const enterprises = plans.getByRole('tab', {name: 'Empresas'});
+    const people = plans.getByRole('tab', {name: 'Personas'});
+    const partners = plans.getByRole('tab', {name: 'Partners'});
+    const price = section.locator('#pro-quote-value');
+    const shot = (name, locator = section) => captures
+      ? locator.screenshot({path: path.join(output, `${width}-${theme}-${name}.png`), animations: 'disabled'})
+      : Promise.resolve();
+
+    const catalogResponse = page.waitForResponse(response => new URL(response.url()).pathname === '/v1/verify/plans');
+    await page.goto(new URL('/#planes', base).href);
+    const catalog = await catalogResponse;
+    assert.equal(catalog.status(), 200);
+    const personalPlans = Object.fromEntries((await catalog.json()).map(plan => [plan.code, plan]));
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    await expect(enterprises).toHaveAttribute('aria-selected', 'true');
+    await expect(heading).toHaveText('Protegé a todo tu equipo');
+    await expect(subtitle).toContainText('Medí el riesgo humano');
+    await expect(price).toHaveText(await quote(page, 10));
+    await expect(section.getByText('¿Querés un solo producto?', {exact: false})).toBeVisible();
+    await expect(section.locator('.plan-product').first()).toBeHidden();
+    await expect(section.getByRole('table')).toBeHidden();
+    await shot('empresas-01-hasta-10');
+
+    for (const [name, size, capture] of [
+      ['11–50', 50, 'empresas-02-11-a-50'],
+      ['51–100', 100, 'empresas-03-51-a-100'],
+      ['100+', 101, 'empresas-04-mas-de-100'],
+    ]) {
+      await section.getByRole('radio', {name, exact: true}).check();
+      await expect(price).toHaveText(await quote(page, size));
+      assert.equal(requests.at(-1), size);
+      await shot(capture);
+    }
+
+    const teamSize = section.getByRole('spinbutton', {name: 'Cantidad exacta (101 o más)'});
+    await teamSize.fill('135');
+    await expect(price).toHaveText(await quote(page, 135));
+    assert.equal(requests.at(-1), 135);
+    await shot('empresas-05-135-personas');
+    await teamSize.fill('100');
+    await expect(price).toHaveText('Ingresá una cantidad entera de 101 o más.');
+    await expect(teamSize).toHaveAttribute('aria-invalid', 'true');
+    assert.equal(requests.at(-1), 135);
+
+    await people.click();
+    await expect(people).toHaveAttribute('aria-selected', 'true');
+    await expect(heading).toHaveText('Verificá antes de actuar');
+    await expect(subtitle).toContainText('Empezá gratis');
+    for (const [id, code] of [['plan-gratis', 'free'], ['plan-plus', 'plus']]) {
+      const plan = section.locator('#' + id);
+      await expect(plan.locator('[data-plan-price]')).toHaveText(usd(personalPlans[code].price_usd));
+      await expect(plan.locator('[data-verify-plan]')).toContainText(String(personalPlans[code].verify_limit));
+    }
+    await expect(section.locator('#plan-plus [data-guard-plan]')).toHaveText('Guard: sin tope comercial');
+    await shot('personas');
+
+    await people.press('ArrowLeft');
+    await expect(partners).toBeFocused();
+    await expect(partners).toHaveAttribute('aria-selected', 'true');
+    await expect(heading).toHaveText('Llevá Hooklight a tus clientes');
+    await expect(subtitle).toContainText('consultora');
+    await expect(section.locator('#plan-clientes')).toContainText('30%');
+    await expect(section.locator('#plan-clientes')).toContainText('50%');
+    await expect(section.locator('#plan-clientes')).toContainText('USD 19 / mes');
+    await shot('partners');
+
+    await section.locator('#productos-sueltos summary').click();
+    await expect(section.locator('.plan-product:visible')).toHaveCount(6);
+    await shot('productos-sueltos', section.locator('#productos-sueltos'));
+    await section.locator('#productos-sueltos summary').click();
+    await section.locator('#comparar-planes summary').click();
+    const table = section.getByRole('table');
+    for (const label of ['Protección personal', 'Para tu equipo', 'Soporte']) {
+      await expect(table.getByRole('rowheader', {name: label, exact: true})).toBeVisible();
+    }
+    await expect(table.getByRole('columnheader', {name: 'Pro ★ Más elegido'})).toBeVisible();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    if (width < 820) {
+      const scroller = section.locator('.plan-comparison-scroll');
+      assert.ok(await scroller.evaluate(el => el.scrollWidth > el.clientWidth));
+      await scroller.evaluate(el => { el.scrollLeft = 165; });
+    }
+    await shot('comparar', section.locator('#comparar-planes'));
+    for (const href of await section.locator('a.plan-card-cta').evaluateAll(links => links.map(link => link.getAttribute('href')))) {
+      assert.equal(href, '#contacto');
+    }
+    await section.getByRole('link', {name: 'Quiero ser revendedor'}).click();
+    await expect(page).toHaveURL(/#contacto$/);
+    await expect(page.getByText('Contanos tu caso', {exact: true})).toBeVisible();
+    await expect(page.locator('#contacto textarea[name="message"]')).toHaveValue('');
+    await expect(page.locator('#contacto select[name="need"]')).toHaveValue('');
+
+    await page.goto(new URL('/#plan-plus', base).href);
+    await expect(people).toHaveAttribute('aria-selected', 'true');
+    await expect(section.locator('#plan-plus')).toBeInViewport();
+    await page.goto(new URL('/#comparar-planes', base).href);
+    await expect(table).toBeVisible();
+    const verifyCatalog = page.waitForResponse(response => new URL(response.url()).pathname === '/v1/verify/plans');
+    await page.goto(new URL('/soluciones/verify.html', base).href);
+    assert.equal((await verifyCatalog).status(), 200);
+    await expect(page.locator('.faq-answer [data-verify-plan="plus"]')).toContainText(String(personalPlans.plus.verify_limit));
+    assert.deepEqual(writes, []);
+    assert.deepEqual(errors, []);
+    console.log(`${width}px ${theme}: públicos, cuatro tramos, 135 personas, sueltos, comparación, enlaces y contacto OK`);
+  } finally {
+    await context.close();
+  }
+}
+
+async function checkQuoteRecovery(browser) {
+  const page = await browser.newPage();
+  try {
+    await page.goto(new URL('/#planes', base).href);
+    const price = page.locator('#pro-quote-value');
+    await expect(price).toHaveText(await quote(page, 10));
+    const slowQuote = page.waitForRequest(request => request.url().includes('personas=50'));
+    await page.route('**/v1/plans/pro/quote?personas=50', async route => {
+      await new Promise(resolve => setTimeout(resolve, 450));
+      await route.fulfill({json: {currency: 'USD', price_usd: '1.00', personas: 50}}).catch(() => {});
+    });
+    await page.getByRole('radio', {name: '11–50', exact: true}).check();
+    await slowQuote;
+    await page.getByRole('radio', {name: '51–100', exact: true}).check();
+    await expect(price).toHaveText(await quote(page, 100));
+    await page.unrouteAll({behavior: 'wait'});
+    await expect(price).toHaveText(await quote(page, 100));
+
+    const failedQuote = '**/v1/plans/pro/quote?personas=50';
+    await page.route(failedQuote, route => route.fulfill({status: 503, json: {detail: 'QA'}}));
+    await page.getByRole('radio', {name: '11–50', exact: true}).check();
+    await expect(price).toHaveText('La cotización no está disponible en este momento.');
+    await page.unroute(failedQuote);
+    await page.getByRole('button', {name: 'Volver a cotizar'}).click();
+    await expect(price).toHaveText(await quote(page, 50));
+    console.log('Respuesta demorada, fallo HTTP 503 y recuperación de la cotización OK');
+  } finally {
+    await page.close();
+  }
+}
+
+(async () => {
+  await fs.mkdir(output, {recursive: true});
+  const browser = await chromium.launch({headless: true, channel: 'msedge'});
+  try {
+    await checkPlans(browser, {width: 1440, theme: 'dark', captures: true});
+    await checkPlans(browser, {width: 390, theme: 'dark', captures: true});
+    await checkPlans(browser, {width: 1440, theme: 'light', captures: true});
+    await checkPlans(browser, {width: 390, theme: 'light', captures: true});
+    await checkPlans(browser, {width: 320, theme: 'dark', captures: false});
+    await checkQuoteRecovery(browser);
+  } finally {
+    await browser.close();
+  }
+})().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
