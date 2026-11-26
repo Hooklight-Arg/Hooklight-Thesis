@@ -1,4 +1,4 @@
-"""Fixed-recipient contact mail, independent of campaign queues and storage."""
+"""Public acquisition leads and fixed-recipient server-side contact mail."""
 
 import base64
 import http.client
@@ -7,14 +7,20 @@ import re
 import secrets
 import smtplib
 from email.message import EmailMessage
+from html import escape
+from html.parser import HTMLParser
 from typing import Literal
+from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, TypeAdapter, ValidationError
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, TypeAdapter, ValidationError, field_validator, model_validator
+from psycopg import Error as DatabaseError
 from starlette.concurrency import run_in_threadpool
 
 from .rate_limit import rate_limit
 from .runtime_config import is_local_environment, read_secret
+from .admin_audit import connect
+from .auth import AuthPrincipal, require_authenticated_user
 
 
 router = APIRouter()
@@ -23,6 +29,10 @@ MAX_BODY = 20_000
 address = TypeAdapter(EmailStr)
 
 TOPICS = {
+    "plus": "Plus",
+    "pro": "Pro",
+    "partner_referred": "Partner Referido",
+    "partner_reseller": "Partner Revendedor",
     "verify": "Revisar un mensaje, enlace o comprobante",
     "guard": "Conocer la extensión para Gmail",
     "simulator": "Hacer una simulación en mi organización",
@@ -33,15 +43,103 @@ TOPICS = {
 }
 
 
+class _PlainText(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.parts = []
+        self.blocked = None
+
+    def handle_starttag(self, tag, attrs):
+        if tag in {"script", "style"}:
+            self.blocked = tag
+
+    def handle_endtag(self, tag):
+        if tag == self.blocked:
+            self.blocked = None
+
+    def handle_data(self, data):
+        if not self.blocked:
+            self.parts.append(data)
+
+
+def plain_text(value: str) -> str:
+    parser = _PlainText()
+    parser.feed(value)
+    parser.close()
+    # Escaping residual angle brackets also covers malformed/encoded markup.
+    text = "".join(parser.parts)
+    text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", text)
+    return escape(text, quote=False).strip()
+
+
 class ContactRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     name: str = Field(min_length=2, max_length=100)
-    email: EmailStr
-    need: Literal["verify", "guard", "simulator", "academy", "partner", "privacy", "other"]
+    email: EmailStr = Field(max_length=254)
+    need: Literal["plus", "pro", "verify", "guard", "simulator", "academy", "partner", "partner_referred", "partner_reseller", "privacy", "other"]
+    pro_size: int | None = Field(default=None, strict=True, ge=1, le=1_000_000)
     message: str = Field(min_length=10, max_length=2000)
     privacy_accepted: Literal[True]
     website: str = Field(default="", max_length=200)
+
+    @field_validator("name", "email", mode="before")
+    @classmethod
+    def no_header_injection(cls, value):
+        if isinstance(value, str) and any(char in value for char in "\r\n\x00"):
+            raise ValueError("El nombre y el correo deben ocupar una sola línea.")
+        return value
+
+    @field_validator("name", "message", mode="before")
+    @classmethod
+    def sanitize(cls, value):
+        return plain_text(value) if isinstance(value, str) else value
+
+    @model_validator(mode="after")
+    def size_requires_pro(self):
+        if self.pro_size is not None and self.need != "pro":
+            raise ValueError("La cantidad de personas corresponde al plan Pro.")
+        return self
+
+
+def _database():
+    url = os.getenv("HOOKLIGHT_DATABASE_URL", "").strip()
+    if not url:
+        raise ValueError("Contact database is not configured")
+    return connect(url, connect_timeout=3)
+
+
+def save_lead(payload: ContactRequest) -> str:
+    lead_id = str(uuid4())
+    with _database() as connection:
+        connection.execute("""
+            INSERT INTO public_contact_leads
+                (id, name, email, need, pro_size, message, privacy_accepted)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+        """, (lead_id, payload.name, str(payload.email), payload.need, payload.pro_size,
+              payload.message, payload.privacy_accepted))
+    return lead_id
+
+
+def mark_delivery(lead_id: str, status: str) -> None:
+    with _database() as connection:
+        connection.execute("""
+            UPDATE public_contact_leads SET delivery_status = %s,
+                delivered_at = CASE WHEN %s = 'sent' THEN now() ELSE NULL END
+            WHERE id = %s
+        """, (status, status, lead_id))
+
+
+@router.get("/v1/public/contact/profile")
+def contact_profile(response: Response, principal: AuthPrincipal = Depends(require_authenticated_user)):
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        with _database() as connection:
+            row = connection.execute("SELECT display_name FROM app_users WHERE id = %s",
+                                     (principal.user_id,)).fetchone()
+    except (DatabaseError, ValueError):
+        raise HTTPException(503, "No pudimos consultar tus datos de contacto.") from None
+    return {"name": plain_text(row[0] or "") if row else "", "email": principal.email}
 
 
 def _mailgun(fields: dict[str, str]) -> None:
@@ -74,14 +172,16 @@ def _mailgun(fields: dict[str, str]) -> None:
 
 
 def deliver(payload: ContactRequest) -> None:
-    recipient = address.validate_python(os.getenv("HOOKLIGHT_CONTACT_TO", "hooklightar@gmail.com").strip())
+    recipient = "hooklightar@gmail.com"
     local = is_local_environment()
     default_sender = "contacto@hooklight.org" if local else ""
     sender = address.validate_python(os.getenv("HOOKLIGHT_CONTACT_FROM", default_sender).strip())
     subject = "Consulta recibida desde el sitio de Hooklight"
     content = (
         f"Nombre: {payload.name}\nCorreo: {payload.email}\n"
-        f"Consulta: {TOPICS[payload.need]}\n\n{payload.message}"
+        f"Consulta: {TOPICS[payload.need]}\n"
+        + (f"Tamaño elegido: { {10: 'hasta 10', 50: '11–50', 100: '51–100'}.get(payload.pro_size, payload.pro_size)} personas\n" if payload.pro_size else "")
+        + f"\n{payload.message}"
     )
     if not local:
         if os.getenv("HOOKLIGHT_ENVIRONMENT", "").strip().lower() != "production":
@@ -120,7 +220,19 @@ async def contact(request: Request) -> dict[str, bool]:
     if payload.website:
         raise HTTPException(400, "No pudimos aceptar el envío.")
     try:
+        lead_id = await run_in_threadpool(save_lead, payload)
+    except (DatabaseError, ValueError):
+        raise HTTPException(503, "Por ahora no pudimos guardar tu consulta. Volvé a intentar.") from None
+    try:
         await run_in_threadpool(deliver, payload)
     except (OSError, ValueError, http.client.HTTPException, smtplib.SMTPException):
+        try:
+            await run_in_threadpool(mark_delivery, lead_id, "failed")
+        except (DatabaseError, ValueError):
+            pass  # The durable pending lead remains available for review.
         raise HTTPException(503, "Por ahora no pudimos enviar tu consulta. Volvé a intentar.") from None
+    try:
+        await run_in_threadpool(mark_delivery, lead_id, "sent")
+    except (DatabaseError, ValueError):
+        raise HTTPException(503, "No pudimos confirmar el envío de tu consulta. Volvé a intentar.") from None
     return {"received": True}
