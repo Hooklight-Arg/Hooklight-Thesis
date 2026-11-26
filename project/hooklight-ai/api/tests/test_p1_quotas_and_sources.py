@@ -13,22 +13,23 @@ from app.research_v2 import PublicSource
 def test_monthly_and_daily_quota_wait_for_both_windows():
     now=datetime.now(timezone.utc)
     c=Mock()
-    c.execute.return_value.fetchone.side_effect=[{'used':150,'renews_from':now-timedelta(hours=1)},
-                                                {'used':120,'renews_from':now-timedelta(hours=2)}]
-    q=quota(c,'subscriber',{'code':'plus','verify_limit':150,'verify_window_hours':720,'verify_daily_limit':120})
+    c.execute.return_value.fetchone.side_effect=[{'used':30,'renews_from':now-timedelta(hours=25)},
+                                                {'used':20,'renews_from':now-timedelta(hours=2)}]
+    q=quota(c,'subscriber',{'code':'plus','verify_limit':30,'verify_window_hours':720,'verify_daily_limit':20})
     assert q.remaining==0 and not q.security_limited
-    assert q.next_available_at==now+timedelta(hours=719)
+    assert q.next_available_at==now+timedelta(hours=695)
     with pytest.raises(HTTPException) as denied:require_available(q)
     assert denied.value.status_code==429 and int(denied.value.headers['Retry-After'])>0
 
 
-def test_daily_safety_limit_is_distinct_from_commercial_quota():
+@pytest.mark.parametrize('plan_code',['pro','clients'])
+def test_daily_safety_limit_is_distinct_from_commercial_quota(plan_code):
     now=datetime.now(timezone.utc)
     c=Mock()
-    c.execute.return_value.fetchone.side_effect=[{'used':120,'renews_from':None},
-                                                {'used':120,'renews_from':now}]
-    q=quota(c,'subscriber',{'code':'pro','verify_limit':1000,'verify_window_hours':720,'verify_daily_limit':120})
-    assert q.security_limited and q.remaining==0 and q.limit==1000
+    c.execute.return_value.fetchone.side_effect=[{'used':100,'renews_from':None},
+                                                {'used':100,'renews_from':now}]
+    q=quota(c,'subscriber',{'code':plan_code,'verify_limit':300,'verify_window_hours':720,'verify_daily_limit':100})
+    assert q.security_limited and q.remaining==0 and q.limit==300
     with pytest.raises(HTTPException,match='seguridad'):require_available(q)
 
 
