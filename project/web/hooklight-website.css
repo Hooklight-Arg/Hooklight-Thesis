@@ -1629,6 +1629,11 @@ h1 em {
 .plan-price-main { font-size: 34px; font-weight: 700; letter-spacing: -1.4px; }
 .plan-price-consult { font-size: 29px; letter-spacing: -1px; }
 .plan-billing { margin: 6px 0 0; color: #8fa8c8; font-size: 12px; }
+.plan-quote { margin-block: 14px; font-size: 14px; }
+.plan-quote > div { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 6px; }
+.plan-quote input, .plan-quote button { border: 1px solid #6482a3; border-radius: 6px; padding: 6px 9px; }
+.plan-quote input { min-width: 0; width: 8ch; background: #0e2239; color: #f4f8ff; }
+.plan-quote button { background: #1a3c60; color: #f4f8ff; cursor: pointer; }
 .plan-inherits { margin: 0 0 13px; padding: 9px 11px; border-radius: 10px; color: #d8e7fa; background: rgba(97, 157, 216, 0.12); font-size: 12px; font-weight: 700; }
 .plan-card-featured .plan-inherits { color: #07213d; background: rgba(108, 225, 192, 0.9); }
 .plan-card ul { margin: 0 0 20px; padding: 0; display: grid; gap: 7px; list-style: none; }

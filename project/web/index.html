@@ -10,7 +10,7 @@
 
 
 
-  <link rel="stylesheet" href="hooklight-website.css?v=20261119-2c">
+  <link rel="stylesheet" href="hooklight-website.css?v=20261126-modelo">
   <link rel="stylesheet" href="product-plan-access.css?v=20261119-2c">
   <link rel="stylesheet" href="/fonts.css?v=20261119-2c">
   <link rel="stylesheet" href="/public-content.css?v=20261119-2c">
@@ -224,12 +224,12 @@
             <h3>Empezá a verificar</h3>
             <p class="plan-description">Para resolver una primera duda y reconocer señales sospechosas antes de actuar.</p>
             <div class="plan-price-block">
-              <p class="plan-price"><span class="plan-price-main">Gratis</span></p>
+              <p class="plan-price"><span class="plan-price-main" data-plan-price="free">USD 0</span></p>
               <p class="plan-billing">Para siempre</p>
             </div>
             <ul>
               <li data-verify-plan="free"><span data-verify-label>Verify: 3 consultas por semana</span><small data-verify-window> · por persona · 7 días corridos</small></li>
-              <li>Guard: revisá correos desde Gmail</li>
+              <li data-guard-plan="free">Guard: revisá correos desde Gmail</li>
               <li>Mensaje, correo, enlace o texto de un comprobante</li>
               <li>Señales de riesgo explicadas</li>
               <li>Sin pedir contraseñas ni códigos</li>
@@ -245,13 +245,13 @@
             <h3>Más tranquilidad cada mes</h3>
             <p class="plan-description">Para quienes reciben situaciones sospechosas con frecuencia y quieren acompañamiento continuo.</p>
             <div class="plan-price-block">
-              <p class="plan-price"><span class="plan-currency">$</span><span class="plan-price-main">15.000</span></p>
-              <p class="plan-billing">ARS / mes · precio estimativo</p>
+              <p class="plan-price"><span class="plan-price-main" data-plan-price="plus">USD 10</span></p>
+              <p class="plan-billing">Por mes</p>
             </div>
             <p class="plan-inherits">Todo lo de Gratis</p>
             <ul>
               <li data-verify-plan="plus"><span data-verify-label>Verify: 30 consultas por mes</span><small data-verify-window> · por persona · 30 días corridos</small></li>
-              <li>Guard: revisá correos desde Gmail</li>
+              <li data-guard-plan="plus">Guard: revisá correos desde Gmail</li>
               <li>Controles para evitar usos abusivos</li>
             </ul>
             <a class="plan-card-cta" href="#contacto">Quiero Hooklight Plus <span aria-hidden="true">→</span></a>
@@ -265,12 +265,17 @@
             <h3>Convertí cada clic en aprendizaje</h3>
             <p class="plan-description">Para medir el riesgo humano, capacitar al equipo y mejorar con ejercicios autorizados.<span class="plan-guard-note">Guard queda en pausa mientras tu empresa realiza una simulación.</span></p>
             <div class="plan-price-block">
-              <p class="plan-price"><span class="plan-currency">$</span><span class="plan-price-main">30.000</span></p>
-              <p class="plan-billing">ARS / mes · desde este valor</p>
+              <p class="plan-price"><span class="plan-price-main">USD 25</span></p>
+              <p class="plan-billing">Desde este valor por mes</p>
             </div>
+            <form class="plan-quote" data-pro-quote>
+              <label for="pro-size">Personas cubiertas</label>
+              <div><input id="pro-size" name="personas" type="number" min="1" step="1" inputmode="numeric" required><button type="submit">Cotizar</button></div>
+              <output for="pro-size" aria-live="polite"></output>
+            </form>
             <p class="plan-inherits">Todo lo de Plus para tu equipo</p>
             <ul>
-              <li data-verify-plan="pro"><span data-verify-label>Verify: 300 consultas por mes</span><small data-verify-window> · para toda la empresa · 30 días corridos</small></li><li>Simulación de phishing controlada</li>
+              <li data-verify-plan="pro"><span data-verify-label>Verify: 30 consultas por mes</span><small data-verify-window> · por persona · 30 días corridos</small></li><li>Simulación de phishing controlada</li>
               <li>Capacitación según riesgos detectados</li>
               <li>Recomendaciones e informe final</li>
             </ul>
@@ -286,7 +291,7 @@
             <p class="plan-description">¿Atendés empresas? Ofreceles simulaciones de phishing con tu propio panel y sumá el resto de Hooklight a tu servicio.</p>
             <div class="plan-price-block">
               <p class="plan-price"><span class="plan-price-main plan-price-consult">A consultar</span></p>
-              <p class="plan-billing">Según tu cartera</p>
+              <p class="plan-billing">En USD según el tamaño de cada empresa</p>
             </div>
             <ul>
               <li>Un panel con la información de cada cliente por separado</li>
@@ -304,8 +309,8 @@
             <table>
               <thead><tr><th scope="col">Incluye</th><th scope="col">Gratis</th><th scope="col">Plus</th><th scope="col">Pro</th><th scope="col">Partners</th></tr></thead>
               <tbody>
-                <tr><th scope="row">Verify</th><td data-verify-plan="free" data-verify-label data-verify-prefix="Verify">Verify: 3 consultas por semana</td><td data-verify-plan="plus" data-verify-label>Verify: 30 consultas por mes</td><td><span data-verify-plan="pro" data-verify-label>Verify: 300 consultas por mes</span><br>Para toda la empresa</td><td>A consultar</td></tr>
-                <tr><th scope="row">Guard</th><td><span role="img" aria-label="Incluido">✓</span></td><td><span role="img" aria-label="Incluido">✓</span></td><td><span role="img" aria-label="Incluido">✓</span> En pausa durante simulaciones</td><td><span role="img" aria-label="Incluido">✓</span> En pausa durante simulaciones</td></tr>
+                <tr><th scope="row">Verify</th><td data-verify-plan="free" data-verify-label data-verify-prefix="Verify">Verify: 3 consultas por semana</td><td data-verify-plan="plus" data-verify-label>Verify: 30 consultas por mes</td><td><span data-verify-plan="pro" data-verify-label>Verify: 30 consultas por mes</span><br>Por persona</td><td><span data-verify-plan="clients" data-verify-label>Verify: 30 consultas por mes</span><br>Por persona</td></tr>
+                <tr><th scope="row">Guard</th><td><span data-guard-plan="free">Incluido</span></td><td><span data-guard-plan="plus">Incluido</span></td><td><span role="img" aria-label="Incluido">✓</span> En pausa durante simulaciones</td><td><span role="img" aria-label="Incluido">✓</span> En pausa durante simulaciones</td></tr>
                 <tr><th scope="row">Academy</th><td><span role="img" aria-label="No incluido">—</span></td><td><span role="img" aria-label="No incluido">—</span></td><td><span role="img" aria-label="Incluido">✓</span></td><td><span role="img" aria-label="Incluido">✓</span></td></tr>
                 <tr><th scope="row">Simulator</th><td><span role="img" aria-label="No incluido">—</span></td><td><span role="img" aria-label="No incluido">—</span></td><td><span role="img" aria-label="Incluido">✓</span></td><td><span role="img" aria-label="Incluido">✓</span> Para clientes autorizados</td></tr>
                 <tr><th scope="row">Métricas</th><td><span role="img" aria-label="No incluido">—</span></td><td><span role="img" aria-label="No incluido">—</span></td><td><span role="img" aria-label="Incluido">✓</span> Del equipo</td><td><span role="img" aria-label="Incluido">✓</span> Por cliente</td></tr>
@@ -462,7 +467,7 @@
     </div>
   </footer>
 
-  <script src="verify-plan-copy.js?v=b2-20261117" defer></script>
+  <script src="verify-plan-copy.js?v=20261126-modelo" defer></script>
   <script src="hooklight-website.js?v=20261119-2c"></script>
   <script src="product-plan-access.js?v=20261119-2c"></script>
 </body>

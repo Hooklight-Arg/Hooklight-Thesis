@@ -492,8 +492,8 @@ function productUsage(client) {
       ['Del total estimado', pct(share(usage.guard_people, estimate))]
     ]},
     verify: {summary: quota ? N(quota.used) + ' / ' + N(quota.limit) + ' consultas' : 'Cuota sin datos',
-      progress: quotaUsed, progressLabel: 'Cuota utilizada', values: [
-        ['De la cuota' + (quota ? ' en ' + N(quota.window_hours) + ' h' : ''), pct(quotaUsed)],
+      progress: quotaUsed, progressLabel: 'Mayor uso individual', values: [
+        ['Mayor uso individual' + (quota ? ' en ' + N(quota.window_hours) + ' h' : ''), pct(quotaUsed)],
         ['Consultas en 30 días', N(usage.verify)]
       ]},
     academy: {summary: usage.academy_active == null ? 'Sin datos de adopción' : N(usage.academy) + ' / ' + N(usage.academy_active) + ' personas',
@@ -567,8 +567,7 @@ function renderPortfolioUsage(root, clients, product) {
     const measured=data.filter(row=>row.count!=null);
     const total=measured.reduce((sum,row)=>sum+row.count,0);
     const quota=data.filter(row=>row.quota?.limit);
-    const quotaUsed=quota.reduce((sum,row)=>sum+row.quota.used,0);
-    const quotaLimit=quota.reduce((sum,row)=>sum+row.quota.limit,0);
+    const quotaMean=quota.reduce((sum,row)=>sum+row.quota.used/row.quota.limit,0)/quota.length;
     const peopleLabel={guard:'Personas que analizaron',academy:'Personas activas',simulator:'Participantes de la última campaña'}[selected];
     const knownPeople=data.filter(row=>row.people!=null);
     const peopleTotal=knownPeople.reduce((sum,row)=>sum+row.people,0);
@@ -578,7 +577,7 @@ function renderPortfolioUsage(root, clients, product) {
     $('[data-usage-metrics]',root).innerHTML=metric(measured.length?N(total):'—',units[selected])+
       metric(N(measured.filter(row=>row.count>0).length)+' de '+N(measured.length),'Empresas con uso')+
       (peopleLabel?metric(knownPeople.length?N(peopleTotal):'—',peopleLabel,population?pct(100*compared/population)+' del total estimado disponible':''):'')+
-      (selected==='verify'?metric(quotaLimit?pct(100*quotaUsed/quotaLimit):'—','Cuota actual utilizada'):'');
+      (selected==='verify'?metric(quota.length?pct(100*quotaMean):'—','Promedio del mayor uso individual'):'');
     const columns=[
       ['EMPRESA',row=>clientName(row.client,clientPath(row.client)+'/products')],
       ['PLAN',row=>E(row.client.plan||'—')],
@@ -592,7 +591,7 @@ function renderPortfolioUsage(root, clients, product) {
       return '<progress max="100" value="'+Math.min(100,percentage)+'" aria-label="Porcentaje del total estimado"></progress> '+pct(percentage);
     }]);
     if(data.some(row=>row.last))columns.push(['ÚLTIMO USO',row=>D(row.last)]);
-    if(quota.length)columns.push(['CUOTA',row=>row.quota?N(row.quota.used)+' / '+N(row.quota.limit)+' · '+N(row.quota.window_hours)+' h':'—']);
+    if(quota.length)columns.push(['MAYOR USO INDIVIDUAL',row=>row.quota?N(row.quota.used)+' / '+N(row.quota.limit)+' · '+N(row.quota.window_hours)+' h':'—']);
     columns.push(['ESTADO',row=>chip(label(row.status),row.status==='active'?'success':row.status==='expired'?'warning':'neutral')]);
     const displayed=unused?data.filter(row=>row.count===0):data;
     $('#portfolio-usage-summary',root).innerHTML=table(columns.map(([title])=>title),
