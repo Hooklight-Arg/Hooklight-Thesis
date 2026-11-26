@@ -80,9 +80,13 @@
 .plan-products-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .plan-product {
   padding: 15px;
+  align-items: center;
   border-radius: 12px;
   background: #142b3b;
+  text-align: center;
 }
+.plan-product .plan-name-row { justify-content: center; }
+.plan-product .plan-card-cta { align-self: stretch; justify-content: center; }
 .plan-product h3 { font-size: 19px; }
 .plan-product p { margin: 8px 0 0; color: var(--plan-muted); font-size: 15px; }
 .plan-product .plan-product-price { margin: 8px 0 12px; color: #fff; font: 700 22px/1.2 "Space Grotesk", sans-serif; }
