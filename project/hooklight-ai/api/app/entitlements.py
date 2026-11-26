@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 import psycopg
 from psycopg.rows import dict_row
 from psycopg import sql
-from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -17,6 +17,7 @@ from .auth import (AuthPrincipal, require_authenticated_user, require_operator_r
                    _membership_response)
 from .auth_repository import Membership
 from .models import AcademyAttemptRequest, OperatorOrganizationSwitchRequest, VerifyQuotaResponse
+from .plan_pricing import ProQuote, quote_pro
 from . import internal_workspace as workspace
 from .verify_anonymous_limits import anonymous_ip_actor,anonymous_ip_quota,record_anonymous_ip
 
@@ -329,10 +330,29 @@ def public_verify_plans():
     """Public commercial copy comes from the same plan windows as enforcement."""
     with database() as c:
         c.read_only=True
-        return c.execute('''SELECT p.code,p.name,p.audience,p.verify_limit,p.verify_window_hours
+        return c.execute('''SELECT p.code,p.name,p.audience,p.verify_limit,p.verify_window_hours,
+            p.price_usd,p.guard_limit,p.guard_window_hours,EXISTS (
+                SELECT 1 FROM entitlement_plan_products guard
+                JOIN entitlement_products ep ON ep.code=guard.product_code AND ep.enabled
+                WHERE guard.plan_code=p.code AND guard.product_code='guard'
+            ) AS guard_available
           FROM entitlement_plans p JOIN entitlement_plan_products pp ON pp.plan_code=p.code
           WHERE pp.product_code='verify' AND p.code IN ('free','plus','pro','clients')
           ORDER BY p.code''').fetchall()
+
+
+@router.get('/v1/plans/pro/quote', response_model=ProQuote)
+def public_pro_quote(personas: str = Query(pattern=r'^[1-9][0-9]*$')):
+    try:
+        size = int(personas)
+    except ValueError as exc:
+        raise HTTPException(422, 'Ingresá una cantidad entera positiva de personas.') from exc
+    with database() as connection:
+        connection.read_only = True
+        quote = quote_pro(connection, size)
+    if quote is None:
+        raise HTTPException(503, 'La cotización de Pro no está disponible para ese tamaño.')
+    return quote
 
 @router.get('/v1/administration/entitlements/subscriber-usage')
 def subscriber_usage(days: int = 30, principal=Depends(admin)):
@@ -395,6 +415,7 @@ def subscriber_history(sid: UUID, principal=Depends(admin)):
 @router.post('/v1/administration/entitlements/subscribers/{sid}/notify-partner')
 def notify_partner_quota(sid: UUID, principal=Depends(admin)):
     from .verify_repository import content_hash
+    from .verify_usage import organization_verify_quotas
 
     with database() as c:
         authority(c, principal)
@@ -412,10 +433,10 @@ def notify_partner_quota(sid: UUID, principal=Depends(admin)):
             ORDER BY id LIMIT 2 FOR SHARE""",(row['organization_id'],)).fetchall()
         if len(clients) != 1:
             raise HTTPException(409, 'La empresa debe tener una única cartera Partner para enviar el aviso.')
-        current = quota(c, content_hash('subscriber',str(sid)), row)
-        used = current.limit-current.remaining
-        if used*5 < current.limit*4:
-            raise HTTPException(409, 'El suscriptor todavía está por debajo del 80 % de la cuota.')
+        account = content_hash('subscriber',str(sid))
+        current = organization_verify_quotas(c, {account: row}).get(account)
+        if not current or current['used']*5 < current['limit']*4:
+            raise HTTPException(409, 'Ninguna persona activa llegó al 80 % de su cuota de Verify.')
         client = clients[0]
         existing = c.execute("""SELECT 1 FROM partner_audit_logs WHERE partner_organization_id=%s
             AND action='partner.verify.quota_notice' AND resource_id=%s
@@ -544,21 +565,23 @@ def verify_subject(c,principal,visitor_id):
     if not enabled: raise HTTPException(403,'Verificación Gratis no disponible.')
     return visitor_hash(visitor_id),plan
 
-def quota(c,subject,plan,*,internal=False,reason=None):
+def quota(c,subject,plan,*,internal=False,reason=None,person_hash=None):
     if reason:
         return VerifyQuotaResponse(plan=plan['code'],remaining=None,unlimited_reason=reason)
     table,column=('internal_verify_consultations','user_id') if internal else ('verify_consultations','visitor_hash')
     limit=plan['verify_limit']
     hours=plan['verify_window_hours']
+    person_filter = sql.SQL(' AND learning_subject_hash=%s') if person_hash is not None else sql.SQL('')
+    person_params = (person_hash,) if person_hash is not None else ()
     row=c.execute(sql.SQL('''SELECT
         count(*) AS used,(array_agg(created_at ORDER BY created_at DESC))[%s] AS renews_from
-        FROM {} WHERE {}=%s AND created_at>now()-make_interval(hours=>%s)
-        ''').format(sql.Identifier(table),sql.Identifier(column)),(limit,subject,hours)).fetchone()
+        FROM {} WHERE {}=%s AND created_at>now()-make_interval(hours=>%s){}
+        ''').format(sql.Identifier(table),sql.Identifier(column),person_filter),(limit,subject,hours,*person_params)).fetchone()
     daily_limit=plan['verify_daily_limit']
     daily=c.execute(sql.SQL('''SELECT count(*) AS used,
         (array_agg(created_at ORDER BY created_at DESC))[%s] AS renews_from
-        FROM {} WHERE {}=%s AND created_at>now()-interval '24 hours'
-        ''').format(sql.Identifier(table),sql.Identifier(column)),(daily_limit,subject)).fetchone() if daily_limit else {'used':0,'renews_from':None}
+        FROM {} WHERE {}=%s AND created_at>now()-interval '24 hours'{}
+        ''').format(sql.Identifier(table),sql.Identifier(column),person_filter),(daily_limit,subject,*person_params)).fetchone() if daily_limit else {'used':0,'renews_from':None}
     monthly_at=row['renews_from']+timedelta(hours=hours) if row['renews_from'] else None
     daily_at=daily['renews_from']+timedelta(hours=24) if daily['renews_from'] else None
     security_limited=bool(daily_limit and daily['used']>=daily_limit and row['used']<limit)
@@ -630,6 +653,7 @@ def require_available(available):
             headers={'Retry-After':str(retry)})
 
 def subscription_verify_quota(authorization,visitor_id,*,anonymous_ip=None):
+    from .academy_repository import learning_subject_hash
     principal=require_authenticated_user(authorization) if authorization else None
     ip_actor=anonymous_ip_actor(anonymous_ip) if principal is None else None
     with database() as c:
@@ -640,7 +664,9 @@ def subscription_verify_quota(authorization,visitor_id,*,anonymous_ip=None):
                 available=quota(cur,principal.user_id,plan,internal=True,reason=reason)
             return minute_quota(c,available,verify_security_actor(principal,visitor_id))
         subject,plan=verify_subject(c,principal,visitor_id)
-        return anonymous_ip_quota(c,minute_quota(c,quota(c,subject,plan,reason=reason),verify_security_actor(principal,visitor_id)),ip_actor)
+        person_hash=learning_subject_hash(principal.user_id) if principal and principal.organization_id else None
+        available=quota(c,subject,plan,reason=reason,person_hash=person_hash)
+        return anonymous_ip_quota(c,minute_quota(c,available,verify_security_actor(principal,visitor_id)),ip_actor)
 
 def subscription_verify_consultation(authorization,visitor_id,payload,*,anonymous_ip=None):
     from .models import EmailAnalysisRequest,VerifyConsultationResponse
@@ -648,6 +674,7 @@ def subscription_verify_consultation(authorization,visitor_id,payload,*,anonymou
     from .verify_repository import content_hash
     from .email_evidence import fingerprint_metadata
     from .verify_service import VERIFY_ACTIONS
+    from .academy_repository import learning_subject_hash
     principal=require_authenticated_user(authorization) if authorization else None
     ip_actor=anonymous_ip_actor(anonymous_ip) if principal is None else None
     if principal and principal.support:
@@ -690,30 +717,27 @@ def subscription_verify_consultation(authorization,visitor_id,payload,*,anonymou
         subject,plan=verify_subject(c,principal,visitor_id)
         reason=verify_exemption(c,principal)
         actor=verify_security_actor(principal,visitor_id)
+        learning_hash=learning_subject_hash(principal.user_id) if principal else None
+        person_hash=learning_hash if principal and principal.organization_id else None
         if reason and principal.organization_id:
             subject=content_hash('exempt-operator',principal.user_id,subject)
         c.execute('INSERT INTO verify_accounts(visitor_hash) VALUES(%s) ON CONFLICT DO NOTHING',(subject,))
         c.execute('SELECT visitor_hash FROM verify_accounts WHERE visitor_hash=%s FOR UPDATE',(subject,))
-        require_available(anonymous_ip_quota(c,minute_quota(c,quota(c,subject,plan,reason=reason),actor),ip_actor))
+        available=quota(c,subject,plan,reason=reason,person_hash=person_hash)
+        require_available(anonymous_ip_quota(c,minute_quota(c,available,actor),ip_actor))
         analysis=analyze_email_risk(EmailAnalysisRequest(sender=payload.sender,subject=payload.subject,body=payload.content,
             links=payload.links,attachments=payload.attachment_names,
             link_details=payload.link_details,reply_to=payload.reply_to))
         analysis=analysis.model_copy(update={'suggested_action':VERIFY_ACTIONS[analysis.risk_level]})
         cid=uuid4()
-        learning_hash=None
-        if principal:
-            from .academy_repository import learning_subject_hash
-            learning_hash=learning_subject_hash(principal.user_id)
         c.execute('''INSERT INTO verify_consultations(id,visitor_hash,consultation_type,risk_level,risk_score,signal_codes,content_hash,analysis_details,learning_subject_hash)
             VALUES(%s,%s,%s,%s,%s,%s::jsonb,%s,%s::jsonb,%s)''',(cid,subject,payload.consultation_type,analysis.risk_level,analysis.risk_score,
             json.dumps([r.code for r in analysis.reasons]),content_hash(payload.sender,payload.subject,payload.content,*payload.links,*payload.attachment_names,*fingerprint_metadata(payload)),analysis.model_dump_json(),learning_hash))
         record_verify_security(c,actor,cid,reason)
         record_anonymous_ip(c,ip_actor,cid)
+        available=quota(c,subject,plan,reason=reason,person_hash=person_hash)
         return VerifyConsultationResponse(consultation_id=cid,analysis=analysis,
-            quota=anonymous_ip_quota(c,minute_quota(c,quota(c,subject,plan,reason=reason),actor),ip_actor))
-
-def guard_permission(principal):
-    return 'guard' in effective(principal)['products']
+            quota=anonymous_ip_quota(c,minute_quota(c,available,actor),ip_actor))
 
 def prevent_legacy_guard_write(principal):
     if principal.role!='platform_admin' or principal.token_kind!='user': raise HTTPException(403,'Solo platform_admin.')

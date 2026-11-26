@@ -5,6 +5,7 @@ from zoneinfo import ZoneInfo
 
 from .academy_repository import learning_subject_hash
 from .verify_repository import content_hash
+from .verify_usage import organization_verify_quotas
 
 
 PRODUCTS = ('simulation', 'guard', 'verify', 'academy')
@@ -122,7 +123,7 @@ def load_subscriber_usage(connection, days=30):
         WHERE v.created_at >= LEAST(%s,%s-make_interval(hours=>p.hours)) GROUP BY 1,2
     """,(since,since,since,now,now,list(account),[r['verify_window_hours'] or 0 for r in account.values()],since,now)).fetchall()
     for r in rows:
-        if 'verify' in r['products'] and r['verify_limit'] and not r['unlimited_reason']:
+        if r['kind'] == 'person' and 'verify' in r['products'] and r['verify_limit'] and not r['unlimited_reason']:
             r['quota'] = {'used':0,'limit':r['verify_limit'],'renews_at':None,
                           'window_hours':r['verify_window_hours'],'period_outside_window':0}
     for item in verify_rows:
@@ -140,6 +141,10 @@ def load_subscriber_usage(connection, days=30):
                 ORDER BY created_at DESC OFFSET %s LIMIT 1''',(fingerprint,q['limit']-1)).fetchone()
             if renewal:
                 q['renews_at']=renewal['created_at']+timedelta(hours=q['window_hours'])
+    organization_accounts = {fingerprint: row for fingerprint, row in account.items()
+                             if row['organization_id'] and row['active'] and 'verify' in row['products']}
+    for fingerprint, current in organization_verify_quotas(connection, organization_accounts).items():
+        account[fingerprint]['quota'] = {**current, 'scope': 'person_peak'}
 
     for item in connection.execute("""
         SELECT organization_id,count(DISTINCT learning_subject_hash) AS people,

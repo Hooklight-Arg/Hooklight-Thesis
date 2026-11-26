@@ -23,14 +23,19 @@ def test_monthly_and_daily_quota_wait_for_both_windows():
 
 
 @pytest.mark.parametrize('plan_code',['pro','clients'])
-def test_daily_safety_limit_is_distinct_from_commercial_quota(plan_code):
+def test_organization_quota_filters_both_windows_by_person(plan_code):
     now=datetime.now(timezone.utc)
     c=Mock()
-    c.execute.return_value.fetchone.side_effect=[{'used':100,'renews_from':None},
-                                                {'used':100,'renews_from':now}]
-    q=quota(c,'subscriber',{'code':plan_code,'verify_limit':300,'verify_window_hours':720,'verify_daily_limit':100})
-    assert q.security_limited and q.remaining==0 and q.limit==300
-    with pytest.raises(HTTPException,match='seguridad'):require_available(q)
+    c.execute.return_value.fetchone.side_effect=[{'used':30,'renews_from':now-timedelta(hours=1)},
+                                                {'used':3,'renews_from':None}]
+    q=quota(c,'subscriber',{'code':plan_code,'verify_limit':30,'verify_window_hours':720,'verify_daily_limit':100},
+            person_hash='member')
+    assert not q.security_limited and q.remaining==0 and q.limit==30
+    monthly, daily = c.execute.call_args_list
+    assert monthly.args[1] == (30, 'subscriber', 720, 'member')
+    assert daily.args[1] == (100, 'subscriber', 'member')
+    for query in (monthly, daily):
+        assert 'learning_subject_hash=%s' in query.args[0].as_string()
 
 
 @pytest.mark.parametrize('reason',['administration','evaluation','configured','support'])

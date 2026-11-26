@@ -110,6 +110,7 @@ from .final_report import FinalReportError, build_campaign_final_report_pdf, loa
 from .guard_repository import (
     GuardRepositoryError,
     load_guard_status,
+    require_guard_quota,
     save_guard_analysis,
     set_guard_authorization,
 )
@@ -1875,13 +1876,16 @@ def emails_analyze(
 ) -> EmailAnalysisResponse:
     try:
         status = load_guard_status(principal)
+        if status.permission_enabled and not status.campaign_active:
+            require_guard_quota(status.quota)
         if not status.available:
             raise GuardRepositoryError(status.blocked_reason or "Guard no está disponible.", status_code=409 if status.campaign_active else 403)
         analysis = analyze_email_risk(payload)
         save_guard_analysis(principal, payload, analysis)
         return analysis
     except GuardRepositoryError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+        headers = {'Retry-After': str(exc.retry_after)} if exc.retry_after is not None else None
+        raise HTTPException(status_code=exc.status_code, detail=str(exc), headers=headers) from exc
 
 
 @app.get("/v1/verify/quota", response_model=VerifyQuotaResponse)

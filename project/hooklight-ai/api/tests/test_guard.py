@@ -1,11 +1,14 @@
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.auth import issue_access_token
 from app.auth_repository import Membership
 from app.main import app
-from app.models import GuardStatusResponse
+from app.guard_repository import require_guard_quota
+from app.models import GuardQuotaResponse, GuardStatusResponse
 
 
 client = TestClient(app)
@@ -77,6 +80,22 @@ def test_guard_analyzes_only_the_submitted_message_and_saves_minimum_audit(monke
         "body": "Verificar ahora",
         "risk": response.json()["risk_level"],
     }
+
+
+@pytest.mark.parametrize('exhausted_at_status', [True, False])
+def test_guard_quota_returns_retry_after_including_a_concurrent_exhaustion(monkeypatch, exhausted_at_status):
+    quota = GuardQuotaResponse(limit=3, window_hours=168, remaining=0,
+                               next_renewal_at=datetime.now(timezone.utc)+timedelta(minutes=10))
+    monkeypatch.setattr('app.main.load_guard_status', lambda _: GuardStatusResponse(
+        available=not exhausted_at_status, permission_enabled=True, campaign_active=False,
+        quota=quota if exhausted_at_status else quota.model_copy(update={'remaining': 1})))
+    monkeypatch.setattr('app.main.save_guard_analysis', lambda *_: require_guard_quota(quota))
+
+    response = client.post('/v1/emails/analyze', headers=auth_headers(), json={'subject': 'Aviso de prueba'})
+
+    assert response.status_code == 429
+    assert int(response.headers['Retry-After']) > 0
+    assert 'revisiones de Guard' in response.json()['detail']
 
 
 def test_guard_authorization_separates_roles_and_requires_literal_confirmation(monkeypatch):

@@ -15,7 +15,8 @@ from .campaign_metrics import metric_percent
 from . import campaign_detail_reads
 from .canonical_reads import CAMPAIGN_METADATA
 from .client_report import BANDS
-from .entitlements import quota, snapshot
+from .entitlements import snapshot
+from .verify_usage import organization_verify_quotas
 from .domain_contracts import Contract
 from .metric_cohort import cohort_sql, parameters
 from .operator_metrics import EPOCH, load_dashboard
@@ -177,9 +178,10 @@ def _client_results(cur, principal, client_id, verify_database_for_request=verif
             verify_last_use = activity['last_use'] if verify >= MINIMUM_SAMPLE else None
             entitlement = snapshot(verify_connection, organization_id=scope['organization_id'])
             if 'verify' in entitlement['products']:
-                available = quota(verify_connection, account, entitlement['plan'])
-                verify_quota = dict(used=available.limit-available.remaining, limit=available.limit,
-                                    window_hours=available.window_hours)
+                plan = {**entitlement['plan'], 'organization_id': scope['organization_id']}
+                verify_quota = organization_verify_quotas(verify_connection, {account: plan}).get(account)
+                if verify_quota:
+                    verify_quota.pop('renews_at')
     owner = str(scope['organization_id'])
     with _client_metrics_scope(cur, principal.organization_id, owner):
         campaigns = _report_results(cur, owner)

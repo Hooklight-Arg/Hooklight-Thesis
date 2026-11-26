@@ -2,31 +2,70 @@ from .admin_audit import connect as audited_connect
 import json
 import os
 from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
+from math import ceil
 from uuid import uuid4
 
 from .auth import AuthPrincipal
-from .models import EmailAnalysisRequest, EmailAnalysisResponse, GuardStatusResponse
+from .models import EmailAnalysisRequest, EmailAnalysisResponse, GuardQuotaResponse, GuardStatusResponse
 from .verify_repository import content_hash
 
 
 class GuardRepositoryError(RuntimeError):
-    def __init__(self, message: str, status_code: int = 503):
+    def __init__(self, message: str, status_code: int = 503, retry_after: int | None = None):
         super().__init__(message)
         self.status_code = status_code
+        self.retry_after = retry_after
+
+
+GUARD_QUOTA_EXHAUSTED = 'Ya usaste todas tus revisiones de Guard. Consultá cuándo se libera una revisión.'
+
+
+def personal_guard_quota(connection, subscription):
+    plan = subscription['plan']
+    limit, hours = plan.get('guard_limit'), plan.get('guard_window_hours')
+    if limit is None:
+        return GuardQuotaResponse()
+    row = connection.execute('''
+        SELECT count(*) AS used, min(created_at) AS oldest FROM (
+            SELECT created_at FROM personal_guard_analyses
+            WHERE subscriber_id=%s AND created_at > statement_timestamp()-make_interval(hours=>%s)
+            ORDER BY created_at DESC LIMIT %s
+        ) AS recent
+    ''', (subscription['subscriber']['id'], hours, limit)).fetchone()
+    return GuardQuotaResponse(limit=limit, window_hours=hours, remaining=limit-row['used'],
+        next_renewal_at=row['oldest']+timedelta(hours=hours) if row['oldest'] else None)
+
+
+def require_guard_quota(quota):
+    if quota and quota.remaining == 0:
+        retry = max(1, ceil((quota.next_renewal_at-datetime.now(timezone.utc)).total_seconds()))
+        raise GuardRepositoryError(GUARD_QUOTA_EXHAUSTED, status_code=429, retry_after=retry)
 
 
 def load_guard_status(principal: AuthPrincipal) -> GuardStatusResponse:
-    from .entitlements import guard_permission
-    permission_enabled=guard_permission(principal)
+    from .entitlements import database, snapshot
+    with database() as connection:
+        subscription = snapshot(connection, organization_id=principal.organization_id, user_id=principal.user_id)
+        permission_enabled = 'guard' in subscription['products']
+        quota = None
+        if permission_enabled:
+            quota = (personal_guard_quota(connection, subscription) if principal.organization_id is None
+                     else GuardQuotaResponse())
     from .analysis_activity import guard_activity
     activity=guard_activity(principal)
     from .internal_workspace import is_internal
     if is_internal(principal.organization_id):
         return GuardStatusResponse(activity=activity,available=permission_enabled,permission_enabled=permission_enabled,
-            campaign_active=False,blocked_reason=None if permission_enabled else 'Guard está deshabilitado.')
+            campaign_active=False,quota=quota,blocked_reason=None if permission_enabled else 'Guard está deshabilitado.')
     if principal.organization_id is None:
-        return GuardStatusResponse(activity=activity,available=permission_enabled,permission_enabled=permission_enabled,
-            campaign_active=False,blocked_reason=None if permission_enabled else 'Guard no está incluido en tu plan.')
+        blocked_reason = None
+        if not permission_enabled:
+            blocked_reason = 'Guard no está incluido en tu plan.'
+        elif quota.remaining == 0:
+            blocked_reason = GUARD_QUOTA_EXHAUSTED
+        return GuardStatusResponse(activity=activity,available=blocked_reason is None,
+            permission_enabled=permission_enabled,campaign_active=False,quota=quota,blocked_reason=blocked_reason)
     with _organization_cursor(principal) as cursor:
         cursor.execute(
             """
@@ -52,6 +91,7 @@ def load_guard_status(principal: AuthPrincipal) -> GuardStatusResponse:
         available=permission_enabled and not campaign_active,
         permission_enabled=permission_enabled,
         campaign_active=campaign_active,
+        quota=quota,
         blocked_reason=blocked_reason,
     )
 
@@ -61,8 +101,9 @@ def save_guard_analysis(
     payload: EmailAnalysisRequest,
     analysis: EmailAnalysisResponse,
 ) -> None:
-    from .entitlements import database,effective,require_product
-    require_product(principal,'guard')
+    from .entitlements import database,require_product,snapshot
+    if principal.organization_id is not None or principal.support:
+        require_product(principal,'guard')
     if principal.support:
         from .internal_workspace import support_event
         support_event(principal,'Guard',{'risk_level':analysis.risk_level,'risk_score':analysis.risk_score})
@@ -71,9 +112,16 @@ def save_guard_analysis(
     fingerprint = content_hash(payload.sender, payload.subject, payload.body, *payload.links, *payload.attachments,
                                *fingerprint_metadata(payload))
     if principal.organization_id is None:
-        subscriber=effective(principal)['subscriber']
         with database() as c:
-            c.execute('INSERT INTO personal_guard_analyses(id,subscriber_id,content_hash,risk_level,risk_score,analysis_details) VALUES(%s,%s,%s,%s,%s,%s::jsonb)',
+            subscriber = c.execute('SELECT id FROM entitlement_subscribers WHERE user_id=%s FOR UPDATE',
+                                   (principal.user_id,)).fetchone()
+            subscription = snapshot(c, user_id=principal.user_id)
+            if not subscriber or 'guard' not in subscription['products']:
+                raise GuardRepositoryError('Guard no está incluido en tu plan.', status_code=403)
+            require_guard_quota(personal_guard_quota(c, subscription))
+            c.execute('''INSERT INTO personal_guard_analyses
+                (id,subscriber_id,content_hash,risk_level,risk_score,analysis_details,created_at)
+                VALUES(%s,%s,%s,%s,%s,%s::jsonb,clock_timestamp())''',
                 (uuid4(),subscriber['id'],fingerprint,analysis.risk_level,analysis.risk_score,analysis.model_dump_json()))
         return
     with _organization_cursor(principal) as cursor:

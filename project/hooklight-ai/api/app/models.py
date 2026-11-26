@@ -452,12 +452,20 @@ class AcademyOrganizationOverviewResponse(BaseModel):
     privacy_notice: str
 
 
+class GuardQuotaResponse(BaseModel):
+    limit: int | None = None
+    window_hours: int | None = None
+    remaining: int | None = None
+    next_renewal_at: datetime | None = None
+
+
 class GuardStatusResponse(BaseModel):
     activity: dict = Field(default_factory=dict)
     available: bool
     permission_enabled: bool
     campaign_active: bool
     blocked_reason: str | None = None
+    quota: GuardQuotaResponse | None = None
     analysis_scope: str = "selected_email_only"
     content_retained: bool = False
 
