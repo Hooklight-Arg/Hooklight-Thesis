@@ -120,6 +120,7 @@
       profileVersion++;
       autofilled = {};
       form.reset();
+      size.value = '';
       size.disabled = true;
       proOption.textContent = 'Pro';
       const url = new URL(location.href);
