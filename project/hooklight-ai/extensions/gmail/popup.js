@@ -2,6 +2,7 @@ const statusElement = document.querySelector("#status");
 const detailElement = document.querySelector("#detail");
 const pauseNotice = document.querySelector(".pause-notice");
 const loginButton = document.querySelector("#login");
+const personalLoginButton = document.querySelector("#personal-login");
 const logoutButton = document.querySelector("#logout");
 const localForm = document.querySelector("#local-login");
 const contextSelect = document.querySelector("#product-context");
@@ -42,6 +43,7 @@ async function refresh() {
     }
     localForm.hidden = !capabilities?.data?.local_login_enabled;
     loginButton.hidden = !capabilities?.data?.oidc_enabled;
+    personalLoginButton.hidden = !capabilities?.data?.guard_web_origin;
     logoutButton.hidden = true;
     return;
   }
@@ -62,12 +64,13 @@ async function refresh() {
   pauseNotice.hidden = !paused;
   detailElement.hidden = paused;
   detailElement.textContent = available
-    ? `Listo para analizar un correo elegido en ${user.organization_name}.`
+    ? (user.organization_name ? `Listo para analizar un correo elegido en ${user.organization_name}.` : "Listo para analizar un correo elegido en Gmail.")
     : !permission_enabled
       ? "Guard no está disponible con tu plan."
       : blocked_reason ? popupError(blocked_reason) : "Guard no está disponible para esta cuenta.";
   detailElement.classList.toggle("blocked", !response.data.available);
   loginButton.hidden = true;
+  personalLoginButton.hidden = true;
   localForm.hidden = true;
   logoutButton.hidden = false;
   const result = response.data.last_analysis;
@@ -104,19 +107,20 @@ async function changeContext(value) {
 contextSelect.addEventListener('change',()=>changeContext(contextSelect.value));
 clientPlan.querySelector('button').onclick=()=>changeContext('internal');
 
-loginButton.addEventListener("click", async () => {
+async function startLogin(type) {
   setBusy(true);
   statusElement.textContent = "Abriendo inicio de sesión seguro…";
-  const response = await chrome.runtime.sendMessage({ type: "HOOKLIGHT_LOGIN" }).catch(() => null);
+  const response = await chrome.runtime.sendMessage({ type }).catch(() => null);
   if (!response?.ok) {
     setBusy(false);
     statusElement.textContent = "No se pudo iniciar sesión.";
     detailElement.textContent = response?.error ? popupError(response.error) : "Intentá nuevamente.";
-    loginButton.hidden = false;
     return;
   }
   await refresh();
-});
+}
+loginButton.addEventListener("click", () => startLogin("HOOKLIGHT_LOGIN"));
+personalLoginButton.addEventListener("click", () => startLogin("HOOKLIGHT_ACCOUNT_LOGIN"));
 
 logoutButton.addEventListener("click", async () => {
   await chrome.runtime.sendMessage({ type: "HOOKLIGHT_LOGOUT" });
@@ -125,6 +129,7 @@ logoutButton.addEventListener("click", async () => {
 
 function setBusy(busy) {
   loginButton.disabled = busy;
+  personalLoginButton.disabled = busy;
   logoutButton.disabled = busy;
   localForm.querySelector('button').disabled = busy;
 }

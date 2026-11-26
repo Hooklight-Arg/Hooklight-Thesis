@@ -13,6 +13,7 @@
   }
 
   var quotaNode = document.querySelector("#verify-quota");
+  var registerButton = document.querySelector("[data-verify-register]");
   var planStatus = document.querySelector("#verify-plan-status");
   var button = form.querySelector('button[type=submit]');
   var requestVersion = 0;
@@ -21,6 +22,9 @@
   var resultNode = document.querySelector("#verify-result");
   var exampleChoice = 0;
   var examplesPromise;
+  registerButton?.addEventListener("click", function () {
+    window.HooklightProductAccess?.open("signup", "/soluciones/verify.html#verify-form");
+  });
 
   function headers() {
     return { "Content-Type": "application/json", "X-Hooklight-Verify-Visitor": visitorId };
@@ -40,22 +44,23 @@
     var guest = !window.HooklightProductAccess?.state().user;
     var nextDate = !brief && quota.next_available_at ? " Podés volver a consultar el " + renewalLabel(quota.next_available_at) + "." : "";
     if (quota.security_limited) return "Alcanzaste un límite de seguridad de Verify." + nextDate;
+    if (guest) return quota.remaining > 0 ? "Podés hacer una consulta sin cuenta." :
+      "Ya usaste tu consulta sin cuenta. Registrate para seguir usando Verify.";
     if (quota.remaining === null || quota.support) return "Consultas sin límite.";
     var frequency = quota.window_hours === 720 ? " cada 30 días" : quota.window_hours === 168 ? " cada 7 días" : quota.window_hours === 24 ? " por día" : "";
     if (quota.remaining > 0) {
-      var remaining = (quota.remaining === 1 ? "Te queda 1 consulta" : "Te quedan " + quota.remaining + " consultas") +
-        (guest ? " del plan gratis" : "") + ".";
+      var remaining = (quota.remaining === 1 ? "Te queda 1 consulta" : "Te quedan " + quota.remaining + " consultas") + ".";
       return brief || quota.limit == null || quota.remaining === quota.limit ? remaining :
         remaining + " El límite es de " + quota.limit + (quota.limit === 1 ? " consulta" : " consultas") + frequency + ".";
     }
-    return "Ya usaste " + (quota.limit === 1 ? "tu consulta" : "todas tus consultas") +
-      (guest ? " del plan gratis" : "") + "." + nextDate;
+    return "Ya usaste " + (quota.limit === 1 ? "tu consulta" : "todas tus consultas") + "." + nextDate;
   }
 
   function renderQuota(quota) {
     var unlimited = quota.remaining === null || quota.support;
     var exhausted = !unlimited && quota.remaining === 0;
     var signedIn = Boolean(window.HooklightProductAccess?.state().user);
+    if (registerButton) registerButton.hidden = signedIn || !exhausted;
     quotaNode.hidden = signedIn && !exhausted && !quota.security_limited;
     quotaNode.textContent = quotaNode.hidden ? "" : quotaText(quota);
     showPlanStatus(quotaText(quota, true));
@@ -105,6 +110,7 @@
     exampleChoice++;
     form.removeAttribute("aria-busy");
     button.disabled = true;
+    if (registerButton) registerButton.hidden = true;
     planStatus.hidden = true;
     planStatus.textContent = "";
     quotaNode.textContent = "Consultando disponibilidad…";

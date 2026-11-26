@@ -10,13 +10,29 @@
   const key = 'hooklight_product_token';
   const internalId = '5241b34f-8cf7-5b66-8066-86ea741e0280';
   const guardStatus = document.querySelector('[data-guard-access]');
+  const guardAction = document.querySelector('[data-guard-start]');
+  const guardInstall = document.querySelector('[data-guard-install]');
   const academyStatus = document.querySelector('[data-academy-access]');
 
   let token = sessionStorage.getItem(key);
   let session = null;
   let epoch = 0;
   let passwordEnabled = false;
+  let capabilities = {};
   let busy = false;
+  let mode = 'login';
+  let destination = '/';
+  let guardConnection;
+  const providers = {google: 'Google', microsoft: 'Microsoft', apple: 'Apple'};
+  const currentPage = () => location.pathname + location.hash;
+  const safePath = value => /^\/(?!\/)[a-z0-9/._-]*(?:#[a-z0-9_-]+)?$/i.test(value || '') ? value : '/';
+
+  const navLogout = document.createElement('button');
+  navLogout.className = 'nav-account nav-logout';
+  navLogout.type = 'button';
+  navLogout.textContent = 'Salir';
+  navLogout.hidden = true;
+  trigger.after(navLogout);
 
   const dialog = document.createElement('dialog');
   dialog.id = 'product-account-dialog';
@@ -24,14 +40,35 @@
   dialog.setAttribute('aria-labelledby', 'product-account-title');
   dialog.innerHTML = `
     <div class="product-account-heading">
-      <h2 id="product-account-title">Iniciar sesión</h2>
+      <h2 id="product-account-title">Tu cuenta Hooklight</h2>
       <button type="button" data-account-close class="product-account-close" aria-label="Cerrar" autofocus>×</button>
     </div>
-    <form data-account-login hidden>
-      <label>Correo <input name="email" type="email" required autocomplete="username"></label>
-      <label>Contraseña <input name="password" type="password" required autocomplete="current-password"></label>
-      <button type="submit" class="button button-primary">Ingresar</button>
-    </form>
+    <div class="product-account-tabs" role="tablist" aria-label="Acceso a Hooklight" hidden>
+      <button type="button" id="product-signup-tab" role="tab" aria-controls="product-signup" data-tab="signup">Crear cuenta</button>
+      <button type="button" id="product-login-tab" role="tab" aria-controls="product-login" data-tab="login">Iniciar sesión</button>
+    </div>
+    <div id="product-signup" role="tabpanel" aria-labelledby="product-signup-tab" hidden></div>
+    <div id="product-login" role="tabpanel" aria-labelledby="product-login-tab" hidden></div>
+    <div data-account-entry>
+      <p class="product-account-intro"></p>
+      <div class="product-account-providers" aria-label="Acceso con otra cuenta">
+        <button type="button" data-provider="google"><span aria-hidden="true" class="account-google">G</span>Continuar con Google</button>
+        <button type="button" data-provider="microsoft"><span aria-hidden="true" class="account-microsoft"></span>Continuar con Microsoft</button>
+        <button type="button" data-provider="apple">Continuar con Apple</button>
+      </div>
+      <p class="product-account-divider" data-email-divider>o con tu correo</p>
+      <form data-account-login hidden>
+        <label>Correo electrónico <input name="email" type="email" required autocomplete="username" maxlength="254"></label>
+        <label data-login-password>Contraseña <input name="password" type="password" autocomplete="current-password" maxlength="128"></label>
+        <button type="submit" class="button button-primary">Ingresar</button>
+      </form>
+      <button type="button" class="product-account-link" data-account-forgot hidden>¿Olvidaste tu contraseña?</button>
+    </div>
+    <section data-account-step hidden>
+      <p data-step-copy class="product-account-intro"></p>
+      <form data-step-form hidden></form>
+      <button type="button" class="product-account-link" data-account-back>Volver a iniciar sesión</button>
+    </section>
     <div data-account-details hidden>
       <p class="product-account-email" data-account-email></p>
       <dl>
@@ -39,7 +76,7 @@
         <div><dt>Tu plan</dt><dd data-account-plan></dd></div>
       </dl>
       <label data-account-picker hidden>Cambiar de cuenta <select data-account-context></select></label>
-      <button type="button" class="product-account-logout" data-account-logout>Cerrar sesión</button>
+      <button type="button" class="product-account-logout" data-account-logout>Salir</button>
     </div>
     <p data-account-feedback class="product-account-feedback" role="status">Consultando el acceso…</p>
     <p class="product-account-legal"><a href="/privacidad.html">Política de privacidad</a> · <a href="/terminos.html">Términos de uso</a></p>
@@ -47,7 +84,14 @@
   document.body.append(dialog);
 
   const select = dialog.querySelector('[data-account-context]');
-  const form = dialog.querySelector('form');
+  const form = dialog.querySelector('[data-account-login]');
+  const entry = dialog.querySelector('[data-account-entry]');
+  const tablist = dialog.querySelector('[role=tablist]');
+  const tabs = [...tablist.querySelectorAll('button')];
+  const panels = [...dialog.querySelectorAll('[role=tabpanel]')];
+  const step = dialog.querySelector('[data-account-step]');
+  const stepForm = dialog.querySelector('[data-step-form]');
+  const forgot = dialog.querySelector('[data-account-forgot]');
   const close = dialog.querySelector('[data-account-close]');
   const logout = dialog.querySelector('[data-account-logout]');
   const feedback = dialog.querySelector('[data-account-feedback]');
@@ -118,12 +162,13 @@
   function render() {
     const user = session?.user;
     const plan = session?.ent.plan?.name;
-    trigger.textContent = user ? initials(user.email) : 'Iniciar sesión';
+    trigger.textContent = user ? initials(user.email) : 'Iniciar sesión / Registrate';
     trigger.classList.toggle('is-signed-in', Boolean(user));
-    trigger.setAttribute('aria-label', user ? 'Mi cuenta (' + user.email + ')' : 'Iniciar sesión');
-    dialog.querySelector('h2').textContent = user ? 'Mi cuenta' : 'Iniciar sesión';
-    form.hidden = Boolean(user) || !passwordEnabled;
-    dialog.querySelector('[data-account-details]').hidden = !user;
+    trigger.title = user?.email || '';
+    trigger.setAttribute('aria-label', user ? 'Mi cuenta (' + user.email + ')' : 'Iniciar sesión / Registrate');
+    navLogout.hidden = !user;
+    renderEntry();
+    dialog.querySelector('[data-account-details]').hidden = !user || !step.hidden;
     dialog.querySelector('[data-account-email]').textContent = user?.email || '';
     dialog.querySelector('[data-account-active]').textContent = user?.organization_name || 'Mi cuenta personal';
     dialog.querySelector('[data-account-plan]').textContent = plan || 'Sin plan activo';
@@ -139,6 +184,21 @@
       ? 'Modo soporte · Estás viendo el plan de ' + user.organization_name + ' · Tu uso no descuenta ni cuenta para el cliente'
       : '';
     showStatus(guardStatus);
+    if (guardAction) {
+      guardAction.textContent = user ? 'Instalá Guard' : 'Probá Guard';
+      guardAction.setAttribute('aria-haspopup', user ? 'false' : 'dialog');
+    }
+    if (guardInstall) {
+      const link = guardInstall.querySelector('a');
+      const url = capabilities.guard_install_url;
+      const allowed = session?.ent.products.includes('guard');
+      link.hidden = !allowed || !url;
+      if (url) link.href = url;
+      showStatus(guardInstall.querySelector('[data-install-status]'), !user
+        ? 'Creá una cuenta gratis o iniciá sesión para instalar Guard.'
+        : !allowed ? 'Tu cuenta activa no tiene acceso a Guard.'
+        : !url ? 'El enlace de instalación todavía no está disponible.' : '');
+    }
     const academyCopy = session?.ent.products.includes('academy')
       ? 'Tu plan: ' + plan + ' · Podés practicar con Academy.'
       : 'Tu plan actual no incluye Academy.';
@@ -201,66 +261,362 @@
 
   function setBusy(value) {
     busy = value;
-    for (const control of [select, logout, supportBack, form.elements.email, form.elements.password, form.querySelector('button')]) {
+    for (const control of [...dialog.querySelectorAll('input, button:not([data-account-close]), select'), navLogout, supportBack]) {
       control.disabled = value;
     }
+    if (!value) renderEntry();
+  }
+
+  function renderEntry() {
+    const isTab = mode === 'login' || mode === 'signup';
+    const signedIn = Boolean(session);
+    const signup = mode === 'signup';
+    dialog.querySelector('h2').textContent = isTab
+      ? (signedIn ? 'Mi cuenta' : 'Tu cuenta Hooklight')
+      : step.dataset.title;
+    step.hidden = isTab;
+    tablist.hidden = !isTab || signedIn;
+    for (const [index, tab] of tabs.entries()) {
+      const selected = isTab && tab.dataset.tab === mode;
+      tab.setAttribute('aria-selected', String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      panels[index].hidden = !selected || signedIn;
+      if (selected && entry.parentNode !== panels[index]) panels[index].append(entry);
+    }
+    const choices = entry.querySelector('[aria-label="Acceso con otra cuenta"]');
+    choices.hidden = !Object.values(capabilities.providers || {}).some(Boolean);
+    for (const button of choices.querySelectorAll('button')) {
+      const available = Boolean(capabilities.providers?.[button.dataset.provider]);
+      button.disabled = busy || !available;
+      button.title = available ? '' : 'Todavía no disponible';
+    }
+    entry.querySelector('.product-account-intro').textContent = signup
+      ? 'Empezá con el plan Gratis.' : 'Ingresá con el método que usaste al crear tu cuenta.';
+    const emailAvailable = signup ? capabilities.email_signup : capabilities.email_login || passwordEnabled;
+    form.hidden = !emailAvailable;
+    entry.querySelector('[data-email-divider]').hidden = !emailAvailable || choices.hidden;
+    form.querySelector('[data-login-password]').hidden = signup;
+    form.elements.password.required = !signup;
+    form.querySelector('button').textContent = signup ? 'Enviar enlace de verificación' : 'Iniciar sesión';
+    forgot.hidden = signup || !capabilities.email_signup;
+  }
+
+  function showTab(tab, message = '', focus = true) {
+    mode = tab;
+    stepForm.replaceChildren();
+    form.elements.password.value = '';
+    feedback.textContent = message;
+    render();
+    if (focus && !session) dialog.querySelector('[data-tab="' + tab + '"]').focus();
+  }
+
+  function showStep(title, copy, fields = '', action = null) {
+    mode = 'step';
+    step.dataset.title = title;
+    step.querySelector('[data-step-copy]').textContent = copy;
+    stepForm.innerHTML = fields;
+    stepForm.hidden = !action;
+    stepForm.onsubmit = action ? event => {
+      event.preventDefault();
+      if (!busy) {
+        const data = new FormData(stepForm);
+        void perform(() => action(data));
+      }
+    } : null;
+    feedback.textContent = '';
+    render();
+    if (!busy) (stepForm.querySelector('input, button') || close).focus();
+  }
+
+  function openAccount(tab = 'login', target = currentPage()) {
+    destination = safePath(target);
+    if (!dialog.open) dialog.showModal();
+    trigger.setAttribute('aria-expanded', 'true');
+    showTab(tab);
+  }
+
+  async function perform(action) {
+    setBusy(true);
+    feedback.textContent = 'Un momento…';
+    try {
+      await action();
+    } catch (error) {
+      feedback.textContent = error.message;
+    } finally {
+      setBusy(false);
+      if (mode === 'step' && dialog.open && !dialog.contains(document.activeElement)) {
+        (stepForm.querySelector('input, button') || close).focus();
+      }
+    }
+  }
+
+  const postAccount = (path, body) => call('/v1/auth/account' + path,
+    { method: 'POST', body: JSON.stringify(body) }, null);
+  const postRecovery = (path, body) => call('/v1/password-recovery/account/' + path,
+    { method: 'POST', body: JSON.stringify(body) }, null);
+  const emailField = '<label>Correo electrónico <input name="email" type="email" required autocomplete="username" maxlength="254"></label>';
+  const passwordFields = `
+    <label>Nueva contraseña <input name="password" type="password" required autocomplete="new-password" minlength="8" maxlength="128" aria-describedby="account-password-rule"></label>
+    <small id="account-password-rule">Al menos 8 caracteres, con letras y números.</small>
+    <label>Confirmá tu contraseña <input name="confirmation" type="password" required autocomplete="new-password" minlength="8" maxlength="128"></label>
+  `;
+  const submitButton = text => '<button type="submit" class="button button-primary">' + text + '</button>';
+
+  async function acceptSession(result, target) {
+    writeToken(result.access_token);
+    await refreshSession();
+    changeProductContext();
+    if (guardConnection) {
+      showGuardConnect();
+      return;
+    }
+    if (dialog.open) dialog.close();
+    target = safePath(target);
+    if (target !== currentPage()) location.assign(target);
+    else if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  }
+
+  function guidance(result) {
+    if (result.return_to) destination = safePath(result.return_to);
+    if (result.status === 'collision') {
+      const method = providers[result.method];
+      const copy = result.different_account ? 'Ya tenés cuenta. Iniciá sesión con la cuenta de ' + method + ' que usaste al registrarte.'
+        : method ? 'Ya tenés cuenta. Iniciá sesión con ' + method + '.'
+        : result.method === 'email' ? 'Ya tenés cuenta. Iniciá sesión con tu correo y contraseña.'
+        : 'Ya tenés cuenta. Ingresá con tu método de acceso original.';
+      showTab('login', copy);
+      if (method && capabilities.providers?.[result.method]) entry.querySelector('[data-provider="' + result.method + '"]').focus();
+      else if (result.method === 'email' && !form.hidden) form.elements.email.focus();
+    } else if (result.status === 'use_signup') {
+      showTab('signup', 'Todavía no tenés una cuenta con ese método. Elegí Crear cuenta para empezar.');
+    } else if (result.status === 'use_login') {
+      showTab('login', 'Tu cuenta ya está activa. Iniciá sesión con tu proveedor.');
+    } else if (result.status === 'unavailable') {
+      showTab('login', 'Esta cuenta no está disponible. Consultá con soporte.');
+    } else {
+      showTab('login', 'No pudimos completar el acceso con el proveedor. Volvé a intentar.');
+    }
+  }
+
+  function showInbox(message) {
+    showStep('Revisá tu correo', message);
+  }
+
+  function showRecovery() {
+    const email = form.elements.email.value;
+    showStep('Recuperá tu contraseña', 'Te enviaremos un enlace para elegir una nueva contraseña.',
+      emailField + submitButton('Enviar enlace de recuperación'), async data => {
+        const result = await postRecovery('request', { email: data.get('email') });
+        showInbox(result.message);
+      });
+    stepForm.elements.email.value = email;
+  }
+
+  function localProof(state) {
+    const key = 'hooklight-account-proof:' + state;
+    try {
+      const proof = JSON.parse(localStorage.getItem(key));
+      return proof?.expires > Date.now() ? proof.verifier : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function forgetProof(state) {
+    if (state) localStorage.removeItem('hooklight-account-proof:' + state);
+  }
+
+  async function launchProvider(provider) {
+    const bytes = crypto.getRandomValues(new Uint8Array(32));
+    const verifier = btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+    const browser_challenge = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
+    const result = await postAccount('/oauth/' + provider + '/start', { browser_challenge, intent: mode, return_to: destination });
+    const authorization = new URL(result.authorization_url);
+    const origins = { google: 'https://accounts.google.com', microsoft: 'https://login.microsoftonline.com', apple: 'https://appleid.apple.com' };
+    if (authorization.origin !== origins[provider]) throw new Error('El proveedor de acceso no está disponible.');
+    const state = authorization.searchParams.get('state');
+    for (const key of Object.keys(localStorage)) {
+      if (key.startsWith('hooklight-account-proof:') && !localProof(key.split(':')[1])) localStorage.removeItem(key);
+    }
+    localStorage.setItem('hooklight-account-proof:' + state, JSON.stringify({ verifier, expires: Date.now() + 4_200_000 }));
+    location.assign(authorization.href);
+  }
+
+  async function finishProvider(state, email) {
+    const verifier = localProof(state);
+    if (!verifier) throw new Error('Abrí el acceso en el navegador donde lo iniciaste.');
+    const result = await postAccount('/oauth/finish', { token: state, verifier, email });
+    if (result.status === 'email_required') {
+      showStep('Confirmá tu correo', 'Verificá la dirección que vas a usar en Hooklight.', emailField + submitButton('Enviar enlace de verificación'),
+        data => finishProvider(state, data.get('email')));
+      stepForm.elements.email.value = result.email || '';
+    } else if (result.status === 'check_inbox') {
+      showInbox(result.message);
+    } else {
+      forgetProof(state);
+      if (result.status === 'signed_in') await acceptSession(result, result.return_to);
+      else guidance(result);
+    }
+  }
+
+  async function confirmLink(token, proofState) {
+    const body = { token, browser_verifier: proofState ? localProof(proofState) : null };
+    const result = await postAccount('/verify/check', body);
+    if (result.status !== 'verified') {
+      forgetProof(proofState);
+      guidance(result);
+      return;
+    }
+    const withPassword = result.provider === 'email';
+    showStep('Correo verificado', 'Confirmaste ' + result.email + (withPassword ? '. Elegí una contraseña para activar tu cuenta.' : '. Activá tu cuenta para continuar.'),
+      (withPassword ? passwordFields : '') + submitButton('Activar mi cuenta'), async data => {
+        const result = await postAccount('/verify/confirm', { ...body, password: data.get('password'), confirmation: data.get('confirmation') });
+        forgetProof(proofState);
+        if (result.status === 'signed_in') await acceptSession(result, result.return_to);
+        else guidance(result);
+      });
+  }
+
+  async function resetLink(token) {
+    await postRecovery('check', { token });
+    showStep('Elegí una contraseña nueva', 'Usala la próxima vez que inicies sesión.',
+      passwordFields + submitButton('Guardar contraseña'), async data => {
+        await postRecovery('change', { token, new_password: data.get('password'), confirmation: data.get('confirmation') });
+        const wasSignedIn = Boolean(session);
+        if (wasSignedIn) forgetSession();
+        showTab('login', 'Contraseña actualizada. Ya podés iniciar sesión.');
+      });
+  }
+
+  function followAccountLink() {
+    const fragment = new URLSearchParams(location.hash.slice(1));
+    const capability = fragment.get('account-verify') || fragment.get('account-reset');
+    const oauthState = fragment.get('account-sso') || '';
+    if (!capability && !oauthState && !fragment.has('account-sso-error')) return;
+    history.replaceState(null, '', location.pathname + location.search);
+    openAccount();
+    if (capability && fragment.has('account-verify')) void perform(() => confirmLink(capability, fragment.get('account-proof')));
+    else if (capability) void perform(() => resetLink(capability));
+    else if (oauthState) void perform(() => finishProvider(oauthState));
+    else guidance({});
+  }
+
+  function readGuardConnection() {
+    const params = new URLSearchParams(location.search);
+    const redirect_uri = params.get('guard_redirect');
+    const browser_challenge = params.get('guard_challenge');
+    const bridgeKey = 'hooklight-guard-connect';
+    if (redirect_uri || browser_challenge) {
+      params.delete('guard_redirect');
+      params.delete('guard_challenge');
+      history.replaceState(null, '', location.pathname + (params.size ? '?' + params : '') + location.hash);
+      if (/^https:\/\/[a-p]{32}\.chromiumapp\.org\/oidc\/?$/.test(redirect_uri || '') &&
+          /^[a-f0-9]{64}$/.test(browser_challenge || '')) {
+        sessionStorage.setItem(bridgeKey, JSON.stringify({ redirect_uri, browser_challenge, expires: Date.now() + 600_000 }));
+      }
+    }
+    try {
+      const pending = JSON.parse(sessionStorage.getItem(bridgeKey));
+      if (pending?.expires > Date.now()) return pending;
+    } catch { /* Expired or invalid connection requests can be restarted from Guard. */ }
+    sessionStorage.removeItem(bridgeKey);
+    return null;
+  }
+
+  function showGuardConnect() {
+    if (!dialog.open) openAccount();
+    const { redirect_uri, browser_challenge } = guardConnection;
+    showStep('Conectá tu cuenta con Guard', 'Vas a conectar ' + session.user.email + ' con la extensión de Gmail.',
+      submitButton('Conectar Guard'), async () => {
+        const result = await call('/v1/auth/account/guard/connect', {
+          method: 'POST', body: JSON.stringify({ redirect_uri, browser_challenge }),
+        });
+        if (!result.redirect_url.startsWith(redirect_uri + '#code=')) throw new Error('La respuesta de Guard no es válida.');
+        sessionStorage.removeItem('hooklight-guard-connect');
+        location.assign(result.redirect_url);
+      });
   }
 
   const ready = (async () => {
     try {
-      const capabilities = await call('/v1/auth/capabilities', {}, null);
-      passwordEnabled = capabilities.local_login_enabled;
-      feedback.textContent = passwordEnabled ? '' : 'Si necesitás acceder con tu cuenta, escribinos.';
-    } catch {
-      feedback.textContent = 'No pudimos comprobar el acceso. Volvé a cargar la página.';
-    }
+      const [account, legacy] = await Promise.allSettled([
+        call('/v1/auth/account/capabilities', {}, null), call('/v1/auth/capabilities', {}, null),
+      ]);
+      capabilities = account.value || {};
+      passwordEnabled = Boolean(legacy.value?.local_login_enabled);
+      feedback.textContent = account.status === 'rejected' && legacy.status === 'rejected'
+        ? 'No pudimos comprobar el acceso. Volvé a cargar la página.' : '';
+    } catch { capabilities = {}; }
     if (token) {
       try {
         await refreshSession();
         feedback.textContent = '';
-        return;
-      } catch (error) {
+      } catch {
         if (token) feedback.textContent = 'No pudimos recuperar tu sesión. Volvé a ingresar.';
       }
     }
     render();
+    guardConnection = readGuardConnection();
+    if (/^#account-/.test(location.hash)) followAccountLink();
+    else if (guardConnection) {
+      openAccount();
+      if (session) showGuardConnect();
+      else feedback.textContent = 'Iniciá sesión para conectar tu cuenta personal con Guard.';
+    }
   })();
 
-  trigger.addEventListener('click', () => {
-    if (!dialog.open) dialog.showModal();
-    trigger.setAttribute('aria-expanded', 'true');
-    if (!form.hidden && !busy) form.elements.email.focus();
+  trigger.addEventListener('click', () => openAccount());
+  for (const tab of tabs) tab.addEventListener('click', () => showTab(tab.dataset.tab));
+  tablist.addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    showTab(event.key === 'Home' ? 'signup' : event.key === 'End' ? 'login' : mode === 'signup' ? 'login' : 'signup');
   });
+  forgot.addEventListener('click', showRecovery);
+  step.querySelector('[data-account-back]').addEventListener('click', () => showTab('login'));
+  entry.querySelectorAll('[data-provider]').forEach(button => button.addEventListener('click', () => {
+    if (!busy) void perform(() => launchProvider(button.dataset.provider));
+  }));
   close.addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => {
     trigger.setAttribute('aria-expanded', 'false');
     form.elements.password.value = '';
+    stepForm.replaceChildren();
     trigger.focus();
   });
 
-  form.addEventListener('submit', async event => {
+  form.addEventListener('submit', event => {
     event.preventDefault();
-    if (!passwordEnabled || busy) return;
+    if (busy) return;
     const { email, password } = form.elements;
-    setBusy(true);
-    feedback.textContent = 'Ingresando…';
-    try {
-      const body = JSON.stringify({ email: email.value, password: password.value, context: 'products' });
-      const result = await call('/v1/auth/local-login', { method: 'POST', body }, null);
-      writeToken(result.access_token);
-      await refreshSession();
-      changeProductContext();
-      feedback.textContent = '';
-      if (dialog.open) close.focus();
-    } catch (error) {
-      if (error.status === 401) feedback.textContent = 'Correo o contraseña incorrectos.';
-      else if (error.status === 403) feedback.textContent = 'Tu cuenta no tiene acceso desde esta página.';
-      else if (error.status === 429) feedback.textContent = 'Hiciste varios intentos. Esperá un momento antes de volver a probar.';
-      else feedback.textContent = 'No pudimos iniciar sesión. Volvé a intentar.';
-    } finally {
-      password.value = '';
-      setBusy(false);
-    }
+    void perform(async () => {
+      if (mode === 'signup') {
+        const result = await postAccount('/register', { email: email.value, return_to: destination });
+        showInbox(result.message);
+        return;
+      }
+      const credentials = { email: email.value, password: password.value };
+      try {
+        let result;
+        if (capabilities.email_login) {
+          try {
+            result = await postAccount('/login', credentials);
+          } catch (error) {
+            if (error.status !== 401 || !passwordEnabled) throw error;
+          }
+        }
+        if (!result && passwordEnabled) {
+          result = await call('/v1/auth/local-login', {
+            method: 'POST', body: JSON.stringify({ ...credentials, context: 'products' }),
+          }, null);
+        }
+        if (!result) throw new Error('El acceso por correo no está disponible.');
+        await acceptSession(result, destination);
+      } finally {
+        password.value = '';
+      }
+    });
   });
 
   async function switchAccount(value) {
@@ -292,14 +648,23 @@
 
   select.addEventListener('change', () => switchAccount(select.value));
   supportBack.addEventListener('click', () => switchAccount('internal'));
-  logout.addEventListener('click', () => {
+  function signOut() {
     forgetSession();
-    feedback.textContent = '';
-    dialog.close();
+    showTab('login', '', false);
+    if (dialog.open) dialog.close();
+    else trigger.focus();
+  }
+  logout.addEventListener('click', signOut);
+  navLogout.addEventListener('click', signOut);
+  guardAction?.addEventListener('click', event => {
+    if (session) return;
+    event.preventDefault();
+    openAccount('signup', '/soluciones/guard.html#instalar-guard');
   });
 
   window.HooklightProductAccess = {
     ready,
+    open: openAccount,
     state: () => ({ user: session?.user || null, ent: session?.ent || null }),
     async request(path, options = {}) {
       await ready;

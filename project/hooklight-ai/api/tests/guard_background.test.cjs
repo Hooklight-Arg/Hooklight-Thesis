@@ -3,10 +3,16 @@ const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const fs=require('node:fs');
 const path=require('node:path');
+const {createHash, webcrypto}=require('node:crypto');
 function harness({available=true,expired=false,level='Medio',action='Se detectaron algunas señales.'}={}) {
-  let listener, storageListener; const calls=[]; const storage={}, notifications=[];
-  const context=vm.createContext({self:{HOOKLIGHT_GUARD_CONFIG:{apiBaseUrl:'http://127.0.0.1:8010/v1'}},importScripts(){},Date,URL,TextEncoder,
+  let listener, storageListener, connectUrl; const calls=[]; const storage={}, notifications=[];
+  const redirectUri='https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.chromiumapp.org/oidc';
+  const context=vm.createContext({self:{HOOKLIGHT_GUARD_CONFIG:{apiBaseUrl:'http://127.0.0.1:8010/v1'}},importScripts(){},Date,URL,URLSearchParams,TextEncoder,btoa,crypto:webcrypto,
     chrome:{runtime:{getURL:p=>'chrome-extension://qa/'+p,onMessage:{addListener:f=>listener=f}},
+      identity:{getRedirectURL:()=>redirectUri,async launchWebAuthFlow({url}) {
+        connectUrl=new URL(url);
+        return redirectUri+'#code=one-use-code';
+      }},
       tabs:{async query(filter){assert.deepEqual(JSON.parse(JSON.stringify(filter)),{url:'https://mail.google.com/*'});return [{id:1},{id:2}];},
         async sendMessage(id,message){notifications.push({id,message});if(id===2)throw new Error('tab closed');}},
       storage:{onChanged:{addListener:f=>storageListener=f},session:{
@@ -14,7 +20,16 @@ function harness({available=true,expired=false,level='Medio',action='Se detectar
       async remove(k){delete storage[k];storageListener?.({[k]:{}},'session');}}}},
     fetch:async(url,options={})=>{calls.push({url,options});let body={};let status=200;
       if(url.endsWith('/auth/capabilities'))body={environment:'local',local_login_enabled:true};
+      if(url.endsWith('/auth/account/capabilities'))body={guard_web_origin:'http://127.0.0.1:8765'};
       if(url.endsWith('/auth/local-login'))body={access_token:'temporary-test-token',expires_in:300,user:{email:'qa@example.com'}};
+      if(url.endsWith('/account/guard/redeem')){
+        const payload=JSON.parse(options.body);
+        assert.equal(connectUrl.origin,'http://127.0.0.1:8765');
+        assert.equal(connectUrl.searchParams.get('guard_redirect'),redirectUri);
+        assert.equal(connectUrl.searchParams.get('guard_challenge'),createHash('sha256').update(payload.verifier).digest('hex'));
+        assert.equal(payload.token,'one-use-code');
+        body={access_token:'personal-test-token',expires_in:300,user:{email:'p@example.com',role:'member'}};
+      }
       if(url.endsWith('/guard/status')){body={available,blocked_reason:'Campaña activa'};status=expired?401:200;}
       if(url.endsWith('/emails/analyze'))body={risk_level:level,risk_score:50,suggested_action:action};
       return {ok:status===200,status,json:async()=>body};
@@ -27,6 +42,15 @@ test('local credentials only accepted from own popup; never stored',async()=>{
   const h=harness();const login={type:'HOOKLIGHT_LOCAL_LOGIN',payload:{email:'qa@example.com',password:'dummy-password'}};
   assert.equal((await h.send(login,'https://mail.google.com/')).ok,false);assert.equal(h.calls.length,0);
   assert.equal((await h.send(login)).ok,true);assert.equal(JSON.stringify(h.storage).includes('dummy-password'),false);
+});
+test('personal login opens the web account and only exchanges the code from the popup', async () => {
+  const h=harness();
+  const message={type:'HOOKLIGHT_ACCOUNT_LOGIN'};
+  assert.equal((await h.send(message,'https://mail.google.com/')).ok,false);
+  assert.equal(h.calls.length,0);
+  assert.equal((await h.send(message)).ok,true);
+  assert.equal(h.storage.hooklightSession.access_token,'personal-test-token');
+  assert.equal(JSON.stringify(h.storage).includes('one-use-code'),false);
 });
 test('no analysis without explicit request and only selected payload transmitted',async()=>{
   const h=harness();await h.send({type:'HOOKLIGHT_LOCAL_LOGIN',payload:{email:'qa@example.com',password:'dummy'}});

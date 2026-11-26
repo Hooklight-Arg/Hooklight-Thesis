@@ -14,7 +14,8 @@ chrome.storage.onChanged?.addListener((changes, area) => {
 });
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-  if (["HOOKLIGHT_LOCAL_LOGIN","HOOKLIGHT_PRODUCT_CONTEXT"].includes(message?.type) && _sender.url !== chrome.runtime.getURL("popup.html")) {
+  if (["HOOKLIGHT_LOCAL_LOGIN", "HOOKLIGHT_ACCOUNT_LOGIN", "HOOKLIGHT_PRODUCT_CONTEXT"].includes(message?.type)
+      && _sender.url !== chrome.runtime.getURL("popup.html")) {
     sendResponse({ok: false, error: "El ingreso solo se permite desde el panel de Guard."});
     return false;
   }
@@ -24,6 +25,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     HOOKLIGHT_AUTH_CAPABILITIES: authCapabilities,
     HOOKLIGHT_AUTH_STATUS: authStatus,
     HOOKLIGHT_LOGIN: login,
+    HOOKLIGHT_ACCOUNT_LOGIN: loginWithPublicAccount,
     HOOKLIGHT_LOGOUT: logout,
     HOOKLIGHT_ANALYZE_EMAIL: () => analyzeEmail(message.payload),
   };
@@ -38,9 +40,12 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 });
 
 async function authCapabilities() {
-  const response = await fetch(`${API_BASE_URL}/auth/capabilities`);
+  const [response, account] = await Promise.all([
+    fetch(`${API_BASE_URL}/auth/capabilities`),
+    fetch(`${API_BASE_URL}/auth/account/capabilities`).then(result => result.ok ? result.json() : null).catch(() => null),
+  ]);
   if (!response.ok) throw new Error("No se pudo comprobar el acceso de Guard.");
-  return response.json();
+  return { ...(await response.json()), guard_web_origin: account?.guard_web_origin };
 }
 
 async function localLogin(payload) {
@@ -129,7 +134,34 @@ async function login() {
   });
   const exchange = await exchangeResponse.json().catch(() => ({}));
   if (!exchangeResponse.ok) throw new Error(exchange.detail || "Hooklight no autorizó esta cuenta.");
+  return saveLogin(exchange);
+}
 
+async function loginWithPublicAccount() {
+  const capabilities = await authCapabilities();
+  if (!capabilities.guard_web_origin) throw new Error("El acceso con una cuenta personal no está disponible.");
+  const redirectUri = chrome.identity.getRedirectURL("oidc");
+  const verifier = randomBase64Url(32);
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+  const challenge = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, "0")).join("");
+  const url = new URL("/soluciones/guard.html", capabilities.guard_web_origin);
+  url.searchParams.set("guard_redirect", redirectUri);
+  url.searchParams.set("guard_challenge", challenge);
+  const finalUrl = await chrome.identity.launchWebAuthFlow({ url: url.href, interactive: true });
+  const callback = finalUrl && new URL(finalUrl);
+  if (!callback || callback.href.split("#")[0] !== redirectUri) throw new Error("La respuesta de Guard no es válida.");
+  const code = new URLSearchParams(callback.hash.slice(1)).get("code");
+  if (!code) throw new Error("Hooklight no autorizó esta cuenta.");
+  const response = await fetch(`${API_BASE_URL}/auth/account/guard/redeem`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token: code, verifier, redirect_uri: redirectUri }),
+  });
+  const exchange = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(exchange.detail || "Hooklight no autorizó esta cuenta.");
+  return saveLogin(exchange);
+}
+
+async function saveLogin(exchange) {
   const session = {
     access_token: exchange.access_token,
     expires_at: Date.now() + Number(exchange.expires_in || 0) * 1000,
