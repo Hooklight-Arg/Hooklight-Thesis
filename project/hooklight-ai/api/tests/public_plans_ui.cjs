@@ -21,6 +21,15 @@ async function quote(page, size) {
   return usd(plan.price_usd);
 }
 
+async function checkProducts(section, expectedNames, expectedPrices) {
+  const summary = section.locator('.plan-products summary:visible');
+  await expect(summary).toHaveCount(1);
+  await summary.click();
+  const visible = section.locator('.plan-product:visible');
+  await expect(visible.getByRole('heading')).toHaveText(expectedNames);
+  await expect(visible.locator('.plan-product-price')).toHaveText(expectedPrices);
+}
+
 async function checkPlans(browser, {width, theme, captures}) {
   const context = await browser.newContext({
     viewport: {width, height: 1000},
@@ -54,9 +63,23 @@ async function checkPlans(browser, {width, theme, captures}) {
     const people = plans.getByRole('tab', {name: 'Personas'});
     const partners = plans.getByRole('tab', {name: 'Partners'});
     const price = section.locator('#pro-quote-value');
-    const shot = (name, locator = section) => captures
-      ? locator.screenshot({path: path.join(output, `${width}-${theme}-${name}.png`), animations: 'disabled'})
-      : Promise.resolve();
+    const shot = async (name, locator = section) => {
+      if (!captures) return;
+      // These elements can overlap the section when a capture is taller than the viewport.
+      const fixedElements = page.locator('.site-header, .skip-link');
+      const visibility = await fixedElements.evaluateAll(elements => elements.map(element => {
+        const previous = element.style.visibility;
+        element.style.visibility = 'hidden';
+        return previous;
+      }));
+      try {
+        await locator.screenshot({path: path.join(output, `${width}-${theme}-${name}.png`), animations: 'disabled'});
+      } finally {
+        await fixedElements.evaluateAll((elements, values) => {
+          elements.forEach((element, index) => { element.style.visibility = values[index]; });
+        }, visibility);
+      }
+    };
 
     const catalogResponse = page.waitForResponse(response => new URL(response.url()).pathname === '/v1/verify/plans');
     await page.goto(new URL('/#planes', base).href);
@@ -68,8 +91,8 @@ async function checkPlans(browser, {width, theme, captures}) {
     await expect(heading).toHaveText('Protegé a todo tu equipo');
     await expect(subtitle).toContainText('Medí el riesgo humano');
     await expect(price).toHaveText(await quote(page, 10));
-    await expect(section.getByText('¿Querés un solo producto?', {exact: false})).toBeVisible();
-    await expect(section.locator('.plan-product').first()).toBeHidden();
+    await expect(section.locator('.plan-products summary:visible')).toHaveCount(1);
+    await expect(section.locator('.plan-product:visible')).toHaveCount(0);
     await expect(section.getByRole('table')).toBeHidden();
     await shot('empresas-01-hasta-10');
 
@@ -93,6 +116,10 @@ async function checkPlans(browser, {width, theme, captures}) {
     await expect(price).toHaveText('Ingresá una cantidad entera de 101 o más.');
     await expect(teamSize).toHaveAttribute('aria-invalid', 'true');
     assert.equal(requests.at(-1), 135);
+    await section.getByRole('radio', {name: '≤10', exact: true}).check();
+    await expect(price).toHaveText(await quote(page, 10));
+    await checkProducts(section, ['Verify', 'Guard', 'Academy', 'Simulator'], ['USD 7 / mes', 'USD 7 / mes', 'USD 6 / mes', 'USD 15 / mes']);
+    await shot('empresas-sueltos');
 
     await people.click();
     await expect(people).toHaveAttribute('aria-selected', 'true');
@@ -104,7 +131,29 @@ async function checkPlans(browser, {width, theme, captures}) {
       await expect(plan.locator('[data-verify-plan]')).toContainText(String(personalPlans[code].verify_limit));
     }
     await expect(section.locator('#plan-plus [data-guard-plan]')).toHaveText('Guard: sin tope comercial');
+    await checkProducts(section, ['Verify', 'Guard'], ['USD 5 / mes', 'USD 6 / mes']);
     await shot('personas');
+
+    const account = page.getByRole('dialog');
+    const headerAccount = page.getByRole('button', {name: 'Iniciar sesión / Registrate', exact: true});
+    await headerAccount.click();
+    await expect(account.getByRole('tab', {name: 'Iniciar sesión'})).toHaveAttribute('aria-selected', 'true');
+    await account.getByRole('button', {name: 'Cerrar'}).click();
+    await expect(headerAccount).toBeFocused();
+
+    const signup = section.getByRole('button', {name: 'Crear cuenta gratis'});
+    const plansUrl = page.url();
+    await signup.press('Enter');
+    await expect(account.getByRole('tab', {name: 'Crear cuenta'})).toHaveAttribute('aria-selected', 'true');
+    await expect(account.getByRole('tab', {name: 'Crear cuenta'})).toBeFocused();
+    await expect(account.getByText('Empezá con el plan Gratis.')).toBeVisible();
+    await expect(signup).toHaveAttribute('aria-expanded', 'true');
+    await expect(page).toHaveURL(plansUrl);
+    await shot('registro-gratis', account);
+    await page.keyboard.press('Escape');
+    await expect(account).toBeHidden();
+    await expect(signup).toBeFocused();
+    await expect(signup).toHaveAttribute('aria-expanded', 'false');
 
     await people.press('ArrowLeft');
     await expect(partners).toBeFocused();
@@ -114,12 +163,10 @@ async function checkPlans(browser, {width, theme, captures}) {
     await expect(section.locator('#plan-clientes')).toContainText('30%');
     await expect(section.locator('#plan-clientes')).toContainText('50%');
     await expect(section.locator('#plan-clientes')).toContainText('USD 19 / mes');
+    await expect(section.locator('.plan-products summary:visible')).toHaveCount(0);
+    await expect(section.locator('.plan-product:visible')).toHaveCount(0);
     await shot('partners');
 
-    await section.locator('#productos-sueltos summary').click();
-    await expect(section.locator('.plan-product:visible')).toHaveCount(6);
-    await shot('productos-sueltos', section.locator('#productos-sueltos'));
-    await section.locator('#productos-sueltos summary').click();
     await section.locator('#comparar-planes summary').click();
     const table = section.getByRole('table');
     for (const label of ['Protección personal', 'Para tu equipo', 'Soporte']) {
@@ -133,6 +180,7 @@ async function checkPlans(browser, {width, theme, captures}) {
       await scroller.evaluate(el => { el.scrollLeft = 165; });
     }
     await shot('comparar', section.locator('#comparar-planes'));
+    await section.locator('#comparar-planes summary').click();
     for (const href of await section.locator('a.plan-card-cta').evaluateAll(links => links.map(link => link.getAttribute('href')))) {
       assert.equal(href, '#contacto');
     }
@@ -153,7 +201,7 @@ async function checkPlans(browser, {width, theme, captures}) {
     await expect(page.locator('.faq-answer [data-verify-plan="plus"]')).toContainText(String(personalPlans.plus.verify_limit));
     assert.deepEqual(writes, []);
     assert.deepEqual(errors, []);
-    console.log(`${width}px ${theme}: públicos, cuatro tramos, 135 personas, sueltos, comparación, enlaces y contacto OK`);
+    console.log(`${width}px ${theme}: públicos, cuatro tramos, 135 personas, sueltos por público, registro gratis y contacto OK`);
   } finally {
     await context.close();
   }

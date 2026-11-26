@@ -1640,6 +1640,7 @@ h1 em {
   font-size: 16px;
   font-weight: 700;
   text-decoration: none;
+  cursor: pointer;
 }
 .plan-card-cta:hover { border-color: #b6cedf; background: #25475b; }
 .plan-card-plus .plan-card-cta { border-color: transparent; color: #2d1609; background: var(--plan-orange); }

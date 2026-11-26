@@ -10,10 +10,10 @@
 
 
 
-  <link rel="stylesheet" href="hooklight-website.css?v=20261126-planes">
+  <link rel="stylesheet" href="hooklight-website.css?v=20261126-planes-publicos">
   <link rel="stylesheet" href="product-plan-access.css?v=20261126-cuentas">
   <link rel="stylesheet" href="/fonts.css?v=20261119-2c">
-  <link rel="stylesheet" href="/public-content.css?v=20261126-planes">
+  <link rel="stylesheet" href="/public-content.css?v=20261126-planes-publicos">
   <link rel="canonical" href="https://hooklight.org/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="es_AR">
@@ -234,7 +234,7 @@
                 <li data-guard-plan="free">Guard: 3 revisiones por semana</li>
                 <li>Señales de riesgo explicadas en mensajes, correos y enlaces</li>
               </ul>
-              <a class="plan-card-cta" href="#contacto">Quiero Gratis <span aria-hidden="true">→</span></a>
+              <button class="plan-card-cta" type="button" data-product-signup="/#plan-gratis" aria-haspopup="dialog" aria-controls="product-account-dialog" aria-expanded="false">Crear cuenta gratis <span aria-hidden="true">→</span></button>
             </article>
 
             <article class="plan-card plan-card-plus" id="plan-plus">
@@ -249,6 +249,26 @@
               <a class="plan-card-cta" href="#contacto">Quiero Plus <span aria-hidden="true">→</span></a>
             </article>
           </div>
+          <details class="plan-comparison plan-products" id="productos-sueltos-personas">
+            <summary>¿Querés un solo producto? <span aria-hidden="true">▾</span></summary>
+            <div class="plan-products-content">
+              <p>Precios mensuales estimativos.</p>
+              <div class="plan-products-grid">
+                <article class="plan-product">
+                  <div class="plan-name-row"><h3>Verify</h3><span class="plan-audience" data-audience="personas">Personas</span></div>
+                  <p>15 consultas cada 30 días</p>
+                  <p class="plan-product-price">USD 5 <small>/ mes</small></p>
+                  <a class="plan-card-cta" href="#contacto">Quiero Verify <span aria-hidden="true">→</span></a>
+                </article>
+                <article class="plan-product">
+                  <div class="plan-name-row"><h3>Guard</h3><span class="plan-audience" data-audience="personas">Personas</span></div>
+                  <p>10 revisiones de correo al mes</p>
+                  <p class="plan-product-price">USD 6 <small>/ mes</small></p>
+                  <a class="plan-card-cta" href="#contacto">Quiero Guard <span aria-hidden="true">→</span></a>
+                </article>
+              </div>
+            </div>
+          </details>
         </div>
 
         <div id="planes-empresas" role="tabpanel" aria-labelledby="tab-empresas">
@@ -288,6 +308,38 @@
               </ul>
             </div>
           </article>
+          <details class="plan-comparison plan-products" id="productos-sueltos">
+            <summary>¿Querés un solo producto? <span aria-hidden="true">▾</span></summary>
+            <div class="plan-products-content">
+              <p>Precios mensuales estimativos para equipos de hasta 10 personas.</p>
+              <div class="plan-products-grid">
+                <article class="plan-product">
+                  <div class="plan-name-row"><h3>Verify</h3><span class="plan-audience" data-audience="empresas">Empresas</span></div>
+                  <p>Verificación de mensajes y enlaces</p>
+                  <p class="plan-product-price">USD 7 <small>/ mes</small></p>
+                  <a class="plan-card-cta" href="#contacto">Quiero Verify <span aria-hidden="true">→</span></a>
+                </article>
+                <article class="plan-product">
+                  <div class="plan-name-row"><h3>Guard</h3><span class="plan-audience" data-audience="empresas">Empresas</span></div>
+                  <p>Revisión de correos desde Gmail</p>
+                  <p class="plan-product-price">USD 7 <small>/ mes</small></p>
+                  <a class="plan-card-cta" href="#contacto">Quiero Guard <span aria-hidden="true">→</span></a>
+                </article>
+                <article class="plan-product">
+                  <div class="plan-name-row"><h3>Academy</h3><span class="plan-audience" data-audience="empresas">Empresas</span></div>
+                  <p>Capacitación según el riesgo</p>
+                  <p class="plan-product-price">USD 6 <small>/ mes</small></p>
+                  <a class="plan-card-cta" href="#contacto">Quiero Academy <span aria-hidden="true">→</span></a>
+                </article>
+                <article class="plan-product">
+                  <div class="plan-name-row"><h3>Simulator</h3><span class="plan-audience" data-audience="empresas">Empresas</span></div>
+                  <p>Simulaciones controladas</p>
+                  <p class="plan-product-price">USD 15 <small>/ mes</small></p>
+                  <a class="plan-card-cta" href="#contacto">Quiero Simulator <span aria-hidden="true">→</span></a>
+                </article>
+              </div>
+            </div>
+          </details>
         </div>
 
         <div id="planes-partners" role="tabpanel" aria-labelledby="tab-partners" hidden
@@ -313,51 +365,6 @@
             </article>
           </div>
         </div>
-
-        <details class="plan-comparison plan-products" id="productos-sueltos">
-          <summary>¿Querés un solo producto? <span aria-hidden="true">▾</span></summary>
-          <div class="plan-products-content">
-            <p>Precios mensuales estimativos. Las opciones de Empresas corresponden a equipos de hasta 10 personas.</p>
-            <div class="plan-products-grid">
-              <article class="plan-product">
-                <div class="plan-name-row"><h3>Verify</h3><span class="plan-audience" data-audience="personas">Personas</span></div>
-                <p>15 consultas cada 30 días</p>
-                <p class="plan-product-price">USD 5 <small>/ mes</small></p>
-                <a class="plan-card-cta" href="#contacto">Quiero Verify <span aria-hidden="true">→</span></a>
-              </article>
-              <article class="plan-product">
-                <div class="plan-name-row"><h3>Guard</h3><span class="plan-audience" data-audience="personas">Personas</span></div>
-                <p>10 revisiones de correo al mes</p>
-                <p class="plan-product-price">USD 6 <small>/ mes</small></p>
-                <a class="plan-card-cta" href="#contacto">Quiero Guard <span aria-hidden="true">→</span></a>
-              </article>
-              <article class="plan-product">
-                <div class="plan-name-row"><h3>Verify</h3><span class="plan-audience" data-audience="empresas">Empresas</span></div>
-                <p>Verificación de mensajes y enlaces</p>
-                <p class="plan-product-price">USD 7 <small>/ mes</small></p>
-                <a class="plan-card-cta" href="#contacto">Quiero Verify <span aria-hidden="true">→</span></a>
-              </article>
-              <article class="plan-product">
-                <div class="plan-name-row"><h3>Guard</h3><span class="plan-audience" data-audience="empresas">Empresas</span></div>
-                <p>Revisión de correos desde Gmail</p>
-                <p class="plan-product-price">USD 7 <small>/ mes</small></p>
-                <a class="plan-card-cta" href="#contacto">Quiero Guard <span aria-hidden="true">→</span></a>
-              </article>
-              <article class="plan-product">
-                <div class="plan-name-row"><h3>Academy</h3><span class="plan-audience" data-audience="empresas">Empresas</span></div>
-                <p>Capacitación según el riesgo</p>
-                <p class="plan-product-price">USD 6 <small>/ mes</small></p>
-                <a class="plan-card-cta" href="#contacto">Quiero Academy <span aria-hidden="true">→</span></a>
-              </article>
-              <article class="plan-product">
-                <div class="plan-name-row"><h3>Simulator</h3><span class="plan-audience" data-audience="empresas">Empresas</span></div>
-                <p>Simulaciones controladas</p>
-                <p class="plan-product-price">USD 15 <small>/ mes</small></p>
-                <a class="plan-card-cta" href="#contacto">Quiero Simulator <span aria-hidden="true">→</span></a>
-              </article>
-            </div>
-          </div>
-        </details>
 
         <details class="plan-comparison" id="comparar-planes">
           <summary>Comparar planes <span aria-hidden="true">▾</span></summary>
@@ -533,7 +540,7 @@
 
   <script src="verify-plan-copy.js?v=20261126-planes" defer></script>
   <script src="public-plans.js?v=20261126-planes" defer></script>
-  <script src="hooklight-website.js?v=20261126-planes"></script>
-  <script src="product-plan-access.js?v=20261126-cuentas"></script>
+  <script src="hooklight-website.js?v=20261126-planes-publicos"></script>
+  <script src="product-plan-access.js?v=20261126-planes-publicos"></script>
 </body>
 </html>

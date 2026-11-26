@@ -372,7 +372,7 @@ document.querySelectorAll("details.faq-item, details.plan-comparison").forEach(f
 
 function showPlanComparison() {
   if (location.hash === "#comparar-planes") {
-    var comparison = document.querySelector(".plan-comparison");
+    var comparison = document.getElementById("comparar-planes");
     if (comparison) comparison.open = true;
   }
 }

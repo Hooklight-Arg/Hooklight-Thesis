@@ -22,6 +22,7 @@
   let busy = false;
   let mode = 'login';
   let destination = '/';
+  let accountOpener = trigger;
   let guardConnection;
   const providers = {google: 'Google', microsoft: 'Microsoft', apple: 'Apple'};
   const currentPage = () => location.pathname + location.hash;
@@ -328,10 +329,13 @@
     if (!busy) (stepForm.querySelector('input, button') || close).focus();
   }
 
-  function openAccount(tab = 'login', target = currentPage()) {
+  function openAccount(tab = 'login', target = currentPage(), opener = trigger) {
     destination = safePath(target);
-    if (!dialog.open) dialog.showModal();
-    trigger.setAttribute('aria-expanded', 'true');
+    if (!dialog.open) {
+      accountOpener = opener;
+      dialog.showModal();
+      accountOpener.setAttribute('aria-expanded', 'true');
+    }
     showTab(tab);
   }
 
@@ -573,6 +577,8 @@
   window.addEventListener('hashchange', () => { void ready.then(handleAccountHash); });
 
   trigger.addEventListener('click', () => openAccount());
+  const signupTrigger = document.querySelector('[data-product-signup]');
+  signupTrigger?.addEventListener('click', () => openAccount('signup', signupTrigger.dataset.productSignup, signupTrigger));
   for (const tab of tabs) tab.addEventListener('click', () => showTab(tab.dataset.tab));
   tablist.addEventListener('keydown', event => {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
@@ -586,10 +592,10 @@
   }));
   close.addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => {
-    trigger.setAttribute('aria-expanded', 'false');
+    accountOpener.setAttribute('aria-expanded', 'false');
     form.elements.password.value = '';
     stepForm.replaceChildren();
-    trigger.focus();
+    accountOpener.focus();
   });
 
   form.addEventListener('submit', event => {
