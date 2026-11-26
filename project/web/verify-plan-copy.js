@@ -15,11 +15,16 @@
 
   fetchJson('/v1/verify/plans').then(plans => {
     for (const plan of plans) {
+      let verify;
+      if (plan.verify_limit === null) {
+        verify = 'ilimitado';
+      } else if (Number.isInteger(plan.verify_limit) && Number.isInteger(plan.verify_window_hours)) {
+        verify = `${formatNumber.format(plan.verify_limit)} ${plan.verify_limit === 1 ? 'consulta' : 'consultas'} ${period(plan.verify_window_hours)}`;
+      }
       document.querySelectorAll(`[data-verify-plan="${plan.code}"]`).forEach(node => {
-        if (!Number.isInteger(plan.verify_limit) || !Number.isInteger(plan.verify_window_hours)) return;
-        const verify = `${formatNumber.format(plan.verify_limit)} ${plan.verify_limit === 1 ? 'consulta' : 'consultas'} ${period(plan.verify_window_hours)}`;
+        if (!verify) return;
         const prefix = node.dataset.verifyPrefix ?? 'Verify';
-        node.textContent = prefix ? `${prefix}: ${verify}` : verify;
+        node.textContent = prefix ? `${prefix}: ${verify}` : verify[0].toUpperCase() + verify.slice(1);
       });
 
       if (plan.price_usd != null) {

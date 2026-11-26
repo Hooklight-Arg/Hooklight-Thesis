@@ -85,12 +85,16 @@ async function checkPlans(browser, {width, theme, captures}) {
     await page.goto(new URL('/#planes', base).href);
     const catalog = await catalogResponse;
     assert.equal(catalog.status(), 200);
-    const personalPlans = Object.fromEntries((await catalog.json()).map(plan => [plan.code, plan]));
+    const plansByCode = Object.fromEntries((await catalog.json()).map(plan => [plan.code, plan]));
+    assert.equal(plansByCode.free.verify_limit, 3);
+    assert.equal(plansByCode.free.verify_window_hours, 168);
+    for (const code of ['plus', 'pro', 'clients']) assert.equal(plansByCode[code].verify_limit, null);
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     await expect(enterprises).toHaveAttribute('aria-selected', 'true');
     await expect(heading).toHaveText('Protegé a todo tu equipo');
     await expect(subtitle).toContainText('Medí el riesgo humano');
     await expect(price).toHaveText(await quote(page, 10));
+    await expect(section.locator('#plan-pro [data-verify-plan="pro"]')).toHaveText('Verify: ilimitado');
     await expect(section.locator('.plan-products summary:visible')).toHaveCount(1);
     await expect(section.locator('.plan-product:visible')).toHaveCount(0);
     await expect(section.getByRole('table')).toBeHidden();
@@ -127,11 +131,16 @@ async function checkPlans(browser, {width, theme, captures}) {
     await expect(subtitle).toContainText('Empezá gratis');
     for (const [id, code] of [['plan-gratis', 'free'], ['plan-plus', 'plus']]) {
       const plan = section.locator('#' + id);
-      await expect(plan.locator('[data-plan-price]')).toHaveText(usd(personalPlans[code].price_usd));
-      await expect(plan.locator('[data-verify-plan]')).toContainText(String(personalPlans[code].verify_limit));
+      await expect(plan.locator('[data-plan-price]')).toHaveText(usd(plansByCode[code].price_usd));
     }
+    await expect(section.locator('#plan-gratis [data-verify-plan]')).toHaveText('Verify: 3 consultas por semana');
+    await expect(section.locator('#plan-plus [data-verify-plan]')).toHaveText('Verify: ilimitado');
     await expect(section.locator('#plan-plus [data-guard-plan]')).toHaveText('Guard: sin tope comercial');
     await checkProducts(section, ['Verify', 'Guard'], ['USD 5 / mes', 'USD 6 / mes']);
+    const verifyStandalone = section.locator('#planes-personas .plan-product').filter({
+      has: page.getByRole('heading', {name: 'Verify', exact: true}),
+    });
+    await expect(verifyStandalone.getByText('30 consultas por mes', {exact: true})).toBeVisible();
     await shot('personas');
 
     const account = page.getByRole('dialog');
@@ -173,6 +182,8 @@ async function checkPlans(browser, {width, theme, captures}) {
       await expect(table.getByRole('rowheader', {name: label, exact: true})).toBeVisible();
     }
     await expect(table.getByRole('columnheader', {name: 'Pro ★ Más elegido'})).toBeVisible();
+    const clientsQuota = table.locator('[data-verify-plan="clients"]');
+    await expect(clientsQuota).toHaveText('Ilimitado');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     if (width < 820) {
       const scroller = section.locator('.plan-comparison-scroll');
@@ -198,10 +209,13 @@ async function checkPlans(browser, {width, theme, captures}) {
     const verifyCatalog = page.waitForResponse(response => new URL(response.url()).pathname === '/v1/verify/plans');
     await page.goto(new URL('/soluciones/verify.html', base).href);
     assert.equal((await verifyCatalog).status(), 200);
-    await expect(page.locator('.faq-answer [data-verify-plan="plus"]')).toContainText(String(personalPlans.plus.verify_limit));
+    const faq = page.locator('.faq-answer');
+    await expect(faq.locator('[data-verify-plan="plus"]')).toHaveText('Plus: ilimitado');
+    await expect(faq.locator('[data-verify-plan="pro"]')).toHaveText('Pro: ilimitado');
+    await expect(faq.locator('[data-verify-plan="clients"]')).toHaveText('Clientes: ilimitado');
     assert.deepEqual(writes, []);
     assert.deepEqual(errors, []);
-    console.log(`${width}px ${theme}: públicos, cuatro tramos, 135 personas, sueltos por público, registro gratis y contacto OK`);
+    console.log(`${width}px ${theme}: Gratis 3/semana, Plus/Pro/Clientes ilimitado, Verify suelto 30/mes por USD 5, tramos, registro y contacto OK`);
   } finally {
     await context.close();
   }
