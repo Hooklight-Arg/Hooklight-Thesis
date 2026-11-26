@@ -35,7 +35,7 @@ PROVIDERS = {
     ),
     "apple": Provider(
         "https://appleid.apple.com/auth/authorize", "https://appleid.apple.com/auth/token",
-        "https://appleid.apple.com/auth/keys", "https://appleid.apple.com", "openid email",
+        "https://appleid.apple.com/auth/keys", "https://appleid.apple.com", "email",
     ),
 }
 EMAIL = TypeAdapter(EmailStr)
@@ -53,6 +53,8 @@ def credentials(provider: str) -> tuple[str, str, str] | None:
     prefix = f"HOOKLIGHT_ACCOUNT_{provider.upper()}_CLIENT_"
     client_id = os.getenv(prefix + "ID", "").strip()
     if not (site_origin() and origin and client_id):
+        return None
+    if provider == "apple" and not origin.startswith("https://"):
         return None
     secret = read_secret(prefix + "SECRET", prefix + "SECRET_FILE")
     if not secret:
@@ -104,7 +106,7 @@ def validate_identity(provider: str, token: str, client_id: str, nonce: str) -> 
         email = EMAIL.validate_python(verified.get("email")).lower()
     except ValidationError:
         email = None
-    email_verified = verified.get("email_verified") in (True, "true")
+    email_verified = verified.get("email_verified") is True or verified.get("email_verified") == "true"
     trusted_email = bool(email and email_verified and (provider == "apple" or (
         provider == "google" and (email.endswith("@gmail.com") or (
             isinstance(verified.get("hd"), str) and email.rsplit("@", 1)[1] == verified["hd"].lower()

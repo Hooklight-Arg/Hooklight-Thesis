@@ -2,6 +2,7 @@ import json
 import time
 from datetime import datetime, timezone
 from unittest.mock import Mock
+from urllib.parse import parse_qs, urlsplit
 
 import jwt
 import pytest
@@ -74,6 +75,18 @@ def test_microsoft_subject_includes_tenant_and_requires_mailbox_proof(profile, s
     with pytest.raises(jwt.InvalidIssuerError):
         token = signed({**profile, "tid": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"}, signing_key)
         account_oidc.validate_identity("microsoft", token, "web-client", "browser-nonce")
+
+
+def test_apple_requests_email_with_a_form_callback(profile, signing_key):
+    config = ("web-client", "secret", "https://api.example.com/v1/auth/account/oauth/apple/callback")
+    url = account_oidc.authorization_url("apple", "request-state", "pkce-unused", "browser-nonce", config)
+    params = parse_qs(urlsplit(url).query)
+    assert params["scope"] == ["email"]
+    assert params["response_mode"] == ["form_post"]
+    assert "code_challenge" not in params
+    profile.update(iss="https://appleid.apple.com", email="persona@privaterelay.appleid.com", email_verified="true")
+    identity = account_oidc.validate_identity("apple", signed(profile, signing_key), "web-client", "browser-nonce")
+    assert identity.trusted_email is True
 
 
 @pytest.mark.parametrize("value", ["//another.example", "/%2f/another.example", "https://another.example", "/\\path", "/?next=evil"])
