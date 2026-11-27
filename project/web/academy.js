@@ -39,7 +39,7 @@
     progress.hidden = false;
     recommendations.hidden = false;
     recommendations.textContent = path.recommendations.some(function(r){return r.source!=="Base preventiva";})
-      ? "Encontrá prácticas sugeridas a partir de tus consultas y lo que necesita reforzar tu equipo."
+      ? "Encontrá prácticas sugeridas a partir de las consultas del equipo y lo que necesitan reforzar."
       : "Elegí un ejercicio para empezar.";
     lessonsNode.innerHTML = path.lessons.map(function (lesson) {
       var classes = ["academy-lesson", recommended.has(lesson.slug) ? "is-recommended" : "", lesson.completed ? "is-complete" : ""].filter(Boolean).join(" ");
