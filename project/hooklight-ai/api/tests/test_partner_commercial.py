@@ -85,6 +85,18 @@ def test_another_portfolio_is_not_available_through_commercial_profile(monkeypat
     assert exc.value.status_code==404
 
 
+@pytest.mark.parametrize('kind,expected',[('referred',['partners']),('reseller',['partners','simulation','guard','verify','academy']),(None,['partners','simulation','guard','verify','academy'])])
+def test_referred_has_only_program_access_without_paid_product_grants(kind,expected):
+    from app.entitlements import snapshot
+    def one(row):
+        result=Mock();result.fetchone.return_value=row;return result
+    c=Mock()
+    c.execute.side_effect=[one(dict(id='subscriber',active=True,plan_code='clients',kind='partner',organization_id=PARTNER)),
+        one({'code':'clients'}),[{'code':code} for code in ['partners','simulation','guard','verify','academy']],
+        one({'partner_type':kind})]
+    assert snapshot(c,organization_id=PARTNER)['products']==expected
+
+
 def test_trusted_oauth_signup_carries_server_bound_referral_to_new_verified_account(monkeypatch):
     from app import self_service
     from app.auth_repository import Membership

@@ -66,6 +66,11 @@ def snapshot(c,*,organization_id=None,user_id=None):
         WHERE p.enabled AND (p.code=ANY(%s) OR EXISTS (
             SELECT 1 FROM entitlement_plan_products pp WHERE pp.product_code=p.code AND pp.plan_code=%s))
         ORDER BY p.code''', (personal_product_grants(row),row['plan_code']))]
+    if row.get('kind') == 'partner':
+        commercial = c.execute('SELECT partner_type FROM partner_commercial_profiles WHERE organization_id=%s',
+                               (row['organization_id'],)).fetchone()
+        if commercial and commercial['partner_type'] == 'referred':
+            products = [code for code in products if code == 'partners']
     return dict(subscriber=row,plan=plan,products=products)
 
 
