@@ -1,6 +1,21 @@
 # Hooklight Guard para Gmail
 
-La dirección de API se define en `guard_config.js`. La configuración de este checkout apunta a `http://127.0.0.1:8010/v1` (LOCAL). La extensión no contiene claves privadas. Una copia de QA debe apuntar a su propia API y declarar únicamente los destinos de prueba necesarios en su manifiesto.
+La configuración de publicación está en `manifest.json` y `guard_config.js` y usa `https://api.hooklight.org/v1`. El ZIP para Chrome Web Store lleva `manifest.json` en la raíz, junto con los archivos de la extensión y `icons/`. Para prepararlo, incluí `manifest.json`, `guard_config.js`, `background.js`, `content.js`, `popup.html`, `popup.js`, `popup.css`, `styles.css` e `icons/`.
+
+## Desarrollo LOCAL
+
+Desde la raíz del repositorio, ejecutá estos comandos en PowerShell para generar una carpeta cargable con la API LOCAL y permisos para `127.0.0.1:8010` y `localhost:8010`.
+
+```powershell
+$extension = 'project/hooklight-ai/extensions/gmail'
+$local = 'outputs/guard-gmail-local'
+New-Item -ItemType Directory -Path $local -Force | Out-Null
+Copy-Item -Path "$extension/*.js", "$extension/*.html", "$extension/*.css" -Destination $local
+Copy-Item -LiteralPath "$extension/icons" -Destination $local -Recurse -Force
+Copy-Item -LiteralPath "$extension/dev/manifest.json", "$extension/dev/guard_config.js" -Destination $local -Force
+```
+
+En `chrome://extensions`, activá el modo de desarrollador y elegí **Cargar descomprimida** para cargar `outputs/guard-gmail-local`. Para QA con otra API, actualizá `guard_config.js` y `host_permissions` en la copia cargada con el destino de prueba correspondiente.
 
 ## Versión 0.4.3 (P4: lenguaje formal, seguimiento y recuperación)
 

@@ -50,19 +50,26 @@ def test_production_files_do_not_embed_known_local_secrets():
             assert value not in text, f"Se encontro material sensible en {path.name}"
 
 
-def test_gmail_extension_uses_explicit_local_api_oidc_and_minimum_permissions():
+def test_gmail_extension_has_production_and_local_manifests_with_minimum_permissions():
     extension_dir = ROOT / "project" / "hooklight-ai" / "extensions" / "gmail"
-    files = [path for path in extension_dir.iterdir() if path.is_file()]
-    combined = "\n".join(path.read_text(encoding="utf-8") for path in files)
+    combined = "\n".join(path.read_text(encoding="utf-8") for path in extension_dir.glob("*.js"))
     manifest = json.loads((extension_dir / "manifest.json").read_text(encoding="utf-8"))
+    dev = extension_dir / "dev"
+    dev_manifest = json.loads((dev / "manifest.json").read_text(encoding="utf-8"))
 
     assert set(manifest["host_permissions"]) == {
-        "https://api.hooklight.org/*", "http://127.0.0.1:8010/*", "http://localhost:8010/*",
-        "https://mail.google.com/*",
+        "https://api.hooklight.org/*", "https://mail.google.com/*",
     }
+    local_hosts = ["http://127.0.0.1:8010/*", "http://localhost:8010/*"]
+    assert dev_manifest == {**manifest, "host_permissions": manifest["host_permissions"] + local_hosts}
     assert set(manifest["permissions"]) == {"identity", "storage"}
+    assert set(manifest["icons"]) == {"16", "48", "128"}
+    assert manifest["action"]["default_icon"] == manifest["icons"]
+    assert all((extension_dir / icon).is_file() for icon in manifest["icons"].values())
     assert "gmail.readonly" not in combined.lower()
-    assert "http://127.0.0.1:8010/v1" in combined
+    assert "http://127.0.0.1:8010/v1" not in combined
+    assert "https://api.hooklight.org/v1" in (extension_dir / "guard_config.js").read_text(encoding="utf-8")
+    assert "http://127.0.0.1:8010/v1" in (dev / "guard_config.js").read_text(encoding="utf-8")
     assert "launchWebAuthFlow" in combined
     assert "HOOKLIGHT_AUTH_SIGNING_SECRET" not in (extension_dir / "background.js").read_text(encoding="utf-8")
 
