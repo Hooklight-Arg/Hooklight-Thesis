@@ -460,6 +460,7 @@ class GuardQuotaResponse(BaseModel):
 
 
 class GuardStatusResponse(BaseModel):
+    has_used: bool | None = None
     activity: dict = Field(default_factory=dict)
     available: bool
     permission_enabled: bool

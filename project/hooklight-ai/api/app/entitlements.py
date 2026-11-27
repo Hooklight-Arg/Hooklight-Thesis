@@ -154,7 +154,13 @@ def team_support_context(payload: OperatorOrganizationSwitchRequest,p=Depends(re
 
 @router.get('/v1/entitlements/me')
 def my_entitlements(p=Depends(require_authenticated_user)):
-    return effective(p)
+    from .product_acquisition import acquisition_usage
+    with database() as c:
+        result = snapshot(c, organization_id=p.organization_id, user_id=p.user_id)
+        if workspace.is_internal(p.organization_id):
+            result['plan']['name'] = workspace.name(p.role)
+        result['usage'] = acquisition_usage(c, p, result)
+        return result
 
 
 @router.get('/v1/operator/verify/activity')

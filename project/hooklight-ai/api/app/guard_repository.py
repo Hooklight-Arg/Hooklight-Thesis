@@ -45,9 +45,11 @@ def require_guard_quota(quota):
 
 def load_guard_status(principal: AuthPrincipal) -> GuardStatusResponse:
     from .entitlements import database, snapshot
+    from .product_acquisition import guard_has_used
     with database() as connection:
         subscription = snapshot(connection, organization_id=principal.organization_id, user_id=principal.user_id)
         permission_enabled = 'guard' in subscription['products']
+        has_used = guard_has_used(connection, principal, subscription)
         quota = None
         if permission_enabled:
             quota = (personal_guard_quota(connection, subscription) if principal.organization_id is None
@@ -56,7 +58,7 @@ def load_guard_status(principal: AuthPrincipal) -> GuardStatusResponse:
     activity=guard_activity(principal)
     from .internal_workspace import is_internal
     if is_internal(principal.organization_id):
-        return GuardStatusResponse(activity=activity,available=permission_enabled,permission_enabled=permission_enabled,
+        return GuardStatusResponse(has_used=has_used,activity=activity,available=permission_enabled,permission_enabled=permission_enabled,
             campaign_active=False,quota=quota,blocked_reason=None if permission_enabled else 'Guard está deshabilitado.')
     if principal.organization_id is None:
         blocked_reason = None
@@ -64,7 +66,7 @@ def load_guard_status(principal: AuthPrincipal) -> GuardStatusResponse:
             blocked_reason = 'Guard no está incluido en tu plan.'
         elif quota.remaining == 0:
             blocked_reason = GUARD_QUOTA_EXHAUSTED
-        return GuardStatusResponse(activity=activity,available=blocked_reason is None,
+        return GuardStatusResponse(has_used=has_used,activity=activity,available=blocked_reason is None,
             permission_enabled=permission_enabled,campaign_active=False,quota=quota,blocked_reason=blocked_reason)
     with _organization_cursor(principal) as cursor:
         cursor.execute(
@@ -87,6 +89,7 @@ def load_guard_status(principal: AuthPrincipal) -> GuardStatusResponse:
     elif not permission_enabled:
         blocked_reason = "Guard no está habilitado para esta cuenta u organización."
     return GuardStatusResponse(
+        has_used=has_used,
         activity=activity,
         available=permission_enabled and not campaign_active,
         permission_enabled=permission_enabled,
