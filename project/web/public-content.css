@@ -6,6 +6,18 @@
 }
 .plans-section .eyebrow, .security-section .eyebrow, .contact-section .eyebrow { color: var(--hl-aqua-bright); }
 .detail-video-description { color: var(--hl-muted); }
+/* Public audiences share the same colors in cards, plans and product pages. */
+[data-audience="personas"] { --audience-text: #b6d9ff; --audience-bg: #203d62; }
+[data-audience="empresas"] { --audience-text: #9af0d1; --audience-bg: #173f36; }
+[data-audience="consultoras"] { --audience-text: #ffc9ad; --audience-bg: #553023; }
+:root:not([data-theme="dark"]) :is(.detail-audiences, .solution-card-footer) [data-audience="personas"] { --audience-text: #174a86; --audience-bg: #e3efff; }
+:root:not([data-theme="dark"]) :is(.detail-audiences, .solution-card-footer) [data-audience="empresas"] { --audience-text: #07563e; --audience-bg: #dcf5e9; }
+:root:not([data-theme="dark"]) :is(.detail-audiences, .solution-card-footer) [data-audience="consultoras"] { --audience-text: #84380e; --audience-bg: #ffeadb; }
+:is(.detail-audiences p, .solution-card-footer p, .plan-name-row) > [data-audience] {
+  color: var(--audience-text);
+  background: var(--audience-bg);
+  border-color: currentColor;
+}
 .detail-video-description p {
   padding: 10px 12px;
   border-radius: 10px;
