@@ -155,6 +155,7 @@
       if (version !== requestVersion) return;
       renderResult(response);
       renderQuota(response.quota);
+      window.dispatchEvent(new Event('hooklight-product-updated'));
       button.disabled = true;
       statusNode.textContent = "Consulta completada.";
     } catch (error) {

@@ -10,6 +10,15 @@
   cursor: pointer;
 }
 .nav-account:hover, .product-account-close:hover { border-color: var(--hl-aqua); }
+.product-acquisition { margin-block: 20px; padding: 16px; border: 1px solid var(--hl-card-border); border-radius: 14px; background: var(--hl-surface); color: var(--hl-text); }
+.product-acquisition [data-acquisition-status] { margin: 0; font-size: 16px; line-height: 1.5; }
+.product-acquisition ol { margin: 14px 0; padding-left: 22px; font-size: 16px; }
+.product-acquisition li + li { margin-top: 7px; }
+.product-acquisition [hidden] { display: none !important; }
+.product-acquisition-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-top: 15px; }
+.product-acquisition-actions .button { white-space: normal; text-align: center; }
+.solution-card .product-acquisition { margin-block: 16px; }
+.detail-cta .product-acquisition { flex: 1 1 340px; margin: 0; }
 .nav-account.is-signed-in {
   min-width: 40px;
   padding: 6px 10px;

@@ -35,7 +35,12 @@
   function fromLink() {
     const params = new URL(location.href).searchParams;
     const choice = params.get('contact');
-    if (Object.hasOwn(drafts, choice)) draft(choice, params.get('pro_size'));
+    if (Object.hasOwn(drafts, choice)) {
+      draft(choice, params.get('pro_size'));
+      if (params.get('intent') === 'trial' && ['academy', 'simulator'].includes(choice)) {
+        form.elements.message.value = 'Hola, quiero solicitar una prueba gratis de ' + (choice === 'academy' ? 'Academy' : 'Simulator') + ' para mi organización. Me gustaría conocer las condiciones y los pasos para activarla.';
+      }
+    }
   }
   function selectedSize() {
     const tier = document.querySelector('[name="tramo-pro"]:checked');

@@ -9,10 +9,6 @@
     (splitOrigin ? 'http://127.0.0.1:8010' : location.origin);
   const key = 'hooklight_product_token';
   const internalId = '5241b34f-8cf7-5b66-8066-86ea741e0280';
-  const guardStatus = document.querySelector('[data-guard-access]');
-  const guardAction = document.querySelector('[data-guard-start]');
-  const guardInstall = document.querySelector('[data-guard-install]');
-  const academyStatus = document.querySelector('[data-academy-access]');
 
   let token = sessionStorage.getItem(key);
   let session = null;
@@ -194,26 +190,6 @@
     support.querySelector('strong').textContent = user?.support
       ? 'Modo soporte · Estás viendo el plan de ' + user.organization_name + ' · Tu uso no descuenta ni cuenta para el cliente'
       : '';
-    showStatus(guardStatus);
-    if (guardAction) {
-      guardAction.textContent = user ? 'Instalá Guard' : 'Probá Guard';
-      guardAction.setAttribute('aria-haspopup', user ? 'false' : 'dialog');
-    }
-    if (guardInstall) {
-      const link = guardInstall.querySelector('a');
-      const url = capabilities.guard_install_url;
-      const allowed = session?.ent.products.includes('guard');
-      link.hidden = !allowed || !url;
-      if (url) link.href = url;
-      showStatus(guardInstall.querySelector('[data-install-status]'), !user
-        ? 'Creá una cuenta gratis o iniciá sesión para instalar Guard.'
-        : !allowed ? 'Tu cuenta activa no tiene acceso a Guard.'
-        : !url ? 'El enlace de instalación todavía no está disponible.' : '');
-    }
-    const academyCopy = session?.ent.products.includes('academy')
-      ? 'Tu plan: ' + plan + ' · Podés practicar con Academy.'
-      : 'Tu plan actual no incluye Academy.';
-    showStatus(academyStatus, user ? academyCopy : '');
   }
 
   function activeContext(user) {
@@ -235,21 +211,6 @@
     return options;
   }
 
-  async function showGuardStatus() {
-    if (!guardStatus || !session) return;
-    const version = epoch;
-    try {
-      const status = await call('/v1/guard/status');
-      confirmCurrent(version);
-      let copy = 'Tu cuenta no tiene acceso a Guard.';
-      if (status.available) copy = 'Guard está activo para tu cuenta.';
-      else if (status.campaign_active) copy = 'Guard está en pausa mientras tu organización realiza una simulación.';
-      showStatus(guardStatus, copy);
-    } catch {
-      if (version === epoch) showStatus(guardStatus, 'Por ahora no pudimos confirmar si Guard está disponible.');
-    }
-  }
-
   async function refreshSession() {
     let version = epoch;
     let user = await call('/v1/auth/me');
@@ -267,7 +228,6 @@
     confirmCurrent(version);
     session = { user, ent, contexts };
     render();
-    void showGuardStatus();
   }
 
   function setBusy(value) {
@@ -648,6 +608,7 @@
       : session.contexts.internal ? '/v1/auth/context/team-support' : '/v1/auth/organization';
     setBusy(true);
     feedback.textContent = 'Cambiando de cuenta…';
+    window.dispatchEvent(new Event('hooklight-product-changing'));
     try {
       const body = context ? undefined : JSON.stringify({ organization_id: value });
       const result = await call(route, { method: 'POST', body });
@@ -658,7 +619,7 @@
       feedback.textContent = 'Cuenta actualizada.';
     } catch (error) {
       render();
-      if (!session) changeProductContext();
+      changeProductContext();
       feedback.textContent = error.status === 403
         ? (context ? 'Tu cuenta no tiene acceso a esa opción.' : 'Tu cuenta no puede entrar a esa organización desde este menú.')
         : 'No pudimos cambiar de cuenta. Volvé a intentar.';
@@ -678,16 +639,28 @@
   }
   logout.addEventListener('click', signOut);
   navLogout.addEventListener('click', signOut);
-  guardAction?.addEventListener('click', event => {
-    if (session) return;
-    event.preventDefault();
-    openAccount('signup', '/soluciones/guard.html#instalar-guard');
-  });
 
   window.HooklightProductAccess = {
     ready,
     open: openAccount,
-    state: () => ({ user: session?.user || null, ent: session?.ent || null }),
+    state: () => ({ user: session?.user || null, ent: session?.ent || null, pending: Boolean(token && !session) }),
+    capabilities: () => ({ guard_install_url: capabilities.guard_install_url || null }),
+    async refresh() {
+      await ready;
+      if (token) await refreshSession();
+    },
+    async read(path, options = {}) {
+      await ready;
+      const version = epoch;
+      if (token && !session) throw new Error('No pudimos comprobar tu cuenta. Volvé a iniciar sesión.');
+      const result = await call(path, { ...options, method: 'GET' });
+      confirmCurrent(version);
+      if (path === '/v1/entitlements/me' && session) {
+        session.ent = result;
+        render();
+      }
+      return result;
+    },
     async request(path, options = {}) {
       await ready;
       const version = epoch;

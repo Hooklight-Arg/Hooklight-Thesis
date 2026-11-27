@@ -10,7 +10,7 @@
 
 
   <link rel="stylesheet" href="../hooklight-website.css?v=20261119-2c"><link rel="stylesheet" href="../solution-detail.css?v=20261119-2c"><link rel="stylesheet" href="../verify.css?v=20261119-2c">
-<link rel="stylesheet" href="../product-plan-access.css?v=20261126-sso-unificado">
+<link rel="stylesheet" href="../product-plan-access.css?v=20261126-adquisicion">
 <link rel="stylesheet" href="../analysis-experience.css?v=20261119-2c">
   <link rel="stylesheet" href="/fonts.css?v=20261119-2c">
   <link rel="stylesheet" href="/public-content.css?v=20261126-publicos">
@@ -44,15 +44,11 @@
       <a class="detail-home-link" href="../index.html#inicio"><span aria-hidden="true">←</span> Volver</a>
       <p class="detail-breadcrumb"><a href="../index.html#solucion">Soluciones</a><span aria-hidden="true">/</span><span>Verify</span></p>
       <div class="detail-hero-grid">
-        <div class="detail-copy">
+        <div class="detail-copy" data-product-section="verify">
           <p class="eyebrow"><span></span> Hooklight Verify</p>
           <h1>Verificá antes de actuar</h1>
           <p class="detail-lead">Pegá un mensaje, un correo, un enlace o el texto de un comprobante. Te explicamos las señales y cómo podés verificarlo.</p>
-          <p class="detail-account-status" id="verify-plan-status" role="status" hidden></p>
           <div class="detail-audiences"><span>Para quién es</span><p><span data-audience="personas">Personas</span><span data-audience="empresas">Organizaciones</span></p></div>
-          <div class="detail-actions">
-            <a class="button button-primary" href="#consulta">Probar Verify <span aria-hidden="true">→</span></a>
-          </div>
         </div>
         <div class="detail-media">
           <figure class="detail-poster" aria-labelledby="video-verify-title">
@@ -104,9 +100,7 @@
           <p>Verify usa el mensaje que pegás para responderte y descarta su contenido al terminar.</p>
         </article>
       </div>
-      <div class="detail-cta" id="contactar-verify">
-        <div><h2>¿Te llegó algo raro?</h2><p>Revisalo antes de hacer clic, responder o compartir datos.</p></div>
-        <a class="button button-light" href="#consulta">Hacer una consulta <span aria-hidden="true">→</span></a>
+      <div class="detail-cta" data-product-section="verify" data-acquisition-compact id="contactar-verify"><div><h2>Tu próximo paso con Verify</h2><p>Consultá tu acceso y elegí cómo seguir.</p></div>
       </div>
     </section>
     <section id="consulta" class="section-shell detail-tool" aria-labelledby="consulta-titulo">
@@ -114,6 +108,7 @@
         <div>
           <div class="detail-intro"><h2 id="consulta-titulo">Revisá tu mensaje</h2></div>
           <p class="verify-quota" id="verify-quota" role="status">Consultando disponibilidad…</p>
+          <p class="detail-account-status" id="verify-plan-status" role="status" hidden></p>
           <button type="button" class="button button-secondary" data-verify-register hidden>Creá tu cuenta gratis</button>
           <div class="verify-safety"><strong>No compartas</strong><p>Contraseñas, códigos de verificación, PIN, números completos de tarjeta ni datos de acceso a tu banco. Si aparecen en el mensaje o comprobante, ocultalos antes de copiar el texto.</p></div>
         </div>
@@ -196,7 +191,8 @@
       </div>
     </div>
   </footer>
-  <script src="../hooklight-website.js?v=20261119-2c"></script><script src="../product-plan-access.js?v=20261126-logos-sso"></script><script src="../verify-plan-copy.js?v=20261126-verify" defer></script>
-  <script src="../verify.js?v=20261126-consulta-anonima"></script>
+  <script src="../hooklight-website.js?v=20261119-2c"></script><script src="../product-plan-access.js?v=20261126-adquisicion"></script>
+  <script src="/product-acquisition.js?v=20261126-adquisicion"></script><script src="../verify-plan-copy.js?v=20261126-verify" defer></script>
+  <script src="../verify.js?v=20261126-adquisicion"></script>
 </body>
 </html>

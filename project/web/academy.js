@@ -72,6 +72,7 @@
       feedback.className = "academy-feedback " + (result.correct ? "is-correct" : "is-wrong");
       feedback.textContent = (result.correct ? "Bien. " : "Todavía no. ") + result.explanation;
       renderPath(result.path);
+      window.dispatchEvent(new Event('hooklight-product-updated'));
     } catch (error) {
       document.querySelector("#academy-feedback").textContent = error.message;
     } finally {
