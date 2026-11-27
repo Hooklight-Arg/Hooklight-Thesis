@@ -18,7 +18,7 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, Tabl
 
 from .pdf_documents import LINE, MUTED, NAVY, ORANGE, _details_table
 
-TERMS_VERSION = '2026-11-17'
+TERMS_VERSION = '2026-11-26'
 ARGENTINA = ZoneInfo('America/Argentina/Buenos_Aires')
 
 TERMS_LEAD = ('El presente documento establece las condiciones del vínculo entre Hooklight y la empresa que se '
@@ -78,10 +78,31 @@ TERMS_SECTIONS = [
 ]
 
 
-def terms_html_sections() -> str:
+LEGACY_TERMS_SECTIONS = TERMS_SECTIONS
+TERMS_SECTIONS = [
+    ('1. Objeto', ['El Programa de Partners permite referir clientes a Hooklight o trabajar como Revendedor / MSSP. '
+        'La inscripción identifica el tipo elegido y requiere la aprobación de Hooklight.'], False),
+    ('2. Tipos y alcance', ['Referido: presenta clientes a Hooklight y accede a su ficha y al seguimiento de referidos. '
+        'No opera clientes ni simulaciones desde la consola.',
+        'Revendedor / MSSP: dispone de la consola para gestionar su cartera y las simulaciones autorizadas. '
+        'Cada cliente debe autorizar sus actividades y sus datos permanecen separados.'], False),
+    ('3. Comisión y consola', ['Referido: 30 % de comisión, sin costo de consola.',
+        'Revendedor / MSSP: 50 % de comisión y consola por USD 19 / mes.',
+        'El cliente paga el mismo precio de lista. La comisión es una relación interna entre Hooklight y el Partner; '
+        'no agrega un cargo ni un descuento al precio del cliente. El código identifica la atribución de la contratación, '
+        'sin otorgar acceso a los datos operativos del cliente ni generar un pago automático de comisiones.'], True),
+    *LEGACY_TERMS_SECTIONS[3:6],
+    ('7. Cuentas y acceso', ['La cuenta de administración del Partner es personal y se activa mediante un enlace de un solo uso enviado al correo declarado.',
+        'El Referido accede a su ficha y a sus referidos. El Revendedor / MSSP puede sumar a su equipo operativo desde la consola. '
+        'Hooklight puede suspender el acceso ante un incumplimiento de estos términos.'], False),
+    *LEGACY_TERMS_SECTIONS[7:],
+]
+
+
+def terms_html_sections(version=TERMS_VERSION) -> str:
     """Secciones de los Términos para la página web (mismo texto que el PDF)."""
     parts = []
-    for title, paragraphs, highlighted in TERMS_SECTIONS:
+    for title, paragraphs, highlighted in (LEGACY_TERMS_SECTIONS if version == '2026-11-17' else TERMS_SECTIONS):
         body = ''.join(f'<p>{escape(text)}</p>' for text in paragraphs)
         css = ' class="commission"' if highlighted else ''
         parts.append(f'<section{css}><h2>{escape(title)}</h2>{body}</section>')
@@ -148,14 +169,14 @@ def _box(text, style, background='#FFF7F2', border=True):
     return box
 
 
-def build_partner_terms() -> bytes:
+def build_partner_terms(version=TERMS_VERSION) -> bytes:
     buffer = BytesIO()
     s = _styles()
     story = [_header('PROGRAMA DE PARTNERS'), Spacer(1, 7 * mm),
              Paragraph('Términos del Programa de Partners de Hooklight', s['title']),
              Paragraph(escape(TERMS_LEAD), s['lead']),
-             Paragraph(f'Versión {TERMS_VERSION}', s['small'])]
-    for title, paragraphs, highlighted in TERMS_SECTIONS:
+             Paragraph(f'Versión {version}', s['small'])]
+    for title, paragraphs, highlighted in (LEGACY_TERMS_SECTIONS if version == '2026-11-17' else TERMS_SECTIONS):
         story.append(Paragraph(escape(title), s['heading']))
         if highlighted:
             story.append(_box('<br/><br/>'.join(escape(text) for text in paragraphs), s['body'],
@@ -170,6 +191,19 @@ def build_partner_terms() -> bytes:
 
 def receipt_filename(enrollment_id) -> str:
     return f'constancia_inscripcion_partner_{str(enrollment_id)[:8]}.pdf'
+
+
+def receipt_conditions(application, version):
+    prefix = f'Términos del Programa de Partners de Hooklight, versión {escape(version or TERMS_VERSION)}. '
+    if version == '2026-11-17' or not application.get('partner_type'):
+        return prefix + ('Simulator: el partner define el precio a sus clientes y gana por margen, sin comisión de Hooklight. '
+            'Guard, Verify y Academy referidos: comisión del 20 % sobre lo que pague el cliente, en plan mensual o '
+            'anual, recurrente mientras dure la contratación y liquidada mensualmente.')
+    kind = application['partner_type']
+    return prefix + ('Referido: 30 % de comisión, sin costo de consola. ' if kind == 'referred' else
+        'Revendedor / MSSP: 50 % de comisión y consola por USD 19 / mes. ') + (
+        'El cliente paga el precio de lista. La comisión es interna entre Hooklight y el Partner. '
+        'La atribución no otorga acceso operativo a los datos del cliente ni genera pagos automáticos.')
 
 
 def build_enrollment_receipt(application: dict, enrollment_id, submitted_at: datetime, terms_version: str) -> bytes:
@@ -206,10 +240,7 @@ def build_enrollment_receipt(application: dict, enrollment_id, submitted_at: dat
                         ['Correo (será su usuario)', application.get('contact_email') or ''],
                         ['Teléfono', application.get('contact_phone') or 'No informado']], s['body'], s['small']),
         Paragraph('3. CONDICIONES ACEPTADAS', s['heading']),
-        Paragraph(f'Términos del Programa de Partners de Hooklight, versión {escape(terms_version or TERMS_VERSION)}. '
-                  'Simulator: el partner define el precio a sus clientes y gana por margen, sin comisión de Hooklight. '
-                  'Guard, Verify y Academy referidos: comisión del 20 % sobre lo que pague el cliente, en plan mensual o '
-                  'anual, recurrente mientras dure la contratación y liquidada mensualmente.', s['body']),
+        Paragraph(receipt_conditions(application, terms_version), s['body']),
         Paragraph('4. DECLARACIÓN REGISTRADA', s['heading']),
         Paragraph('La persona responsable declaró haber abierto y leído los Términos del Programa de Partners, '
                   'aceptarlos en su totalidad y contar con facultades suficientes para representar a la empresa en '

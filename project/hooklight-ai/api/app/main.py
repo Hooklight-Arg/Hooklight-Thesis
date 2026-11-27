@@ -357,6 +357,8 @@ from .scheduled_maintenance import router as scheduled_maintenance_router
 app.include_router(scheduled_maintenance_router)
 from .public_contact import router as public_contact_router
 app.include_router(public_contact_router)
+from .partner_commercial import router as partner_commercial_router
+app.include_router(partner_commercial_router)
 
 
 @app.middleware('http')

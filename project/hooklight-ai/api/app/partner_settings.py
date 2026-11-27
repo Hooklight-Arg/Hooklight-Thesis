@@ -50,7 +50,11 @@ def profile(principal, portfolio_id=None):
     with _partner_cursor(principal) as cur:
         cur.execute('SELECT details FROM partner_portfolio_profiles WHERE organization_id=%s', (principal.organization_id,))
         row = cur.fetchone()
-    return dict(details=row['details'] if row else {'legal_name':principal.organization_name})
+    from .entitlements import database
+    from .partner_commercial import commercial_profile
+    with database() as c:
+        commercial = commercial_profile(c,principal.organization_id)
+    return dict(details=row['details'] if row else {'legal_name':principal.organization_name}, commercial=commercial)
 
 
 def update_profile(principal, payload):

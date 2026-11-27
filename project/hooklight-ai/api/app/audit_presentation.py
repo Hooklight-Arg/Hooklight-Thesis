@@ -112,6 +112,7 @@ ACTIONS = {
     "plan_auto_assign": "Asignó planes por migración",
     "Registro histórico": "Conservó un registro histórico",
     "partner.client.created": "Creó un cliente del partner",
+    "partner_commercial_updated": "Actualizó el tipo comercial del partner",
     "partner.organization.linked": "Vinculó una organización al partner",
     "INSERT": "Creó un registro",
     "UPDATE": "Actualizó un registro",

@@ -12,6 +12,10 @@
     .grid > label { display: block; }
     .grid > label > input, .grid > label > select { margin-top: 6px; }
     .grid > .full { grid-column: 1 / -1; }
+    .partner-type-options > label { padding: 18px; border: 1px solid #9aa4b2; border-radius: 10px; cursor: pointer; }
+    .partner-type-options > label:has(input:checked) { border-color: #b84a00; background: #fff2e8; }
+    .partner-type-options input { width: auto; display: inline; margin-right: 8px; accent-color: #b84a00; }
+    .partner-type-options span, .partner-type-options small { display: block; margin-top: 10px; line-height: 1.5; }
     .paper { border-radius: 0; border-top: 5px solid #1e293b; }
     .document-heading { text-align: left; }
     .document-heading .lead { margin-left: 0; max-width: none; }
@@ -66,6 +70,16 @@
     <p id="state" class="state-message" role="status" aria-live="polite">Abriendo tu invitación…</p>
 
     <form id="enroll-form" novalidate hidden>
+      <section class="form-section" aria-labelledby="partner-kind-title">
+        <div class="section-content">
+          <h2 id="partner-kind-title">Cómo querés trabajar con Hooklight</h2>
+          <div class="grid two partner-type-options">
+            <label><input type="radio" name="partner_type" value="referred" required> <strong>Referido</strong><span>30% de comisión · sin costo de consola</span><small>Tu ficha y código/link para presentar clientes a Hooklight.</small></label>
+            <label><input type="radio" name="partner_type" value="reseller" required> <strong>Revendedor / MSSP</strong><span>50% de comisión · consola USD 19 / mes</span><small>Gestión de clientes y simulaciones autorizadas desde tu consola.</small></label>
+          </div>
+          <p class="help">El cliente paga el mismo precio de lista. La comisión es interna entre Hooklight y el Partner.</p>
+        </div>
+      </section>
       <section class="form-section">
         <div class="section-content">
           <h2>Datos de la empresa</h2>
@@ -126,6 +140,6 @@
 
   <script src="/partner/inscripcion/intake-locations.js?v=b4"></script>
   <script src="/partner/inscripcion/partner-localities.js?v=b4"></script>
-  <script src="/partner/inscripcion/partner-enroll.js?v=b4-2"></script>
+  <script src="/partner/inscripcion/partner-enroll.js?v=20261126-comercial"></script>
 </body>
 </html>

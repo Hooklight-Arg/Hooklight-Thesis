@@ -92,6 +92,7 @@
         (app.logo ? '<img class="pe-logo" alt="" src="' + E(app.logo) + '">' : '') +
         '<div><h2>' + E(app.legal_name || row.contact_email) + '</h2>' + chip(row.status) + '</div></div>' +
         '<dl>' +
+        fact('Tipo de Partner', E(app.partner_type === 'referred' ? 'Referido · 30% · sin costo de consola' : app.partner_type === 'reseller' ? 'Revendedor / MSSP · 50% · consola USD 19 / mes' : 'Pendiente de confirmar')) +
         fact('CUIT', E(cuit(app.cuit))) + fact('Rubro', E(app.industry || '—')) + fact('Ubicación', E(place || '—')) +
         fact('Sitio web', app.website ? '<a href="' + E(app.website) + '" target="_blank" rel="noopener">' + E(app.website) + '</a>' : '—') +
         fact('Responsable', E([app.contact_name, app.contact_role].filter(Boolean).join(' · ') || '—')) +

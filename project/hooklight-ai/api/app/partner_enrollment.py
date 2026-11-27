@@ -35,6 +35,8 @@ from .auth import AuthPrincipal, require_platform_admin_access
 from .domain_contracts import Contract
 from .password_recovery import PrivateInputRoute
 from .rate_limit import rate_limit
+from .partner_commercial import TERMS as COMMERCIAL_TERMS
+from typing import Literal
 
 STATIC = Path(__file__).with_name('static')
 from .partner_documents import TERMS_VERSION  # una sola fuente para la página, el PDF y la constancia
@@ -95,6 +97,7 @@ class TokenInput(Contract):
 
 
 class ApplicationInput(TokenInput):
+    partner_type: Literal['referred', 'reseller']
     legal_name: str = Field(min_length=2, max_length=180)
     cuit: str | None = Field(default=None, max_length=20)
     website: str | None = Field(default=None, max_length=200)
@@ -279,12 +282,19 @@ def _send_welcome(application, admin_email, token, expires_at):
              'Invitá a tus clientes y aprobá sus simulaciones.',
              'Lanzá y seguí las campañas de tu cartera.',
              'Referí Guard, Verify y Academy a tus clientes: la comisión está en los Términos del Programa.']
+    if application.get('partner_type') == 'referred':
+        steps = [steps[0], 'Copiá tu código o link desde la sección Referidos.',
+                 'Compartilo con las empresas que querés presentar a Hooklight.',
+                 'Tu modalidad es Referido: 30% de comisión, sin costo de consola. El cliente paga el precio de lista.']
+    elif application.get('partner_type') == 'reseller':
+        steps[-1] = 'Tu modalidad es Revendedor / MSSP: 50% de comisión y consola USD 19 / mes. El cliente paga el precio de lista.'
     after = ('<h2 style="font-size:16px;margin:22px 0 8px">Primeros pasos</h2><ol style="padding-left:20px;margin:0">'
              + ''.join(f'<li style="margin:4px 0">{step}</li>' for step in steps) + '</ol>')
     guide = os.getenv('HOOKLIGHT_PARTNER_GUIDE_URL', '').strip()
     if guide.startswith(('http://', 'https://')):
         after += f'<p style="margin-top:14px"><a href="{_e(guide)}">Guía del partner: cómo usar tu panel paso a paso</a></p>'
     terms = tracking_base_url().rstrip('/') + TERMS_PATH
+    terms += '?version=' + (TERMS_VERSION if application.get('partner_type') else '2026-11-17')
     after += (f'<p style="font-size:14px">Los <a href="{_e(terms)}">Términos del Programa de Partners</a> '
               'que aceptaste quedan siempre disponibles.</p>')
     return _send(
@@ -432,6 +442,8 @@ def approve(enrollment_id: UUID, payload: DecisionInput, principal: AuthPrincipa
             'responsible': f"{app['contact_name']} · {app['contact_role']}"}.items() if value}
         c.execute('INSERT INTO partner_portfolio_profiles(organization_id, details) VALUES (%s, %s::jsonb)',
                   (organization_id, json.dumps(details, ensure_ascii=False)))
+        c.execute('INSERT INTO partner_commercial_profiles(organization_id,partner_type) VALUES(%s,%s)',
+                  (organization_id,app.get('partner_type')))
         c.execute("""INSERT INTO entitlement_subscribers(id, kind, organization_id, plan_code)
             VALUES (%s, 'partner', %s, 'clients')""", (subscription_id, organization_id))
         c.execute("""INSERT INTO organization_entitlements(organization_id, subscription_id, email_analysis_enabled)
@@ -569,6 +581,7 @@ def submit(payload: ApplicationInput, request: Request, response: Response):
         except ValueError as exc:
             raise HTTPException(422, str(exc) or 'El logo no es válido.') from exc
     application = {
+        'partner_type': payload.partner_type, **COMMERCIAL_TERMS[payload.partner_type],
         'legal_name': payload.legal_name, 'cuit': cuit, 'website': website, 'industry': payload.industry,
         'country': payload.country, 'province': payload.province, 'department': payload.department,
         'locality': payload.locality, 'logo': logo, 'contact_name': payload.contact_name,
@@ -652,20 +665,21 @@ def enrollment_page():
 
 
 @router.get('/partner/inscripcion/terminos', include_in_schema=False)
-def terms_page():
+def terms_page(version: Literal['2026-11-17','2026-11-26'] = TERMS_VERSION):
     from fastapi.responses import HTMLResponse
     from .partner_documents import terms_html_sections
     _local()
     page = (STATIC / 'partner-terms.html').read_text(encoding='utf-8')
-    page = page.replace('<!--TERMS_SECTIONS-->', terms_html_sections()).replace('<!--TERMS_VERSION-->', TERMS_VERSION)
+    page = page.replace('<!--TERMS_SECTIONS-->', terms_html_sections(version)).replace('<!--TERMS_VERSION-->', version)
+    page = page.replace('/partner/inscripcion/terminos.pdf', '/partner/inscripcion/terminos.pdf?version=' + version)
     return HTMLResponse(page, headers=HEADERS)
 
 
 @router.get('/partner/inscripcion/terminos.pdf', include_in_schema=False)
-def terms_pdf():
+def terms_pdf(version: Literal['2026-11-17','2026-11-26'] = TERMS_VERSION):
     from .partner_documents import build_partner_terms
     _local()
-    return Response(build_partner_terms(), media_type='application/pdf', headers={
+    return Response(build_partner_terms(version), media_type='application/pdf', headers={
         **HEADERS, 'Content-Disposition': 'attachment; filename="terminos_programa_partners_hooklight.pdf"'})
 
 

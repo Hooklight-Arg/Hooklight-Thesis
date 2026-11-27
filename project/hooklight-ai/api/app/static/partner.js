@@ -27,7 +27,7 @@ const visualPaths = {
   plus:'M12 5v14M5 12h14', moon:'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z',
   sun:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11 1.5 1.5m0-14-1.5 1.5m-11 11L5 19'
 };
-const icon = name => '<svg class="visual-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' + visualPaths[name] + '"/></svg>';
+const icon = name => '<svg class="visual-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' + (visualPaths[name] || visualPaths.profile) + '"/></svg>';
 const metricIcons = {
   'Clientes activos':'clients','Campañas en curso':'campaigns','Clic promedio de la cartera':'results',
   'Análisis de Guard y Verify':'pulse','Autorizaciones por vencer':'authorizations','Autorizaciones vigentes':'authorizations','Participantes únicos':'team',
@@ -171,7 +171,16 @@ async function loadSession() {
 async function refresh() {
   const portfolio = state.portfolio;
   const token = state.token;
-  const result = await api('/v1/partner/overview' + query());
+  const commercial = await api('/v1/partner/commercial' + query());
+  if (portfolio !== state.portfolio || token !== state.token) return;
+  state.referred = commercial?.partner_type === 'referred';
+  let result;
+  if (state.referred) {
+    const {details} = await api('/v1/partner/profile' + query());
+    result = {partner:{organization_name:details.legal_name || $('#partner-org').selectedOptions[0].textContent,logo:details.logo},
+      clients:[],requests:[],authorizations:[],read_only:false,commercial,
+      capabilities:{manage:false,team:false,create_client:false,edit_profile:['platform_admin','partner_admin'].includes(state.user.role)}};
+  } else result = await api('/v1/partner/overview' + query());
   if (portfolio !== state.portfolio || token !== state.token) return;
   state.data = result;
   $('#portfolio-name').textContent = result.partner.organization_name;
@@ -191,7 +200,8 @@ async function refresh() {
   all('[data-manage]').forEach(element => {
     element.hidden = !manager() || (element.dataset.requiresLocal !== undefined && !result.capabilities.create_client);
   });
-  if (!$('#partner-search input')) partnerSearch.mount($('#partner-search'));
+  $('#partner-search').hidden = state.referred;
+  if (!state.referred && !$('#partner-search input')) partnerSearch.mount($('#partner-search'));
   renderPartnerNotices();
   await route();
 }
@@ -199,9 +209,9 @@ async function refresh() {
 const sections = {
   overview:'Inicio', clients:'Empresas', campaigns:'Campañas', results:'Resultados',
   requests:'Pendientes', team:'Equipo', activity:'Actividad',
-  account:'Mi cuenta', profile:'Datos de la empresa', metrics:'Métricas'
+  account:'Mi cuenta', profile:'Datos de la empresa', metrics:'Métricas', referrals:'Referidos'
 };
-const allowedSections = () => Object.keys(sections).filter(section =>
+const allowedSections = () => (state.referred ? ['referrals','profile','account'] : Object.keys(sections)).filter(section =>
   (section !== 'account' || state.hasPersonalAccount) && (section !== 'team' || team()) && (!['authorizations','requests','activity'].includes(section) || !analyst()));
 
 function nav(current) {
@@ -218,9 +228,9 @@ function nav(current) {
       '<a class="nav-item" href="#/' + key + '"' + (current === key ? ' aria-current="page"' : '') + '>' +
       icon(key) + '<span class="nav-label">' + sections[key] + '</span>' + (Object.hasOwn(counts,key) ? '<span class="nav-count">' + N(counts[key]) + '</span>' : '') + '</a>').join('') : '';
   };
-  $('#partner-navigation').innerHTML = group('', ['overview']) +
+  $('#partner-navigation').innerHTML = state.referred ? group('', ['referrals','profile','account']) : group('', ['overview']) +
     group('GESTIÓN', ['clients','campaigns','requests','activity']) +
-    group('HERRAMIENTAS', ['metrics']) + group('ADMINISTRACIÓN', ['team']);
+    group('HERRAMIENTAS', ['metrics']) + group('COMERCIAL', ['referrals']) + group('ADMINISTRACIÓN', ['team']);
   $('#mobile-section').replaceChildren(...keys.map(key => new Option(sections[key],key)));
   $('#mobile-section').value = current;
 }
@@ -719,6 +729,7 @@ async function route() {
   companyInvitations.reset();
   partnerIntake.reset();
   const [view, id, requestedTab = 'results', campaign] = location.hash.slice(2).split('?')[0].split('/');
+  if (state.referred && (!view || view === 'overview')) { location.replace('#/referrals'); return; }
   const tab=requestedTab==='receipts'?'authorizations':requestedTab;
   campaignDetail.reset();
   portfolioCampaignDirectory.reset();
@@ -738,6 +749,14 @@ async function route() {
     else link.removeAttribute('aria-current');
   }
   if (panel === 'overview') overview();
+  if (panel === 'referrals') {
+    const commercial = await api('/v1/partner/commercial' + query());
+    if (revision === state.version) {
+      root.innerHTML = heading('Tus referidos') + commercialCard(commercial) +
+        '<div class="metric-grid">'+metric(N(commercial?.registered_clients || 0),'Cuentas registradas')+metric(N(commercial?.contact_leads || 0),'Consultas recibidas')+'</div>';
+      wireCommercial(root,commercial);
+    }
+  }
   if (panel === 'clients') {
     const list = $('#client-list');
     await directory.mount(list);
@@ -1111,6 +1130,42 @@ function renderCampaign(root,client,id) {
   return campaignDetail.mount($('[data-campaign-detail]',root),{client,id},tab);
 }
 
+function commercialCard(commercial) {
+  const c = commercial || {};
+  const type = c.partner_type === 'referred' ? 'Referido' : c.partner_type === 'reseller' ? 'Revendedor / MSSP' : 'Pendiente de confirmar';
+  const admin = state.user.role === 'platform_admin';
+  return '<article class="panel commercial-card"><h2>Tipo y condiciones comerciales</h2><dl class="form-grid">'+
+    '<div><dt>Tipo de Partner</dt><dd>'+E(type)+'</dd></div><div><dt>Comisión</dt><dd>'+E(c.commission_percent == null ? 'Pendiente' : c.commission_percent+'%')+'</dd></div>'+
+    '<div><dt>Consola</dt><dd>'+E(c.pays_console == null ? 'Pendiente' : c.pays_console ? 'USD '+N(c.console_monthly_usd)+' / mes' : 'Sin costo')+'</dd></div></dl>'+
+    '<p>El cliente paga el mismo precio de lista. La comisión es interna entre Hooklight y el Partner.</p>'+
+    (c.partner_type ? '<div class="form-grid"><label>Código de referido<input data-referral-code readonly value="'+E(c.referral_code)+'"></label>'+
+      '<label>Link de referido<input data-referral-link readonly value="'+E(c.referral_link)+'"></label></div>'+
+      '<div class="form-actions"><button class="button secondary" type="button" data-copy-referral>Copiar link</button></div>' :
+      '<p>El código se podrá compartir cuando Hooklight confirme el tipo comercial.</p>')+
+    (admin ? '<form data-commercial-form><label>Confirmar tipo de Partner<select name="partner_type" required><option value="">Elegí un tipo</option>'+
+      '<option value="referred" '+(c.partner_type==='referred'?'selected':'')+'>Referido · 30% · sin costo</option><option value="reseller" '+(c.partner_type==='reseller'?'selected':'')+'>Revendedor / MSSP · 50% · USD 19 / mes</option></select></label>'+
+      '<button class="button primary" type="submit">Guardar tipo comercial</button></form>' : '')+
+    '<p role="status" data-commercial-status></p></article>';
+}
+
+function wireCommercial(root,commercial) {
+  const message = root.querySelector('[data-commercial-status]');
+  const copy = root.querySelector('[data-copy-referral]');
+  if (copy) copy.onclick = async () => {
+    try { await navigator.clipboard.writeText(commercial.referral_link); message.textContent = 'Link copiado.'; }
+    catch { root.querySelector('[data-referral-link]').select(); message.textContent = 'Seleccioná y copiá el link.'; }
+  };
+  const form = root.querySelector('[data-commercial-form]');
+  if (form) form.onsubmit = async event => {
+    event.preventDefault(); event.stopPropagation();
+    try {
+      await api('/v1/administration/partners/'+encodeURIComponent(state.portfolio)+'/commercial',{
+        method:'PUT',body:JSON.stringify({partner_type:form.elements.partner_type.value})});
+      await refresh();
+    } catch(error) { message.textContent = error.message; }
+  };
+}
+
 const profileFields = [
   ['legal_name','Nombre o razón social','text'],['cuit','CUIT','text'],
   ['support_email','Correo de soporte','email'],['phone','Teléfono','tel'],['website','Sitio web','url'],
@@ -1127,7 +1182,7 @@ async function renderSettings(root, panel, revision) {
       roleLabel:label(state.user.role),signOut:logout,openPassword:location.hash==='#/account/password'});
     return;
   }
-  const {details} = await api('/v1/partner/profile'+query());
+  const {details,commercial} = await api('/v1/partner/profile'+query());
   if (revision !== state.version) return;
   const editable = state.data.capabilities.edit_profile;
   const logo = '<div class="profile-logo-tile"><span data-logo-placeholder '+(details.logo?'hidden':'')+'>'+
@@ -1150,7 +1205,8 @@ async function renderSettings(root, panel, revision) {
     '</p></div></div><article class="panel profile-card">'+
     (editable ? '<form id="partner-profile-form">'+logoBlock+'<div class="form-grid">'+fields+'</div>'+
     '<div class="form-actions"><button class="button primary" type="submit">Guardar datos de la empresa</button></div></form>' :
-    logoBlock+'<dl class="form-grid profile-readonly">'+fields+'</dl>')+'</article>';
+    logoBlock+'<dl class="form-grid profile-readonly">'+fields+'</dl>')+'</article>'+commercialCard(commercial);
+  wireCommercial(root,commercial);
   const form = $('#partner-profile-form',root);
   if (form) {
     form.dataset.logo = details.logo || '';

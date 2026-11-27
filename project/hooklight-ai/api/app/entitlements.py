@@ -789,6 +789,8 @@ def gate_request(request:Request):
     if not product:return
     principal=require_authenticated_user(request.headers.get('authorization'))
     if product=='partners':
+        from .partner_commercial import check_console
+        check_console(principal,request.url.path,request.method)
         # Administrative viewing is platform authority. Partner access remains
         # billed to the session's portfolio, including routes with a client ID.
         if principal.role=='platform_admin' and principal.token_kind=='user' and request.method in {'GET','HEAD'}:

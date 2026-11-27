@@ -198,6 +198,7 @@
     if (!form.reportValidity()) return;
     const fields = form.elements, value = name => fields[name].value.trim() || null;
     const body = {
+      partner_type: fields.partner_type.value,
       token, legal_name: value('legal_name'), cuit: value('cuit'), website: value('website'), industry: value('industry'),
       country: fields.country.value, province: fields.province.value, department: fields.department.value,
       locality: value('locality'), logo: organizationLogo, contact_name: value('contact_name'),
