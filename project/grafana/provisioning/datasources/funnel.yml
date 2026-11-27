@@ -1,0 +1,17 @@
+apiVersion: 1
+
+datasources:
+  - name: Hooklight-Embudo
+    uid: hooklight-funnel-postgres
+    type: postgres
+    access: proxy
+    url: postgres:5432
+    user: ${HOOKLIGHT_FUNNEL_DB_USER}
+    secureJsonData:
+      password: ${HOOKLIGHT_FUNNEL_DB_PASSWORD}
+    jsonData:
+      database: ${HOOKLIGHT_DB}
+      sslmode: disable
+      postgresVersion: 1500
+      timescaledb: false
+    editable: false

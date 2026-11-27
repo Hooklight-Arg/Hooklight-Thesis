@@ -103,5 +103,3 @@ def test_parallel_counts_are_atomic_and_survive_outer_rollback(db, monkeypatch):
     db.rollback()
     after = db.execute("SELECT sum(total) FROM funnel_counters WHERE event='limit' AND product='verify'").fetchone()[0]
     assert after-before==16
-
-

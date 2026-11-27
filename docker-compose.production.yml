@@ -141,6 +141,8 @@ services:
       HOOKLIGHT_DB: ${HOOKLIGHT_DB:-hooklight_app}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      HOOKLIGHT_FUNNEL_DB_USER: ${HOOKLIGHT_FUNNEL_DB_USER:-}
+      HOOKLIGHT_FUNNEL_DB_PASSWORD: ${HOOKLIGHT_FUNNEL_DB_PASSWORD:-}
     depends_on:
       postgres:
         condition: service_healthy

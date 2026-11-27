@@ -113,6 +113,8 @@ services:
       HOOKLIGHT_DB: ${HOOKLIGHT_DB:-hooklight_app}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      HOOKLIGHT_FUNNEL_DB_USER: ${HOOKLIGHT_FUNNEL_DB_USER:-}
+      HOOKLIGHT_FUNNEL_DB_PASSWORD: ${HOOKLIGHT_FUNNEL_DB_PASSWORD:-}
       #############################################
       GF_AUTH_ANONYMOUS_ENABLED: "false"  # Herramienta tecnica: requiere administrador.
       GF_AUTH_ANONYMOUS_ORG_NAME: "Main Org." # Define a quÃ© organizaciÃ³n de Grafana entra ese usuario anÃ³nimo
