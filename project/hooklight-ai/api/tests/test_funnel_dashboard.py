@@ -31,7 +31,7 @@ def test_provisioned_dashboard_is_reproducible_and_aggregate_only():
     assert funnel['options']['stacking']=='normal' and 'lost_persons' in funnel['targets'][0]['rawSql']
     assert dashboard['timepicker']['hidden'] is False
     assert dashboard['templating']['list'][0]['name']=='product'
-    assert max(p['gridPos']['y']+p['gridPos']['h'] for p in dashboard['panels'])<=19
+    assert max(p['gridPos']['y']+p['gridPos']['h'] for p in dashboard['panels'])<=25
 
 
 @pytest.mark.parametrize('product',['all','verify','guard'])

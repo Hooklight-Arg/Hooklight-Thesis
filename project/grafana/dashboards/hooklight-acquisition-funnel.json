@@ -6,7 +6,7 @@
     "interesados"
   ],
   "schemaVersion": 39,
-  "version": 3,
+  "version": 4,
   "editable": false,
   "timezone": "America/Argentina/Buenos_Aires",
   "refresh": "5m",
@@ -78,11 +78,11 @@
       "id": 2,
       "type": "stat",
       "title": "Registros · cambio",
-      "description": "Cambio frente al período inmediatamente anterior, con la misma duración. Sin base anterior no se inventa un porcentaje.",
+      "description": "Cambio frente al período inmediatamente anterior, con la misma duración. Verde: mejora. Naranja: caída. Sin base anterior no se inventa un porcentaje.",
       "gridPos": {
         "x": 0,
         "y": 2,
-        "w": 12,
+        "w": 8,
         "h": 3
       },
       "datasource": {
@@ -105,14 +105,46 @@
           "decimals": 0,
           "color": {
             "mode": "fixed",
-            "fixedColor": "#7A838B"
+            "fixedColor": "#17324d"
           },
           "custom": {
             "align": "auto",
             "cellOptions": {
               "type": "auto"
             }
-          }
+          },
+          "mappings": [
+            {
+              "type": "regex",
+              "options": {
+                "pattern": "^↑.*",
+                "result": {
+                  "color": "#18b98b",
+                  "index": 0
+                }
+              }
+            },
+            {
+              "type": "regex",
+              "options": {
+                "pattern": "^↓.*",
+                "result": {
+                  "color": "#ff9560",
+                  "index": 1
+                }
+              }
+            },
+            {
+              "type": "regex",
+              "options": {
+                "pattern": "^[→—].*",
+                "result": {
+                  "color": "#17324d",
+                  "index": 2
+                }
+              }
+            }
+          ]
         },
         "overrides": []
       },
@@ -127,10 +159,10 @@
         },
         "orientation": "vertical",
         "textMode": "value_and_name",
-        "colorMode": "none",
+        "colorMode": "value",
         "graphMode": "none",
         "text": {
-          "valueSize": 27,
+          "valueSize": 25,
           "titleSize": 12
         }
       }
@@ -139,11 +171,11 @@
       "id": 3,
       "type": "stat",
       "title": "Registro → contacto · cambio",
-      "description": "Cambio frente al período inmediatamente anterior, con la misma duración. Sin base anterior no se inventa un porcentaje.",
+      "description": "Cambio frente al período inmediatamente anterior, con la misma duración. Verde: mejora. Naranja: caída. Sin base anterior no se inventa un porcentaje.",
       "gridPos": {
-        "x": 12,
+        "x": 8,
         "y": 2,
-        "w": 12,
+        "w": 10,
         "h": 3
       },
       "datasource": {
@@ -166,14 +198,46 @@
           "decimals": 0,
           "color": {
             "mode": "fixed",
-            "fixedColor": "#7A838B"
+            "fixedColor": "#17324d"
           },
           "custom": {
             "align": "auto",
             "cellOptions": {
               "type": "auto"
             }
-          }
+          },
+          "mappings": [
+            {
+              "type": "regex",
+              "options": {
+                "pattern": "^↑.*",
+                "result": {
+                  "color": "#18b98b",
+                  "index": 0
+                }
+              }
+            },
+            {
+              "type": "regex",
+              "options": {
+                "pattern": "^↓.*",
+                "result": {
+                  "color": "#ff9560",
+                  "index": 1
+                }
+              }
+            },
+            {
+              "type": "regex",
+              "options": {
+                "pattern": "^[→—].*",
+                "result": {
+                  "color": "#17324d",
+                  "index": 2
+                }
+              }
+            }
+          ]
         },
         "overrides": []
       },
@@ -188,12 +252,78 @@
         },
         "orientation": "vertical",
         "textMode": "value_and_name",
-        "colorMode": "none",
+        "colorMode": "value",
         "graphMode": "none",
         "text": {
-          "valueSize": 27,
+          "valueSize": 25,
           "titleSize": 12
         }
+      }
+    },
+    {
+      "id": 21,
+      "type": "gauge",
+      "title": "Registro → contacto",
+      "description": "Porcentaje del registro inicial que consultó y después pidió contacto. Respeta producto y fechas. Sin registros: dato desconocido; no representa pagos.",
+      "gridPos": {
+        "x": 18,
+        "y": 2,
+        "w": 6,
+        "h": 6
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "hooklight-funnel-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT initial_percent AS \"Personas que llegan al contacto\"\n        FROM public.hooklight_funnel_journey_product($__timeFrom()::timestamptz, $__timeTo()::timestamptz,${product:sqlstring}) WHERE step=4"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "unit": "percent",
+          "decimals": 1,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#18b98b"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          },
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#18b98b",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "auto",
+        "showThresholdLabels": false,
+        "showThresholdMarkers": false
       }
     },
     {
@@ -203,23 +333,23 @@
       "gridPos": {
         "x": 0,
         "y": 5,
-        "w": 24,
-        "h": 2
+        "w": 18,
+        "h": 3
       },
       "options": {
         "mode": "markdown",
-        "content": "Gris: avanzan. Ámbar: se pierden. Se comparan con el paso anterior y con el inicio."
+        "content": "**Verde: avanzan; naranja: se pierden.** % anterior y del inicio. Semanas de registro: las recientes tienen menos tiempo. Uso: grupos de 5 o más."
       }
     },
     {
       "id": 6,
       "type": "barchart",
       "title": "Personas que siguen",
-      "description": "Las mismas personas: registro, primera consulta del producto elegido y contacto posterior. Ámbar: se pierden desde el paso anterior.",
+      "description": "Las mismas personas: registro, primera consulta del producto elegido y contacto posterior. Verde: siguen. Naranja: se pierden desde el paso anterior.",
       "gridPos": {
         "x": 0,
-        "y": 7,
-        "w": 13,
+        "y": 8,
+        "w": 12,
         "h": 5
       },
       "datasource": {
@@ -242,7 +372,7 @@
           "decimals": 0,
           "color": {
             "mode": "fixed",
-            "fixedColor": "#7A838B"
+            "fixedColor": "#17324d"
           },
           "custom": {
             "fillOpacity": 100,
@@ -252,6 +382,21 @@
           "min": 0
         },
         "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Siguen"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#18b98b"
+                }
+              }
+            ]
+          },
           {
             "matcher": {
               "id": "byName",
@@ -316,7 +461,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#B7791F"
+                  "fixedColor": "#ff9560"
                 }
               }
             ]
@@ -331,7 +476,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#B7791F"
+                  "fixedColor": "#ff9560"
                 }
               }
             ]
@@ -359,9 +504,9 @@
       "title": "Cuántos pasan y cuántos se pierden",
       "description": "% del paso: respecto al anterior. % del inicio: respecto a todos los registrados. Se pierden: personas del paso anterior que no avanzaron.",
       "gridPos": {
-        "x": 13,
-        "y": 7,
-        "w": 11,
+        "x": 12,
+        "y": 8,
+        "w": 12,
         "h": 5
       },
       "datasource": {
@@ -384,7 +529,7 @@
           "decimals": 0,
           "color": {
             "mode": "fixed",
-            "fixedColor": "#7A838B"
+            "fixedColor": "#17324d"
           },
           "custom": {
             "align": "auto",
@@ -402,7 +547,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 65
+                "value": 75
               },
               {
                 "id": "unit",
@@ -422,7 +567,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 90
+                "value": 88
               },
               {
                 "id": "unit",
@@ -442,7 +587,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 80
+                "value": 78
               },
               {
                 "id": "unit",
@@ -462,7 +607,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 95
+                "value": 90
               },
               {
                 "id": "unit",
@@ -483,7 +628,8 @@
               {
                 "id": "custom.cellOptions",
                 "value": {
-                  "type": "color-text"
+                  "type": "color-background",
+                  "mode": "basic"
                 }
               },
               {
@@ -492,11 +638,11 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "#7A838B",
+                      "color": "#17324d",
                       "value": null
                     },
                     {
-                      "color": "#B7791F",
+                      "color": "#ff9560",
                       "value": 1
                     }
                   ]
@@ -519,60 +665,15 @@
       }
     },
     {
-      "id": 20,
-      "type": "text",
-      "title": "",
-      "gridPos": {
-        "x": 0,
-        "y": 12,
-        "w": 10,
-        "h": 2
-      },
-      "options": {
-        "mode": "markdown",
-        "content": "**Registros por día:** todas las cuentas."
-      }
-    },
-    {
-      "id": 30,
-      "type": "text",
-      "title": "",
-      "gridPos": {
-        "x": 10,
-        "y": 12,
-        "w": 7,
-        "h": 2
-      },
-      "options": {
-        "mode": "markdown",
-        "content": "**Uso:** promedio y máximo por persona; grupos de cinco o más."
-      }
-    },
-    {
-      "id": 40,
-      "type": "text",
-      "title": "",
-      "gridPos": {
-        "x": 17,
-        "y": 12,
-        "w": 7,
-        "h": 2
-      },
-      "options": {
-        "mode": "markdown",
-        "content": "**Límites:** ámbar = oportunidad; azul = protección."
-      }
-    },
-    {
-      "id": 7,
+      "id": 19,
       "type": "timeseries",
-      "title": "Registros por día",
-      "description": "Cuentas de todos los productos, por día de Argentina y dentro de las fechas elegidas.",
+      "title": "Registro → contacto por semana",
+      "description": "De quienes se registraron cada semana, cuántos consultaron y pidieron contacto antes del fin elegido. Las semanas de los bordes pueden ser parciales y las recientes tienen menos tiempo; sin registros la tasa es desconocida.",
       "gridPos": {
         "x": 0,
-        "y": 14,
-        "w": 10,
-        "h": 5
+        "y": 13,
+        "w": 12,
+        "h": 6
       },
       "datasource": {
         "type": "postgres",
@@ -584,28 +685,62 @@
           "format": "time_series",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT day AS time,registrations AS \"Personas\"\n        FROM public.hooklight_funnel_registrations($__timeFrom()::timestamptz, $__timeTo()::timestamptz) ORDER BY day"
+          "rawSql": "SELECT greatest(week,$__timeFrom()::timestamptz) AS time,conversion_percent AS value,\n        CASE ${product:sqlstring} WHEN 'verify' THEN 'Verify' WHEN 'guard' THEN 'Guard' ELSE 'Registro → contacto' END AS metric\n        FROM public.hooklight_funnel_weekly($__timeFrom()::timestamptz, $__timeTo()::timestamptz,${product:sqlstring}) ORDER BY week"
         }
       ],
       "fieldConfig": {
         "defaults": {
           "noValue": "—",
-          "unit": "none",
-          "decimals": 1,
+          "unit": "percent",
+          "decimals": 2,
           "color": {
             "mode": "fixed",
-            "fixedColor": "#7A838B"
+            "fixedColor": "#18b98b"
           },
           "custom": {
-            "drawStyle": "bars",
-            "lineWidth": 0,
-            "fillOpacity": 100,
-            "showPoints": "never",
-            "axisLabel": "Personas",
-            "spanNulls": false
-          }
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "always",
+            "pointSize": 5,
+            "spanNulls": false,
+            "axisLabel": "Registro → contacto (%)"
+          },
+          "min": 0,
+          "max": 100
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Verify"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#18b98b"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Guard"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#244b70"
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "legend": {
@@ -617,15 +752,90 @@
       }
     },
     {
+      "id": 17,
+      "type": "hooklight-donut-panel",
+      "title": "Uso por producto",
+      "description": "Consultas de cuentas personales. Porcentaje entre los productos visibles; sólo grupos de cinco o más personas. Respeta fechas y producto.",
+      "gridPos": {
+        "x": 12,
+        "y": 13,
+        "w": 6,
+        "h": 6
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "hooklight-funnel-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT\n        sum(consultations) FILTER (WHERE product='verify') AS \"Verify\",\n        sum(consultations) FILTER (WHERE product='guard') AS \"Guard\"\n        FROM public.hooklight_funnel_usage($__timeFrom()::timestamptz, $__timeTo()::timestamptz) WHERE (${product:sqlstring}='all' OR product=${product:sqlstring})"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#17324d"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Verify"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#18b98b"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Guard"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#244b70"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {}
+    },
+    {
       "id": 8,
       "type": "table",
       "title": "Consultas por persona",
-      "description": "Promedio y máximo por persona del producto elegido; sólo grupos de cinco o más.",
+      "description": "Promedio y máximo por persona del producto elegido; sólo grupos de cinco o más. Verify verde y Guard azul.",
       "gridPos": {
-        "x": 10,
-        "y": 14,
-        "w": 7,
-        "h": 5
+        "x": 18,
+        "y": 13,
+        "w": 6,
+        "h": 6
       },
       "datasource": {
         "type": "postgres",
@@ -647,7 +857,7 @@
           "decimals": 0,
           "color": {
             "mode": "fixed",
-            "fixedColor": "#7A838B"
+            "fixedColor": "#17324d"
           },
           "custom": {
             "align": "auto",
@@ -704,6 +914,41 @@
                 "value": 0
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Producto"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Verify": {
+                        "text": "Verify",
+                        "color": "#18b98b",
+                        "index": 0
+                      },
+                      "Guard": {
+                        "text": "Guard",
+                        "color": "#244b70",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
           }
         ]
       },
@@ -714,15 +959,154 @@
       }
     },
     {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Registros · todas las cuentas",
+      "description": "Cuentas de todos los productos, por día de Argentina y dentro de las fechas elegidas.",
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 8,
+        "h": 6
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "hooklight-funnel-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT day AS time,registrations AS \"Personas\"\n        FROM public.hooklight_funnel_registrations($__timeFrom()::timestamptz, $__timeTo()::timestamptz) ORDER BY day"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "unit": "none",
+          "decimals": 1,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#18b98b"
+          },
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 0,
+            "fillOpacity": 100,
+            "showPoints": "never",
+            "axisLabel": "Personas",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      }
+    },
+    {
+      "id": 18,
+      "type": "barchart",
+      "title": "Por qué se frenan las consultas",
+      "description": "Intentos rechazados. Naranja: plan agotado, oportunidad. Azul: pausa por protección. Mismos datos que la tabla.",
+      "gridPos": {
+        "x": 8,
+        "y": 19,
+        "w": 8,
+        "h": 6
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "hooklight-funnel-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT initcap(product) AS \"Producto\",\n        coalesce(sum(total) FILTER (WHERE stage='limit'),0) AS \"Plan agotado\",\n        coalesce(sum(total) FILTER (WHERE stage='security_limit'),0) AS \"Protección\"\n        FROM public.hooklight_funnel_totals($__timeFrom()::timestamptz, $__timeTo()::timestamptz) WHERE stage IN ('limit','security_limit')\n          AND (${product:sqlstring}='all' OR product=${product:sqlstring}) GROUP BY product ORDER BY product"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#17324d"
+          },
+          "custom": {
+            "fillOpacity": 100,
+            "lineWidth": 0
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Plan agotado"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#ff9560"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Protección"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#244b70"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "xField": "Producto",
+        "orientation": "horizontal",
+        "stacking": "normal",
+        "showValue": "always",
+        "legend": {
+          "showLegend": true,
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
       "id": 9,
       "type": "table",
       "title": "Cuándo se quedan sin consultas",
-      "description": "Ámbar: oportunidad al agotarse el plan. Azul: bloqueo por protección. Son intentos, no personas distintas.",
+      "description": "Naranja: oportunidad al agotarse el plan. Azul: bloqueo por protección. Son intentos, no personas distintas.",
       "gridPos": {
-        "x": 17,
-        "y": 14,
-        "w": 7,
-        "h": 5
+        "x": 16,
+        "y": 19,
+        "w": 8,
+        "h": 6
       },
       "datasource": {
         "type": "postgres",
@@ -744,7 +1128,7 @@
           "decimals": 0,
           "color": {
             "mode": "fixed",
-            "fixedColor": "#7A838B"
+            "fixedColor": "#17324d"
           },
           "custom": {
             "align": "auto",
@@ -793,13 +1177,49 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "Producto"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Verify": {
+                        "text": "Verify",
+                        "color": "#18b98b",
+                        "index": 0
+                      },
+                      "Guard": {
+                        "text": "Guard",
+                        "color": "#244b70",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "Motivo"
             },
             "properties": [
               {
                 "id": "custom.cellOptions",
                 "value": {
-                  "type": "color-text"
+                  "type": "color-background",
+                  "mode": "basic"
                 }
               },
               {
@@ -810,12 +1230,12 @@
                     "options": {
                       "Se agotó el plan": {
                         "text": "Se agotó el plan",
-                        "color": "#B7791F",
+                        "color": "#ff9560",
                         "index": 0
                       },
                       "Pausa de seguridad": {
                         "text": "Pausa de seguridad",
-                        "color": "#426B91",
+                        "color": "#244b70",
                         "index": 1
                       }
                     }

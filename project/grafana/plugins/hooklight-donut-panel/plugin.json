@@ -1,0 +1,14 @@
+{
+  "type": "panel",
+  "name": "Hooklight · Anillo plano",
+  "id": "hooklight-donut-panel",
+  "info": {
+    "author": {"name": "Hooklight"},
+    "description": "Distribución de consultas con colores de marca sólidos, sin degradados ni animaciones.",
+    "version": "1.0.0",
+    "updated": "2026-11-27",
+    "logos": {"small": "img/logo.svg", "large": "img/logo.svg"},
+    "keywords": ["hooklight", "donut"]
+  },
+  "dependencies": {"grafanaDependency": ">=11.1.0", "plugins": []}
+}
