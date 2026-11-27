@@ -6,6 +6,12 @@
 }
 .plans-section .eyebrow, .security-section .eyebrow, .contact-section .eyebrow { color: var(--hl-aqua-bright); }
 .detail-video-description { color: var(--hl-muted); }
+.partner-paths { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.partner-paths .detail-panel { display: flex; flex-direction: column; align-items: start; gap: 18px; }
+.partner-paths .detail-panel p { margin: 0; }
+.partner-paths .partner-path-price { color: var(--hl-text); }
+.partner-paths .button { margin-top: auto; }
+@media (max-width: 760px) { .partner-paths { grid-template-columns: minmax(0, 1fr); } }
 /* Public audiences share the same colors in cards, plans and product pages. */
 [data-audience="personas"] { --audience-text: #b6d9ff; --audience-bg: #203d62; }
 [data-audience="empresas"] { --audience-text: #9af0d1; --audience-bg: #173f36; }
