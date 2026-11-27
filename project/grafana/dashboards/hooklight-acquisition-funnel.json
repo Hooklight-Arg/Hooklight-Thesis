@@ -6,7 +6,7 @@
     "interesados"
   ],
   "schemaVersion": 39,
-  "version": 2,
+  "version": 3,
   "editable": false,
   "timezone": "America/Argentina/Buenos_Aires",
   "refresh": "5m",
@@ -14,50 +14,76 @@
     "from": "now-30d/d",
     "to": "now"
   },
+  "timepicker": {
+    "hidden": false,
+    "refresh_intervals": [
+      "5m",
+      "15m",
+      "1h"
+    ]
+  },
   "templating": {
-    "list": []
+    "list": [
+      {
+        "name": "product",
+        "label": "Producto",
+        "type": "custom",
+        "query": "Ambos : all,Verify : verify,Guard : guard",
+        "hide": 0,
+        "multi": false,
+        "includeAll": false,
+        "skipUrlSync": false,
+        "current": {
+          "selected": true,
+          "text": "Ambos",
+          "value": "all"
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": "Ambos",
+            "value": "all"
+          },
+          {
+            "selected": false,
+            "text": "Verify",
+            "value": "verify"
+          },
+          {
+            "selected": false,
+            "text": "Guard",
+            "value": "guard"
+          }
+        ]
+      }
+    ]
   },
   "panels": [
     {
       "id": 1,
       "type": "text",
-      "title": "Visitas → registro: sin vínculo",
+      "title": "",
       "gridPos": {
         "x": 0,
         "y": 0,
         "w": 24,
-        "h": 7
+        "h": 2
       },
       "options": {
         "mode": "markdown",
-        "content": "Se guardó sólo el total de páginas; no se sabe quién terminó registrándose. **Ese paso todavía no se puede medir.**\n\nAbajo se sigue a las personas registradas en las fechas elegidas."
+        "content": "**Visitas → registro: sin vínculo.** El recorrido empieza al registrarse."
       }
     },
     {
-      "id": 10,
-      "type": "text",
-      "title": "Cuántas personas siguen adelante",
+      "id": 2,
+      "type": "stat",
+      "title": "Registros · cambio",
+      "description": "Cambio frente al período inmediatamente anterior, con la misma duración. Sin base anterior no se inventa un porcentaje.",
       "gridPos": {
         "x": 0,
-        "y": 7,
-        "w": 24,
-        "h": 4
-      },
-      "options": {
-        "mode": "markdown",
-        "content": "De quienes se registraron, cuántos consultaron por primera vez y después pidieron contacto. El % compara cada paso con el anterior."
-      }
-    },
-    {
-      "id": 6,
-      "type": "barchart",
-      "title": "",
-      "description": "De quienes se registraron, cuántos consultaron por primera vez y después pidieron contacto. El % compara cada paso con el anterior.",
-      "gridPos": {
-        "x": 0,
-        "y": 11,
-        "w": 24,
-        "h": 8
+        "y": 2,
+        "w": 12,
+        "h": 3
       },
       "datasource": {
         "type": "postgres",
@@ -69,17 +95,154 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "WITH steps AS (\n        SELECT *,max(persons) OVER () AS initial FROM public.hooklight_funnel_journey($__timeFrom()::timestamptz, $__timeTo()::timestamptz)\n        WHERE step>1\n    )\n    SELECT CASE stage WHEN 'registered' THEN 'Se registraron' WHEN 'consulted' THEN 'Consultaron'\n            ELSE 'Contacto' END || ' · ' || persons::text ||\n            CASE WHEN pass_percent IS NULL THEN '' ELSE ' · ' ||\n                CASE WHEN pass_percent=trunc(pass_percent) THEN trunc(pass_percent)::text\n                     ELSE replace(pass_percent::text,'.',',') END || '%' END AS \"Paso\",\n        (initial-persons)/2.0 AS \"Margen inicial\", persons AS \"Personas\",\n        (initial-persons)/2.0 AS \"Margen final\"\n    FROM steps ORDER BY step"
+          "rawSql": "SELECT CASE WHEN current_value IS NULL OR previous_value IS NULL THEN '— no comparable'\n        WHEN previous_value=0 AND current_value=0 THEN '→ sin actividad'\n        WHEN previous_value=0 THEN '↑ desde cero · sin %'\n        ELSE CASE direction WHEN 'up' THEN '↑ ' WHEN 'down' THEN '↓ ' ELSE '→ ' END || replace(trim(trailing '.' from trim(trailing '0' from to_char(abs(change_percent),'FM999999999999999990.00'))),'.',',') || '%' END AS \"Todos los productos · igual duración\"\n        FROM public.hooklight_funnel_trends($__timeFrom()::timestamptz, $__timeTo()::timestamptz,${product:sqlstring}) WHERE metric='registrations' "
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "noValue": "Sin datos",
+          "noValue": "—",
           "unit": "none",
           "decimals": 0,
           "color": {
             "mode": "fixed",
-            "fixedColor": "#32B89A"
+            "fixedColor": "#7A838B"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": true,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "limit": 1
+        },
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "colorMode": "none",
+        "graphMode": "none",
+        "text": {
+          "valueSize": 27,
+          "titleSize": 12
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Registro → contacto · cambio",
+      "description": "Cambio frente al período inmediatamente anterior, con la misma duración. Sin base anterior no se inventa un porcentaje.",
+      "gridPos": {
+        "x": 12,
+        "y": 2,
+        "w": 12,
+        "h": 3
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "hooklight-funnel-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT CASE WHEN current_value IS NULL OR previous_value IS NULL THEN '— no comparable'\n        WHEN previous_value=0 AND current_value=0 THEN '→ sin actividad'\n        WHEN previous_value=0 THEN '↑ desde cero · sin %'\n        ELSE CASE direction WHEN 'up' THEN '↑ ' WHEN 'down' THEN '↓ ' ELSE '→ ' END || replace(trim(trailing '.' from trim(trailing '0' from to_char(abs(change_percent),'FM999999999999999990.00'))),'.',',') || '%' END || CASE WHEN current_value IS NOT NULL AND previous_value IS NOT NULL\n            THEN ' · ' || replace(trim(trailing '.' from trim(trailing '0' from to_char(previous_value,'FM999999999999999990.00'))),'.',',') || '% → ' || replace(trim(trailing '.' from trim(trailing '0' from to_char(current_value,'FM999999999999999990.00'))),'.',',') || '%' ELSE '' END AS \"Tasa anterior → actual · producto elegido\"\n        FROM public.hooklight_funnel_trends($__timeFrom()::timestamptz, $__timeTo()::timestamptz,${product:sqlstring}) WHERE metric='conversion' "
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#7A838B"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": true,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "limit": 1
+        },
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "colorMode": "none",
+        "graphMode": "none",
+        "text": {
+          "valueSize": 27,
+          "titleSize": 12
+        }
+      }
+    },
+    {
+      "id": 10,
+      "type": "text",
+      "title": "",
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 2
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "Gris: avanzan. Ámbar: se pierden. Se comparan con el paso anterior y con el inicio."
+      }
+    },
+    {
+      "id": 6,
+      "type": "barchart",
+      "title": "Personas que siguen",
+      "description": "Las mismas personas: registro, primera consulta del producto elegido y contacto posterior. Ámbar: se pierden desde el paso anterior.",
+      "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 13,
+        "h": 5
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "hooklight-funnel-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "WITH steps AS (\n        SELECT *,max(persons) OVER () AS initial FROM public.hooklight_funnel_journey_product($__timeFrom()::timestamptz, $__timeTo()::timestamptz,${product:sqlstring}) WHERE step>1\n    ) SELECT CASE stage WHEN 'registered' THEN 'Registro' WHEN 'consulted' THEN 'Consulta'\n        ELSE 'Contacto' END || ' · ' || persons::text AS \"Paso\",\n        (initial-coalesce(previous_persons,initial))/2.0 AS \"Margen izquierdo\",\n        coalesce(lost_persons,0)/2.0 AS \"Caída izquierda\",persons AS \"Siguen\",\n        coalesce(lost_persons,0)/2.0 AS \"Caída derecha\",\n        (initial-coalesce(previous_persons,initial))/2.0 AS \"Margen derecho\"\n        FROM steps ORDER BY step"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#7A838B"
           },
           "custom": {
             "fillOpacity": 100,
@@ -92,7 +255,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Margen inicial"
+              "options": "Margen izquierdo"
             },
             "properties": [
               {
@@ -119,7 +282,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Margen final"
+              "options": "Margen derecho"
             },
             "properties": [
               {
@@ -142,6 +305,36 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Caída izquierda"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#B7791F"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Caída derecha"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#B7791F"
+                }
+              }
+            ]
           }
         ]
       },
@@ -150,7 +343,7 @@
         "orientation": "horizontal",
         "stacking": "normal",
         "groupWidth": 1,
-        "barWidth": 0.98,
+        "barWidth": 0.97,
         "showValue": "never",
         "legend": {
           "showLegend": false
@@ -161,30 +354,225 @@
       }
     },
     {
+      "id": 16,
+      "type": "table",
+      "title": "Cuántos pasan y cuántos se pierden",
+      "description": "% del paso: respecto al anterior. % del inicio: respecto a todos los registrados. Se pierden: personas del paso anterior que no avanzaron.",
+      "gridPos": {
+        "x": 13,
+        "y": 7,
+        "w": 11,
+        "h": 5
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "hooklight-funnel-postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT\n        CASE stage WHEN 'registered' THEN 'Registro' WHEN 'consulted' THEN 'Consulta' ELSE 'Contacto' END AS \"Paso\",\n        pass_percent AS \"% anterior\",initial_percent AS \"% inicio\",lost_persons AS \"Se pierden\"\n        FROM public.hooklight_funnel_journey_product($__timeFrom()::timestamptz, $__timeTo()::timestamptz,${product:sqlstring}) WHERE step>1 ORDER BY step"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "—",
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#7A838B"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Paso"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 65
+              },
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "% anterior"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "% inicio"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Se pierden"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              },
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Se pierden"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#7A838B",
+                      "value": null
+                    },
+                    {
+                      "color": "#B7791F",
+                      "value": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "enablePagination": true
+      }
+    },
+    {
       "id": 20,
       "type": "text",
-      "title": "Cuántas personas se registran cada día",
+      "title": "",
       "gridPos": {
         "x": 0,
-        "y": 19,
-        "w": 24,
-        "h": 3
+        "y": 12,
+        "w": 10,
+        "h": 2
       },
       "options": {
         "mode": "markdown",
-        "content": "Cuentas creadas día por día, dentro de las fechas elegidas y con horario de Argentina."
+        "content": "**Registros por día:** todas las cuentas."
+      }
+    },
+    {
+      "id": 30,
+      "type": "text",
+      "title": "",
+      "gridPos": {
+        "x": 10,
+        "y": 12,
+        "w": 7,
+        "h": 2
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**Uso:** promedio y máximo por persona; grupos de cinco o más."
+      }
+    },
+    {
+      "id": 40,
+      "type": "text",
+      "title": "",
+      "gridPos": {
+        "x": 17,
+        "y": 12,
+        "w": 7,
+        "h": 2
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "**Límites:** ámbar = oportunidad; azul = protección."
       }
     },
     {
       "id": 7,
       "type": "timeseries",
-      "title": "",
-      "description": "Cuentas creadas día por día, dentro de las fechas elegidas y con horario de Argentina.",
+      "title": "Registros por día",
+      "description": "Cuentas de todos los productos, por día de Argentina y dentro de las fechas elegidas.",
       "gridPos": {
         "x": 0,
-        "y": 22,
-        "w": 24,
-        "h": 7
+        "y": 14,
+        "w": 10,
+        "h": 5
       },
       "datasource": {
         "type": "postgres",
@@ -201,19 +589,19 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "noValue": "Sin datos",
+          "noValue": "—",
           "unit": "none",
           "decimals": 1,
           "color": {
             "mode": "fixed",
-            "fixedColor": "#32B89A"
+            "fixedColor": "#7A838B"
           },
           "custom": {
             "drawStyle": "bars",
             "lineWidth": 0,
-            "fillOpacity": 85,
+            "fillOpacity": 100,
             "showPoints": "never",
-            "axisLabel": "Personas que se registraron",
+            "axisLabel": "Personas",
             "spanNulls": false
           }
         },
@@ -229,30 +617,15 @@
       }
     },
     {
-      "id": 30,
-      "type": "text",
-      "title": "Cuánto usan Verify y Guard",
-      "gridPos": {
-        "x": 0,
-        "y": 29,
-        "w": 24,
-        "h": 3
-      },
-      "options": {
-        "mode": "markdown",
-        "content": "Promedio y máximo de consultas por persona; se muestran sólo grupos de cinco o más."
-      }
-    },
-    {
       "id": 8,
       "type": "table",
-      "title": "",
-      "description": "Promedio y máximo de consultas por persona; se muestran sólo grupos de cinco o más.",
+      "title": "Consultas por persona",
+      "description": "Promedio y máximo por persona del producto elegido; sólo grupos de cinco o más.",
       "gridPos": {
-        "x": 0,
-        "y": 32,
-        "w": 24,
-        "h": 4
+        "x": 10,
+        "y": 14,
+        "w": 7,
+        "h": 5
       },
       "datasource": {
         "type": "postgres",
@@ -264,17 +637,17 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT initcap(product) AS \"Producto\",\n        average_per_person AS \"Promedio por persona\", maximum_per_person AS \"Máximo\"\n        FROM public.hooklight_funnel_usage_simple($__timeFrom()::timestamptz, $__timeTo()::timestamptz) ORDER BY product"
+          "rawSql": "SELECT initcap(product) AS \"Producto\",\n        average_per_person AS \"Promedio\",maximum_per_person AS \"Máximo\"\n        FROM public.hooklight_funnel_usage_simple($__timeFrom()::timestamptz, $__timeTo()::timestamptz) WHERE (${product:sqlstring}='all' OR product=${product:sqlstring}) ORDER BY product"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "noValue": "Sin datos",
+          "noValue": "—",
           "unit": "none",
-          "decimals": 2,
+          "decimals": 0,
           "color": {
             "mode": "fixed",
-            "fixedColor": "#32B89A"
+            "fixedColor": "#7A838B"
           },
           "custom": {
             "align": "auto",
@@ -303,12 +676,12 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Promedio por persona"
+              "options": "Promedio"
             },
             "properties": [
               {
                 "id": "custom.width",
-                "value": 180
+                "value": 95
               },
               {
                 "id": "decimals",
@@ -324,7 +697,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 70
+                "value": 80
               },
               {
                 "id": "decimals",
@@ -341,29 +714,14 @@
       }
     },
     {
-      "id": 40,
-      "type": "text",
-      "title": "Cuándo se quedan sin consultas",
-      "gridPos": {
-        "x": 0,
-        "y": 36,
-        "w": 24,
-        "h": 3
-      },
-      "options": {
-        "mode": "markdown",
-        "content": "Intentos frenados por el plan o por protección; una persona puede intentar varias veces."
-      }
-    },
-    {
       "id": 9,
       "type": "table",
-      "title": "",
-      "description": "Intentos frenados por el plan o por protección; una persona puede intentar varias veces.",
+      "title": "Cuándo se quedan sin consultas",
+      "description": "Ámbar: oportunidad al agotarse el plan. Azul: bloqueo por protección. Son intentos, no personas distintas.",
       "gridPos": {
-        "x": 0,
-        "y": 39,
-        "w": 24,
+        "x": 17,
+        "y": 14,
+        "w": 7,
         "h": 5
       },
       "datasource": {
@@ -376,17 +734,17 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT initcap(product) AS \"Producto\",\n        CASE stage WHEN 'limit' THEN 'Se agotó el plan' ELSE 'Pausa de seguridad' END AS \"Motivo\",\n        total AS \"Intentos\" FROM public.hooklight_funnel_totals($__timeFrom()::timestamptz, $__timeTo()::timestamptz)\n        WHERE stage IN ('limit','security_limit') ORDER BY product,stage"
+          "rawSql": "SELECT initcap(product) AS \"Producto\",\n        CASE stage WHEN 'limit' THEN 'Se agotó el plan' ELSE 'Pausa de seguridad' END AS \"Motivo\",total AS \"Intentos\"\n        FROM public.hooklight_funnel_totals($__timeFrom()::timestamptz, $__timeTo()::timestamptz) WHERE stage IN ('limit','security_limit')\n        AND (${product:sqlstring}='all' OR product=${product:sqlstring}) ORDER BY product,stage"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "noValue": "Sin datos",
+          "noValue": "—",
           "unit": "none",
           "decimals": 0,
           "color": {
             "mode": "fixed",
-            "fixedColor": "#32B89A"
+            "fixedColor": "#7A838B"
           },
           "custom": {
             "align": "auto",
@@ -404,7 +762,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 80
+                "value": 75
               }
             ]
           },
@@ -416,7 +774,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 180
+                "value": 150
               }
             ]
           },
@@ -429,6 +787,40 @@
               {
                 "id": "custom.width",
                 "value": 70
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Motivo"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Se agotó el plan": {
+                        "text": "Se agotó el plan",
+                        "color": "#B7791F",
+                        "index": 0
+                      },
+                      "Pausa de seguridad": {
+                        "text": "Pausa de seguridad",
+                        "color": "#426B91",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
               }
             ]
           }
