@@ -39,6 +39,8 @@ def personal_guard_quota(connection, subscription):
 
 def require_guard_quota(quota):
     if quota and quota.remaining == 0:
+        from .funnel_metrics import record_counter
+        record_counter('limit', 'guard')
         retry = max(1, ceil((quota.next_renewal_at-datetime.now(timezone.utc)).total_seconds()))
         raise GuardRepositoryError(GUARD_QUOTA_EXHAUSTED, status_code=429, retry_after=retry)
 

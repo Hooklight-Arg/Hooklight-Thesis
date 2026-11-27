@@ -670,8 +670,11 @@ def internal_verify_plan(c):
     return {**plan,'code':'internal'}
 
 
-def require_available(available):
+def require_available(available, *, track=False):
     if available.remaining==0:
+        if track:
+            from .funnel_metrics import record_counter
+            record_counter('security_limit' if available.security_limited else 'limit', 'verify')
         if available.next_available_at is None:
             raise HTTPException(429, 'Ya usaste la consulta sin cuenta. Registrate para seguir usando Verify.')
         from datetime import datetime, timezone
@@ -753,8 +756,12 @@ def subscription_verify_consultation(authorization,visitor_id,payload,*,anonymou
             subject=content_hash('exempt-operator',principal.user_id,subject)
         c.execute('INSERT INTO verify_accounts(visitor_hash) VALUES(%s) ON CONFLICT DO NOTHING',(subject,))
         c.execute('SELECT visitor_hash FROM verify_accounts WHERE visitor_hash=%s FOR UPDATE',(subject,))
+        c.execute('''UPDATE verify_accounts SET audience=%s, subscriber_id=(
+            SELECT id FROM entitlement_subscribers WHERE user_id=%s)
+            WHERE visitor_hash=%s''',
+            ('account' if principal else 'anonymous', principal.user_id if principal and not principal.organization_id else None, subject))
         available=subscriber_or_trial_quota(c,principal,subject,plan,reason=reason,person_hash=person_hash)
-        require_available(anonymous_ip_quota(c,minute_quota(c,available,actor),ip_actor))
+        require_available(anonymous_ip_quota(c,minute_quota(c,available,actor),ip_actor), track=True)
         analysis=analyze_email_risk(EmailAnalysisRequest(sender=payload.sender,subject=payload.subject,body=payload.content,
             links=payload.links,attachments=payload.attachment_names,
             link_details=payload.link_details,reply_to=payload.reply_to))

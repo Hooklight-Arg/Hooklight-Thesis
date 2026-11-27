@@ -1,4 +1,13 @@
 var menuToggle = document.querySelector(".menu-toggle");
+// One page load, without a browser ID, URL, referrer or account credentials.
+// This is traffic, not a count of unique people; reloads are counted again.
+(function () {
+  var base = document.querySelector('meta[name="hooklight-api-base"]')?.content ||
+    (["127.0.0.1", "localhost"].includes(location.hostname) && location.port === '8765'
+      ? 'http://127.0.0.1:8010' : location.origin);
+  fetch(base + '/v1/public/funnel/visit', {method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true})
+    .catch(function () { /* Metrics must never block the public website. */ });
+})();
 var mainNavigation = document.querySelector(".main-navigation");
 var siteHeader = document.querySelector(".site-header");
 
