@@ -1,15 +1,14 @@
 {
   "uid": "hooklight-acquisition-funnel",
-  "title": "Hooklight · Embudo de adquisición",
+  "title": "Hooklight · Cómo avanza la gente",
   "tags": [
     "hooklight",
-    "adquisición",
-    "agregado"
+    "interesados"
   ],
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "editable": false,
-  "timezone": "utc",
+  "timezone": "America/Argentina/Buenos_Aires",
   "refresh": "5m",
   "time": {
     "from": "now-30d/d",
@@ -22,812 +21,47 @@
     {
       "id": 1,
       "type": "text",
-      "title": "Embudo de adquisición · lectura de las métricas",
+      "title": "Visitas → registro: sin vínculo",
       "gridPos": {
         "x": 0,
         "y": 0,
         "w": 24,
-        "h": 8
+        "h": 7
       },
       "options": {
         "mode": "markdown",
-        "content": "Etapas independientes: no representa una misma cohorte de visitantes. **Gratis → contacto** usa registros del rango y leads posteriores; no acredita pagos.\n\nActivación = 1ª consulta. Uso: grupos ≥5, sin identidades. UTC. Visitas/límites por hora. Definiciones: ⓘ."
+        "content": "Se guardó sólo el total de páginas; no se sabe quién terminó registrándose. **Ese paso todavía no se puede medir.**\n\nAbajo se sigue a las personas registradas en las fechas elegidas."
       }
     },
     {
-      "id": 2,
-      "type": "stat",
-      "title": "Registros nuevos",
-      "description": "Cuentas públicas confirmadas en el período; excluye altas administrativas.",
-      "datasource": {
-        "type": "postgres",
-        "uid": "hooklight-funnel-postgres"
-      },
+      "id": 10,
+      "type": "text",
+      "title": "Cuántas personas siguen adelante",
       "gridPos": {
         "x": 0,
-        "y": 8,
-        "w": 6,
+        "y": 7,
+        "w": 24,
         "h": 4
       },
-      "targets": [
-        {
-          "refId": "A",
-          "format": "table",
-          "rawQuery": true,
-          "editorMode": "code",
-          "rawSql": "SELECT registrations AS \"Cuentas confirmadas\" FROM public.hooklight_funnel_conversion($__timeFrom()::timestamptz, $__timeTo()::timestamptz)"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "noValue": "N/D",
-          "unit": "short",
-          "decimals": 0,
-          "custom": {
-            "align": "auto",
-            "cellOptions": {
-              "type": "auto"
-            }
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Tasa de clic (%)"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percent"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              },
-              {
-                "id": "min",
-                "value": 0
-              },
-              {
-                "id": "max",
-                "value": 100
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Tasa de apertura (%)"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percent"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              },
-              {
-                "id": "min",
-                "value": 0
-              },
-              {
-                "id": "max",
-                "value": 100
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Clic en la primera hora (%)"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percent"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              },
-              {
-                "id": "min",
-                "value": 0
-              },
-              {
-                "id": "max",
-                "value": 100
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Mediana apertura a clic (s)"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "s"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Fecha"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dateTimeAsLocal"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Inicio autorizado"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dateTimeAsLocal"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Fin de resultados"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dateTimeAsLocal"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Fecha de envío"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dateTimeAsLocal"
-              }
-            ]
-          }
-        ]
-      },
       "options": {
-        "reduceOptions": {
-          "values": false,
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": ""
-        },
-        "orientation": "auto",
-        "textMode": "value",
-        "colorMode": "none",
-        "graphMode": "none"
-      }
-    },
-    {
-      "id": 3,
-      "type": "stat",
-      "title": "Gratis → contacto",
-      "description": "Cohorte de registros del rango. Cada cuenta convierte una vez por email coincidente; lead posterior al alta y anterior al fin. Sin registros: N/D.",
-      "datasource": {
-        "type": "postgres",
-        "uid": "hooklight-funnel-postgres"
-      },
-      "gridPos": {
-        "x": 6,
-        "y": 8,
-        "w": 6,
-        "h": 4
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "format": "table",
-          "rawQuery": true,
-          "editorMode": "code",
-          "rawSql": "SELECT conversion_percent AS \"Conversión (%)\" FROM public.hooklight_funnel_conversion($__timeFrom()::timestamptz, $__timeTo()::timestamptz)"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "noValue": "N/D",
-          "unit": "percent",
-          "decimals": 2,
-          "custom": {
-            "align": "auto",
-            "cellOptions": {
-              "type": "auto"
-            }
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Tasa de clic (%)"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percent"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              },
-              {
-                "id": "min",
-                "value": 0
-              },
-              {
-                "id": "max",
-                "value": 100
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Tasa de apertura (%)"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percent"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              },
-              {
-                "id": "min",
-                "value": 0
-              },
-              {
-                "id": "max",
-                "value": 100
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Clic en la primera hora (%)"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percent"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              },
-              {
-                "id": "min",
-                "value": 0
-              },
-              {
-                "id": "max",
-                "value": 100
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Mediana apertura a clic (s)"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "s"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Fecha"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dateTimeAsLocal"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Inicio autorizado"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dateTimeAsLocal"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Fin de resultados"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dateTimeAsLocal"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Fecha de envío"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dateTimeAsLocal"
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "reduceOptions": {
-          "values": false,
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": ""
-        },
-        "orientation": "auto",
-        "textMode": "value",
-        "colorMode": "none",
-        "graphMode": "none"
-      }
-    },
-    {
-      "id": 4,
-      "type": "stat",
-      "title": "Cuentas de la cohorte con contacto",
-      "description": "Numerador de la conversión; varios leads de una cuenta cuentan una vez. Excluye privacidad.",
-      "datasource": {
-        "type": "postgres",
-        "uid": "hooklight-funnel-postgres"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 8,
-        "w": 6,
-        "h": 4
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "format": "table",
-          "rawQuery": true,
-          "editorMode": "code",
-          "rawSql": "SELECT contacted AS \"Cuentas con lead\" FROM public.hooklight_funnel_conversion($__timeFrom()::timestamptz, $__timeTo()::timestamptz)"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "noValue": "N/D",
-          "unit": "short",
-          "decimals": 0,
-          "custom": {
-            "align": "auto",
-            "cellOptions": {
-              "type": "auto"
-            }
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Tasa de clic (%)"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percent"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              },
-              {
-                "id": "min",
-                "value": 0
-              },
-              {
-                "id": "max",
-                "value": 100
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Tasa de apertura (%)"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percent"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              },
-              {
-                "id": "min",
-                "value": 0
-              },
-              {
-                "id": "max",
-                "value": 100
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Clic en la primera hora (%)"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percent"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              },
-              {
-                "id": "min",
-                "value": 0
-              },
-              {
-                "id": "max",
-                "value": 100
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Mediana apertura a clic (s)"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "s"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Fecha"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dateTimeAsLocal"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Inicio autorizado"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dateTimeAsLocal"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Fin de resultados"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dateTimeAsLocal"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Fecha de envío"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dateTimeAsLocal"
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "reduceOptions": {
-          "values": false,
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": ""
-        },
-        "orientation": "auto",
-        "textMode": "value",
-        "colorMode": "none",
-        "graphMode": "none"
-      }
-    },
-    {
-      "id": 5,
-      "type": "stat",
-      "title": "Leads comerciales guardados",
-      "description": "Todos los leads comerciales del rango; incluye invitados y entregas fallidas. No equivale al numerador de conversión.",
-      "datasource": {
-        "type": "postgres",
-        "uid": "hooklight-funnel-postgres"
-      },
-      "gridPos": {
-        "x": 18,
-        "y": 8,
-        "w": 6,
-        "h": 4
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "format": "table",
-          "rawQuery": true,
-          "editorMode": "code",
-          "rawSql": "SELECT coalesce(sum(total),0) AS \"Leads\" FROM public.hooklight_funnel_totals($__timeFrom()::timestamptz, $__timeTo()::timestamptz) WHERE stage='lead'"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "noValue": "N/D",
-          "unit": "short",
-          "decimals": 0,
-          "custom": {
-            "align": "auto",
-            "cellOptions": {
-              "type": "auto"
-            }
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Tasa de clic (%)"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percent"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              },
-              {
-                "id": "min",
-                "value": 0
-              },
-              {
-                "id": "max",
-                "value": 100
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Tasa de apertura (%)"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percent"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              },
-              {
-                "id": "min",
-                "value": 0
-              },
-              {
-                "id": "max",
-                "value": 100
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Clic en la primera hora (%)"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percent"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              },
-              {
-                "id": "min",
-                "value": 0
-              },
-              {
-                "id": "max",
-                "value": 100
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Mediana apertura a clic (s)"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "s"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Fecha"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dateTimeAsLocal"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Inicio autorizado"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dateTimeAsLocal"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Fin de resultados"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dateTimeAsLocal"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Fecha de envío"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dateTimeAsLocal"
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "reduceOptions": {
-          "values": false,
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": ""
-        },
-        "orientation": "auto",
-        "textMode": "value",
-        "colorMode": "none",
-        "graphMode": "none"
+        "mode": "markdown",
+        "content": "De quienes se registraron, cuántos consultaron por primera vez y después pidieron contacto. El % compara cada paso con el anterior."
       }
     },
     {
       "id": 6,
       "type": "barchart",
-      "title": "Actividad en cada etapa",
-      "description": "Conteos independientes por etapa, sin vincular navegación anónima a identidad. Activación única por cuenta pública. No sumar etapas.",
+      "title": "",
+      "description": "De quienes se registraron, cuántos consultaron por primera vez y después pidieron contacto. El % compara cada paso con el anterior.",
+      "gridPos": {
+        "x": 0,
+        "y": 11,
+        "w": 24,
+        "h": 8
+      },
       "datasource": {
         "type": "postgres",
         "uid": "hooklight-funnel-postgres"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 12,
-        "w": 12,
-        "h": 9
       },
       "targets": [
         {
@@ -835,192 +69,126 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "WITH stages(ord,stage,label) AS (VALUES\n            (1,'visit','Visita · páginas'), (2,'anonymous_trial','Prueba anónima · Verify'),\n            (3,'registration','Registro confirmado'), (4,'activation','Activación · 1ª consulta'),\n            (5,'limit','Choca límite comercial'), (6,'lead','Contacto / lead'))\n            SELECT s.label AS \"Etapa\", coalesce(sum(t.total),0) AS \"Cantidad\"\n            FROM stages s LEFT JOIN public.hooklight_funnel_totals($__timeFrom()::timestamptz, $__timeTo()::timestamptz) t USING(stage) GROUP BY s.ord,s.label ORDER BY s.ord"
+          "rawSql": "WITH steps AS (\n        SELECT *,max(persons) OVER () AS initial FROM public.hooklight_funnel_journey($__timeFrom()::timestamptz, $__timeTo()::timestamptz)\n        WHERE step>1\n    )\n    SELECT CASE stage WHEN 'registered' THEN 'Se registraron' WHEN 'consulted' THEN 'Consultaron'\n            ELSE 'Contacto' END || ' · ' || persons::text ||\n            CASE WHEN pass_percent IS NULL THEN '' ELSE ' · ' ||\n                CASE WHEN pass_percent=trunc(pass_percent) THEN trunc(pass_percent)::text\n                     ELSE replace(pass_percent::text,'.',',') END || '%' END AS \"Paso\",\n        (initial-persons)/2.0 AS \"Margen inicial\", persons AS \"Personas\",\n        (initial-persons)/2.0 AS \"Margen final\"\n    FROM steps ORDER BY step"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "noValue": "N/D",
-          "unit": "short",
+          "noValue": "Sin datos",
+          "unit": "none",
           "decimals": 0,
-          "custom": {
-            "fillOpacity": 75,
-            "lineWidth": 1
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#32B89A"
           },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          }
+          "custom": {
+            "fillOpacity": 100,
+            "lineWidth": 0,
+            "axisPlacement": "auto"
+          },
+          "min": 0
         },
         "overrides": [
           {
             "matcher": {
               "id": "byName",
-              "options": "Tasa de clic (%)"
+              "options": "Margen inicial"
             },
             "properties": [
               {
-                "id": "unit",
-                "value": "percent"
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "transparent"
+                }
               },
               {
-                "id": "decimals",
-                "value": 2
-              },
-              {
-                "id": "min",
+                "id": "custom.fillOpacity",
                 "value": 0
               },
               {
-                "id": "max",
-                "value": 100
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": true,
+                  "viz": false
+                }
               }
             ]
           },
           {
             "matcher": {
               "id": "byName",
-              "options": "Tasa de apertura (%)"
+              "options": "Margen final"
             },
             "properties": [
               {
-                "id": "unit",
-                "value": "percent"
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "transparent"
+                }
               },
               {
-                "id": "decimals",
-                "value": 2
-              },
-              {
-                "id": "min",
+                "id": "custom.fillOpacity",
                 "value": 0
               },
               {
-                "id": "max",
-                "value": 100
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Clic en la primera hora (%)"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percent"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              },
-              {
-                "id": "min",
-                "value": 0
-              },
-              {
-                "id": "max",
-                "value": 100
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Mediana apertura a clic (s)"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "s"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Fecha"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dateTimeAsLocal"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Inicio autorizado"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dateTimeAsLocal"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Fin de resultados"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dateTimeAsLocal"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Fecha de envío"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dateTimeAsLocal"
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": true,
+                  "viz": false
+                }
               }
             ]
           }
         ]
       },
       "options": {
-        "xField": "Etapa",
+        "xField": "Paso",
         "orientation": "horizontal",
-        "stacking": "none",
-        "showValue": "always",
+        "stacking": "normal",
+        "groupWidth": 1,
+        "barWidth": 0.98,
+        "showValue": "never",
         "legend": {
-          "showLegend": true,
-          "placement": "bottom"
+          "showLegend": false
         },
         "tooltip": {
-          "mode": "multi"
+          "mode": "none"
         }
+      }
+    },
+    {
+      "id": 20,
+      "type": "text",
+      "title": "Cuántas personas se registran cada día",
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 24,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "Cuentas creadas día por día, dentro de las fechas elegidas y con horario de Argentina."
       }
     },
     {
       "id": 7,
       "type": "timeseries",
-      "title": "Registros nuevos por día",
-      "description": "Días calendario completos en UTC que intersectan el rango; incluye días sin registros.",
+      "title": "",
+      "description": "Cuentas creadas día por día, dentro de las fechas elegidas y con horario de Argentina.",
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 24,
+        "h": 7
+      },
       "datasource": {
         "type": "postgres",
         "uid": "hooklight-funnel-postgres"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 12,
-        "w": 12,
-        "h": 9
       },
       "targets": [
         {
@@ -1028,191 +196,67 @@
           "format": "time_series",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "WITH days AS (\n            SELECT generate_series(($__timeFrom()::timestamptz AT TIME ZONE 'UTC')::date,\n                (($__timeTo()::timestamptz-interval '1 microsecond') AT TIME ZONE 'UTC')::date, interval '1 day')::date AS day)\n            SELECT d.day::timestamp AT TIME ZONE 'UTC' AS time, coalesce(sum(t.total),0) AS \"Registros\"\n            FROM days d LEFT JOIN public.funnel_daily_totals t ON t.day=d.day AND t.stage='registration'\n            GROUP BY d.day ORDER BY d.day"
+          "rawSql": "SELECT day AS time,registrations AS \"Personas\"\n        FROM public.hooklight_funnel_registrations($__timeFrom()::timestamptz, $__timeTo()::timestamptz) ORDER BY day"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "noValue": "N/D",
+          "noValue": "Sin datos",
           "unit": "none",
           "decimals": 1,
-          "custom": {
-            "drawStyle": "line",
-            "lineWidth": 2,
-            "showPoints": "always",
-            "spanNulls": false,
-            "axisLabel": "Cuentas confirmadas"
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#32B89A"
           },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 0,
+            "fillOpacity": 85,
+            "showPoints": "never",
+            "axisLabel": "Personas que se registraron",
+            "spanNulls": false
           }
         },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Tasa de clic (%)"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percent"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              },
-              {
-                "id": "min",
-                "value": 0
-              },
-              {
-                "id": "max",
-                "value": 100
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Tasa de apertura (%)"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percent"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              },
-              {
-                "id": "min",
-                "value": 0
-              },
-              {
-                "id": "max",
-                "value": 100
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Clic en la primera hora (%)"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percent"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              },
-              {
-                "id": "min",
-                "value": 0
-              },
-              {
-                "id": "max",
-                "value": 100
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Mediana apertura a clic (s)"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "s"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Fecha"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dateTimeAsLocal"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Inicio autorizado"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dateTimeAsLocal"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Fin de resultados"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dateTimeAsLocal"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Fecha de envío"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dateTimeAsLocal"
-              }
-            ]
-          }
-        ]
+        "overrides": []
       },
       "options": {
         "legend": {
-          "showLegend": true,
-          "placement": "bottom"
+          "showLegend": false
         },
         "tooltip": {
-          "mode": "multi"
+          "mode": "single"
         }
+      }
+    },
+    {
+      "id": 30,
+      "type": "text",
+      "title": "Cuánto usan Verify y Guard",
+      "gridPos": {
+        "x": 0,
+        "y": 29,
+        "w": 24,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "Promedio y máximo de consultas por persona; se muestran sólo grupos de cinco o más."
       }
     },
     {
       "id": 8,
       "type": "table",
-      "title": "Uso por usuario · estadísticas anónimas",
-      "description": "Verify y Guard personales. Sin filas individuales; mínimo cinco usuarios activos por producto. Una persona puede usar ambos productos: no sumar usuarios. Verify histórico se incorpora cuando su cuenta queda vinculada por una consulta.",
+      "title": "",
+      "description": "Promedio y máximo de consultas por persona; se muestran sólo grupos de cinco o más.",
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 24,
+        "h": 4
+      },
       "datasource": {
         "type": "postgres",
         "uid": "hooklight-funnel-postgres"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 21,
-        "w": 16,
-        "h": 8
       },
       "targets": [
         {
@@ -1220,161 +264,71 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT initcap(product) AS \"Producto\",\n            active_users AS \"Activos\", consultations AS \"Consultas\", mean_per_user AS \"Media\",\n            median_per_user AS \"Mediana\", round(p95_per_user,2) AS \"P95\" FROM public.hooklight_funnel_usage($__timeFrom()::timestamptz, $__timeTo()::timestamptz) ORDER BY product"
+          "rawSql": "SELECT initcap(product) AS \"Producto\",\n        average_per_person AS \"Promedio por persona\", maximum_per_person AS \"Máximo\"\n        FROM public.hooklight_funnel_usage_simple($__timeFrom()::timestamptz, $__timeTo()::timestamptz) ORDER BY product"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "noValue": "N/D",
-          "unit": "short",
+          "noValue": "Sin datos",
+          "unit": "none",
           "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#32B89A"
+          },
           "custom": {
             "align": "auto",
             "cellOptions": {
               "type": "auto"
             }
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
           }
         },
         "overrides": [
           {
             "matcher": {
               "id": "byName",
-              "options": "Tasa de clic (%)"
+              "options": "Producto"
             },
             "properties": [
               {
-                "id": "unit",
-                "value": "percent"
+                "id": "custom.width",
+                "value": 80
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Promedio por persona"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 180
               },
               {
                 "id": "decimals",
                 "value": 2
-              },
-              {
-                "id": "min",
-                "value": 0
-              },
-              {
-                "id": "max",
-                "value": 100
               }
             ]
           },
           {
             "matcher": {
               "id": "byName",
-              "options": "Tasa de apertura (%)"
+              "options": "Máximo"
             },
             "properties": [
               {
-                "id": "unit",
-                "value": "percent"
+                "id": "custom.width",
+                "value": 70
               },
               {
                 "id": "decimals",
-                "value": 2
-              },
-              {
-                "id": "min",
                 "value": 0
-              },
-              {
-                "id": "max",
-                "value": 100
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Clic en la primera hora (%)"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percent"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              },
-              {
-                "id": "min",
-                "value": 0
-              },
-              {
-                "id": "max",
-                "value": 100
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Mediana apertura a clic (s)"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "s"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Fecha"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dateTimeAsLocal"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Inicio autorizado"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dateTimeAsLocal"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Fin de resultados"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dateTimeAsLocal"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Fecha de envío"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dateTimeAsLocal"
               }
             ]
           }
@@ -1387,19 +341,34 @@
       }
     },
     {
+      "id": 40,
+      "type": "text",
+      "title": "Cuándo se quedan sin consultas",
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 24,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "Intentos frenados por el plan o por protección; una persona puede intentar varias veces."
+      }
+    },
+    {
       "id": 9,
       "type": "table",
-      "title": "Límites encontrados",
-      "description": "Sólo intentos reales rechazados: consultar el saldo no genera eventos. Los límites de seguridad de Verify quedan separados.",
+      "title": "",
+      "description": "Intentos frenados por el plan o por protección; una persona puede intentar varias veces.",
+      "gridPos": {
+        "x": 0,
+        "y": 39,
+        "w": 24,
+        "h": 5
+      },
       "datasource": {
         "type": "postgres",
         "uid": "hooklight-funnel-postgres"
-      },
-      "gridPos": {
-        "x": 16,
-        "y": 21,
-        "w": 8,
-        "h": 8
       },
       "targets": [
         {
@@ -1407,161 +376,59 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT initcap(product) AS \"Producto\",\n            CASE stage WHEN 'limit' THEN 'Cupo comercial' ELSE 'Seguridad' END AS \"Motivo\", total AS \"Intentos rechazados\"\n            FROM public.hooklight_funnel_totals($__timeFrom()::timestamptz, $__timeTo()::timestamptz) WHERE stage IN ('limit','security_limit') ORDER BY product,stage"
+          "rawSql": "SELECT initcap(product) AS \"Producto\",\n        CASE stage WHEN 'limit' THEN 'Se agotó el plan' ELSE 'Pausa de seguridad' END AS \"Motivo\",\n        total AS \"Intentos\" FROM public.hooklight_funnel_totals($__timeFrom()::timestamptz, $__timeTo()::timestamptz)\n        WHERE stage IN ('limit','security_limit') ORDER BY product,stage"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "noValue": "N/D",
-          "unit": "short",
+          "noValue": "Sin datos",
+          "unit": "none",
           "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#32B89A"
+          },
           "custom": {
             "align": "auto",
             "cellOptions": {
               "type": "auto"
             }
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
           }
         },
         "overrides": [
           {
             "matcher": {
               "id": "byName",
-              "options": "Tasa de clic (%)"
+              "options": "Producto"
             },
             "properties": [
               {
-                "id": "unit",
-                "value": "percent"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              },
-              {
-                "id": "min",
-                "value": 0
-              },
-              {
-                "id": "max",
-                "value": 100
+                "id": "custom.width",
+                "value": 80
               }
             ]
           },
           {
             "matcher": {
               "id": "byName",
-              "options": "Tasa de apertura (%)"
+              "options": "Motivo"
             },
             "properties": [
               {
-                "id": "unit",
-                "value": "percent"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              },
-              {
-                "id": "min",
-                "value": 0
-              },
-              {
-                "id": "max",
-                "value": 100
+                "id": "custom.width",
+                "value": 180
               }
             ]
           },
           {
             "matcher": {
               "id": "byName",
-              "options": "Clic en la primera hora (%)"
+              "options": "Intentos"
             },
             "properties": [
               {
-                "id": "unit",
-                "value": "percent"
-              },
-              {
-                "id": "decimals",
-                "value": 2
-              },
-              {
-                "id": "min",
-                "value": 0
-              },
-              {
-                "id": "max",
-                "value": 100
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Mediana apertura a clic (s)"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "s"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Fecha"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dateTimeAsLocal"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Inicio autorizado"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dateTimeAsLocal"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Fin de resultados"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dateTimeAsLocal"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Fecha de envío"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "dateTimeAsLocal"
+                "id": "custom.width",
+                "value": 70
               }
             ]
           }

@@ -1,71 +1,94 @@
-"""Acquisition dashboard; all targets return aggregates, never identity rows."""
+"""A nested person journey. Anonymous visits remain explicitly unlinked."""
 import json
 from pathlib import Path
-
-from build_dashboard import panel
 
 HERE = Path(__file__).resolve().parent
 OUTPUT = HERE / 'dashboards/hooklight-acquisition-funnel.json'
 RANGE = '$__timeFrom()::timestamptz, $__timeTo()::timestamptz'
-TOTALS = f'public.hooklight_funnel_totals({RANGE})'
-CONVERSION = f'public.hooklight_funnel_conversion({RANGE})'
-USAGE = f'public.hooklight_funnel_usage({RANGE})'
+DS = {'type': 'postgres', 'uid': 'hooklight-funnel-postgres'}
+
+
+def caption(identity, title, text, y, height=3):
+    return {'id': identity, 'type': 'text', 'title': title,
+            'gridPos': {'x': 0, 'y': y, 'w': 24, 'h': height},
+            'options': {'mode': 'markdown', 'content': text}}
+
+
+def chart(identity, sql, y, height, kind, explanation):
+    return {'id': identity, 'type': kind, 'title': '', 'description': explanation,
+            'gridPos': {'x': 0, 'y': y, 'w': 24, 'h': height}, 'datasource': DS,
+            'targets': [{'refId': 'A', 'format': 'table', 'rawQuery': True, 'editorMode': 'code', 'rawSql': sql}],
+            'fieldConfig': {'defaults': {'noValue': 'Sin datos', 'unit': 'none', 'decimals': 0,
+                'color': {'mode': 'fixed', 'fixedColor': '#32B89A'},
+                'custom': {'align': 'auto', 'cellOptions': {'type': 'auto'}}}, 'overrides': []},
+            'options': {'showHeader': True, 'cellHeight': 'sm', 'enablePagination': True}}
 
 
 def build():
-    panels = [
-        {'id': 1, 'type': 'text', 'title': 'Embudo de adquisición · lectura de las métricas',
-         'gridPos': {'x': 0, 'y': 0, 'w': 24, 'h': 8},
-         'options': {'mode': 'markdown', 'content':
-             'Etapas independientes: no representa una misma cohorte de visitantes. '
-             '**Gratis → contacto** usa registros del rango y leads posteriores; no acredita pagos.\n\n'
-             'Activación = 1ª consulta. Uso: grupos ≥5, sin identidades. UTC. '
-             'Visitas/límites por hora. Definiciones: ⓘ.'}},
-        panel(2, 'Registros nuevos', f'SELECT registrations AS "Cuentas confirmadas" FROM {CONVERSION}',
-              0, 5, 6, 4, 'stat', 'Cuentas públicas confirmadas en el período; excluye altas administrativas.'),
-        panel(3, 'Gratis → contacto', f'SELECT conversion_percent AS "Conversión (%)" FROM {CONVERSION}',
-              6, 5, 6, 4, 'stat', 'Cohorte de registros del rango. Cada cuenta convierte una vez por email coincidente; lead posterior al alta y anterior al fin. Sin registros: N/D.', 'percent'),
-        panel(4, 'Cuentas de la cohorte con contacto', f'SELECT contacted AS "Cuentas con lead" FROM {CONVERSION}',
-              12, 5, 6, 4, 'stat', 'Numerador de la conversión; varios leads de una cuenta cuentan una vez. Excluye privacidad.'),
-        panel(5, 'Leads comerciales guardados', f"SELECT coalesce(sum(total),0) AS \"Leads\" FROM {TOTALS} WHERE stage='lead'",
-              18, 5, 6, 4, 'stat', 'Todos los leads comerciales del rango; incluye invitados y entregas fallidas. No equivale al numerador de conversión.'),
-        panel(6, 'Actividad en cada etapa', f'''WITH stages(ord,stage,label) AS (VALUES
-            (1,'visit','Visita · páginas'), (2,'anonymous_trial','Prueba anónima · Verify'),
-            (3,'registration','Registro confirmado'), (4,'activation','Activación · 1ª consulta'),
-            (5,'limit','Choca límite comercial'), (6,'lead','Contacto / lead'))
-            SELECT s.label AS "Etapa", coalesce(sum(t.total),0) AS "Cantidad"
-            FROM stages s LEFT JOIN {TOTALS} t USING(stage) GROUP BY s.ord,s.label ORDER BY s.ord''',
-              0, 9, 12, 9, 'barchart', 'Conteos independientes por etapa, sin vincular navegación anónima a identidad. Activación única por cuenta pública. No sumar etapas.'),
-        panel(7, 'Registros nuevos por día', '''WITH days AS (
-            SELECT generate_series(($__timeFrom()::timestamptz AT TIME ZONE 'UTC')::date,
-                (($__timeTo()::timestamptz-interval '1 microsecond') AT TIME ZONE 'UTC')::date, interval '1 day')::date AS day)
-            SELECT d.day::timestamp AT TIME ZONE 'UTC' AS time, coalesce(sum(t.total),0) AS "Registros"
-            FROM days d LEFT JOIN public.funnel_daily_totals t ON t.day=d.day AND t.stage='registration'
-            GROUP BY d.day ORDER BY d.day''',
-              12, 9, 12, 9, 'timeseries', 'Días calendario completos en UTC que intersectan el rango; incluye días sin registros.'),
-        panel(8, 'Uso por usuario · estadísticas anónimas', f'''SELECT initcap(product) AS "Producto",
-            active_users AS "Activos", consultations AS "Consultas", mean_per_user AS "Media",
-            median_per_user AS "Mediana", round(p95_per_user,2) AS "P95" FROM {USAGE} ORDER BY product''',
-              0, 18, 16, 8, 'table', 'Verify y Guard personales. Sin filas individuales; mínimo cinco usuarios activos por producto. Una persona puede usar ambos productos: no sumar usuarios. Verify histórico se incorpora cuando su cuenta queda vinculada por una consulta.'),
-        panel(9, 'Límites encontrados', f'''SELECT initcap(product) AS "Producto",
-            CASE stage WHEN 'limit' THEN 'Cupo comercial' ELSE 'Seguridad' END AS "Motivo", total AS "Intentos rechazados"
-            FROM {TOTALS} WHERE stage IN ('limit','security_limit') ORDER BY product,stage''',
-              16, 18, 8, 8, 'table', 'Sólo intentos reales rechazados: consultar el saldo no genera eventos. Los límites de seguridad de Verify quedan separados.')
-    ]
-    panels[6]['targets'][0]['format'] = 'time_series'
-    panels[6]['fieldConfig']['defaults']['custom']['axisLabel'] = 'Cuentas confirmadas'
-    panels[6]['fieldConfig']['defaults']['decimals'] = 1
-    panels[6]['fieldConfig']['defaults']['unit'] = 'none'
-    panels[7]['fieldConfig']['defaults']['decimals'] = 2
-    for item in panels[1:]:
-        item['gridPos']['y'] += 3
-        item['datasource'] = {'type': 'postgres', 'uid': 'hooklight-funnel-postgres'}
-        if item['type'] == 'stat':
-            item['options']['textMode'] = 'value'
-    return {'uid': 'hooklight-acquisition-funnel', 'title': 'Hooklight · Embudo de adquisición',
-            'tags': ['hooklight', 'adquisición', 'agregado'], 'schemaVersion': 39, 'version': 1,
-            'editable': False, 'timezone': 'utc', 'refresh': '5m', 'time': {'from': 'now-30d/d', 'to': 'now'},
-            'templating': {'list': []}, 'panels': panels, 'annotations': {'list': []}}
+    journey_line = 'De quienes se registraron, cuántos consultaron por primera vez y después pidieron contacto. El % compara cada paso con el anterior.'
+    daily_line = 'Cuentas creadas día por día, dentro de las fechas elegidas y con horario de Argentina.'
+    usage_line = 'Promedio y máximo de consultas por persona; se muestran sólo grupos de cinco o más.'
+    limits_line = 'Intentos frenados por el plan o por protección; una persona puede intentar varias veces.'
+    journey = chart(6, f'''WITH steps AS (
+        SELECT *,max(persons) OVER () AS initial FROM public.hooklight_funnel_journey({RANGE})
+        WHERE step>1
+    )
+    SELECT CASE stage WHEN 'registered' THEN 'Se registraron' WHEN 'consulted' THEN 'Consultaron'
+            ELSE 'Contacto' END || ' · ' || persons::text ||
+            CASE WHEN pass_percent IS NULL THEN '' ELSE ' · ' ||
+                CASE WHEN pass_percent=trunc(pass_percent) THEN trunc(pass_percent)::text
+                     ELSE replace(pass_percent::text,'.',',') END || '%' END AS "Paso",
+        (initial-persons)/2.0 AS "Margen inicial", persons AS "Personas",
+        (initial-persons)/2.0 AS "Margen final"
+    FROM steps ORDER BY step''', 11, 8, 'barchart', journey_line)
+    journey['options'] = {'xField': 'Paso', 'orientation': 'horizontal', 'stacking': 'normal',
+        'groupWidth': 1, 'barWidth': 0.98, 'showValue': 'never',
+        'legend': {'showLegend': False}, 'tooltip': {'mode': 'none'}}
+    journey['fieldConfig']['defaults']['custom'] = {'fillOpacity': 100, 'lineWidth': 0, 'axisPlacement': 'auto'}
+    journey['fieldConfig']['defaults']['min'] = 0
+    for name in ('Margen inicial', 'Margen final'):
+        journey['fieldConfig']['overrides'].append({'matcher': {'id': 'byName', 'options': name},
+            'properties': [{'id': 'color', 'value': {'mode': 'fixed', 'fixedColor': 'transparent'}},
+                           {'id': 'custom.fillOpacity', 'value': 0},
+                           {'id': 'custom.hideFrom', 'value': {'legend': True, 'tooltip': True, 'viz': False}}]})
+
+    daily = chart(7, f'''SELECT day AS time,registrations AS "Personas"
+        FROM public.hooklight_funnel_registrations({RANGE}) ORDER BY day''', 22, 7, 'timeseries', daily_line)
+    daily['targets'][0]['format'] = 'time_series'
+    daily['fieldConfig']['defaults']['decimals'] = 1
+    daily['fieldConfig']['defaults']['custom'] = {'drawStyle': 'bars', 'lineWidth': 0, 'fillOpacity': 85,
+        'showPoints': 'never', 'axisLabel': 'Personas que se registraron', 'spanNulls': False}
+    daily['options'] = {'legend': {'showLegend': False}, 'tooltip': {'mode': 'single'}}
+
+    usage = chart(8, f'''SELECT initcap(product) AS "Producto",
+        average_per_person AS "Promedio por persona", maximum_per_person AS "Máximo"
+        FROM public.hooklight_funnel_usage_simple({RANGE}) ORDER BY product''', 32, 4, 'table', usage_line)
+    usage['fieldConfig']['defaults']['decimals'] = 2
+    for name, width, decimals in [('Producto',80,0), ('Promedio por persona',180,2), ('Máximo',70,0)]:
+        usage['fieldConfig']['overrides'].append({'matcher': {'id': 'byName', 'options': name},
+            'properties': [{'id': 'custom.width', 'value': width}, {'id': 'decimals', 'value': decimals}]})
+
+    limits = chart(9, f'''SELECT initcap(product) AS "Producto",
+        CASE stage WHEN 'limit' THEN 'Se agotó el plan' ELSE 'Pausa de seguridad' END AS "Motivo",
+        total AS "Intentos" FROM public.hooklight_funnel_totals({RANGE})
+        WHERE stage IN ('limit','security_limit') ORDER BY product,stage''', 39, 5, 'table', limits_line)
+    for name, width in [('Producto',80), ('Motivo',180), ('Intentos',70)]:
+        limits['fieldConfig']['overrides'].append({'matcher': {'id': 'byName', 'options': name},
+            'properties': [{'id': 'custom.width', 'value': width}]})
+
+    panels = [caption(1, 'Visitas → registro: sin vínculo',
+        'Se guardó sólo el total de páginas; no se sabe quién terminó registrándose. '
+        '**Ese paso todavía no se puede medir.**\n\n'
+        'Abajo se sigue a las personas registradas en las fechas elegidas.', 0, 7),
+        caption(10, 'Cuántas personas siguen adelante', journey_line, 7, 4), journey,
+        caption(20, 'Cuántas personas se registran cada día', daily_line, 19), daily,
+        caption(30, 'Cuánto usan Verify y Guard', usage_line, 29), usage,
+        caption(40, 'Cuándo se quedan sin consultas', limits_line, 36), limits]
+    return {'uid': 'hooklight-acquisition-funnel', 'title': 'Hooklight · Cómo avanza la gente',
+            'tags': ['hooklight', 'interesados'], 'schemaVersion': 39, 'version': 2, 'editable': False,
+            'timezone': 'America/Argentina/Buenos_Aires', 'refresh': '5m',
+            'time': {'from': 'now-30d/d', 'to': 'now'}, 'templating': {'list': []},
+            'panels': panels, 'annotations': {'list': []}}
 
 
 if __name__ == '__main__':

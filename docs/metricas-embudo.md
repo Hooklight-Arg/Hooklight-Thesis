@@ -1,56 +1,58 @@
-# Métricas de adquisición
+# Cómo avanza la gente
 
-El tablero `Hooklight · Embudo de adquisición` (`hooklight-acquisition-funnel`) se genera con `python project/grafana/build_funnel_dashboard.py`. Se provisiona junto a los tableros existentes. Requiere la migración 109 y el datasource **Hooklight-Embudo**, con credenciales restringidas a agregados.
+El tablero `Hooklight · Cómo avanza la gente` mantiene el identificador `hooklight-acquisition-funnel`. Se genera con `python project/grafana/build_funnel_dashboard.py` y utiliza el datasource restringido `Hooklight-Embudo`.
 
-## Eventos y fuentes
+## Qué se puede comprobar
 
-| Etapa | Fuente y definición |
-| --- | --- |
-| Visita | POST público `/v1/public/funnel/visit` desde el script común de las páginas públicas. Una carga de página, incluidas recargas; no son personas únicas. Sin cookies ni identificador de visitante. |
-| Prueba anónima | Consulta completada de `verify_consultations`, vinculada a una cuenta de cuota de Verify clasificada como anónima. Reutiliza su huella existente, que no sale al tablero. |
-| Registro | Alta confirmada de `app_users` con emisor `hooklight-self-service-*`. Incluye proveedores externos y correo verificado; excluye solicitudes de registro pendientes y altas administrativas. Estas cuentas nacen en Gratis. |
-| Activación | Primera consulta efectiva de Verify o Guard por cuenta pública confirmada. Se calcula con `MIN` sobre las consultas existentes y se cuenta una sola vez aunque se usen ambos productos. No se infiere una instalación desde un clic a la tienda. |
-| Choca límite | Intento de consulta rechazado por cupo comercial, en el control de cuotas del servidor. Leer el saldo no suma eventos. Los límites de seguridad de Verify se contabilizan por separado. |
-| Contacto / lead | `public_contact_leads` comerciales guardados. Excluye el motivo `privacy`. Incluye estado pendiente, enviado y fallido: el lead existe aunque falle el correo. |
+**No se puede reconstruir visitas → registro con los datos actuales.** Las visitas sólo conservan un total de cargas de página por hora, sin una referencia a la persona que creó una cuenta. Ese total incluye recargas y no representa personas únicas. El tablero lo advierte antes del gráfico y no usa ese número como primer paso ni calcula un porcentaje de visitas que terminan en registro.
 
-Las etapas son conteos de actividad independientes. No se identifica a una persona entre su navegación anónima y su cuenta ni se presentan esas etapas como una cohorte secuencial. Una persona puede recargar páginas y realizar varios contactos. No se suman las etapas.
+El recorrido comprobable empieza en las personas que se registraron durante las fechas elegidas:
 
-Sólo visitas e intentos rechazados crean nuevos contadores en `funnel_counters`, con hora UTC, evento, producto y total. El incremento es atómico. No contienen IP, correo, nombre, URL, referrer, texto, ID ni huellas. Se guardan en una transacción independiente para sobrevivir al rollback del intento rechazado. Si falla la telemetría se conserva la respuesta del producto y se emite un aviso técnico sin datos de conexión; en ese caso puede haber subregistro. El endpoint público limita solicitudes por origen mediante un hash efímero en memoria y no almacena esa clave en la base. No constituye una medición antibots.
+1. **Se registraron:** cuentas públicas confirmadas en `[inicio, fin)`, incluidas las creadas por correo verificado o proveedor externo. Se excluyen altas administrativas y solicitudes pendientes.
+2. **Hicieron su primera consulta:** personas del paso anterior con al menos una consulta efectiva de Verify o Guard desde su registro y antes de `fin`. Una persona cuenta una vez aunque consulte varias veces o use ambos productos.
+3. **Pidieron contacto:** personas del segundo paso con una consulta comercial guardada desde su primera consulta de producto y antes de `fin`. El correo se compara dentro de PostgreSQL, sin distinguir mayúsculas. Varios pedidos de una persona cuentan una sola vez. Se excluyen los pedidos anteriores a su primera consulta, invitados y consultas sobre privacidad. Un pedido guardado cuenta aunque falle el envío del correo.
 
-## Conversión gratis → contacto
+Cada grupo es parte del anterior. El porcentaje compara cada paso con el anterior, con dos decimales cuando hace falta. Sin personas en el paso anterior, no se calcula el porcentaje. Los bloques del gráfico están centrados y su ancho representa la cantidad de personas, formando un embudo que se angosta. La cantidad de personas que se registraron aparece una sola vez; no hay una tarjeta duplicada.
 
-Denominador: cuentas públicas confirmadas dentro de `[inicio, fin)`. Numerador: cuentas de ese conjunto que tienen al menos un lead comercial con el mismo correo, sin distinguir mayúsculas, ocurrido desde el alta y antes de `fin`. La coincidencia se resuelve dentro de PostgreSQL; sólo salen los dos conteos y el porcentaje. Varios contactos de una cuenta cuentan una sola vez. Sin registros, el porcentaje es `N/D`, no cero.
+No se llama pago a un pedido de contacto. No se interpreta un plan asignado, una evaluación o un precio de catálogo como un cobro confirmado. Tampoco se toma un clic a la tienda como una instalación: el paso comprobable es la primera consulta efectiva.
 
-No se trata del cociente entre todos los leads y todos los registros. Los invitados y contactos anteriores al alta quedan fuera del numerador. La ventana de observación termina al final del rango seleccionado y no aplica un plazo de maduración fijo: las cohortes recientes tienen menos tiempo para convertir. Una modificación posterior del correo puede modificar la atribución, porque se reutiliza el correo actual y no se crea una copia histórica de identidad.
+## Textos y otros paneles
 
-El indicador mide contacto, no pago confirmado. No se interpreta un plan asignado, una evaluación o un precio de catálogo como un cobro real.
+Cada gráfico tiene una explicación breve visible encima, sin necesidad de abrir una ayuda. Los textos usan “persona”, “interesado” y “pedido de contacto”. El tablero muestra:
 
-## Uso y datos históricos
+- El recorrido de las mismas personas y el porcentaje que sigue en cada paso.
+- Las cuentas creadas día por día, sin repetir un total de registros.
+- Promedio y máximo de consultas por persona para Verify y Guard. Se muestran sólo grupos de cinco o más personas; no hay filas individuales, nombres, correos, identificadores ni huellas.
+- Intentos frenados por el plan o por protección. Repetir un intento suma otra vez; no es una cantidad de personas.
 
-El uso corresponde a cuentas personales de `entitlement_subscribers`. Reutiliza `personal_guard_analyses` y `verify_consultations`; la migración añade a `verify_accounts` una referencia nullable al suscriptor y una clasificación de audiencia. Una consulta real actualiza esa referencia en la misma transacción que la consulta. No se duplican análisis, registros ni leads.
+Las fechas se muestran con horario de Argentina. El gráfico diario usa los límites exactos del rango, agrupa por día de Argentina y completa los días sin registros con cero. Su suma coincide con el primer paso del recorrido incluso si el rango empieza o termina en medio de un día.
 
-El tablero muestra por producto usuarios activos, consultas, media, mediana y percentil 95 por usuario activo, con un mínimo de cinco usuarios por producto en todo el rango. No devuelve filas individuales, identificadores ni huellas. Los usuarios de ambos productos se pueden superponer. No incluye actividad de organizaciones, equipos internos o soporte, ni presume uso de cuentas inactivas.
+## Fuentes, privacidad y límites
 
-Las cuentas históricas de Verify quedan inicialmente en `legacy`: no se consideran anónimas por tener una huella o un campo nulo. Cuando una consulta posterior vincula un suscriptor, sus consultas históricas de esa cuenta de cuota pueden entrar en los agregados. Las visitas y límites anteriores a la instrumentación no se reconstruyen. Guard conserva su historial existente.
+Se reutilizan `app_users`, `entitlement_subscribers`, `personal_guard_analyses`, `verify_accounts`, `verify_consultations` y `public_contact_leads`. La migración 110 añade únicamente funciones de consulta agregada: no duplica personas, contactos ni análisis y no agrega seguimiento de visitas.
 
-Las consultas de totales y conversión usan `[inicio, fin)`. Los contadores horarios se asignan al inicio de la hora; para comparaciones exactas de visitas/límites se deben seleccionar horas completas. El gráfico diario muestra los días calendario UTC completos que intersectan el rango y rellena días sin registros con cero; el total de registros usa los límites exactos del rango.
+Los contadores de visitas y límites de la migración 109 siguen funcionando. Guardan hora, evento, producto y total, sin IP, identidad, URL, referrer ni contenido. Los límites se escriben en otra transacción para sobrevivir al rechazo de la consulta. Una falla de telemetría conserva la respuesta del producto y puede producir subregistro.
 
-## Instalación futura y permisos
+El uso corresponde a cuentas personales; los usuarios de Verify y Guard pueden superponerse. No incluye las consultas de organizaciones, equipos internos o soporte. Las cuentas históricas de Verify sin referencia comprobada al suscriptor siguen como `legacy`. Una consulta posterior puede vincular esa cuenta de cuota e incorporar su historial. Los datos desconocidos no se inventan como actividad anónima.
 
-Este cambio es candidato hasta recibir autorización explícita de instalación. Aplicar el procedimiento de backup e instalación de `AGENTS.md`; no ejecutar seeds en LOCAL.
+El último paso utiliza el correo actual de la cuenta; cambiarlo puede modificar la atribución histórica porque no se guarda una segunda copia de identidad. Las personas recién registradas tienen menos tiempo para avanzar: la observación termina en `fin`, sin un plazo adicional fijo.
 
-1. Aplicar la migración 109 con la cuenta propietaria de las tablas. Esa migración crea el rol **NOLOGIN** `hooklight_funnel_reader`, funciones con `SECURITY DEFINER` y búsqueda de esquema fija, y vistas de agregados. El rol no puede leer las fuentes personales ni `funnel_person_activity`.
-2. Crear un login exclusivo de Grafana, sin privilegios administrativos, y concederle únicamente `hooklight_funnel_reader`. Definir su contraseña fuera del repositorio. Ejemplo de comandos en una sesión administrativa de `psql`:
+El login del datasource sólo debe heredar `hooklight_funnel_reader`. Las funciones usan `SECURITY DEFINER`, nombres de esquema fijos y devuelven agregados. El rol no puede leer las tablas de personas ni `funnel_person_activity`. La función del recorrido devuelve el paso de visitas como desconocido (`NULL`), no como cero. El gráfico muestra únicamente los tres pasos comprobables y la advertencia de visitas aparece por separado.
+
+## Instalación futura
+
+Este cambio sigue siendo un candidato hasta recibir autorización explícita de instalación. Aplicar los backups y el procedimiento de `AGENTS.md`; no ejecutar seeds en LOCAL.
+
+1. Aplicar las migraciones 109 y 110, en ese orden, con la cuenta propietaria de las tablas.
+2. Crear un login exclusivo de Grafana, sin privilegios administrativos, y concederle únicamente `hooklight_funnel_reader`:
 
    ```sql
    CREATE ROLE hooklight_funnel_grafana LOGIN;
    GRANT hooklight_funnel_reader TO hooklight_funnel_grafana;
    ```
 
-   Asignar la contraseña con `\password hooklight_funnel_grafana`. No añadir permisos directos sobre `app_users`, leads o consultas.
-3. Configurar `HOOKLIGHT_FUNNEL_DB_USER=hooklight_funnel_grafana` y `HOOKLIGHT_FUNNEL_DB_PASSWORD` en el entorno privado de Grafana. Ambos Compose pasan esas variables al datasource con UID `hooklight-funnel-postgres`. Sin configurarlas, ese datasource no tendrá acceso: no recurre a las credenciales privilegiadas del tablero de campañas.
-4. Provisionar el datasource y el JSON generado en el Grafana autorizado. No es necesario cambiar el datasource ni las consultas de los tableros de campañas.
+   Asignar la contraseña fuera del repositorio, por ejemplo con `\password hooklight_funnel_grafana` en `psql`. No conceder acceso directo a las tablas de personas o consultas.
+3. Configurar `HOOKLIGHT_FUNNEL_DB_USER` y `HOOKLIGHT_FUNNEL_DB_PASSWORD` en el entorno privado de Grafana. Los dos Compose los pasan al datasource `hooklight-funnel-postgres`. Si faltan, el datasource no recurre a las credenciales privilegiadas del tablero de campañas.
+4. Provisionar el JSON regenerado del tablero. No es necesario cambiar los tableros de campañas ni sus consultas.
 
-La prueba nativa utiliza PostgreSQL y Grafana 11.1.0 aislados, con fixtures sintéticos y un login que sólo hereda `hooklight_funnel_reader`. Todas las consultas del JSON deben funcionar con ese rol; la lectura directa de `app_users` debe fallar.
-
-Rollback: retirar primero el tablero/datasource y desplegar la aplicación anterior; ejecutar luego `project/sql/rollback/109_acquisition_funnel.sql`. Se elimina únicamente la telemetría nueva y la metadata añadida a Verify; las consultas, cuentas y leads originales se conservan. El rol vacío se conserva para no romper membresías de logins.
+Para volver sólo a la versión anterior del tablero, restaurar su JSON y ejecutar `project/sql/rollback/110_funnel_person_journey.sql`. No se borra ninguna cuenta, interesado, consulta o contador. Para retirar también la instrumentación anterior, seguir después el rollback 109, con la aplicación anterior ya desplegada. El rol vacío se conserva para no romper membresías de logins.
