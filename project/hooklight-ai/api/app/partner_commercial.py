@@ -103,7 +103,11 @@ def public_referral(code: str, response: Response):
 @router.get('/v1/partner/commercial')
 def own_commercial(portfolio_id: UUID | None = Query(default=None), principal: AuthPrincipal = Depends(require_partner_read_access)):
     from .partner_portfolio import resolve_portfolio
-    principal = resolve_portfolio(principal, portfolio_id)
+    from .partner_repository import PartnerRepositoryError
+    try:
+        principal = resolve_portfolio(principal, portfolio_id)
+    except PartnerRepositoryError as exc:
+        raise HTTPException(exc.status_code,str(exc)) from None
     with database() as c:
         return commercial_profile(c, principal.organization_id)
 
