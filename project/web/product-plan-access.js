@@ -48,6 +48,10 @@
     <div id="product-login" role="tabpanel" aria-labelledby="product-login-tab" hidden></div>
     <div data-account-entry>
       <p class="product-account-intro"></p>
+      <div data-account-referral data-referral-fields hidden>
+        <label>Código de Partner (opcional)<input name="referral_code" maxlength="64" pattern="[Hh][Ll]-[A-Fa-f0-9]{20}" autocomplete="off" placeholder="HL-…"></label>
+        <p data-referral-status role="status"></p>
+      </div>
       <div class="product-account-providers" aria-label="Acceso con otra cuenta">
         <button type="button" data-provider="google">
           <img src="/assets/sso/google.svg" alt="" width="20" height="20">
@@ -89,6 +93,7 @@
     <p class="product-account-legal"><a href="/privacidad.html">Política de privacidad</a> · <a href="/terminos.html">Términos de uso</a></p>
   `;
   document.body.append(dialog);
+  window.HooklightReferral?.bind(dialog.querySelector('[data-account-referral]'));
 
   const select = dialog.querySelector('[data-account-context]');
   const form = dialog.querySelector('[data-account-login]');
@@ -242,6 +247,7 @@
     const isTab = mode === 'login' || mode === 'signup';
     const signedIn = Boolean(session);
     const signup = mode === 'signup';
+    dialog.querySelector('[data-account-referral]').hidden = !signup || signedIn;
     dialog.querySelector('h2').textContent = isTab
       ? (signedIn ? 'Mi cuenta' : 'Tu cuenta Hooklight')
       : step.dataset.title;
@@ -402,11 +408,14 @@
   }
 
   async function launchProvider(provider) {
+    const referralInput = dialog.querySelector('[name=referral_code]');
+    if (mode === 'signup' && !referralInput.reportValidity()) return;
     const bytes = crypto.getRandomValues(new Uint8Array(32));
     const verifier = btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
     const browser_challenge = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
-    const result = await postAccount('/oauth/' + provider + '/start', { browser_challenge, intent: mode, return_to: destination });
+    const result = await postAccount('/oauth/' + provider + '/start', { browser_challenge, intent: mode, return_to: destination,
+      ...(mode === 'signup' && referralInput.value.trim() ? {referral_code:referralInput.value.trim()} : {}) });
     const authorization = new URL(result.authorization_url);
     const origins = { google: 'https://accounts.google.com', microsoft: 'https://login.microsoftonline.com', apple: 'https://appleid.apple.com' };
     if (authorization.origin !== origins[provider]) throw new Error('El proveedor de acceso no está disponible.');
@@ -574,7 +583,10 @@
     const { email, password } = form.elements;
     void perform(async () => {
       if (mode === 'signup') {
-        const result = await postAccount('/register', { email: email.value, return_to: destination });
+        const referralInput = dialog.querySelector('[name=referral_code]');
+        if (!referralInput.reportValidity()) return;
+        const result = await postAccount('/register', { email: email.value, return_to: destination,
+          ...(referralInput.value.trim() ? {referral_code:referralInput.value.trim()} : {}) });
         showInbox(result.message);
         return;
       }

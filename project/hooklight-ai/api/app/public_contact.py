@@ -21,6 +21,7 @@ from .rate_limit import rate_limit
 from .runtime_config import is_local_environment, read_secret
 from .admin_audit import connect
 from .auth import AuthPrincipal, require_authenticated_user
+from .partner_commercial import ReferralFields
 
 
 router = APIRouter()
@@ -72,7 +73,7 @@ def plain_text(value: str) -> str:
     return escape(text, quote=False).strip()
 
 
-class ContactRequest(BaseModel):
+class ContactRequest(ReferralFields):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     name: str = Field(min_length=2, max_length=100)
@@ -109,7 +110,7 @@ def _database():
     return connect(url, connect_timeout=3)
 
 
-def save_lead(payload: ContactRequest) -> str:
+def save_lead(payload: ContactRequest, client_user_id=None) -> str:
     lead_id = str(uuid4())
     with _database() as connection:
         connection.execute("""
@@ -118,6 +119,13 @@ def save_lead(payload: ContactRequest) -> str:
             VALUES (%s, %s, %s, %s, %s, %s, %s)
         """, (lead_id, payload.name, str(payload.email), payload.need, payload.pro_size,
               payload.message, payload.privacy_accepted))
+        if payload.referral_code:
+            from psycopg.rows import dict_row
+            from .partner_commercial import bind_lead, bind_client
+            with connection.cursor(row_factory=dict_row) as cursor:
+                bind_lead(cursor, lead_id, payload.referral_code)
+                if client_user_id:
+                    bind_client(cursor,client_user_id,payload.referral_code,'contact')
     return lead_id
 
 
@@ -180,6 +188,7 @@ def deliver(payload: ContactRequest) -> None:
     content = (
         f"Nombre: {payload.name}\nCorreo: {payload.email}\n"
         f"Consulta: {TOPICS[payload.need]}\n"
+        + (f"Código de Partner de origen: {payload.referral_code}\n" if payload.referral_code else "")
         + (f"Tamaño elegido: { {10: 'hasta 10', 50: '11–50', 100: '51–100'}.get(payload.pro_size, payload.pro_size)} personas\n" if payload.pro_size else "")
         + f"\n{payload.message}"
     )
@@ -220,7 +229,15 @@ async def contact(request: Request) -> dict[str, bool]:
     if payload.website:
         raise HTTPException(400, "No pudimos aceptar el envío.")
     try:
-        lead_id = await run_in_threadpool(save_lead, payload)
+        authorization = request.headers.get('authorization')
+        if payload.referral_code and authorization:
+            principal = await run_in_threadpool(require_authenticated_user, authorization)
+            if principal.email.lower() == str(payload.email).lower():
+                lead_id = await run_in_threadpool(save_lead, payload, principal.user_id)
+            else:
+                lead_id = await run_in_threadpool(save_lead, payload)
+        else:
+            lead_id = await run_in_threadpool(save_lead, payload)
     except (DatabaseError, ValueError):
         raise HTTPException(503, "Por ahora no pudimos guardar tu consulta. Volvé a intentar.") from None
     try:

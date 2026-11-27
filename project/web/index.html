@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="hooklight-website.css?v=20261126-planes-publicos">
   <link rel="stylesheet" href="product-plan-access.css?v=20261126-adquisicion">
   <link rel="stylesheet" href="/fonts.css?v=20261119-2c">
-  <link rel="stylesheet" href="/public-content.css?v=20261126-publicos">
+  <link rel="stylesheet" href="/public-content.css?v=20261126-atribucion">
   <link rel="canonical" href="https://hooklight.org/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="es_AR">
@@ -473,6 +473,10 @@
         </div>
 
         <form class="contact-form" id="contact-form" method="post" action="/v1/public/contact">
+          <div data-referral-fields>
+            <label>Código de Partner (opcional)<input name="referral_code" maxlength="64" pattern="[Hh][Ll]-[A-Fa-f0-9]{20}" autocomplete="off" placeholder="HL-…"></label>
+            <p data-referral-status role="status"></p>
+          </div>
           <div class="form-row">
             <label>Nombre<input type="text" name="name" autocomplete="name" required minlength="2" maxlength="100" placeholder="Tu nombre"></label>
             <label>Correo<input type="email" name="email" autocomplete="email" required maxlength="254" placeholder="nombre@ejemplo.com"></label>
@@ -545,8 +549,9 @@
   <script src="verify-plan-copy.js?v=20261126-verify" defer></script>
   <script src="public-plans.js?v=20261126-planes" defer></script>
   <script src="hooklight-website.js?v=20261126-contacto"></script>
-  <script src="product-plan-access.js?v=20261126-adquisicion"></script>
+  <script src="/partner-referral.js?v=20261126-atribucion"></script>
+  <script src="product-plan-access.js?v=20261126-atribucion"></script>
   <script src="/product-acquisition.js?v=20261126-adquisicion"></script>
-  <script src="public-contact.js?v=20261126-adquisicion"></script>
+  <script src="public-contact.js?v=20261126-atribucion"></script>
 </body>
 </html>

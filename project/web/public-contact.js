@@ -113,7 +113,8 @@
     status.textContent = 'Enviando tu consulta…';
     try {
       const response = await fetch(base + form.getAttribute('action'), {
-        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload),
+        method: 'POST', headers: {'Content-Type': 'application/json',
+          ...(sessionStorage.getItem('hooklight_product_token') ? {Authorization:'Bearer '+sessionStorage.getItem('hooklight_product_token')} : {})}, body: JSON.stringify(payload),
       });
       if (!response.ok) {
         if (response.status === 429) throw new Error('Alcanzaste el límite de consultas. Volvé a intentar más tarde.');
@@ -125,6 +126,7 @@
       profileVersion++;
       autofilled = {};
       form.reset();
+      if (form.elements.referral_code) form.elements.referral_code.value = window.HooklightReferral?.code() || '';
       size.value = '';
       size.disabled = true;
       proOption.textContent = 'Pro';

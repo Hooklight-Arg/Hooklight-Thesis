@@ -27,6 +27,7 @@ from .password_recovery import (
 )
 from .passwords import hash_password_for_request, verify_password
 from .rate_limit import client_identifier, limit_local_login, rate_limit
+from .partner_commercial import ReferralFields, resolve_code, bind_client
 from .runtime_config import RuntimeConfigurationError
 
 router = APIRouter(prefix="/v1/auth/account", route_class=PrivateInputRoute)
@@ -45,7 +46,7 @@ RETURN_TO = re.compile(
 TOKEN = re.compile(r"[A-Za-z0-9_-]{43}", re.ASCII)
 
 
-class RegisterInput(RequestInput):
+class RegisterInput(RequestInput, ReferralFields):
     return_to: str = Field(default="/", max_length=160)
 
 
@@ -62,7 +63,7 @@ class LoginInput(RequestInput):
     password: SecretStr = Field(min_length=1, max_length=128)
 
 
-class OAuthStart(Contract):
+class OAuthStart(ReferralFields):
     browser_challenge: str = Field(pattern=r"^[a-f0-9]{64}$")
     intent: Literal["signup", "login"]
     return_to: str = Field(default="/", max_length=160)
@@ -174,14 +175,16 @@ def create_account(c, *, email, provider, subject=None, password_hash=None):
     return membership_for(c, user, email)
 
 
-def queue_verification(c, email, destination, ip, *, provider="email", subject=None, challenge=None):
+def queue_verification(c, email, destination, ip, *, provider="email", subject=None, challenge=None, referral_code=None):
+    if referral_code:
+        referral_code = resolve_code(c, referral_code)['referral_code']
     if increment(c, "account-verify-ip", ip) > 10 or increment(c, "account-verify-email", email) > 3:
         return None
     c.execute("DELETE FROM account_email_verifications WHERE expires_at < clock_timestamp()")
     c.execute("DELETE FROM password_recovery_limits WHERE window_start < now() - interval '1 day'")
     token = secrets.token_urlsafe(32)
-    c.execute("""INSERT INTO account_email_verifications(digest,email,provider,subject,return_to,browser_challenge)
-              VALUES (%s,%s,%s,%s,%s,%s)""", (digest(token), email, provider, subject, destination, challenge))
+    c.execute("""INSERT INTO account_email_verifications(digest,email,provider,subject,return_to,browser_challenge,referral_code)
+              VALUES (%s,%s,%s,%s,%s,%s,%s)""", (digest(token), email, provider, subject, destination, challenge,referral_code))
     return token
 
 
@@ -201,7 +204,7 @@ def register(payload: RegisterInput, request: Request, response: Response, tasks
     response.headers.update(HEADERS)
     email = str(payload.email).lower()
     with account_database() as c:
-        token = queue_verification(c, email, return_target(payload.return_to), client_identifier(request))
+        token = queue_verification(c, email, return_target(payload.return_to), client_identifier(request), referral_code=payload.referral_code)
     if token:
         tasks.add_task(deliver_verification, email, token)
     return {"message": CHECK_INBOX}
@@ -259,6 +262,8 @@ def confirm(payload: ConfirmInput, response: Response):
                 raise HTTPException(422, "Las contraseñas no coinciden.", headers=HEADERS)
             password_hash = hash_password_for_request(password)
         membership = create_account(c, email=email, provider=provider, subject=subject, password_hash=password_hash)
+        if row.get('referral_code'):
+            bind_client(c,membership.user_id,row['referral_code'],provider)
         c.execute("DELETE FROM account_email_verifications WHERE digest=%s", (digest(payload.token),))
     return session_result(membership, destination)
 
@@ -293,10 +298,13 @@ def start(provider: ProviderName, payload: OAuthStart, response: Response):
     verifier, state, nonce = (secrets.token_urlsafe(32) for _ in range(3))
     with account_database() as c:
         c.execute("DELETE FROM account_oauth_attempts WHERE expires_at < clock_timestamp()")
+        referral_code = payload.referral_code if payload.intent == 'signup' else None
+        if referral_code:
+            referral_code = resolve_code(c,referral_code)['referral_code']
         c.execute("""INSERT INTO account_oauth_attempts
-            (digest,browser_challenge,provider,signup,return_to,pkce_verifier,nonce) VALUES (%s,%s,%s,%s,%s,%s,%s)""",
+            (digest,browser_challenge,provider,signup,return_to,pkce_verifier,nonce,referral_code) VALUES (%s,%s,%s,%s,%s,%s,%s,%s)""",
             (digest(state), bytes.fromhex(payload.browser_challenge), provider, payload.intent == "signup",
-             return_target(payload.return_to), verifier, nonce))
+             return_target(payload.return_to), verifier, nonce,referral_code))
     return {"authorization_url": account_oidc.authorization_url(provider, state, verifier, nonce, config)}
 
 
@@ -372,7 +380,10 @@ def finish_attempt(c, attempt, payload, ip):
         if users:
             return collision(users, provider), None
         if attempt["signup"]:
-            return create_account(c, email=email, provider=provider, subject=subject), None
+            member = create_account(c, email=email, provider=provider, subject=subject)
+            if attempt.get('referral_code'):
+                bind_client(c,member.user_id,attempt['referral_code'],provider)
+            return member, None
     if not attempt["signup"]:
         return {"status": "use_signup", "method": provider}, None
     email_required()
@@ -380,7 +391,7 @@ def finish_attempt(c, attempt, payload, ip):
         return {"status": "email_required", "email": email}, None
     email = str(payload.email).lower()
     token = queue_verification(c, email, destination, ip, provider=provider, subject=subject,
-                               challenge=attempt["browser_challenge"])
+                               challenge=attempt["browser_challenge"],referral_code=attempt.get('referral_code'))
     return {"status": "check_inbox", "message": CHECK_INBOX}, (email, token) if token else None
 
 
