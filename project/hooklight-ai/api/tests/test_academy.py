@@ -141,7 +141,8 @@ def test_academy_web_surface_is_operational_and_not_marked_as_coming_soon():
     javascript = (web_root / "academy.js").read_text(encoding="utf-8")
 
     assert 'id="practicas"' in page
-    assert "data-academy-access" in page
+    assert 'data-product-section="academy"' in page
+    assert '/product-acquisition.js?' in page
     assert "Próximamente" not in page
     assert "Progreso privado" in page
     assert "Solo vos podés ver tu avance. Tu organización ve resultados del equipo." in page
