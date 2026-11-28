@@ -2981,3 +2981,8 @@ h1 em {
   .hero-video-frame { margin: 6px; border-radius: 16px; }
   .hero-video { border-radius: 16px; }
 }
+/* Monthly add-ons use the plan cards' existing theme colors. */
+.addon-quantity { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 16px 0; }
+.addon-quantity input { width: 72px; padding: 8px; font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 8px; }
+.addon-recommendation { margin: 18px 0; padding: 20px; border: 1px solid #27b8a4; border-radius: 14px; }
+.addon-recommendation p { margin-top: 0; }

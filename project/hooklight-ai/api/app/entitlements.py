@@ -421,9 +421,9 @@ def subscriber_history(sid: UUID, principal=Depends(admin)):
             WHERE id=%s AND (organization_id IS NULL OR hooklight_client_visible(organization_id))""", (sid,)).fetchone()
         if not row:
             raise HTTPException(404, 'Suscriptor inexistente.')
-        return c.execute("""SELECT occurred_at, reason, before_value->>'plan_code' AS old_plan,
+        return c.execute("""SELECT occurred_at, reason, action, after_value->>'addon_code' AS addon_code, before_value->>'plan_code' AS old_plan,
             after_value->>'plan_code' AS plan, after_value->>'active' AS active
-            FROM entitlement_audit WHERE resource=%s AND action IN ('subscriber_created','subscriber_updated')
+            FROM entitlement_audit WHERE resource=%s AND action IN ('subscriber_created','subscriber_updated','addon.grant','addon.cancel')
             ORDER BY occurred_at DESC,id DESC LIMIT 30""", (str(sid),)).fetchall()
 
 

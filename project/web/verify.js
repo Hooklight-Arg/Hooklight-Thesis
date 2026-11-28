@@ -48,6 +48,9 @@
     if (guest) return quota.remaining > 0 ? "Podés hacer una consulta sin cuenta." :
       "Ya usaste tu consulta sin cuenta. Registrate para seguir usando Verify.";
     if (quota.remaining === null || quota.support) return "Consultas sin límite.";
+    if (quota.addon_limit > 0) return "Saldo base: " + quota.base_remaining + ". Saldo de add-ons: " + quota.addon_remaining +
+      "." + (!brief && quota.next_renewal_at ? " Próxima renovación: " + renewalLabel(quota.next_renewal_at) + "." : "") +
+      (quota.remaining === 0 ? nextDate : "");
     var frequency = quota.window_hours === 720 ? " cada 30 días" : quota.window_hours === 168 ? " cada 7 días" : quota.window_hours === 24 ? " por día" : "";
     if (quota.remaining > 0) {
       var remaining = (quota.remaining === 1 ? "Te queda 1 consulta" : "Te quedan " + quota.remaining + " consultas") + ".";

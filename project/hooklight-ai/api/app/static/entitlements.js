@@ -234,8 +234,32 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
        ${key==='verify'&&row.quota?.renews_at?`<small>Se libera una consulta el ${E(renewalLabel(row.quota.renews_at))}.</small>`:''}</article>`).join('')}</div>
        ${row.near_limit&&row.partner_names.length===1?`<p><button class="button secondary" type="button" data-quota-notice>Avisar a ${E(row.partner_names[0])}</button> <span role="status" data-quota-status></span></p>`:''}
        <h3>Plan y productos</h3><p>${E(row.plan_name||'Sin plan')} · ${row.products.filter(key=>names[key]).map(key=>productTitle(key)).join(' ')||'Sin productos incluidos'}</p>
+       <h3>Add-ons mensuales</h3><p>El pedido de contacto requiere confirmación del equipo. El alta suma cuota y se renueva cada mes.</p><div data-addons role="status">Cargando add-ons…</div>
+       ${row.active&&row.plan_code?'<button class="button secondary" type="button" data-grant-addon>Habilitar add-on</button>':''}
        <h3>Historial</h3><div role="status" data-history>Cargando historial…</div></article>`;
      detail.querySelector('[data-change]').onclick=()=>editSubscriber(row);
+     const addons=detail.querySelector('[data-addons]');
+     async function loadAddons(){
+       try{
+         const grants=await api(base+'/subscribers/'+row.id+'/addons');
+         if(seq!==selection||!active())return;
+         addons.innerHTML=grants.length?`<ul>${grants.map(g=>`<li>${E(g.addon_code)} · ${g.quota} de cuota mensual · ${E(g.status==='active'?'Activo':'Cancelado')} · Inicio ${date(g.period_start)}${g.status==='active'?` <button type="button" class="button quiet" data-cancel-addon="${E(g.id)}">Cancelar add-on</button>`:''}</li>`).join('')}</ul>`:'Sin add-ons habilitados.';
+         addons.querySelectorAll('[data-cancel-addon]').forEach(button=>button.onclick=()=>editor('Cancelar add-on','La cuota del pack deja de estar disponible desde la cancelación.','',async fields=>{
+           await save('/subscribers/'+row.id+'/addons/'+button.dataset.cancelAddon+'/cancel',{reason:fields.get('reason')},'POST');
+         }));
+       }catch(error){if(seq===selection&&active())addons.textContent=error.message;}
+     }
+     loadAddons();
+     const grantAddon=detail.querySelector('[data-grant-addon]');
+     if(grantAddon)grantAddon.onclick=async()=>{
+       try{
+         const products=await api('/v1/plans/addons');
+         if(seq!==selection||!active())return;
+         editor('Habilitar add-on','Confirmá el acuerdo comercial antes de habilitar. No se realiza ningún cobro en el sitio.',`<label>Add-on<select name="addon_code">${products.map(p=>`<option value="${E(p.code)}">${E(p.name)} · +${p.quota}/mes · USD ${E(p.price_usd)}</option>`).join('')}</select></label><label>Cantidad de packs<input name="quantity" type="number" min="1" max="100" step="1" value="1" required></label>`,async fields=>{
+           await save('/subscribers/'+row.id+'/addons',{addon_code:fields.get('addon_code'),quantity:Number(fields.get('quantity')),reason:fields.get('reason')},'POST');
+         });
+       }catch(error){addons.textContent=error.message;}
+     };
      const suspend=detail.querySelector('[data-suspend]');
      if(suspend)suspend.onclick=()=>editSubscriber(row,true);
      const notice=detail.querySelector('[data-quota-notice]');
@@ -264,7 +288,7 @@ window.HooklightEntitlements={async mount({host,api,state,E,current,version,rout
      try{
        const events=await api(base+'/subscribers/'+row.id+'/history');
        if(seq!==selection||!active())return;
-       auditHistory.innerHTML=events.length?`<ul>${events.map(event=>`<li>${date(event.occurred_at)} · ${E(planName(event.plan))} · ${E(event.reason)}</li>`).join('')}</ul>`:'Sin cambios registrados.';
+       auditHistory.innerHTML=events.length?`<ul>${events.map(event=>`<li>${date(event.occurred_at)} · ${E(event.action==='addon.grant'?'Alta de '+event.addon_code:event.action==='addon.cancel'?'Cancelación de '+event.addon_code:planName(event.plan))} · ${E(event.reason)}</li>`).join('')}</ul>`:'Sin cambios registrados.';
      }catch(error){if(seq===selection&&active())auditHistory.textContent=error.message;}
    }
    let emailSearch, lookupTimer, page=0,sort='name',direction=1,indicator=null;

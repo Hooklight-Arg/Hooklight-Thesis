@@ -7,6 +7,7 @@
   const need = form.elements.need;
   const size = form.elements.pro_size;
   const proOption = need.querySelector('[value="pro"]');
+  let addonSelection = {};
   const base = document.querySelector('meta[name="hooklight-api-base"]')?.content ||
     (['127.0.0.1', 'localhost'].includes(location.hostname) && location.port === '8765'
       ? 'http://127.0.0.1:8010' : location.origin);
@@ -24,6 +25,8 @@
   const validSize = value => /^\d+$/.test(value || '') && Number(value) >= 1 && Number(value) <= 1000000;
   const sizeLabel = value => ({10: 'hasta 10', 50: '11–50', 100: '51–100'}[value] || value);
   function draft(choice, people) {
+    addonSelection = {};
+    document.querySelector('[data-contact-addon-notice]')?.setAttribute('hidden', '');
     size.disabled = choice !== 'pro' || !validSize(people);
     size.value = size.disabled ? '' : people;
     proOption.textContent = size.disabled ? 'Pro' : `Pro · ${sizeLabel(people)} personas`;
@@ -37,6 +40,17 @@
     const choice = params.get('contact');
     if (Object.hasOwn(drafts, choice)) {
       draft(choice, params.get('pro_size'));
+      try {
+        const selection = JSON.parse(params.get('addons') || '{}');
+        if (selection && !Array.isArray(selection) && typeof selection === 'object' &&
+            Object.keys(selection).length <= 2 && Object.entries(selection).every(([code, count]) =>
+              ['verify_pack_30', 'guard_pack_60'].includes(code) && Number.isInteger(count) && count >= 1 && count <= 100)) {
+          addonSelection = selection;
+          if (Object.keys(selection).length) form.elements.message.value = 'Hola, quiero sumar estos add-ons a mi plan: ' +
+            Object.entries(selection).map(([code, count]) => `${count} × ${code === 'verify_pack_30' ? 'Verify suelto (+30 consultas/mes)' : 'Guard suelto (+60 revisiones/mes)'}`).join(', ') +
+            '. Entiendo que el equipo de Hooklight debe confirmar el alta.';
+        }
+      } catch { /* Malformed selections do not request or activate packs. */ }
       if (params.get('intent') === 'trial' && ['academy', 'simulator'].includes(choice)) {
         form.elements.message.value = 'Hola, quiero solicitar una prueba gratis de ' + (choice === 'academy' ? 'Academy' : 'Simulator') + ' para mi organización. Me gustaría conocer las condiciones y los pasos para activarla.';
       }
@@ -105,6 +119,7 @@
     event.preventDefault();
     if (submit.disabled) return;
     const payload = Object.fromEntries(new FormData(form));
+    if (Object.keys(addonSelection).length) payload.addon_selection = addonSelection;
     if (payload.pro_size) payload.pro_size = Number(payload.pro_size);
     payload.privacy_accepted = form.elements.privacy_accepted.checked;
     submit.disabled = true;
@@ -133,6 +148,10 @@
       const url = new URL(location.href);
       url.searchParams.delete('contact');
       url.searchParams.delete('pro_size');
+      url.searchParams.delete('addons');
+      url.searchParams.delete('addon_audience');
+      url.searchParams.delete('addon_personas');
+      addonSelection = {};
       history.replaceState(null, '', url.pathname + url.search + url.hash);
       status.textContent = 'Recibimos tu consulta, te respondemos a la brevedad.';
     } catch (error) {

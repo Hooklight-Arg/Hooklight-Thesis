@@ -45,6 +45,8 @@ async function checkPlans(browser, {width, theme, captures}) {
     await page.route('**/*', route => {
       const request = route.request();
       if (new URL(request.url()).origin !== base.origin) return route.abort();
+      // The page's automatic visit counter is unrelated to plan enrollment.
+      if (new URL(request.url()).pathname === '/v1/public/funnel/visit') return route.fulfill({status: 204});
       if (!['GET', 'HEAD'].includes(request.method())) {
         writes.push(request.url());
         return route.abort();
@@ -122,7 +124,7 @@ async function checkPlans(browser, {width, theme, captures}) {
     assert.equal(requests.at(-1), 135);
     await section.getByRole('radio', {name: '≤10', exact: true}).check();
     await expect(price).toHaveText(await quote(page, 10));
-    await checkProducts(section, ['Verify', 'Guard', 'Academy', 'Simulator'], ['USD 7 / mes', 'USD 7 / mes', 'USD 6 / mes', 'USD 15 / mes']);
+    await checkProducts(section, ['Verify', 'Guard', 'Academy', 'Simulator'], ['USD 5 / mes', 'USD 6 / mes', 'USD 6 / mes', 'USD 15 / mes']);
     await shot('empresas-sueltos');
 
     await people.click();
@@ -193,7 +195,9 @@ async function checkPlans(browser, {width, theme, captures}) {
     await shot('comparar', section.locator('#comparar-planes'));
     await section.locator('#comparar-planes summary').click();
     for (const href of await section.locator('a.plan-card-cta').evaluateAll(links => links.map(link => link.getAttribute('href')))) {
-      assert.match(href, /[?&]contact=[a-z_]+(?:&pro_size=\d+)?#contacto$/);
+      const target = new URL(href, base);
+      assert.match(target.searchParams.get('contact'), /^[a-z_]+$/);
+      assert.equal(target.hash, '#contacto');
     }
     await section.getByRole('link', {name: 'Quiero ser revendedor'}).click();
     await expect(page).toHaveURL(/#contacto$/);

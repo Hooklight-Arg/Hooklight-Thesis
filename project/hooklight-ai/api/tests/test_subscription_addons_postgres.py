@@ -219,6 +219,9 @@ def test_administrative_grant_cancel_and_revoked_authority(db,person):
     assert client.post(path+'/'+addon['id']+'/cancel',json={'reason':'Baja solicitada QA'}).status_code==200
     assert verify(db,sid).remaining==3
     assert db.execute("SELECT count(*) AS n FROM entitlement_audit WHERE resource=%s AND action LIKE 'addon.%%'",(str(sid),)).fetchone()['n']==2
+    history=ent.subscriber_history(sid,principal)
+    assert [event['action'] for event in history]==['addon.cancel','addon.grant']
+    assert history[0]['addon_code']=='verify_pack_30'
     db.execute("INSERT INTO app_users(id,oidc_issuer,email,platform_role) VALUES(%s,'addons-qa',%s,'platform_admin')",(uuid4(),f'admin-{uuid4()}@example.com'))
     db.execute('UPDATE app_users SET platform_role=NULL WHERE id=%s',(principal.user_id,))
     assert client.post(path,json=body).status_code==403
@@ -235,7 +238,7 @@ def test_contact_records_exact_selection_without_grant(db,person,monkeypatch):
         message='Quiero sumar estos packs a mi plan.',privacy_accepted=True,addon_selection=selected)
     lead_id=public_contact.save_lead(payload)
     assert db.execute('SELECT addon_selection FROM public_contact_leads WHERE id=%s',(lead_id,)).fetchone()['addon_selection']==selected
-    assert db.execute('SELECT count(*) AS n FROM entitlement_subscriber_addons').fetchone()['n']==0
+    assert db.execute('SELECT count(*) AS n FROM entitlement_subscriber_addons WHERE subscriber_id=%s',(person[1],)).fetchone()['n']==0
     payload=payload.model_copy(update={'addon_selection':{'unknown':1}})
     with pytest.raises(HTTPException) as error:
         public_contact.save_lead(payload)
