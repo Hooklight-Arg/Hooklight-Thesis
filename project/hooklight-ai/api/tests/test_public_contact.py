@@ -61,6 +61,9 @@ def test_accepts_and_sends_once(api):
         ({"need": "pro", "pro_size": True}, 422),
         ({"need": "pro", "pro_size": "50"}, 422),
         ({"need": "untrusted"}, 422),
+        ({"addon_selection": {"verify_pack_30": True}}, 422),
+        ({"addon_selection": {"verify_pack_30": 0}}, 422),
+        ({"addon_selection": {"guard_pack_60": 1.5}}, 422),
     ],
 )
 def test_rejects_without_delivery(api, values, status):

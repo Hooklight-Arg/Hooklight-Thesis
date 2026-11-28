@@ -20,6 +20,7 @@ from .models import AcademyAttemptRequest, OperatorOrganizationSwitchRequest, Ve
 from .plan_pricing import ProQuote, quote_pro
 from . import internal_workspace as workspace
 from .verify_anonymous_limits import anonymous_ip_actor,anonymous_ip_quota,record_anonymous_ip
+from .subscription_addons import active_packs, balances, allocate, register_routes
 
 PRODUCTS={'verify','guard','simulation','academy','metrics','partners'}
 router=APIRouter()
@@ -64,8 +65,9 @@ def snapshot(c,*,organization_id=None,user_id=None):
     plan=c.execute('SELECT * FROM entitlement_plans WHERE code=%s',(row['plan_code'],)).fetchone()
     products=[r['code'] for r in c.execute('''SELECT p.code FROM entitlement_products p
         WHERE p.enabled AND (p.code=ANY(%s) OR EXISTS (
-            SELECT 1 FROM entitlement_plan_products pp WHERE pp.product_code=p.code AND pp.plan_code=%s))
-        ORDER BY p.code''', (personal_product_grants(row),row['plan_code']))]
+            SELECT 1 FROM entitlement_plan_products pp WHERE pp.product_code=p.code AND pp.plan_code=%s)
+            OR EXISTS(SELECT 1 FROM hooklight_addon_periods(%s) a WHERE a.product_code=p.code))
+        ORDER BY p.code''', (personal_product_grants(row),row['plan_code'],row['id']))]
     if row.get('kind') == 'partner':
         commercial = c.execute('SELECT partner_type FROM partner_commercial_profiles WHERE organization_id=%s',
                                (row['organization_id'],)).fetchone()
@@ -297,6 +299,8 @@ def synchronize(c):
 
 def lock_catalog(c):
     c.execute('SELECT pg_advisory_xact_lock(681102)')
+
+register_routes(router, database, admin, authority, lock_catalog, audit)
 
 def compatible(c,plan,kind):
     if plan is not None:
@@ -569,7 +573,7 @@ def verify_subject(c,principal,visitor_id):
     if principal:
         ent=snapshot(c,organization_id=principal.organization_id,user_id=principal.user_id)
         if 'verify' not in ent['products']: raise HTTPException(403,'Verificación no incluida en el plan.')
-        return content_hash('subscriber',str(ent['subscriber']['id'])),ent['plan']
+        return content_hash('subscriber',str(ent['subscriber']['id'])),{**ent['plan'], '_subscriber_id': ent['subscriber']['id']}
     if visitor_id is None: raise HTTPException(422,'Se requiere una sesión o identificador de visitante.')
     # Anonymous receives only public Gratis. A visitor UUID never receives Plus.
     plan=c.execute("SELECT * FROM entitlement_plans WHERE code='free'").fetchone()
@@ -595,17 +599,26 @@ def quota(c,subject,plan,*,internal=False,reason=None,person_hash=None):
     limit=plan['verify_limit']
     hours=plan['verify_window_hours']
     person_filter = sql.SQL(' AND learning_subject_hash=%s') if person_hash is not None else sql.SQL('')
+    subscriber_id = plan.get('_subscriber_id') if not internal else None
+    addon_filter = sql.SQL(" AND NOT EXISTS(SELECT 1 FROM entitlement_addon_usage au WHERE au.product_code='verify' AND au.usage_id={}.id)").format(sql.Identifier(table)) if subscriber_id else sql.SQL('')
     person_params = (person_hash,) if person_hash is not None else ()
     remaining = None
     commercial_at = None
     if limit is not None:
         row=c.execute(sql.SQL('''SELECT
             count(*) AS used,(array_agg(created_at ORDER BY created_at DESC))[%s] AS renews_from
-            FROM {} WHERE {}=%s AND created_at>now()-make_interval(hours=>%s){}
-            ''').format(sql.Identifier(table),sql.Identifier(column),person_filter),(limit,subject,hours,*person_params)).fetchone()
+            FROM {} WHERE {}=%s AND created_at>now()-make_interval(hours=>%s){}{}
+            ''').format(sql.Identifier(table),sql.Identifier(column),person_filter,addon_filter),(limit,subject,hours,*person_params)).fetchone()
         remaining = max(0, limit - row['used'])
         if row['renews_from']:
             commercial_at = row['renews_from'] + timedelta(hours=hours)
+    packs = active_packs(c, subscriber_id, 'verify')
+    breakdown = balances(remaining, packs, commercial_at)
+    if limit is not None:
+        limit += breakdown['addon_limit']
+        remaining += breakdown['addon_remaining']
+        if packs:
+            commercial_at = breakdown['next_renewal_at'] if remaining == 0 else None
     daily_limit=plan['verify_daily_limit']
     daily=c.execute(sql.SQL('''SELECT count(*) AS used,
         (array_agg(created_at ORDER BY created_at DESC))[%s] AS renews_from
@@ -614,6 +627,7 @@ def quota(c,subject,plan,*,internal=False,reason=None,person_hash=None):
     daily_at=daily['renews_from']+timedelta(hours=24) if daily['renews_from'] else None
     security_limited=bool(daily_limit and daily['used']>=daily_limit and remaining!=0)
     return VerifyQuotaResponse(plan=plan['code'],limit=limit,window_hours=hours if limit is not None else None,
+        **breakdown,
         remaining=0 if security_limited else remaining,
         security_limited=security_limited,
         next_available_at=max((v for v in (commercial_at,daily_at) if v),default=None))
@@ -762,6 +776,7 @@ def subscription_verify_consultation(authorization,visitor_id,payload,*,anonymou
             ('account' if principal else 'anonymous', principal.user_id if principal and not principal.organization_id else None, subject))
         available=subscriber_or_trial_quota(c,principal,subject,plan,reason=reason,person_hash=person_hash)
         require_available(anonymous_ip_quota(c,minute_quota(c,available,actor),ip_actor), track=True)
+        packs = active_packs(c, plan.get('_subscriber_id'), 'verify') if principal and not reason else []
         analysis=analyze_email_risk(EmailAnalysisRequest(sender=payload.sender,subject=payload.subject,body=payload.content,
             links=payload.links,attachments=payload.attachment_names,
             link_details=payload.link_details,reply_to=payload.reply_to))
@@ -770,6 +785,8 @@ def subscription_verify_consultation(authorization,visitor_id,payload,*,anonymou
         c.execute('''INSERT INTO verify_consultations(id,visitor_hash,consultation_type,risk_level,risk_score,signal_codes,content_hash,analysis_details,learning_subject_hash)
             VALUES(%s,%s,%s,%s,%s,%s::jsonb,%s,%s::jsonb,%s)''',(cid,subject,payload.consultation_type,analysis.risk_level,analysis.risk_score,
             json.dumps([r.code for r in analysis.reasons]),content_hash(payload.sender,payload.subject,payload.content,*payload.links,*payload.attachment_names,*fingerprint_metadata(payload)),analysis.model_dump_json(),learning_hash))
+        if principal and not reason:
+            allocate(c, 'verify', cid, available.base_remaining, packs)
         record_verify_security(c,actor,cid,reason)
         record_anonymous_ip(c,ip_actor,cid)
         available=subscriber_or_trial_quota(c,principal,subject,plan,reason=reason,person_hash=person_hash)

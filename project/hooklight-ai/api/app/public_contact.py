@@ -22,6 +22,7 @@ from .runtime_config import is_local_environment, read_secret
 from .admin_audit import connect
 from .auth import AuthPrincipal, require_authenticated_user
 from .partner_commercial import ReferralFields
+from .subscription_addons import AddonSelection, PackCount
 
 
 router = APIRouter()
@@ -83,6 +84,14 @@ class ContactRequest(ReferralFields):
     message: str = Field(min_length=10, max_length=2000)
     privacy_accepted: Literal[True]
     website: str = Field(default="", max_length=200)
+    addon_selection: dict[str, PackCount] = Field(default_factory=dict, max_length=2)
+
+    @field_validator('addon_selection')
+    @classmethod
+    def addon_counts(cls, value):
+        if any(type(count) is not int or not 1 <= count <= 100 for count in value.values()):
+            raise ValueError('Las cantidades deben ser enteras de 1 a 100.')
+        return value
 
     @field_validator("name", "email", mode="before")
     @classmethod
@@ -113,12 +122,20 @@ def _database():
 def save_lead(payload: ContactRequest, client_user_id=None) -> str:
     lead_id = str(uuid4())
     with _database() as connection:
+        if payload.addon_selection:
+            from psycopg.rows import dict_row
+            with connection.cursor(row_factory=dict_row) as cursor:
+                AddonSelection.validate_selection(cursor, payload.addon_selection)
         connection.execute("""
             INSERT INTO public_contact_leads
                 (id, name, email, need, pro_size, message, privacy_accepted)
             VALUES (%s, %s, %s, %s, %s, %s, %s)
         """, (lead_id, payload.name, str(payload.email), payload.need, payload.pro_size,
               payload.message, payload.privacy_accepted))
+        if payload.addon_selection:
+            from psycopg.types.json import Jsonb
+            connection.execute('UPDATE public_contact_leads SET addon_selection=%s WHERE id=%s',
+                               (Jsonb(payload.addon_selection), lead_id))
         if payload.referral_code:
             from psycopg.rows import dict_row
             from .partner_commercial import bind_lead, bind_client
@@ -188,6 +205,7 @@ def deliver(payload: ContactRequest) -> None:
     content = (
         f"Nombre: {payload.name}\nCorreo: {payload.email}\n"
         f"Consulta: {TOPICS[payload.need]}\n"
+        + (f"Add-ons solicitados: {payload.addon_selection}\nActivación pendiente del equipo de Hooklight.\n" if payload.addon_selection else "")
         + (f"Código de Partner de origen: {payload.referral_code}\n" if payload.referral_code else "")
         + (f"Tamaño elegido: { {10: 'hasta 10', 50: '11–50', 100: '51–100'}.get(payload.pro_size, payload.pro_size)} personas\n" if payload.pro_size else "")
         + f"\n{payload.message}"

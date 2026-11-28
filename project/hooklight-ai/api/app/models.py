@@ -354,6 +354,10 @@ class VerifyConsultationRequest(BaseModel):
 
 
 class VerifyQuotaResponse(BaseModel):
+    base_remaining: int | None = None
+    addon_remaining: int = 0
+    addon_limit: int = 0
+    next_renewal_at: datetime | None = None
     limit: int | None = None
     window_hours: int | None = None
     plan: str
@@ -453,6 +457,9 @@ class AcademyOrganizationOverviewResponse(BaseModel):
 
 
 class GuardQuotaResponse(BaseModel):
+    base_remaining: int | None = None
+    addon_remaining: int = 0
+    addon_limit: int = 0
     limit: int | None = None
     window_hours: int | None = None
     remaining: int | None = None

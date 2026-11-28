@@ -9,6 +9,7 @@ from uuid import uuid4
 from .auth import AuthPrincipal
 from .models import EmailAnalysisRequest, EmailAnalysisResponse, GuardQuotaResponse, GuardStatusResponse
 from .verify_repository import content_hash
+from .subscription_addons import active_packs, balances, allocate
 
 
 class GuardRepositoryError(RuntimeError):
@@ -24,17 +25,21 @@ GUARD_QUOTA_EXHAUSTED = 'Ya usaste todas tus revisiones de Guard. Consultá cuá
 def personal_guard_quota(connection, subscription):
     plan = subscription['plan']
     limit, hours = plan.get('guard_limit'), plan.get('guard_window_hours')
+    packs = active_packs(connection, subscription['subscriber']['id'], 'guard')
     if limit is None:
-        return GuardQuotaResponse()
+        return GuardQuotaResponse(**balances(None, packs))
     row = connection.execute('''
         SELECT count(*) AS used, min(created_at) AS oldest FROM (
             SELECT created_at FROM personal_guard_analyses
             WHERE subscriber_id=%s AND created_at > statement_timestamp()-make_interval(hours=>%s)
+              AND NOT EXISTS(SELECT 1 FROM entitlement_addon_usage au WHERE au.product_code='guard' AND au.usage_id=personal_guard_analyses.id)
             ORDER BY created_at DESC LIMIT %s
         ) AS recent
     ''', (subscription['subscriber']['id'], hours, limit)).fetchone()
-    return GuardQuotaResponse(limit=limit, window_hours=hours, remaining=limit-row['used'],
-        next_renewal_at=row['oldest']+timedelta(hours=hours) if row['oldest'] else None)
+    breakdown = balances(max(0, limit-row['used']), packs,
+                         row['oldest']+timedelta(hours=hours) if row['oldest'] else None)
+    return GuardQuotaResponse(limit=limit+breakdown['addon_limit'], window_hours=hours,
+        remaining=breakdown['base_remaining']+breakdown['addon_remaining'], **breakdown)
 
 
 def require_guard_quota(quota):
@@ -106,7 +111,7 @@ def save_guard_analysis(
     payload: EmailAnalysisRequest,
     analysis: EmailAnalysisResponse,
 ) -> None:
-    from .entitlements import database,require_product,snapshot
+    from .entitlements import database,require_product,snapshot,lock_catalog
     if principal.organization_id is not None or principal.support:
         require_product(principal,'guard')
     if principal.support:
@@ -118,16 +123,21 @@ def save_guard_analysis(
                                *fingerprint_metadata(payload))
     if principal.organization_id is None:
         with database() as c:
+            lock_catalog(c)
             subscriber = c.execute('SELECT id FROM entitlement_subscribers WHERE user_id=%s FOR UPDATE',
                                    (principal.user_id,)).fetchone()
             subscription = snapshot(c, user_id=principal.user_id)
             if not subscriber or 'guard' not in subscription['products']:
                 raise GuardRepositoryError('Guard no está incluido en tu plan.', status_code=403)
-            require_guard_quota(personal_guard_quota(c, subscription))
+            available = personal_guard_quota(c, subscription)
+            require_guard_quota(available)
+            packs = active_packs(c, subscriber['id'], 'guard')
+            analysis_id = uuid4()
             c.execute('''INSERT INTO personal_guard_analyses
                 (id,subscriber_id,content_hash,risk_level,risk_score,analysis_details,created_at)
                 VALUES(%s,%s,%s,%s,%s,%s::jsonb,clock_timestamp())''',
-                (uuid4(),subscriber['id'],fingerprint,analysis.risk_level,analysis.risk_score,analysis.model_dump_json()))
+                (analysis_id,subscriber['id'],fingerprint,analysis.risk_level,analysis.risk_score,analysis.model_dump_json()))
+            allocate(c, 'guard', analysis_id, available.base_remaining, packs)
         return
     with _organization_cursor(principal) as cursor:
         cursor.execute(
