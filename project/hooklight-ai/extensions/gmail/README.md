@@ -1,6 +1,20 @@
-# Hooklight Guard para Gmail
+# Hooklight Guard para Gmail y Outlook web
 
-La configuración de publicación está en `manifest.json` y `guard_config.js` y usa `https://api.hooklight.org/v1`. El ZIP para Chrome Web Store lleva `manifest.json` en la raíz, junto con los archivos de la extensión y `icons/`. Para prepararlo, incluí `manifest.json`, `guard_config.js`, `background.js`, `content.js`, `popup.html`, `popup.js`, `popup.css`, `styles.css` e `icons/`.
+La configuración de publicación está en `manifest.json` y `guard_config.js` y usa `https://api.hooklight.org/v1`. El ZIP para Chrome Web Store lleva `manifest.json` en la raíz, junto con los archivos de la extensión y `icons/`. Para prepararlo, incluí `manifest.json`, `guard_config.js`, `background.js`, `content.js`, `outlook.js`, `popup.html`, `popup.js`, `popup.css`, `styles.css` e `icons/`.
+
+## Versión 0.5.0: Outlook web
+
+Guard cubre Gmail (`mail.google.com`) y Outlook web (`outlook.office.com` y `outlook.live.com`), con el mismo panel, sesión y backend de análisis. El login, la autorización por plan, las pausas de Simulator y la cuota siguen controlándose en el servidor; Outlook no concede acceso adicional.
+
+**Outlook de escritorio queda fuera de alcance**, incluido el nuevo Outlook para Windows: esta extensión de navegador solo se inyecta en los sitios web declarados. No es un complemento Office.js ni usa Microsoft Graph.
+
+En Outlook, abrí el mensaje en el panel de lectura y pulsá **Analizar con Hooklight**. Debe quedar un único mensaje expandido y su dirección remitente visible. `outlook.js` identifica cuerpos por `role=document` o `UniqueMessageBody` dentro de un panel de lectura reconocible y cabeceras por marcadores de remitente o rótulos `From:`/`De:`. Evita depender de clases CSS generadas. No usa direcciones de destinatarios ni texto del cuerpo para completar el remitente.
+
+La estructura de Outlook cambia según la versión y el tenant. Si no se reconoce el cuerpo o un remitente único, Guard muestra una indicación y no envía el correo. Los cuerpos en iframes, los borradores y las vistas desconocidas no se leen. No abre tarjetas de contacto, detalles ni adjuntos; tampoco recorre la bandeja. El asunto y hasta 15 nombres de adjuntos se leen solo cuando hay marcadores reconocibles; si faltan, se envían vacíos. Reply-To y autenticación del remitente se declaran no disponibles en Outlook. Se recogen como máximo 100 enlaces HTTP/HTTPS del mensaje elegido, sin visitar sus destinos.
+
+La navegación, los cambios de contenido, remitente, asunto, adjuntos o enlaces eliminan el resultado anterior; una respuesta tardía no se muestra sobre otro correo. Los avisos de inicio/cierre de sesión alcanzan Gmail y ambos dominios de Outlook.
+
+La prueba de navegador reproducible está en `api/tests/guard_outlook_ui.cjs` (requiere Playwright y Edge, como otros controles UI del repositorio). Usa exclusivamente DOM y respuestas sintéticas, rotulados como QA, con casos de selección ambigua, carga tardía, cambios de vista, errores del servidor y capturas claro/oscuro a 1440/390 px. La compatibilidad con una cuenta Microsoft real requiere validación adicional; las capturas de QA no demuestran una prueba de buzón real.
 
 ## Desarrollo LOCAL
 
