@@ -4,7 +4,7 @@ const vm=require('node:vm');
 const fs=require('node:fs');
 const path=require('node:path');
 const {createHash, webcrypto}=require('node:crypto');
-function harness({available=true,expired=false,level='Medio',action='Se detectaron algunas señales.'}={}) {
+function harness({available=true,expired=false,level='Medio',action='Se detectaron algunas señales.',analysisStatus=200}={}) {
   let listener, storageListener, connectUrl; const calls=[]; const storage={}, notifications=[];
   const redirectUri='https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.chromiumapp.org/oidc';
   const context=vm.createContext({self:{HOOKLIGHT_GUARD_CONFIG:{apiBaseUrl:'http://127.0.0.1:8010/v1'}},importScripts(){},Date,URL,URLSearchParams,TextEncoder,btoa,crypto:webcrypto,
@@ -13,7 +13,7 @@ function harness({available=true,expired=false,level='Medio',action='Se detectar
         connectUrl=new URL(url);
         return redirectUri+'#code=one-use-code';
       }},
-      tabs:{async query(filter){assert.deepEqual(JSON.parse(JSON.stringify(filter)),{url:'https://mail.google.com/*'});return [{id:1},{id:2}];},
+      tabs:{async query(filter){assert.deepEqual(JSON.parse(JSON.stringify(filter)),{url:['https://mail.google.com/*','https://outlook.office.com/*','https://outlook.live.com/*']});return [{id:1},{id:2}];},
         async sendMessage(id,message){notifications.push({id,message});if(id===2)throw new Error('tab closed');}},
       storage:{onChanged:{addListener:f=>storageListener=f},session:{
       async get(){return storage;},async set(v){Object.assign(storage,v);storageListener?.(Object.fromEntries(Object.keys(v).map(k=>[k,{}])),'session');},
@@ -31,7 +31,8 @@ function harness({available=true,expired=false,level='Medio',action='Se detectar
         body={access_token:'personal-test-token',expires_in:300,user:{email:'p@example.com',role:'member'}};
       }
       if(url.endsWith('/guard/status')){body={available,blocked_reason:'Campaña activa'};status=expired?401:200;}
-      if(url.endsWith('/emails/analyze'))body={risk_level:level,risk_score:50,suggested_action:action};
+      if(url.endsWith('/emails/analyze')){status=analysisStatus;body=status===200?
+        {risk_level:level,risk_score:50,suggested_action:action}:{detail:status===429?'Cuota de Guard agotada':'Acceso denegado'};}
       return {ok:status===200,status,json:async()=>body};
     }});
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../../extensions/gmail/background.js'),'utf8'),context);
@@ -69,7 +70,7 @@ test('revoked session is removed immediately',async()=>{
   assert.equal(h.storage.hooklightSession,undefined);
 });
 
-test('login and logout notify open Gmail tabs without exposing the session',async()=>{
+test('login and logout notify Gmail and both Outlook hosts without exposing the session',async()=>{
   const h=harness();
   await h.send({type:'HOOKLIGHT_LOCAL_LOGIN',payload:{email:'qa@example.com',password:'dummy'}});
   await new Promise(resolve=>setImmediate(resolve));
@@ -94,3 +95,31 @@ test('popup uses the exact API recommendation and stores no message data',async(
   await h.send({type:'HOOKLIGHT_LOGOUT'});
   assert.equal(h.storage.hooklightLastAnalysis,undefined);
 });
+
+for (const host of ['outlook.office.com','outlook.live.com']) {
+  test(`${host} uses the same authenticated backend and server gate`,async()=>{
+    const h=harness();const url=`https://${host}/mail/`;
+    const message={type:'HOOKLIGHT_ANALYZE_EMAIL',payload:{sender:'qa@example.test',body:'Selected Outlook message'}};
+    assert.equal((await h.send(message,url)).ok,false);
+    assert.equal(h.calls.length,0);
+    await h.send({type:'HOOKLIGHT_LOCAL_LOGIN',payload:{email:'qa@example.com',password:'dummy'}});
+    assert.equal((await h.send(message,url)).ok,true);
+    const calls=h.calls.slice(-2);
+    assert.ok(calls[0].url.endsWith('/guard/status'));
+    assert.ok(calls[1].url.endsWith('/emails/analyze'));
+    assert.equal(calls[1].options.headers.Authorization,'Bearer temporary-test-token');
+    assert.deepEqual(JSON.parse(calls[1].options.body),message.payload);
+    assert.equal((await h.send({type:'HOOKLIGHT_LOCAL_LOGIN',payload:{}},url)).ok,false);
+  });
+}
+
+for (const status of [401,403,429]) {
+  test(`Outlook cannot bypass backend rejection HTTP ${status}`,async()=>{
+    const h=harness({analysisStatus:status});
+    await h.send({type:'HOOKLIGHT_LOCAL_LOGIN',payload:{email:'qa@example.com',password:'dummy'}});
+    const result=await h.send({type:'HOOKLIGHT_ANALYZE_EMAIL',payload:{body:'Only selected message'}},'https://outlook.office.com/mail/');
+    assert.equal(result.ok,false);
+    assert.equal(h.storage.hooklightLastAnalysis,undefined);
+    if(status===401)assert.equal(h.storage.hooklightSession,undefined);
+  });
+}

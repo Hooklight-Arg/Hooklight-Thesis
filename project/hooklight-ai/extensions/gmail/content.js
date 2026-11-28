@@ -4,6 +4,8 @@
   globalThis.__hooklightGuardStarted = true;
   const ROOT_ID = "hooklight-gmail-analyzer";
   const BODY_SELECTOR = ".a3s.aiL, .a3s";
+  const provider = globalThis.HooklightGuardOutlook;
+  const providerName = provider?.name || 'Gmail';
   const SIGNAL_LABELS = {
     urgent_language: "Te apura o presiona",
     sensitive_request: "Solicita contraseñas o datos sensibles",
@@ -78,7 +80,7 @@
     clearAnalysis();
     if (!ui?.root.isConnected) mount();
     if (!ui) return;
-    showPanel('<p role="status">Guard se actualizó. Recargá Gmail para seguir analizando.</p>' +
+    showPanel('<p role="status">Guard se actualizó. Recargá ' + providerName + ' para seguir analizando.</p>' +
       '<button class="hooklight-reload" type="button">Recargar</button>');
     ui.panel.querySelector('.hooklight-reload').onclick = () => location.reload();
     ui.trigger.disabled = false;
@@ -86,6 +88,7 @@
 
   function friendlyError(error) {
     const text = String(error?.message || '');
+    if (/cuota|l[ií]mite|quota|HTTP 429/i.test(text)) return 'Alcanzaste el límite de análisis de Guard. Revisá tu cuota desde Hooklight.';
     if (/sesion|sesión|session|inici[áa] sesi/i.test(text)) return 'La sesión venció. Volvé a iniciar sesión en Guard.';
     if (/campaña activa|campaña en curso|campaign active/i.test(text)) return 'Guard está en pausa mientras hay una campaña en curso.';
     if (/plan|permiso|autorizad|no est[aá] disponible|forbidden/i.test(text)) return 'Guard no está disponible para esta cuenta. Revisá su acceso desde el popup.';
@@ -105,6 +108,7 @@
     .filter((node) => node.offsetParent !== null);
 
   function currentEmail() {
+    if (provider) return provider.read();
     const bodies = visible(BODY_SELECTOR).filter((node) => node.innerText.trim());
     if (bodies.length !== 1) {
       return {error: bodies.length === 0 ? "Abrí un correo de Gmail antes de analizarlo."
@@ -147,7 +151,7 @@
     if (!message || location.href !== message.url || !message.body.isConnected || message.body.offsetParent === null) {
       return false;
     }
-    return visible(BODY_SELECTOR).every((node) => node === message.body);
+    return provider ? provider.sameMessage(message) : visible(BODY_SELECTOR).every((node) => node === message.body);
   }
 
   function webUrl(value) {
@@ -213,7 +217,7 @@
     const observed = reason.evidence?.observed_domain;
     const domain = (typeof observed === "string" && observed) ||
       (["short_url", "no_https", "ip_url"].includes(reason.code) ? reason.description?.match(/: ([\w.-]+)\.$/)?.[1] : "");
-    const senderDomain = message.sender?.getAttribute("email")?.split("@").at(-1)?.toLowerCase();
+    const senderDomain = (message.senderEmail || message.sender?.getAttribute("email"))?.split("@").at(-1)?.toLowerCase();
     if (["brand_sender_mismatch", "display_brand_mismatch", "display_domain_mismatch",
       "sender_domain_social_engineering", "trusted_identity"].includes(reason.code)) {
       return message.sender && (!domain || domain.toLowerCase() === senderDomain) ? [message.sender] : [];
@@ -340,11 +344,14 @@
 
   function watchMessage() {
     observer = new MutationObserver((records) => {
-      if (!sameMessage() || records.some(({target}) => [message.body, message.sender, message.subject]
-        .some((node) => node?.contains(target)))) clearAnalysis();
+      if (!sameMessage() || records.some(({target}) =>
+        !ui?.root.contains(target) && (provider ? message.container.contains(target) ||
+          message.subject?.contains(target) : [message.body, message.sender, message.subject]
+          .some((node) => node?.contains(target))))) clearAnalysis();
     });
     observer.observe(document.body, {subtree: true, childList: true, characterData: true, attributes: true,
-      attributeFilter: ["href", "email", "class", "style", "hidden", "aria-hidden"]});
+      attributeFilter: ["href", "email", "name", "title", "data-email-address", "data-attachment-name", "class", "style", "hidden", "aria-hidden",
+        "aria-label", "role", "id", "contenteditable", "data-testid", "data-app-section"]});
   }
 
   async function analyze() {
@@ -476,13 +483,13 @@
   }
 
   function routeChanged() { if (contextInvalidated) return updatedNotice(); clearAnalysis(); scheduleLifecycle(); }
-  // Only Gmail structure changes are relevant. Ignore Guard's own rendering/marks.
+  // Only webmail structure changes are relevant. Ignore Guard's own rendering/marks.
+  const structure = provider?.structure || '[role="main"], [role="navigation"], .a3s, .adn, .AO';
   const lifecycleObserver = new MutationObserver((records) => {
     if (records.some(({target, addedNodes, removedNodes}) =>
       !ui?.root.contains(target) && [...addedNodes, ...removedNodes].some((node) =>
         node.nodeType === Node.ELEMENT_NODE && (node.id === ROOT_ID ||
-          node.matches?.('[role="main"], [role="navigation"], .a3s, .adn, .AO') ||
-          node.querySelector?.('[role="main"], .a3s, .adn'))))) scheduleLifecycle();
+          node.matches?.(structure) || node.querySelector?.(structure))))) scheduleLifecycle();
   });
   lifecycleObserver.observe(document.documentElement, {childList: true, subtree: true});
 

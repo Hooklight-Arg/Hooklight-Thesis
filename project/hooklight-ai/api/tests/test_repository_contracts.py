@@ -59,6 +59,7 @@ def test_gmail_extension_has_production_and_local_manifests_with_minimum_permiss
 
     assert set(manifest["host_permissions"]) == {
         "https://api.hooklight.org/*", "https://mail.google.com/*",
+        "https://outlook.office.com/*", "https://outlook.live.com/*",
     }
     local_hosts = ["http://127.0.0.1:8010/*", "http://localhost:8010/*"]
     assert dev_manifest == {**manifest, "host_permissions": manifest["host_permissions"] + local_hosts}

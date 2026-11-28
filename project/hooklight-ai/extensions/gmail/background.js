@@ -5,10 +5,10 @@ const SESSION_KEY = "hooklightSession";
 const RESULT_KEY = "hooklightLastAnalysis";
 
 // session storage is private to trusted extension contexts. Notify already-open
-// Gmail tabs explicitly after login/logout instead of relying on content access.
+// Webmail tabs explicitly after login/logout instead of relying on content access.
 chrome.storage.onChanged?.addListener((changes, area) => {
   if (area !== "session" || !changes[SESSION_KEY]) return;
-  chrome.tabs?.query({url: "https://mail.google.com/*"}).then(tabs => Promise.all(
+  chrome.tabs?.query({url: ["https://mail.google.com/*", "https://outlook.office.com/*", "https://outlook.live.com/*"]}).then(tabs => Promise.all(
     tabs.map(tab => chrome.tabs.sendMessage(tab.id, {type: "HOOKLIGHT_SESSION_CHANGED"}).catch(() => {}))
   )).catch(() => {});
 });

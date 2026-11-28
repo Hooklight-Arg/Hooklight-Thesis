@@ -1,14 +1,16 @@
 {
   "manifest_version": 3,
-  "name": "Hooklight Guard para Gmail",
-  "version": "0.4.3",
-  "description": "Análisis defensivo del correo de Gmail elegido por una persona o una organización autorizada.",
+  "name": "Hooklight Guard para Gmail y Outlook",
+  "version": "0.5.0",
+  "description": "Análisis defensivo del correo abierto en Gmail y Outlook web con tu cuenta Hooklight.",
   "permissions": [
     "identity",
     "storage"
   ],
   "host_permissions": [
     "https://mail.google.com/*",
+    "https://outlook.office.com/*",
+    "https://outlook.live.com/*",
     "https://api.hooklight.org/*"
   ],
   "icons": {
@@ -32,6 +34,12 @@
     {
       "matches": ["https://mail.google.com/*"],
       "js": ["content.js"],
+      "css": ["styles.css"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://outlook.office.com/*", "https://outlook.live.com/*"],
+      "js": ["outlook.js", "content.js"],
       "css": ["styles.css"],
       "run_at": "document_idle"
     }
