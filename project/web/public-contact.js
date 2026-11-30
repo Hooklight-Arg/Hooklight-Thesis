@@ -12,6 +12,7 @@
     (['127.0.0.1', 'localhost'].includes(location.hostname) && location.port === '8765'
       ? 'http://127.0.0.1:8010' : location.origin);
   const drafts = {
+    other: '',
     plus: 'Hola, quiero contratar el plan Plus para uso personal. Me gustaría conocer los pasos para empezar.',
     pro: 'Hola, quiero contratar el plan Pro para mi organización.',
     verify: 'Hola, quiero contratar Verify como producto suelto. Me gustaría conocer los pasos para empezar.',
@@ -51,10 +52,19 @@
             '. Entiendo que el equipo de Hooklight debe confirmar el alta.';
         }
       } catch { /* Malformed selections do not request or activate packs. */ }
+      const products = (params.get('company_products') || '').split(',').filter(Boolean);
+      const companyNames = {verify: 'Verify', guard: 'Guard', academy: 'Academy', simulation: 'Simulator'};
+      const companySize = params.get('company_size');
+      if (validSize(companySize) && products.length > 0 && products.length <= 4 &&
+          new Set(products).size === products.length && products.every(code => Object.hasOwn(companyNames, code))) {
+        addonSelection = {};
+        form.elements.message.value = `Hola, quiero contratar ${products.map(code => companyNames[code]).join(', ')} para mi equipo de ${sizeLabel(companySize)} empleados. El equipo de Hooklight debe confirmar la cotización y el alta.`;
+      }
       if (params.get('intent') === 'trial' && ['academy', 'simulator'].includes(choice)) {
         form.elements.message.value = 'Hola, quiero solicitar una prueba gratis de ' + (choice === 'academy' ? 'Academy' : 'Simulator') + ' para mi organización. Me gustaría conocer las condiciones y los pasos para activarla.';
       }
     }
+    window.dispatchEvent(new Event('hooklight-contact-ready'));
   }
   function selectedSize() {
     const tier = document.querySelector('[name="tramo-pro"]:checked');
@@ -85,6 +95,7 @@
   });
   need.addEventListener('change', () => draft(need.value, null));
   window.addEventListener('popstate', fromLink);
+  window.addEventListener('hooklight-contact-intent', fromLink);
   fromLink();
 
   let profileVersion = 0;
@@ -151,6 +162,8 @@
       url.searchParams.delete('addons');
       url.searchParams.delete('addon_audience');
       url.searchParams.delete('addon_personas');
+      url.searchParams.delete('company_size');
+      url.searchParams.delete('company_products');
       addonSelection = {};
       history.replaceState(null, '', url.pathname + url.search + url.hash);
       status.textContent = 'Recibimos tu consulta, te respondemos a la brevedad.';

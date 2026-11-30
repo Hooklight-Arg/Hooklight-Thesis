@@ -54,4 +54,3 @@ def test_rollback_and_reapply(db):
         else:
             assert db.execute('SELECT count(*) AS n FROM entitlement_company_product_prices').fetchone()['n']==12
     db.execute('ROLLBACK TO SAVEPOINT company_rollback')
-

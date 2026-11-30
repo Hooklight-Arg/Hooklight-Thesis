@@ -7,7 +7,7 @@ const {chromium, expect} = require('playwright/test');
 
 const base = new URL(process.argv[2] || 'http://127.0.0.1:18827');
 const output = path.resolve(process.argv[3] || 'outputs/planes-publicos/capturas');
-const quotePath = '/v1/plans/pro/quote';
+const quotePath = '/v1/plans/company/quote';
 const usd = value => 'USD ' + new Intl.NumberFormat('es-AR', {maximumFractionDigits: 2}).format(Number(value));
 
 assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(base.hostname), 'Usá una API local de QA');
@@ -18,7 +18,7 @@ async function quote(page, size) {
   const plan = await response.json();
   assert.equal(plan.currency, 'USD');
   assert.equal(plan.personas, size);
-  return usd(plan.price_usd);
+  return plan.contact_required ? 'Contactanos' : usd(plan.pro_price_usd);
 }
 
 async function checkProducts(section, expectedNames, expectedPrices) {
@@ -119,12 +119,12 @@ async function checkPlans(browser, {width, theme, captures}) {
     assert.equal(requests.at(-1), 135);
     await shot('empresas-05-135-personas');
     await teamSize.fill('100');
-    await expect(price).toHaveText('Ingresá una cantidad entera de 101 o más.');
+    await expect(price).toHaveText('Ingresá una cantidad entera de 101 a 1.000.000.');
     await expect(teamSize).toHaveAttribute('aria-invalid', 'true');
     assert.equal(requests.at(-1), 135);
     await section.getByRole('radio', {name: '≤10', exact: true}).check();
     await expect(price).toHaveText(await quote(page, 10));
-    await checkProducts(section, ['Verify', 'Guard', 'Academy', 'Simulator'], ['USD 5 / mes', 'USD 6 / mes', 'USD 6 / mes', 'USD 15 / mes']);
+    await checkProducts(section, ['Verify', 'Guard', 'Academy', 'Simulator'], ['USD 7 / mes', 'USD 7 / mes', 'USD 6 / mes', 'USD 15 / mes']);
     await shot('empresas-sueltos');
 
     await people.click();
@@ -232,7 +232,7 @@ async function checkQuoteRecovery(browser) {
     const price = page.locator('#pro-quote-value');
     await expect(price).toHaveText(await quote(page, 10));
     const slowQuote = page.waitForRequest(request => request.url().includes('personas=50'));
-    await page.route('**/v1/plans/pro/quote?personas=50', async route => {
+    await page.route('**/v1/plans/company/quote?personas=50', async route => {
       await new Promise(resolve => setTimeout(resolve, 450));
       await route.fulfill({json: {currency: 'USD', price_usd: '1.00', personas: 50}}).catch(() => {});
     });
@@ -243,7 +243,7 @@ async function checkQuoteRecovery(browser) {
     await page.unrouteAll({behavior: 'wait'});
     await expect(price).toHaveText(await quote(page, 100));
 
-    const failedQuote = '**/v1/plans/pro/quote?personas=50';
+    const failedQuote = '**/v1/plans/company/quote?personas=50';
     await page.route(failedQuote, route => route.fulfill({status: 503, json: {detail: 'QA'}}));
     await page.getByRole('radio', {name: '11–50', exact: true}).check();
     await expect(price).toHaveText('La cotización no está disponible en este momento.');

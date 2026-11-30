@@ -10,7 +10,7 @@
 
 
 
-  <link rel="stylesheet" href="hooklight-website.css?v=20261127-addons">
+  <link rel="stylesheet" href="hooklight-website.css?v=20261130">
   <link rel="stylesheet" href="product-plan-access.css?v=20261126-adquisicion">
   <link rel="stylesheet" href="/fonts.css?v=20261119-2c">
   <link rel="stylesheet" href="/public-content.css?v=20261126-atribucion">
@@ -249,23 +249,23 @@
             </article>
           </div>
           <details class="plan-comparison plan-products" id="productos-sueltos-personas">
-            <summary>¿Querés un solo producto? <span aria-hidden="true">▾</span></summary>
+            <summary>Para vos · un producto en tu cuenta <span aria-hidden="true">▾</span></summary>
             <div class="plan-products-content">
-              <p>Sumá cuota a tu plan. Los packs se renuevan cada mes y no se acumulan. El equipo confirma el alta por correo.</p>
+              <p>Si solo necesitás uno en tu cuenta, elegí un mini-plan mensual. Se renueva automáticamente; el equipo confirma el alta por correo.</p>
               <div class="plan-products-grid">
                 <article class="plan-product">
                   <div class="plan-name-row"><h3>Verify</h3><span class="plan-audience" data-audience="personas">Personas</span></div>
                   <p data-addon-quota>30 consultas por mes</p>
                   <p class="plan-product-price">USD 5 <small>/ mes</small></p>
-                  <label class="addon-quantity">Packs de Verify<input type="number" min="0" max="100" step="1" value="0" data-addon-quantity="verify_pack_30" disabled></label>
                   <a class="plan-card-cta" href="?contact=verify#contacto" data-contact-need="verify" data-addon-add="verify_pack_30" hidden>Sumar <span class="sr-only">Verify</span><span aria-hidden="true">→</span></a>
+                  <button type="button" class="plan-card-cta" data-addon-remove="verify_pack_30" hidden>Quitar Verify de la selección</button>
                 </article>
                 <article class="plan-product">
                   <div class="plan-name-row"><h3>Guard</h3><span class="plan-audience" data-audience="personas">Personas</span></div>
                   <p data-addon-quota>60 revisiones por mes</p>
                   <p class="plan-product-price">USD 6 <small>/ mes</small></p>
-                  <label class="addon-quantity">Packs de Guard<input type="number" min="0" max="100" step="1" value="0" data-addon-quantity="guard_pack_60" disabled></label>
                   <a class="plan-card-cta" href="?contact=guard#contacto" data-contact-need="guard" data-addon-add="guard_pack_60" hidden>Sumar <span class="sr-only">Guard</span><span aria-hidden="true">→</span></a>
+                  <button type="button" class="plan-card-cta" data-addon-remove="guard_pack_60" hidden>Quitar Guard de la selección</button>
                 </article>
               </div>
               <p data-addon-summary role="status">Cargando los sueltos disponibles…</p>
@@ -313,40 +313,44 @@
             </div>
           </article>
           <details class="plan-comparison plan-products" id="productos-sueltos">
-            <summary>¿Querés un solo producto? <span aria-hidden="true">▾</span></summary>
+            <summary>Para tu equipo · productos por tamaño <span aria-hidden="true">▾</span></summary>
             <div class="plan-products-content">
-              <p>Verify y Guard suman cuota mensual al plan de tu equipo. El alta se confirma por correo.</p>
+              <p>Elegí los productos que necesita tu equipo. Los precios mensuales usan el mismo tamaño de equipo que seleccionaste para Pro.</p>
               <div class="plan-products-grid">
-                <article class="plan-product">
+                <article class="plan-product" data-company-product="verify">
                   <div class="plan-name-row"><h3>Verify</h3><span class="plan-audience" data-audience="empresas">Empresas</span></div>
-                  <p data-addon-quota="verify_pack_30">30 consultas por mes</p>
-                  <p class="plan-product-price" data-addon-price="verify_pack_30">USD 5 <small>/ mes</small></p>
-                  <label class="addon-quantity">Packs de Verify<input type="number" min="0" max="100" step="1" value="0" data-addon-quantity="verify_pack_30" disabled></label>
-                  <a class="plan-card-cta" href="?contact=verify#contacto" data-contact-need="verify" data-addon-add="verify_pack_30" hidden>Sumar Verify <span aria-hidden="true">→</span></a>
+                  <p>Verificación de mensajes y enlaces</p><p data-company-team>Cargando tamaño…</p>
+                  <p class="plan-product-price" data-company-price>Cargando precio…</p>
+                  <a class="plan-card-cta" href="?contact=verify#contacto" data-contact-need="verify" data-company-add="verify" hidden>Sumar Verify <span aria-hidden="true">→</span></a>
+                  <button type="button" class="plan-card-cta" data-company-remove="verify" hidden>Quitar Verify de la selección</button>
                 </article>
-                <article class="plan-product">
+                <article class="plan-product" data-company-product="guard">
                   <div class="plan-name-row"><h3>Guard</h3><span class="plan-audience" data-audience="empresas">Empresas</span></div>
-                  <p data-addon-quota="guard_pack_60">60 revisiones por mes</p>
-                  <p class="plan-product-price" data-addon-price="guard_pack_60">USD 6 <small>/ mes</small></p>
-                  <label class="addon-quantity">Packs de Guard<input type="number" min="0" max="100" step="1" value="0" data-addon-quantity="guard_pack_60" disabled></label>
-                  <a class="plan-card-cta" href="?contact=guard#contacto" data-contact-need="guard" data-addon-add="guard_pack_60" hidden>Sumar Guard <span aria-hidden="true">→</span></a>
+                  <p>Revisión del correo desde Gmail</p><p data-company-team>Cargando tamaño…</p>
+                  <p class="plan-product-price" data-company-price>Cargando precio…</p>
+                  <a class="plan-card-cta" href="?contact=guard#contacto" data-contact-need="guard" data-company-add="guard" hidden>Sumar Guard <span aria-hidden="true">→</span></a>
+                  <button type="button" class="plan-card-cta" data-company-remove="guard" hidden>Quitar Guard de la selección</button>
                 </article>
-                <article class="plan-product">
+                <article class="plan-product" data-company-product="academy">
                   <div class="plan-name-row"><h3>Academy</h3><span class="plan-audience" data-audience="empresas">Empresas</span></div>
                   <p>Capacitación según el riesgo</p>
-                  <p class="plan-product-price">USD 6 <small>/ mes</small></p>
-                  <a class="plan-card-cta" href="?contact=academy#contacto" data-contact-need="academy">Quiero Academy <span aria-hidden="true">→</span></a>
+                  <p data-company-team>Cargando tamaño…</p>
+                  <p class="plan-product-price" data-company-price>Cargando precio…</p>
+                  <a class="plan-card-cta" href="?contact=academy#contacto" data-contact-need="academy" data-company-add="academy" hidden>Sumar Academy <span aria-hidden="true">→</span></a>
+                  <button type="button" class="plan-card-cta" data-company-remove="academy" hidden>Quitar Academy de la selección</button>
                 </article>
-                <article class="plan-product">
+                <article class="plan-product" data-company-product="simulation">
                   <div class="plan-name-row"><h3>Simulator</h3><span class="plan-audience" data-audience="empresas">Empresas</span></div>
                   <p>Simulaciones controladas</p>
-                  <p class="plan-product-price">USD 15 <small>/ mes</small></p>
-                  <a class="plan-card-cta" href="?contact=simulator#contacto" data-contact-need="simulator">Quiero Simulator <span aria-hidden="true">→</span></a>
+                  <p data-company-team>Cargando tamaño…</p>
+                  <p class="plan-product-price" data-company-price>Cargando precio…</p>
+                  <a class="plan-card-cta" href="?contact=simulator#contacto" data-contact-need="simulator" data-company-add="simulation" hidden>Sumar Simulator <span aria-hidden="true">→</span></a>
+                  <button type="button" class="plan-card-cta" data-company-remove="simulation" hidden>Quitar Simulator de la selección</button>
                 </article>
               </div>
-              <p data-addon-summary-company role="status">Elegí los packs de Verify y Guard para comparar con Pro.</p>
-              <aside class="addon-recommendation" data-addon-recommendation-company aria-live="polite" hidden></aside>
-              <a class="plan-card-cta" data-addon-request-company data-contact-need="verify" href="?contact=verify#contacto" hidden>Pedir los sueltos elegidos →</a>
+              <p data-company-summary role="status">Cargando precios del equipo…</p>
+              <aside class="addon-recommendation" data-company-comparison aria-live="polite" hidden><p></p><a class="plan-card-cta" href="?contact=pro#contacto" data-contact-need="pro">Quiero Pro</a></aside>
+              <a class="plan-card-cta" data-company-request data-contact-need="verify" href="?contact=verify#contacto" hidden>Pedir los productos elegidos →</a>
             </div>
           </details>
         </div>
@@ -557,13 +561,14 @@
     </div>
   </footer>
 
-  <script src="verify-plan-copy.js?v=20261126-verify" defer></script>
+  <script src="verify-plan-copy.js?v=20261130" defer></script>
   <script src="public-plans.js?v=20261126-planes" defer></script>
   <script src="hooklight-website.js?v=20261126-contacto"></script>
   <script src="/partner-referral.js?v=20261126-atribucion"></script>
   <script src="product-plan-access.js?v=20261126-atribucion"></script>
   <script src="/product-acquisition.js?v=20261126-adquisicion"></script>
-  <script src="subscription-addons.js?v=20261127" defer></script>
-  <script src="public-contact.js?v=20261127-addons"></script>
+  <script src="subscription-addons.js?v=20261130" defer></script>
+  <script src="company-standalones.js?v=20261130" defer></script>
+  <script src="public-contact.js?v=20261130"></script>
 </body>
 </html>
