@@ -17,6 +17,7 @@
 
     title.textContent = panels[index].dataset.title ?? defaultCopy[0];
     subtitle.textContent = panels[index].dataset.subtitle ?? defaultCopy[1];
+    window.dispatchEvent(new CustomEvent('hooklight-plan-audience', {detail: ['persona', 'empresa', 'partner'][index]}));
   }
 
   tabs.forEach((tab, index) => tab.addEventListener('click', () => selectTab(index)));

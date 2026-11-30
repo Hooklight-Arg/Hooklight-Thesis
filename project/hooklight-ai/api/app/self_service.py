@@ -6,7 +6,7 @@ import re
 import secrets
 from contextlib import contextmanager
 from typing import Literal
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, parse_qsl, urlsplit
 from uuid import uuid4
 
 import jwt
@@ -40,7 +40,7 @@ MAIL_LIMIT = rate_limit(namespace="account-mail", limit=10, window_seconds=3600,
 OAUTH_LIMIT = rate_limit(namespace="account-oauth-start", limit=15, window_seconds=600, private=True)
 CONFIRM_LIMIT = rate_limit(namespace="account-confirm", limit=25, window_seconds=600, private=True)
 RETURN_TO = re.compile(
-    r"/(?:(?:index|privacidad|terminos|404)\.html|soluciones/[a-z-]+\.html|guias/[a-z-]+\.html)?"
+    r"/(?:(?:index|privacidad|terminos|404)\.html|soluciones/[a-z-]+\.html|guias/[a-z-]+\.html|planes/?)?"
     r"(?:#[a-z0-9_-]{1,80})?", re.ASCII,
 )
 TOKEN = re.compile(r"[A-Za-z0-9_-]{43}", re.ASCII)
@@ -94,7 +94,39 @@ def account_database():
 
 
 def return_target(value: str) -> str:
-    return value if RETURN_TO.fullmatch(value) else "/"
+    if RETURN_TO.fullmatch(value):
+        return value
+    if any(ord(char) < 32 for char in value):
+        return '/'
+    try:
+        target = urlsplit(value)
+    except ValueError:
+        return '/'
+    if target.scheme or target.netloc or target.path not in {'/planes', '/planes/'}:
+        return '/'
+    if target.fragment and not re.fullmatch(r'[a-z0-9_-]{1,80}', target.fragment, re.ASCII):
+        return '/'
+    try:
+        pairs = parse_qsl(target.query, strict_parsing=True)
+    except ValueError:
+        return '/'
+    params = dict(pairs)
+    if len(params) != len(pairs) or set(params) - {'aud', 'plan', 'tramo', 'productos'}:
+        return '/'
+    allowed = {'persona': {'free', 'plus', 'sueltos'}, 'empresa': {'pro', 'sueltos'}, 'partner': {'referred', 'reseller'}}
+    audience = params.get('aud')
+    if audience not in allowed or ('plan' in params and params['plan'] not in allowed[audience]):
+        return '/'
+    if 'tramo' in params and (audience != 'empresa' or not re.fullmatch(r'[1-9][0-9]{0,6}', params['tramo']) or int(params['tramo']) > 1000000):
+        return '/'
+    if 'productos' in params:
+        products = params['productos'].split(',')
+        available = {'verify', 'guard'} if audience == 'persona' else {'verify', 'guard', 'academy', 'simulator'} if audience == 'empresa' else set()
+        if len(set(products)) != len(products) or not set(products) <= available or params.get('plan', 'sueltos') != 'sueltos':
+            return '/'
+    elif params.get('plan') == 'sueltos':
+        return '/'
+    return value
 
 
 def email_required():

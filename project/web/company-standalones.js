@@ -24,6 +24,8 @@
   let sequence = 0;
 
   function contactHref(codes, pro = false) {
+    if (window.HooklightPlanFlow) return window.HooklightPlanFlow.href({aud: 'empresa', plan: pro ? 'pro' : 'sueltos', tramo: result.personas,
+      productos: codes.map(code => code === 'simulation' ? 'simulator' : code)});
     const url = new URL(location.pathname, location.origin);
     const first = result.products.find(product => product.code === codes[0]);
     url.searchParams.set('contact', pro ? 'pro' : first?.contact_topic || 'other');
@@ -57,7 +59,7 @@
     else if (Number(result.comparison.savings_percent) > 0) {
       text.textContent = `Con el Pro pagás ~${percent.format(result.comparison.savings_percent)}% menos que contratando los cuatro sueltos para ${result.team_label}. Sueltos: ${usd(result.comparison.standalone_total_usd)} / mes. Pro: ${usd(result.pro_price_usd)} / mes.`;
     } else text.textContent = `Los cuatro sueltos suman ${usd(result.comparison.standalone_total_usd)} / mes. Pro cuesta ${usd(result.pro_price_usd)} / mes, para ${result.team_label}.`;
-    const params = new URL(location.href).searchParams;
+    const params = window.HooklightPlanFlow?.contactParams() || new URL(location.href).searchParams;
     if (contact && params.has('company_products') && Number(params.get('company_size')) === result.personas) {
       contact.replaceChildren(summary.cloneNode(true), comparison.cloneNode(true));
       contact.hidden = false;
@@ -65,13 +67,14 @@
   }
   function pending(message) {
     result = null;
+    window.HooklightPlanFlow?.companyPending();
     output.dataset.state = 'message';
     output.textContent = message;
     panel.querySelectorAll('[data-company-price]').forEach(node => { node.textContent = message; });
     panel.querySelectorAll('[data-company-team]').forEach(node => { node.textContent = 'Precio por equipo'; });
     panel.querySelectorAll('[data-company-add]').forEach(link => { link.hidden = true; });
     comparison.hidden = request.hidden = true;
-    if (contact && new URL(location.href).searchParams.has('company_products')) contact.hidden = true;
+    if (contact && (window.HooklightPlanFlow?.contactParams() || new URL(location.href).searchParams).has('company_products')) contact.hidden = true;
     summary.textContent = message;
   }
   function refresh(delay = 0) {
@@ -87,6 +90,7 @@
       return;
     }
     size.removeAttribute('aria-invalid');
+    window.HooklightPlanFlow?.teamSize(people);
     pending('Calculando cotización…');
     controller = new AbortController();
     const {signal} = controller;
@@ -100,6 +104,7 @@
             (!data.contact_required && (data.pro_price_usd == null || !Number.isFinite(Number(data.pro_price_usd)) || !data.comparison ||
               data.products.some(p => p.price_usd == null || !Number.isFinite(Number(p.price_usd)))))) throw new Error();
         result = data;
+        window.HooklightPlanFlow?.companyQuote(data);
         quote.querySelector('[data-contact-need="pro"]').href = contactHref([], true);
         output.textContent = result.contact_required ? 'Contactanos' : usd(result.pro_price_usd);
         output.dataset.state = result.contact_required ? 'message' : 'price';
@@ -113,6 +118,7 @@
         if (signal.aborted || current !== sequence) return;
         pending('La cotización no está disponible en este momento.');
         retry.hidden = false;
+        window.HooklightPlanFlow?.companyError();
       }
     }, delay);
   }
@@ -124,6 +130,11 @@
   }, true);
   panel.querySelectorAll('[data-company-remove]').forEach(button => button.addEventListener('click', () => {
     chosen.delete(button.dataset.companyRemove);
+    if (window.HooklightPlanFlow?.isPage) {
+      window.HooklightPlanFlow.choose({aud: 'empresa', plan: 'sueltos', tramo: result?.personas,
+        productos: [...chosen].map(code => code === 'simulation' ? 'simulator' : code)}, {replace: true, scroll: false});
+      return;
+    }
     if (result && new URL(location.href).searchParams.has('company_products')) {
       history.replaceState(null, '', contactHref([...chosen]));
       window.dispatchEvent(new Event('hooklight-contact-intent'));
@@ -131,21 +142,27 @@
     renderSelection();
   }));
   function restore() {
-    const params = new URL(location.href).searchParams;
+    const params = window.HooklightPlanFlow?.contactParams() || new URL(location.href).searchParams;
     chosen.clear();
     (params.get('company_products') || '').split(',').filter(code => ['verify', 'guard', 'academy', 'simulation'].includes(code)).forEach(code => chosen.add(code));
-    const value = Number(params.get('company_size'));
+    const pageState = window.HooklightPlanFlow?.isPage ? window.HooklightPlanFlow.state() : null;
+    const value = pageState?.aud === 'empresa' ? pageState.tramo : Number(params.get('company_size'));
     if (Number.isInteger(value) && value >= 1 && value <= 1000000) {
       const tier = value <= 10 ? '10' : value <= 50 ? '50' : value <= 100 ? '100' : '101';
       quote.querySelector(`[name="tramo-pro"][value="${tier}"]`).checked = true;
       if (value > 100) size.value = value;
     }
-    refresh();
+    if (result && result.personas === (Number.isInteger(value) && value > 0 ? value : 10)) {
+      window.HooklightPlanFlow?.companyQuote(result);
+      renderSelection();
+    }
+    else refresh();
   }
   quote.querySelector('.plan-tramos').addEventListener('change', () => refresh());
   size.addEventListener('input', () => refresh(250));
   retry.addEventListener('click', () => refresh());
   window.addEventListener('popstate', restore);
+  window.addEventListener('hooklight-plan-state', restore);
   window.addEventListener('hooklight-contact-ready', renderSelection);
   restore();
 })();

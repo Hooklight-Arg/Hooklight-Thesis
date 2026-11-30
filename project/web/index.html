@@ -245,7 +245,7 @@
                 <li data-guard-plan="plus">Guard: sin tope comercial</li>
                 <li>Señales de riesgo explicadas en mensajes, correos y enlaces</li>
               </ul>
-              <a class="plan-card-cta" href="?contact=plus#contacto" data-contact-need="plus">Quiero Plus <span aria-hidden="true">→</span></a>
+              <a class="plan-card-cta" href="/planes?aud=persona&amp;plan=plus#resumen-suscripcion" data-contact-need="plus" data-plan-audience="persona" data-plan-choice="plus">Quiero Plus <span aria-hidden="true">→</span></a>
             </article>
           </div>
           <details class="plan-comparison plan-products" id="productos-sueltos-personas">
@@ -269,13 +269,14 @@
                 </article>
               </div>
               <p data-addon-summary role="status">Cargando los sueltos disponibles…</p>
-              <aside class="addon-recommendation" data-addon-recommendation aria-live="polite" hidden><p></p><a class="plan-card-cta" href="?contact=plus#contacto" data-contact-need="plus">Quiero Plus</a></aside>
+              <aside class="addon-recommendation" data-addon-recommendation aria-live="polite" hidden><p></p><a class="plan-card-cta" href="/planes?aud=persona&amp;plan=plus#resumen-suscripcion" data-contact-need="plus">Quiero Plus</a></aside>
               <a class="plan-card-cta" data-addon-request data-contact-need="verify" href="?contact=verify#contacto" hidden>Pedir los sueltos elegidos →</a>
             </div>
           </details>
         </div>
 
-        <div id="planes-empresas" role="tabpanel" aria-labelledby="tab-empresas">
+        <div id="planes-empresas" role="tabpanel" aria-labelledby="tab-empresas"
+             data-title="Protegé a todo tu equipo" data-subtitle="Medí el riesgo humano, capacitá a tu equipo y mejorá con ejercicios autorizados.">
           <article class="plan-card plan-card-featured" id="plan-pro">
             <div class="plan-pro-quote" data-pro-quote>
               <div class="plan-name-row">
@@ -299,7 +300,7 @@
                 <input id="pro-size" type="number" min="101" step="1" inputmode="numeric" value="101" aria-describedby="pro-quote-value">
               </div>
               <button class="plan-quote-retry" type="button" hidden>Volver a cotizar</button>
-              <a class="plan-card-cta" href="?contact=pro#contacto" data-contact-need="pro">Contratar Pro <span aria-hidden="true">→</span></a>
+              <a class="plan-card-cta" href="/planes?aud=empresa&amp;plan=pro&amp;tramo=10#resumen-suscripcion" data-contact-need="pro" data-plan-audience="empresa" data-plan-choice="pro">Contratar Pro <span aria-hidden="true">→</span></a>
             </div>
             <div class="plan-pro-products">
               <h4>Convertí cada clic en aprendizaje</h4>
@@ -359,22 +360,22 @@
              data-title="Llevá Hooklight a tus clientes"
              data-subtitle="Sumá prevención de phishing como consultora, agencia de IT, estudio contable, proveedor de soporte técnico o freelancer.">
           <div class="plans-grid" id="plan-clientes">
-            <article class="plan-card">
+            <article class="plan-card" id="plan-partner-referred">
               <div class="plan-name-row"><h3>Referido</h3><span class="plan-audience" data-audience="consultoras">Consultoras</span></div>
               <p class="plan-description">Presentanos a las empresas que atendés. Hooklight acompaña a cada cliente en la contratación.</p>
-              <p class="plan-price"><span class="plan-price-main">30%</span><span class="plan-billing">de comisión · sin costo</span></p>
+              <p class="plan-price"><span class="plan-price-main" data-partner-commission="referred">30%</span><span class="plan-billing">de comisión · sin costo</span></p>
               <ul><li>Comisión por contrataciones referidas</li><li>Acompañamiento de Hooklight</li></ul>
-              <a class="plan-card-cta" href="?contact=partner_referred#contacto" data-contact-need="partner_referred">Quiero ser referido <span aria-hidden="true">→</span></a>
+              <a class="plan-card-cta" href="/planes?aud=partner&amp;plan=referred#resumen-suscripcion" data-contact-need="partner_referred" data-plan-audience="partner" data-plan-choice="referred">Quiero ser referido <span aria-hidden="true">→</span></a>
             </article>
-            <article class="plan-card plan-card-plus">
+            <article class="plan-card plan-card-plus" id="plan-partner-reseller">
               <div class="plan-name-row"><h3>Revendedor / MSSP</h3><span class="plan-audience" data-audience="consultoras">Consultoras</span></div>
               <p class="plan-description">Ofrecé Hooklight a tu cartera y gestioná las simulaciones autorizadas desde tu panel.</p>
-              <p class="plan-price"><span class="plan-price-main">50%</span><span class="plan-billing">de comisión</span></p>
+              <p class="plan-price"><span class="plan-price-main" data-partner-commission="reseller">50%</span><span class="plan-billing">de comisión</span></p>
               <ul>
-                <li>Consola Partner por USD 19 / mes</li>
+                <li>Consola Partner por <span data-partner-price="reseller">USD 19</span> / mes</li>
                 <li>Datos separados por cliente e informes con tu marca</li>
               </ul>
-              <a class="plan-card-cta" href="?contact=partner_reseller#contacto" data-contact-need="partner_reseller">Quiero ser revendedor <span aria-hidden="true">→</span></a>
+              <a class="plan-card-cta" href="/planes?aud=partner&amp;plan=reseller#resumen-suscripcion" data-contact-need="partner_reseller" data-plan-audience="partner" data-plan-choice="reseller">Quiero ser revendedor <span aria-hidden="true">→</span></a>
             </article>
           </div>
         </div>
@@ -561,14 +562,16 @@
     </div>
   </footer>
 
+  <script src="plan-state.js?v=20261130-niveles"></script>
+  <script src="plan-flow.js?v=20261130-niveles"></script>
   <script src="verify-plan-copy.js?v=20261130" defer></script>
-  <script src="public-plans.js?v=20261126-planes" defer></script>
+  <script src="public-plans.js?v=20261130-niveles" defer></script>
   <script src="hooklight-website.js?v=20261126-contacto"></script>
   <script src="/partner-referral.js?v=20261126-atribucion"></script>
-  <script src="product-plan-access.js?v=20261126-atribucion"></script>
+  <script src="product-plan-access.js?v=20261130-niveles"></script>
   <script src="/product-acquisition.js?v=20261126-adquisicion"></script>
-  <script src="subscription-addons.js?v=20261130" defer></script>
-  <script src="company-standalones.js?v=20261130" defer></script>
-  <script src="public-contact.js?v=20261130"></script>
+  <script src="subscription-addons.js?v=20261130-niveles" defer></script>
+  <script src="company-standalones.js?v=20261130-niveles" defer></script>
+  <script src="public-contact.js?v=20261130-niveles"></script>
 </body>
 </html>

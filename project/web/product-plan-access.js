@@ -21,8 +21,16 @@
   let accountOpener = trigger;
   let guardConnection;
   const providers = {google: 'Google', microsoft: 'Microsoft', apple: 'Apple'};
-  const currentPage = () => location.pathname + location.hash;
-  const safePath = value => /^\/(?!\/)[a-z0-9/._-]*(?:#[a-z0-9_-]+)?$/i.test(value || '') ? value : '/';
+  const currentPage = () => location.pathname + (document.body.hasAttribute('data-subscription-page') ? location.search : '') + location.hash;
+  const safePath = value => {
+    if (typeof value !== 'string') return '/';
+    let target;
+    try { target = new URL(value, location.origin); } catch { return '/'; }
+    if (window.HooklightPlanState && target.origin === location.origin && /^\/planes\/?$/.test(target.pathname)) {
+      return window.HooklightPlanState.href(window.HooklightPlanState.read(target));
+    }
+    return /^\/(?!\/)[a-z0-9/._-]*(?:#[a-z0-9_-]+)?$/i.test(value) ? value : '/';
+  };
 
   const navLogout = document.createElement('button');
   navLogout.className = 'nav-account nav-logout';
@@ -556,8 +564,9 @@
   window.addEventListener('hashchange', () => { void ready.then(handleAccountHash); });
 
   trigger.addEventListener('click', () => openAccount());
-  const signupTrigger = document.querySelector('[data-product-signup]');
-  signupTrigger?.addEventListener('click', () => openAccount('signup', signupTrigger.dataset.productSignup, signupTrigger));
+  document.querySelectorAll('[data-product-signup]').forEach(signupTrigger => {
+    signupTrigger.addEventListener('click', () => openAccount('signup', signupTrigger.dataset.productSignup, signupTrigger));
+  });
   for (const tab of tabs) tab.addEventListener('click', () => showTab(tab.dataset.tab));
   tablist.addEventListener('keydown', event => {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;

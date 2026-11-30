@@ -196,11 +196,12 @@ async function checkPlans(browser, {width, theme, captures}) {
     await section.locator('#comparar-planes summary').click();
     for (const href of await section.locator('a.plan-card-cta').evaluateAll(links => links.map(link => link.getAttribute('href')))) {
       const target = new URL(href, base);
-      assert.match(target.searchParams.get('contact'), /^[a-z_]+$/);
-      assert.equal(target.hash, '#contacto');
+      assert.equal(target.pathname, '/planes');
+      assert.match(target.searchParams.get('aud'), /^(persona|empresa|partner)$/);
+      assert.equal(target.hash, '#resumen-suscripcion');
     }
     await section.getByRole('link', {name: 'Quiero ser revendedor'}).click();
-    await expect(page).toHaveURL(/#contacto$/);
+    await expect(page).toHaveURL(/\/planes\?aud=partner&plan=reseller#resumen-suscripcion$/);
     await expect(page.getByText('Contanos tu caso', {exact: true})).toBeVisible();
     await expect(page.locator('#contacto textarea[name="message"]')).toHaveValue(/Partner Revendedor/);
     await expect(page.locator('#contacto select[name="need"]')).toHaveValue('partner_reseller');

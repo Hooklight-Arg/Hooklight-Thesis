@@ -37,7 +37,7 @@
     status.hidden = true;
   }
   function fromLink() {
-    const params = new URL(location.href).searchParams;
+    const params = window.HooklightPlanFlow?.contactParams() || new URL(location.href).searchParams;
     const choice = params.get('contact');
     if (Object.hasOwn(drafts, choice)) {
       draft(choice, params.get('pro_size'));
@@ -72,6 +72,7 @@
     return validSize(value) && (tier?.value !== '101' || Number(value) >= 101) ? value : null;
   }
   function updateProLinks() {
+    if (window.HooklightPlanFlow) return;
     document.querySelectorAll('[data-contact-need="pro"]').forEach(link => {
       const url = new URL(link.href);
       const value = selectedSize();
@@ -88,12 +89,16 @@
   document.addEventListener('click', event => {
     const link = event.target.closest('a[data-contact-need]');
     if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    if (/^\/planes\/?$/.test(new URL(link.href).pathname)) return;
     event.preventDefault();
     history.pushState(null, '', link.href);
     fromLink();
     document.getElementById('contacto').scrollIntoView();
   });
-  need.addEventListener('change', () => draft(need.value, null));
+  need.addEventListener('change', () => {
+    if (window.HooklightPlanFlow?.isPage && window.HooklightPlanFlow.contactChoice(need.value)) return;
+    draft(need.value, null);
+  });
   window.addEventListener('popstate', fromLink);
   window.addEventListener('hooklight-contact-intent', fromLink);
   fromLink();

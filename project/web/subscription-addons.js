@@ -15,6 +15,8 @@
   const usd = value => `USD ${new Intl.NumberFormat('es-AR', {maximumFractionDigits: 2}).format(value)}`;
   const selection = () => Object.fromEntries([...chosen].map(code => [code, 1]));
   function href(selected) {
+    if (window.HooklightPlanFlow) return window.HooklightPlanFlow.href({aud: 'persona', plan: 'sueltos',
+      productos: Object.keys(selected).map(code => code === 'verify_pack_30' ? 'verify' : 'guard')});
     const url = new URL(location.pathname, location.origin);
     url.searchParams.set('contact', catalog.find(p => p.code === Object.keys(selected)[0])?.product_code || 'verify');
     if (Object.keys(selected).length) url.searchParams.set('addons', JSON.stringify(selected));
@@ -35,7 +37,7 @@
     notice.hidden = true;
     if (!chosen.size) {
       summary.textContent = 'Cada mini-plan se suma una sola vez por cuenta y se renueva cada mes.';
-      if (contact && !new URL(location.href).searchParams.has('company_products')) contact.hidden = true;
+      if (contact && !(window.HooklightPlanFlow?.contactParams() || new URL(location.href).searchParams).has('company_products')) contact.hidden = true;
       return;
     }
     summary.textContent = 'Comparando los mini-planes elegidos…';
@@ -51,9 +53,10 @@
       if (result.recommended_plan) {
         const recommended = result.recommended_plan;
         notice.querySelector('p').textContent = `Por casi lo mismo, el ${recommended.name} te da todo ilimitado. ${usd(recommended.price_usd)} / mes, con los topes técnicos diarios de seguridad.`;
+        if (window.HooklightPlanFlow) notice.querySelector('a').href = window.HooklightPlanFlow.href({aud: 'persona', plan: 'plus'});
         notice.hidden = false;
       }
-      if (contact && new URL(location.href).searchParams.has('addons')) {
+      if (contact && (window.HooklightPlanFlow?.contactParams() || new URL(location.href).searchParams).has('addons')) {
         contact.replaceChildren(summary.cloneNode(true));
         if (!notice.hidden) contact.append(notice.cloneNode(true));
         contact.hidden = false;
@@ -70,6 +73,10 @@
   }, true);
   panel.querySelectorAll('[data-addon-remove]').forEach(button => button.addEventListener('click', () => {
     chosen.delete(button.dataset.addonRemove);
+    if (window.HooklightPlanFlow?.isPage) {
+      window.HooklightPlanFlow.choose({aud: 'persona', plan: 'sueltos', productos: [...chosen].map(code => code === 'verify_pack_30' ? 'verify' : 'guard')}, {replace: true, scroll: false});
+      return;
+    }
     if (new URL(location.href).searchParams.has('addons')) {
       history.replaceState(null, '', href(selection()));
       window.dispatchEvent(new Event('hooklight-contact-intent'));
@@ -78,11 +85,11 @@
   }));
   function restore() {
     chosen.clear();
-    const params = new URL(location.href).searchParams;
+    const params = window.HooklightPlanFlow?.contactParams() || new URL(location.href).searchParams;
     try {
       const selected = JSON.parse(params.get('addons') || '{}');
       catalog.forEach(p => { if (Number.isInteger(selected?.[p.code]) && selected[p.code] > 0) chosen.add(p.code); });
-      if (params.has('addons')) {
+      if (params.has('addons') && !window.HooklightPlanFlow?.isPage) {
         history.replaceState(null, '', href(selection()));
         window.dispatchEvent(new Event('hooklight-contact-intent'));
       }
@@ -103,5 +110,6 @@
     restore();
   }).catch(() => { summary.textContent = 'El catálogo personal no está disponible. Intentá nuevamente más tarde.'; });
   window.addEventListener('popstate', restore);
+  window.addEventListener('hooklight-plan-state', restore);
   window.addEventListener('hooklight-product-context', refresh);
 })();

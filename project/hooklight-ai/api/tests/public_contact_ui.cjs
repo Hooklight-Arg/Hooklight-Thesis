@@ -46,15 +46,15 @@ assert.ok(['127.0.0.1', 'localhost'].includes(base.hostname), 'Solo QA local ais
         for (const [value, label] of [['10', 'hasta 10'], ['50', '11–50'], ['100', '51–100']]) {
           await page.goto(new URL('/#plan-pro', base).href);
           await page.locator(`[name="tramo-pro"][value="${value}"]`).check();
-          await page.locator('[data-contact-need="pro"]').click();
+          await page.locator('[data-plan-choice="pro"]').click();
           await expect(contact.locator('[name="need"] option:checked')).toHaveText(`Pro · ${label} personas`);
           await page.reload();
           await expect(contact.locator('[name="message"]')).toHaveValue(new RegExp(label));
           await contact.locator('[name="need"]').selectOption('plus');
           await expect(contact.locator('[name="pro_size"]')).toBeDisabled();
         }
-        for (const [solution, label, choice] of [['guard', 'Consultar Guard', 'guard'],
-          ['simulator', 'Consultar Simulator', 'simulator'], ['partner', 'Quiero ser partner', 'partner']]) {
+        for (const [solution, label, choice] of [['guard', 'Comprar Guard', 'guard'],
+          ['simulator', 'Comprar Simulator', 'simulator'], ['partner', 'Quiero ser partner', 'partner']]) {
           await page.goto(new URL(`/soluciones/${solution}.html`, base).href);
           await page.getByRole('link', {name: label}).first().click();
           await expect(contact.locator('[name="need"]')).toHaveValue(choice);
@@ -73,7 +73,7 @@ assert.ok(['127.0.0.1', 'localhost'].includes(base.hostname), 'Solo QA local ais
         const link = page.locator(`[data-contact-need="${choice}"]:visible`).first();
         if (choice === finalChoice) await shot('01-quiero', link.locator('xpath=ancestor::article'));
         await link.click();
-        await expect(page).toHaveURL(/#contacto$/);
+        await expect(page).toHaveURL(/\/planes\?.*#resumen-suscripcion$/);
         await expect(contact.locator('[name="need"]')).toHaveValue(choice);
         const message = contact.locator('[name="message"]');
         assert.ok((await message.inputValue()).length >= 10);
@@ -84,8 +84,8 @@ assert.ok(['127.0.0.1', 'localhost'].includes(base.hostname), 'Solo QA local ais
         }
         if (choice === finalChoice) {
           if (session && choice === 'pro') {
-            await expect(contact.locator('[name="name"]')).toHaveValue('Persona Contacto QA');
-            await expect(contact.locator('[name="email"]')).toHaveValue('persona-contacto-qa@example.com');
+            await expect(contact.locator('[name="name"]')).toHaveValue(session.name || 'Persona Contacto QA');
+            await expect(contact.locator('[name="email"]')).toHaveValue(session.email || 'persona-contacto-qa@example.com');
           } else {
             await contact.locator('[name="name"]').fill('Contacto QA');
             await contact.locator('[name="email"]').fill('contacto-qa@example.com');
