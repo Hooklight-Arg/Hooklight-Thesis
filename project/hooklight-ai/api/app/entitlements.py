@@ -17,7 +17,7 @@ from .auth import (AuthPrincipal, require_authenticated_user, require_operator_r
                    _membership_response)
 from .auth_repository import Membership
 from .models import AcademyAttemptRequest, OperatorOrganizationSwitchRequest, VerifyQuotaResponse
-from .plan_pricing import ProQuote, quote_pro
+from .plan_pricing import ProQuote, quote_pro, quote_company
 from . import internal_workspace as workspace
 from .verify_anonymous_limits import anonymous_ip_actor,anonymous_ip_quota,record_anonymous_ip
 from .subscription_addons import active_packs, balances, allocate, register_routes
@@ -367,6 +367,18 @@ def public_pro_quote(personas: str = Query(pattern=r'^[1-9][0-9]*$')):
         quote = quote_pro(connection, size)
     if quote is None:
         raise HTTPException(503, 'La cotización de Pro no está disponible para ese tamaño.')
+    return quote
+
+@router.get('/v1/plans/company/quote')
+def public_company_quote(personas: str = Query(pattern=r'^[1-9][0-9]*$', max_length=7)):
+    size = int(personas)
+    if size > 1_000_000:
+        raise HTTPException(422, 'La cantidad de personas es demasiado grande.')
+    with database() as connection:
+        connection.read_only = True
+        quote = quote_company(connection, size)
+    if quote is None:
+        raise HTTPException(503, 'Los precios del equipo no están disponibles. Intentá nuevamente.')
     return quote
 
 @router.get('/v1/administration/entitlements/subscriber-usage')
