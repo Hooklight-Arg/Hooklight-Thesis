@@ -16,6 +16,13 @@ TERMS = {'referred': {'commission_percent': 30, 'pays_console': False, 'console_
          'reseller': {'commission_percent': 50, 'pays_console': True, 'console_monthly_usd': 19}}
 
 
+@router.get('/v1/plans/partners')
+def public_partner_plans():
+    return [dict(code=code, name='Referido' if code == 'referred' else 'Revendedor / MSSP',
+                 price_usd=terms['console_monthly_usd'], currency='USD', **terms)
+            for code, terms in TERMS.items()]
+
+
 def normalize_code(value):
     if value is None or value == '':
         return None
