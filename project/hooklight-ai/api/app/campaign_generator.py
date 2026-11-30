@@ -269,8 +269,6 @@ def _fallback_campaign(
       </p>
       <p>Si ya realizaste esta revision, no es necesario responder este mensaje.</p>
       <p>Atentamente,<br><strong>{escape(sender_name)}</strong></p>
-      <hr style="border:none; border-top:1px solid #e5e7eb; margin:24px 0;">
-      <p style="font-size:12px; color:#6b7280;">Mensaje automatico de simulacion controlada Hooklight. No ingresar credenciales reales.</p>
     </td></tr>
   </table>
 </body>

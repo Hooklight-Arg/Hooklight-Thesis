@@ -39,7 +39,10 @@ def test_a_generated_href_uses_only_hooklight_tracking_origin(monkeypatch, organ
     draft = _fallback_campaign(request, [], 'offline_fallback')
     assert 'href="{{TRACKING_LINK}}"' in draft.html_body
     assert draft.sender_email == TECHNICAL_SENDER
-    assert 'simulacion controlada Hooklight' in draft.html_body
+    # El cuerpo ya NO lleva aviso visible: la simulacion mide clics.
+    # La transparencia vive en la landing post-clic + header X-Hooklight-Simulation.
+    assert 'simulacion controlada' not in draft.html_body.lower()
+    assert 'Simulacion completada' in draft.landing_html
     delivery_id = uuid4()
     rendered = render_local_delivery_html(draft.html_body, delivery_id)
     href = rendered.split('href="', 1)[1].split('"', 1)[0]
