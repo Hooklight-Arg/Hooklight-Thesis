@@ -1,0 +1,17 @@
+{
+  "name": "hooklight-e2e",
+  "private": true,
+  "description": "Pruebas de punta a punta de Hooklight contra el entorno nativo (API, base, correo y navegador reales).",
+  "scripts": {
+    "entorno": "powershell -NoProfile -ExecutionPolicy Bypass -File entorno/arrancar-qa-nativo.ps1",
+    "detener": "powershell -NoProfile -ExecutionPolicy Bypass -File entorno/detener-qa-nativo.ps1",
+    "test": "playwright test",
+    "journeys": "playwright test --project=journeys",
+    "barridos": "playwright test --project=barridos",
+    "reporte": "playwright show-report ../outputs/qa/reporte-html"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.11.0",
+    "@playwright/test": "1.65.1"
+  }
+}
