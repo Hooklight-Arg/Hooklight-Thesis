@@ -706,7 +706,8 @@ def require_available(available, *, track=False):
         from datetime import datetime, timezone
         retry=max(1,int((available.next_available_at-datetime.now(timezone.utc)).total_seconds())+1)
         when=available.next_available_at.astimezone(ZoneInfo('America/Argentina/Buenos_Aires')).strftime('%d/%m/%Y a las %H:%M:%S')
-        message=(f'Alcanzaste un límite de seguridad de Verify. Podés volver a consultar el {when} (hora de Argentina).'
+        message=((f'Llegaste al tope diario de seguridad de Verify. Se renueva el {when} (hora de Argentina).' if retry>600 else
+                  f'Alcanzaste un límite de seguridad de Verify. Podés volver a consultar el {when} (hora de Argentina).')
                  if available.security_limited else 'Ya usaste todas tus consultas de Verify. Consultá el horario en que podés volver a usarlo.')
         raise HTTPException(429,message,
             headers={'Retry-After':str(retry)})

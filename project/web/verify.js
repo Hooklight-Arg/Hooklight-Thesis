@@ -44,7 +44,13 @@
   function quotaText(quota, brief = false) {
     var guest = !window.HooklightProductAccess?.state().user;
     var nextDate = !brief && quota.next_available_at ? " Podés volver a consultar el " + renewalLabel(quota.next_available_at) + "." : "";
-    if (quota.security_limited) return "Alcanzaste un límite de seguridad de Verify." + nextDate;
+    if (quota.security_limited) {
+      // Tope técnico diario (planes sin tope comercial) o pausa breve por consultas seguidas.
+      var daily = quota.next_available_at && new Date(quota.next_available_at) - Date.now() > 10 * 60 * 1000;
+      if (daily) return "Llegaste al tope diario de seguridad de Verify." +
+        (brief ? "" : " Se renueva el " + renewalLabel(quota.next_available_at) + ".");
+      return "Alcanzaste un límite de seguridad de Verify." + nextDate;
+    }
     if (guest) return quota.remaining > 0 ? "Podés hacer una consulta sin cuenta." :
       "Ya usaste tu consulta sin cuenta. Registrate para seguir usando Verify.";
     if (quota.remaining === null || quota.support) return "Consultas sin límite.";
@@ -133,6 +139,12 @@
   });
   button.disabled = true;
   refreshQuota();
+  // El saldo pudo cambiar en otra pestaña o dispositivo: se vuelve a consultar al volver a la página,
+  // así el tope diario se avisa antes de enviar y no recién con el 429.
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible" && !form.hasAttribute("aria-busy")) refreshQuota();
+  });
+  window.addEventListener("pageshow", function (event) { if (event.persisted) refreshQuota(); });
 
   form.addEventListener("submit", async function (event) {
     event.preventDefault();
