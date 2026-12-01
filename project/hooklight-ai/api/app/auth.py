@@ -1,3 +1,4 @@
+import psycopg
 import base64
 import hashlib
 import hmac
@@ -107,19 +108,33 @@ def public_auth_capabilities() -> AuthCapabilitiesResponse:
 
 def authenticate_local_user(payload: LocalLoginRequest) -> OIDCExchangeResponse:
     if not local_login_enabled():
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Local login is not available")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="El ingreso con correo y contraseña no está disponible.")
+    from .login_lockout import ensure_unlocked, register_failure, register_success, locked_error
+    email = str(payload.email).lower()
+    # Bloqueo temporal por cuenta (además del freno por IP): se revisa antes de mirar la contraseña.
+    ensure_unlocked('panel', email)
+    report = {}
     try:
         options = {'context': payload.context} if payload.context in {'global', 'auto', 'products'} else {}
-        membership = find_local_membership(email=str(payload.email).lower(), password=payload.password, **options)
+        membership = find_local_membership(email=email, password=payload.password, report=report, **options)
     except AuthRepositoryError as exc:
-        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="No pudimos verificar el acceso. Volvé a intentar.") from exc
+    try:
+        if not report.get('credentials_ok'):
+            seconds = register_failure('panel', email)
+            if seconds:
+                raise locked_error(seconds)
+        else:
+            register_success('panel', email)
+    except psycopg.Error as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="No pudimos verificar el acceso. Volvé a intentar.") from exc
     if membership is None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Email or password is invalid")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Correo o contraseña incorrectos.")
     if membership.role not in {
         "platform_admin", "campaign_manager", "approver", "analyst",
         "partner_admin", "partner_manager", "partner_analyst", "member",
     }:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Operator panel access is required")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Tu cuenta no tiene acceso a este panel.")
     lifetime = _token_lifetime_seconds()
     return OIDCExchangeResponse(
         access_token=issue_access_token(membership, lifetime=lifetime),

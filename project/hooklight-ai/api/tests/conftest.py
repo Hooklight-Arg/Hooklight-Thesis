@@ -27,6 +27,17 @@ def current_membership_repository_double(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def login_lockout_double(request, monkeypatch):
+    # Los tests de unidad no tienen base: el bloqueo por cuenta se prueba con PostgreSQL real
+    # en test_login_lockout_postgres.py (HOOKLIGHT_LOCKOUT_TEST_DSN).
+    if request.node.get_closest_marker('real_lockout'):
+        return
+    monkeypatch.setattr("app.login_lockout.ensure_unlocked", lambda *a, **k: None)
+    monkeypatch.setattr("app.login_lockout.register_failure", lambda *a, **k: None)
+    monkeypatch.setattr("app.login_lockout.register_success", lambda *a, **k: None)
+
+
+@pytest.fixture(autouse=True)
 def _reset_rate_limit_buckets():
     # The in-memory rate limiter keeps process-global counters. Clear them around
     # every test so limits stay deterministic and independent of test ordering.

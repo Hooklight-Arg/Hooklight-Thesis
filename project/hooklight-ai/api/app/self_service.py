@@ -306,6 +306,9 @@ def login(payload: LoginInput, response: Response):
         raise HTTPException(404, "El acceso por correo no está disponible.", headers=HEADERS)
     response.headers.update(HEADERS)
     email = str(payload.email).lower()
+    from .login_lockout import ensure_unlocked, register_failure, register_success, locked_error
+    # Bloqueo temporal y escalonado por cuenta (además del freno por IP y del tope diario por correo).
+    ensure_unlocked("cuenta", email, headers=HEADERS)
     with account_database() as c:
         c.execute("DELETE FROM password_recovery_limits WHERE window_start < now() - interval '1 day'")
         attempts = increment(c, "account-login-email", email)
@@ -315,7 +318,11 @@ def login(payload: LoginInput, response: Response):
         user = c.execute("""SELECT id,email,local_password_hash FROM app_users WHERE is_active
             AND oidc_issuer=%s AND lower(email)=%s FOR UPDATE""", (PUBLIC_EMAIL_ISSUER, email)).fetchone()
         if not user or not verify_password(payload.password.get_secret_value(), user["local_password_hash"]):
+            seconds = register_failure("cuenta", email)
+            if seconds:
+                raise locked_error(seconds, HEADERS)
             raise HTTPException(401, "Correo o contraseña incorrectos.", headers=HEADERS)
+        register_success("cuenta", email)
         membership = membership_for(c, user["id"], user["email"])
         c.execute("UPDATE app_users SET last_login_at=now() WHERE id=%s", (user["id"],))
         return session_result(membership, "/")

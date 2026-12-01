@@ -50,12 +50,14 @@ def _context(c,user_id,email,context,organization_id=None):
         organization_id=row[0]
     return _organization(c,user_id,email,str(organization_id))
 
-def find_local_membership(*,email,password,context='organization'):
+def find_local_membership(*,email,password,context='organization',report=None):
     try:
         with audited_connect(os.environ['HOOKLIGHT_DATABASE_URL']) as c:
             row=c.execute("""SELECT id::text,email,local_password_hash FROM app_users WHERE is_active
               AND oidc_issuer='hooklight-local' AND lower(email)=lower(%s) FOR UPDATE""",(email,)).fetchone()
-            if row is None or not row[2] or not verify_password(password,row[2]):return None
+            credentials_ok=bool(row is not None and row[2] and verify_password(password,row[2]))
+            if report is not None:report['credentials_ok']=credentials_ok
+            if not credentials_ok:return None
             membership=_context(c,row[0],row[1],context)
             if membership is None and context in {'organization','products'}:
                 from psycopg.rows import dict_row
