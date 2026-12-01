@@ -3,6 +3,8 @@ import hashlib
 import hmac
 import re
 import secrets
+from functools import lru_cache
+from pathlib import Path
 
 
 SCRYPT_N = 2**14
@@ -14,6 +16,19 @@ SCRYPT_DKLEN = 32
 MIN_LENGTH = 8
 MAX_LENGTH = 128
 RULE = "Al menos 8 caracteres, con letras y números"
+LEAKED_MESSAGE = "Esa contraseña aparece en filtraciones conocidas y es fácil de adivinar. Elegí otra."
+LEAKED_LIST = Path(__file__).with_name("data") / "contrasenas_filtradas.txt"
+
+
+@lru_cache(maxsize=1)
+def leaked_passwords() -> frozenset[str]:
+    """Lista local versionada (sin servicios externos): anda offline y es testeable."""
+    with LEAKED_LIST.open(encoding="utf-8") as stream:
+        return frozenset(line.strip() for line in stream if line.strip() and not line.startswith("#"))
+
+
+def is_leaked(password: str) -> bool:
+    return password.casefold() in leaked_passwords()
 
 
 def hash_password(password: str, *, enforce_policy: bool = True) -> str:
@@ -68,6 +83,8 @@ def validate_password(password: str) -> None:
         raise ValueError(f"La contraseña no puede superar {MAX_LENGTH} caracteres")
     if not re.search(r"[^\W\d_]", password) or not re.search(r"\d", password):
         raise ValueError("La contraseña tiene que combinar letras y números")
+    if is_leaked(password):
+        raise ValueError(LEAKED_MESSAGE)
 
 
 def hash_password_for_request(password: str) -> str:

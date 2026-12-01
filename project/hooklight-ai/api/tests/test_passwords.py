@@ -50,3 +50,25 @@ def test_interactive_password_retries_after_short_value(monkeypatch, capsys):
 
     assert prompt_for_password() == "valid-password-2026"
     assert "8 caracteres" in capsys.readouterr().out
+
+
+def test_password_hash_rejects_leaked_passwords_offline():
+    # NIST SP 800-63B: además de la regla base, se rechazan contraseñas filtradas o comunes (lista local versionada).
+    from app.passwords import LEAKED_MESSAGE, leaked_passwords
+    assert len(leaked_passwords()) > 20000
+    for value in ("password123", "PASSWORD123", "Password123", "qwerty123", "abc12345"):
+        try:
+            hash_password(value)
+        except ValueError as exc:
+            assert str(exc) == LEAKED_MESSAGE
+        else:
+            raise AssertionError(f"leaked password accepted: {value}")
+    assert verify_password("Hooklight2026qa", hash_password("Hooklight2026qa"))
+
+
+def test_leaked_list_only_keeps_passwords_that_pass_the_base_rule():
+    import re
+    from app.passwords import leaked_passwords
+    for value in leaked_passwords():
+        assert len(value) >= 8 and re.search(r"[^\W\d_]", value) and re.search(r"\d", value)
+        assert value == value.casefold()
