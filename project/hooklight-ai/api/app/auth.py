@@ -150,9 +150,9 @@ def exchange_oidc_code(payload: OIDCExchangeRequest) -> OIDCExchangeResponse:
     operator_redirect_uri = os.getenv("HOOKLIGHT_OPERATOR_REDIRECT_URI", "").strip()
     if extension_match:
         if extension_match.group(1) not in _configured_extension_ids():
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Extension redirect is not allowed")
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="La redirección de la extensión no está permitida.")
     elif not operator_redirect_uri or not hmac.compare_digest(payload.redirect_uri, operator_redirect_uri):
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Operator redirect is not allowed")
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="La redirección del panel no está permitida.")
 
     issuer = _required_setting("HOOKLIGHT_OIDC_ISSUER").rstrip("/")
     token_endpoint = _required_setting("HOOKLIGHT_OIDC_TOKEN_ENDPOINT")
@@ -173,7 +173,7 @@ def exchange_oidc_code(payload: OIDCExchangeRequest) -> OIDCExchangeResponse:
     token_payload = _post_form_json(token_endpoint, token_form)
     provider_access_token = str(token_payload.get("access_token", "")).strip()
     if not provider_access_token:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Identity provider did not return an access token")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="El proveedor de identidad no devolvió un acceso válido.")
 
     identity = _get_json(
         userinfo_endpoint,
@@ -183,7 +183,7 @@ def exchange_oidc_code(payload: OIDCExchangeRequest) -> OIDCExchangeResponse:
     email = str(identity.get("email", "")).strip().lower()
     email_verified = identity.get("email_verified", False)
     if not subject or not email or email_verified not in {True, "true", "True", 1}:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Verified email identity is required")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Se requiere un correo verificado por el proveedor de identidad.")
 
     try:
         membership = find_active_membership(
@@ -197,9 +197,9 @@ def exchange_oidc_code(payload: OIDCExchangeRequest) -> OIDCExchangeResponse:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
 
     if membership is None:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="User is not authorized in Hooklight")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Tu usuario no tiene acceso a Hooklight.")
     if membership.role not in ALLOWED_ROLES:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Hooklight role is not valid")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="El rol de Hooklight no es válido.")
 
     lifetime = _token_lifetime_seconds()
     token = issue_access_token(membership, lifetime=lifetime)
@@ -212,7 +212,7 @@ def exchange_oidc_code(payload: OIDCExchangeRequest) -> OIDCExchangeResponse:
 
 def require_authenticated_user(authorization: str | None = Header(default=None)) -> AuthPrincipal:
     if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication is required")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Tenés que iniciar sesión.")
     principal = verify_access_token(authorization.removeprefix("Bearer ").strip())
     try:
         membership = resolve_session_membership(principal)
@@ -271,7 +271,7 @@ def require_email_analysis_access(authorization: str | None = Header(default=Non
     if not principal.analysis_enabled:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Email analysis is not enabled for this organization",
+            detail="El análisis de correos no está habilitado para esta organización.",
         )
     return principal
 
@@ -282,7 +282,7 @@ def require_campaign_management_access(authorization: str | None = Header(defaul
     if principal.role not in {"platform_admin", "campaign_manager", "approver"}:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Campaign management permission is required",
+            detail="Tu rol no permite gestionar campañas.",
         )
     return principal
 
@@ -292,7 +292,7 @@ def require_operator_read_access(authorization: str | None = Header(default=None
     if principal.role not in {"platform_admin", "campaign_manager", "approver", "analyst"}:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Operator panel access is required",
+            detail="Tu cuenta no tiene acceso a este panel.",
         )
     return principal
 
@@ -303,7 +303,7 @@ def require_operator_manage_access(authorization: str | None = Header(default=No
     if principal.role not in {"platform_admin", "campaign_manager"}:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Operator management permission is required",
+            detail="Tu rol no permite hacer cambios en el panel operativo.",
         )
     return principal
 
@@ -321,7 +321,7 @@ def require_operator_approval_access(authorization: str | None = Header(default=
     if principal.role not in {"platform_admin", "approver"}:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Operator approval permission is required",
+            detail="Tu rol no permite aprobar.",
         )
     return principal
 
@@ -331,7 +331,7 @@ def require_partner_read_access(authorization: str | None = Header(default=None)
     if principal.role not in {"platform_admin", "partner_admin", "partner_manager", "partner_analyst"}:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Partner access is required",
+            detail="Tu cuenta no tiene acceso al panel de Partner.",
         )
     return principal
 
@@ -342,7 +342,7 @@ def require_partner_manage_access(authorization: str | None = Header(default=Non
     if principal.role not in {"platform_admin", "partner_admin", "partner_manager"}:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Partner management permission is required",
+            detail="Tu rol no permite hacer cambios en el panel de Partner.",
         )
     return principal
 
@@ -353,7 +353,7 @@ def require_partner_admin_access(authorization: str | None = Header(default=None
     if principal.role not in {"platform_admin", "partner_admin"}:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Partner administrator permission is required",
+            detail="Esta acción la puede hacer solo el administrador del Partner.",
         )
     return principal
 
@@ -363,7 +363,7 @@ def require_platform_admin_access(authorization: str | None = Header(default=Non
     if principal.role != "platform_admin":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Platform administrator permission is required",
+            detail="Esta acción la puede hacer solo un administrador de Hooklight.",
         )
     return principal
 
@@ -415,37 +415,37 @@ def verify_access_token(token: str, *, check_credential_stamp: bool = True) -> A
         header = json.loads(_base64url_decode(encoded_header))
         claims = json.loads(_base64url_decode(encoded_claims))
     except (ValueError, TypeError, json.JSONDecodeError, UnicodeDecodeError) as exc:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Access token is invalid") from exc
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="La sesión no es válida. Volvé a ingresar.") from exc
 
     now = int(time.time())
     if header.get("alg") != "HS256" or claims.get("iss") != "hooklight-auth" or claims.get("aud") != "hooklight-api":
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Access token is invalid")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="La sesión no es válida. Volvé a ingresar.")
     if not isinstance(claims.get("exp"), int) or claims["exp"] <= now:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Access token expired")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="La sesión venció. Volvé a ingresar.")
     if claims.get("role") not in ALLOWED_ROLES:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Hooklight role is not valid")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="El rol de Hooklight no es válido.")
     token_kind = claims.get("token_kind", "user")
     if token_kind not in {"user", "technical"}:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Access token is invalid")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="La sesión no es válida. Volvé a ingresar.")
     if token_kind == "technical" and not technical_token_enabled():
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Technical tokens are only available locally")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Los accesos técnicos solo están disponibles en LOCAL.")
 
     personal_context = claims.get('context') == 'personal'
     if personal_context and (claims.get('role')!='member' or token_kind!='user'
             or claims.get('organization_id') is not None or claims.get('organization_name') is not None):
-        raise HTTPException(401,detail='Invalid personal context')
+        raise HTTPException(401,detail='El espacio personal no es válido.')
     global_context = claims.get('context') == 'global'
     if global_context and (claims.get('role') != 'platform_admin' or token_kind != 'user'
             or 'organization_id' not in claims or 'organization_name' not in claims
             or claims.get('organization_id') is not None or claims.get('organization_name') is not None):
-        raise HTTPException(status_code=401,detail='Invalid global context')
+        raise HTTPException(status_code=401,detail='El espacio global no es válido.')
     internal = is_internal(claims.get('organization_id'))
     support = claims.get('context')=='team_support'
     if internal != (claims.get('context')=='internal_products') or ((internal or support) and (claims.get('role') not in ROLES or token_kind!='user')):
         raise HTTPException(401,detail='Contexto interno inválido.')
     required_claims = ('sub','email') if global_context or personal_context else ("sub", "email", "organization_id", "organization_name")
     if any(not isinstance(claims.get(name), str) or not claims[name] for name in required_claims):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Access token is invalid")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="La sesión no es válida. Volvé a ingresar.")
 
     if check_credential_stamp and token_kind == 'user' and (is_local_environment() or personal_context):
         stamp=_credential_stamp(claims['sub'])
@@ -497,7 +497,7 @@ def switch_operator_organization(
     except AuthRepositoryError as exc:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
     if membership is None:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Organization access is not allowed")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No tenés acceso a esta organización.")
     from .auth_repository import record_organization_entry
     try:
         record_organization_entry(membership)
@@ -533,21 +533,21 @@ def _configured_extension_ids() -> set[str]:
 def _validate_redirect_uri(redirect_uri: str) -> str:
     match = CHROME_REDIRECT_RE.fullmatch(redirect_uri)
     if not match:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Chrome redirect URI is invalid")
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="La dirección de retorno de la extensión no es válida.")
     return match.group(1)
 
 
 def _required_setting(name: str) -> str:
     value = os.getenv(name, "").strip()
     if not value:
-        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Authentication is not configured")
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="El inicio de sesión no está configurado.")
     return value
 
 
 def _signing_secret() -> bytes:
     value = auth_signing_secret().encode("utf-8")
     if len(value) < 32:
-        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Authentication is not configured")
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="El inicio de sesión no está configurado.")
     return value
 
 
@@ -584,7 +584,7 @@ def _open_json(request: urllib.request.Request) -> dict:
         with urllib.request.urlopen(request, timeout=20) as response:
             return json.loads(response.read().decode("utf-8"))
     except (urllib.error.URLError, json.JSONDecodeError, UnicodeDecodeError) as exc:
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Identity provider request failed") from exc
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="No pudimos comunicarnos con el proveedor de identidad.") from exc
 
 
 def _base64url(value: bytes) -> str:

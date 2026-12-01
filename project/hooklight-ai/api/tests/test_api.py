@@ -640,7 +640,7 @@ def test_local_login_and_technical_token_fail_closed_outside_local(monkeypatch):
 
     assert login.status_code == 404
     assert technical.status_code == 401
-    assert "only available locally" in technical.json()["detail"]
+    assert "solo están disponibles en LOCAL" in technical.json()["detail"]
 
 
 def test_oidc_exchange_issues_short_hooklight_token(monkeypatch):

@@ -60,13 +60,13 @@ test('network and server failures preserve credentials for a later reload', asyn
 });
 
 test('expired and revoked sessions are still cleared, with accurate messages', async () => {
-  for (const detail of ['Access token expired', 'La sesion fue revocada o sus permisos cambiaron.']) {
+  for (const detail of ['La sesión venció. Volvé a ingresar.', 'La sesion fue revocada o sus permisos cambiaron.']) {
     const h = harness({status: 401, detail});
     await h.boot();
     assert.equal(h.logouts(), 1);
     assert.equal(h.storage.size, 0);
     assert.equal(h.state.token, '');
-    assert.match(h.scope.authMessage.textContent, detail === 'Access token expired' ? /venció/ : /ya no es válida/);
+    assert.match(h.scope.authMessage.textContent, detail === 'La sesión venció. Volvé a ingresar.' ? /venció/ : /ya no es válida/);
   }
 });
 
@@ -79,7 +79,7 @@ test('returning with valid credentials opens the panel', async () => {
 });
 
 test('late rejection from an old context cannot close the current session', async () => {
-  const h = harness({status: 401, detail: 'Access token expired'});
+  const h = harness({status: 401, detail: 'La sesión venció. Volvé a ingresar.'});
   const pending = h.scope.api('/v1/operator/notifications');
   h.scope.contextEpoch++;
   h.state.token = 'new-synthetic-session';

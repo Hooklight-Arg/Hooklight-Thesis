@@ -69,14 +69,14 @@ def find_local_membership(*,email,password,context='organization',report=None):
                 from .internal_workspace import audit,is_internal
                 if is_internal(membership.organization_id): audit(c,membership,'operator_entered_internal_workspace')
             return membership
-    except Exception as exc:raise AuthRepositoryError('Could not resolve the local Hooklight identity') from exc
+    except Exception as exc:raise AuthRepositoryError('No pudimos verificar la identidad. Volvé a intentar.') from exc
 
 def find_local_membership_by_email(email):
     try:
         with audited_connect(os.environ['HOOKLIGHT_DATABASE_URL']) as c:
             row=c.execute("SELECT id::text,email FROM app_users WHERE is_active AND oidc_issuer='hooklight-local' AND lower(email)=lower(%s)",(email,)).fetchone()
             return _context(c,*row,'organization') if row else None
-    except Exception as exc:raise AuthRepositoryError('Could not resolve the local Hooklight identity') from exc
+    except Exception as exc:raise AuthRepositoryError('No pudimos verificar la identidad. Volvé a intentar.') from exc
 
 def find_active_membership(*,issuer,subject,email,organization_id=None,context='organization'):
     try:
@@ -91,7 +91,7 @@ def find_active_membership(*,issuer,subject,email,organization_id=None,context='
                 from .internal_workspace import audit,is_internal
                 if is_internal(membership.organization_id): audit(c,membership,'operator_entered_internal_workspace')
             return membership
-    except Exception as exc:raise AuthRepositoryError('Could not resolve the Hooklight identity') from exc
+    except Exception as exc:raise AuthRepositoryError('No pudimos verificar la identidad. Volvé a intentar.') from exc
 
 def resolve_global_membership(*,user_id,email):
     try:
@@ -99,21 +99,21 @@ def resolve_global_membership(*,user_id,email):
             row=c.execute('''SELECT id::text,email FROM app_users WHERE id=%s AND lower(email)=lower(%s)
               AND hooklight_platform_role(id)='platform_admin' ''',(user_id,email)).fetchone()
             return Membership(*row,None,None,'platform_admin',False) if row else None
-    except Exception as exc:raise AuthRepositoryError('Could not verify global authority') from exc
+    except Exception as exc:raise AuthRepositoryError('No pudimos verificar el permiso global.') from exc
 
 def list_accessible_organizations(user_id):
     try:
         with audited_connect(os.environ['HOOKLIGHT_DATABASE_URL']) as c:
             return [dict(organization_id=r[0],organization_name=r[1]) for r in c.execute(
               'SELECT organization_id::text,organization_name FROM hooklight_operator_organizations(%s::uuid)',(user_id,))]
-    except Exception as exc:raise AuthRepositoryError('Could not list Hooklight organizations') from exc
+    except Exception as exc:raise AuthRepositoryError('No pudimos listar las organizaciones.') from exc
 
 def switch_active_organization(*,user_id,email,organization_id):
     try:
         with audited_connect(os.environ['HOOKLIGHT_DATABASE_URL']) as c:
             if not c.execute('SELECT 1 FROM app_users WHERE id=%s AND is_active AND lower(email)=lower(%s)',(user_id,email)).fetchone():return None
             return _organization(c,user_id,email,organization_id)
-    except Exception as exc:raise AuthRepositoryError('Could not switch the Hooklight organization') from exc
+    except Exception as exc:raise AuthRepositoryError('No pudimos cambiar de organización.') from exc
 
 
 def record_organization_entry(membership):
@@ -128,4 +128,4 @@ def record_organization_entry(membership):
             c.execute("""INSERT INTO security_audit_logs(id,organization_id,actor_user_id,actor_email,actor_role,action,resource_type,resource_id,details)
               VALUES(%s,%s,%s,%s,%s,'operator_entered_client','organization',%s,%s::jsonb)""",
               (uuid4(),current.organization_id,current.user_id,current.email,current.role,current.organization_id,json.dumps({'one_client_context':True})))
-    except Exception as exc:raise AuthRepositoryError('Could not audit client entry') from exc
+    except Exception as exc:raise AuthRepositoryError('No pudimos registrar el ingreso a la vista cliente.') from exc

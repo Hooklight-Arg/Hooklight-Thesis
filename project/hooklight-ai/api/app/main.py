@@ -1558,7 +1558,7 @@ def operator_intake_recipients(
     principal: AuthPrincipal = Depends(require_operator_internal_access),
 ):
     if include_individual_detail and principal.role not in {"platform_admin", "campaign_manager", "approver"}:
-        raise HTTPException(status_code=403, detail="Individual detail permission is required")
+        raise HTTPException(status_code=403, detail="Tu rol no permite ver el detalle individual.")
     return _operator_result(
         lambda: list_recipients(
             principal,

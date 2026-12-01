@@ -93,7 +93,7 @@ async function api(path, options = {}) {
     if (epoch !== contextEpoch || token !== state.token) throw new DOMException('Respuesta de contexto anterior', 'AbortError');
     if (response.status === 401) {
       endSession();
-      const message = body.detail === 'Access token expired'
+      const message = body.detail === 'La sesión venció. Volvé a ingresar.'
         ? 'La sesión venció. Volvé a ingresar.'
         : 'La sesión ya no es válida. Volvé a ingresar.';
       authMessage.textContent = message;

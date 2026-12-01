@@ -49,7 +49,7 @@ def rate_limit(*, namespace: str, limit: int, window_seconds: int,
     secret = secrets.token_bytes(32) if private else None
     private_requests: dict[str, deque[float]] = {}
     next_cleanup = 0.0
-    full_message = "Demasiadas consultas. Volvé a intentar más tarde." if private else "Too many requests. Try again later."
+    full_message = "Demasiadas consultas. Volvé a intentar más tarde." if private else "Demasiados pedidos seguidos. Esperá un momento y volvé a intentar."
 
     def dependency(request: Request) -> None:
         nonlocal next_cleanup
