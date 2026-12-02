@@ -32,12 +32,13 @@ module.exports = defineConfig({
     viewport: { width: 1440, height: 900 },
     trace: 'on',
     screenshot: 'on',
-    video: 'retain-on-failure',
+    video: 'off', // la traza ya guarda la película de cada paso (sin ffmpeg)
     actionTimeout: 15_000,
     navigationTimeout: 30_000,
   },
   projects: [
     { name: 'journeys', testDir: './journeys' },
-    { name: 'barridos', testDir: './barridos' },
+    // Los barridos corren después de los recorridos (revisan también los correos que estos generaron).
+    { name: 'barridos', testDir: './barridos', dependencies: ['journeys'] },
   ],
 });

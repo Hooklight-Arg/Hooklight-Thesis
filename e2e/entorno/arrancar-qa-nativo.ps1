@@ -11,7 +11,8 @@ param(
   [string]$Producto = '',
   [string]$Herramientas = '',
   [switch]$SinGrafana,
-  [switch]$SinN8n
+  [switch]$SinN8n,
+  [switch]$EnvioManual
 )
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
@@ -26,6 +27,7 @@ $pgBin = Join-Path $Herramientas 'postgresql/bin'
 $puertos = [ordered]@{ api = 8010; web = 8765; postgres = 25490; smtp = 11025; mailpit = 18025; grafana = 13000; n8n = 15678 }
 
 & (Join-Path $PSScriptRoot 'detener-qa-nativo.ps1') -Herramientas $Herramientas -Silencioso
+Start-Sleep -Seconds 2
 foreach ($p in $puertos.GetEnumerator()) {
   if (Get-NetTCPConnection -State Listen -LocalPort $p.Value -ErrorAction SilentlyContinue) {
     throw "El puerto $($p.Value) ($($p.Key)) está ocupado. Si es Hooklight LOCAL (Docker), apagalo antes: el QA nativo no lo toca."
@@ -94,7 +96,15 @@ $env:HOOKLIGHT_ACCOUNT_WEB_ORIGIN = 'http://127.0.0.1:8765'
 $env:HOOKLIGHT_ACCOUNT_CALLBACK_ORIGIN = 'http://127.0.0.1:8010'
 $env:HOOKLIGHT_ACCOUNT_MAIL_MODE = 'mailpit'
 $env:HOOKLIGHT_N8N_WEBHOOK_BASE_URL = "http://127.0.0.1:$($puertos.n8n)/webhook"
-$env:HOOKLIGHT_LOCAL_DELIVERY_WORKER_ENABLED = 'false'
+# Envío de campañas: el worker de la API detecta unidades vencidas y las despacha por el orquestador de n8n
+# (tick → manifest-execute → Mailpit). Con -EnvioManual (o sin n8n) solo se envía con «run-mailpit» desde el panel.
+$env:HOOKLIGHT_LOCAL_DELIVERY_WORKER_ENABLED = if ($EnvioManual -or $SinN8n) { 'false' } else { 'true' }
+$env:HOOKLIGHT_LOCAL_DELIVERY_POLL_SECONDS = '3'
+# Paneles de detalle (organización y campaña), igual que compose.qa.mailpit.yml: sin ellos el panel muestra «Panel de campaña no disponible».
+$env:HOOKLIGHT_ORGANIZATION_DETAIL_ENABLED = 'true'
+$env:HOOKLIGHT_CAMPAIGN_DETAIL_ENABLED = 'true'
+# Borrador automático de campaña al aprobar la simulación (Partner y operativo). Solo LOCAL por código.
+$env:HOOKLIGHT_AUTO_CAMPAIGN_DRAFTS_ENABLED = 'true'
 $env:HOOKLIGHT_LIVE_TEST_SEND_ENABLED = 'false'
 $env:HOOKLIGHT_ADMIN_NOTIFICATION_EMAIL_ENABLED = 'false'
 $env:HOOKLIGHT_AUTHORITY_NOTIFICATIONS_ENABLED = 'true'
@@ -102,8 +112,11 @@ $env:HOOKLIGHT_AUTH_SIGNING_SECRET = Nuevo-Secreto 48
 $env:HOOKLIGHT_LOCAL_TRANSPORT_TOKEN = Nuevo-Secreto 32
 $env:HOOKLIGHT_VERIFY_HASH_SECRET = Nuevo-Secreto 32
 $env:HOOKLIGHT_MAINTENANCE_TOKEN = Nuevo-Secreto 32
+# Lista blanca del runner de pruebas (SOLO QA nativo): los pedidos con este token no consumen los frenos por IP.
+# Lo aplica servir_api.py (herramienta de QA); producción no usa ese arranque ni esta variable.
+$env:HOOKLIGHT_QA_RUNNER_TOKEN = Nuevo-Secreto 32
 foreach ($k in 'GROQ_API_KEY','OPENAI_API_KEY','BRAVE_SEARCH_API_KEY','HOOKLIGHT_SIMULATION_WORKBOOK_PATH') { Remove-Item "env:$k" -ErrorAction SilentlyContinue }
-$secretos = [ordered]@{ local_transport_token = $env:HOOKLIGHT_LOCAL_TRANSPORT_TOKEN; maintenance_token = $env:HOOKLIGHT_MAINTENANCE_TOKEN }
+$secretos = [ordered]@{ local_transport_token = $env:HOOKLIGHT_LOCAL_TRANSPORT_TOKEN; maintenance_token = $env:HOOKLIGHT_MAINTENANCE_TOKEN; qa_runner_token = $env:HOOKLIGHT_QA_RUNNER_TOKEN }
 $secretos | ConvertTo-Json | Out-File (Join-Path $estado 'secretos/tokens.json') -Encoding utf8
 
 # 3) Base: roles + migraciones del producto + cuentas demo (contraseñas solo en estado/cuentas)
@@ -132,12 +145,29 @@ if (-not $SinN8n -and (Test-Path $n8nCli)) {
   $env:N8N_USER_FOLDER = Join-Path $estado 'n8n'; $env:N8N_PORT = "$($puertos.n8n)"; $env:N8N_LISTEN_ADDRESS = '127.0.0.1'
   $env:N8N_DIAGNOSTICS_ENABLED = 'false'; $env:N8N_VERSION_NOTIFICATIONS_ENABLED = 'false'; $env:N8N_PERSONALIZATION_ENABLED = 'false'
   $env:N8N_ENCRYPTION_KEY = Nuevo-Secreto 24; $env:DB_TYPE = 'sqlite'
+  # Workflows LOCAL del producto (orquestador y avisos por Mailpit) con los hosts de Docker cambiados por los nativos.
+  $flujos = Join-Path $estado 'n8n-workflows'; New-Item -ItemType Directory -Force $flujos | Out-Null
+  $origenFlujos = Join-Path $Producto 'project/workflows/import-disabled'
+  # El orquestador referencia la credencial de Mailgun de LOCAL (solo la rama de envío real, apagada en QA):
+  # se crea una credencial inerte con el mismo ID para poder publicarlo. Nunca envía correos.
+  $credencial = Join-Path $flujos 'credencial-mailgun-inerte.json'
+  $inerte = '[{"id":"xLPVFF4JgAZRyYsn","name":"Mailgun account","type":"mailgunApi","data":{"apiDomain":"api.mailgun.net","emailDomain":"qa-sin-envio.invalid","apiKey":"' + (Nuevo-Secreto 16) + '"}}]'
+  [IO.File]::WriteAllText($credencial, $inerte, (New-Object Text.UTF8Encoding $false))
+  & node $n8nCli import:credentials "--input=$credencial" 2>&1 | Out-File -Append (Join-Path $logs 'n8n-import.log')
+  foreach ($nombre in @('Workflow 9 - Hooklight LOCAL Safe and Live Orchestrator.json', 'Workflow 15 - Hooklight LOCAL Mailpit Authority Notifications.json')) {
+    $json = [IO.File]::ReadAllText((Join-Path $origenFlujos $nombre)).Replace('http://hooklight-ai:8010', 'http://127.0.0.1:8010')
+    $destino = Join-Path $flujos ($nombre -replace '[^A-Za-z0-9.]', '-')
+    [IO.File]::WriteAllText($destino, $json, (New-Object Text.UTF8Encoding $false))
+    $id = ($json | ConvertFrom-Json).id
+    & node $n8nCli import:workflow "--input=$destino" 2>&1 | Out-File -Append (Join-Path $logs 'n8n-import.log')
+    & node $n8nCli publish:workflow "--id=$id" 2>&1 | Out-File -Append (Join-Path $logs 'n8n-import.log')
+  }
   Iniciar 'n8n' 'node' @($n8nCli,'start') $estado
   Esperar-Url "http://127.0.0.1:$($puertos.n8n)/healthz" 'n8n' 180
 }
 
 $commit = (git -C $Producto rev-parse --short HEAD)
-[ordered]@{ producto = $Producto; commit = $commit; iniciado = (Get-Date).ToString('s'); puertos = $puertos; pids = $pids;
+[ordered]@{ producto = $Producto; commit = $commit; envio = $(if ($env:HOOKLIGHT_LOCAL_DELIVERY_WORKER_ENABLED -eq 'true') { 'n8n' } else { 'run-mailpit' }); iniciado = (Get-Date).ToString('s'); puertos = $puertos; pids = $pids;
   cuentas = (Join-Path $estado 'cuentas/.hooklight-demo-estado.json'); secretos = (Join-Path $estado 'secretos/tokens.json') } |
   ConvertTo-Json -Depth 4 | Out-File (Join-Path $estado 'entorno.json') -Encoding utf8
 Write-Host "QA nativo listo sobre $commit. Panel: http://127.0.0.1:8010/operator/ · Sitio: http://127.0.0.1:8765/ · Mailpit: http://127.0.0.1:$($puertos.mailpit)/"
