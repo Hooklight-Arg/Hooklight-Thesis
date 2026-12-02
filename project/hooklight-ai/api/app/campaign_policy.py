@@ -35,9 +35,13 @@ def holiday(day, config=None):
 
 
 def may_send(day, brand, config=None):
-    h=holiday(day,config);policy=brand_policy(brand)
+    h=holiday(day,config)
     if h and config and (h.get('custom') or config['holidays_mode']=='all'):return False
-    return not h or policy=='digital' or (policy=='public' and h['kind']=='bank')
+    if not h:return True
+    # Brand classification only resolves a holiday exception. Ordinary days
+    # and the stricter all-holidays rule need no invented brand classification.
+    policy=brand_policy(brand)
+    return policy=='digital' or (policy=='public' and h['kind']=='bank')
 
 
 def validate_period(start,end,approval_at,*,window=None,config=None):

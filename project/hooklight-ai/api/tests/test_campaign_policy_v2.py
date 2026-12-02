@@ -90,6 +90,32 @@ def test_unknown_brand_calendar_and_missing_timezone_block():
     with pytest.raises(ValueError):validate_period(date(2026,11,9),date(2026,11,27),datetime(2026,10,29))
 
 
+def test_declared_custom_service_can_use_an_ordinary_workday():
+    assert may_send(date(2026,12,2),'Sistema Cauce')
+
+
+def test_strict_all_holidays_policy_blocks_custom_services_without_guessing_their_class():
+    config={'holiday_extras':{},'holidays_mode':'all'}
+    assert not may_send(date(2026,12,8),'Sistema Cauce',config)
+    with pytest.raises(ValueError,match='política de feriados'):
+        may_send(date(2026,12,8),'Sistema Cauce',dict(config,holidays_mode='brand'))
+
+
+def test_custom_closure_blocks_even_a_known_digital_brand():
+    config={'holiday_extras':{'2026-12-02':'Cierre interno revisado'},'holidays_mode':'brand'}
+    assert not may_send(date(2026,12,2),'Microsoft',config)
+
+
+def test_custom_brand_schedule_respects_strict_holidays_and_daily_frequency():
+    from app.platform_settings import DEFAULTS
+    config=dict(DEFAULTS,holidays_mode='all')
+    selected=[dict(participant_id='persona',frequency_key='misma-persona',email_id=str(i),
+                   recipient_type='individual',brand=brand) for i,brand in enumerate(['Servicio Cauce','Portal Nordía'])]
+    rows,_=plan(selected,date(2026,12,2),date(2026,12,8),APPROVED,config=config)
+    assert len(rows)==2 and len({r['local_date'] for r in rows})==2
+    assert all(r['local_date']!='2026-12-08' for r in rows)
+
+
 @pytest.mark.parametrize('year',[2026,2027,2028])
 def test_calendar_has_complete_declared_multi_year_coverage(year):
     assert str(year) in CALENDAR['years']
