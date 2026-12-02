@@ -19,6 +19,15 @@ def request():
         campaign=CampaignContext(scenario_hint='Saldo deudor de un VEP pendiente de ($$$$).',scenario_label='Aviso VEP - ARCA',contextual_generation=True))
 
 
+def test_revision_feedback_keeps_private_identifiers_local():
+    r=request()
+    r.campaign.revision_feedback='Para private@example.com de Empresa privada & Asociados: omití el cambio de horarios inventado.'
+    payload=build_privacy_safe_prompt_payload(r)
+    feedback=payload['campaign']['revision_feedback']
+    assert 'private@example.com' not in feedback and 'Empresa privada' not in feedback
+    assert 'omití el cambio de horarios inventado' in feedback
+
+
 def raw():
     return {'scenario':'Aviso tributario pendiente','subject':'ARCA: revisión de un aviso en el domicilio fiscal','sender_name':'{{SIMULATED_SENDER}}',
         'sender_email':'no-reply@mg.hooklight.org','html_body':'<html><body><p>Hola, equipo de {{RECIPIENT_LABEL}}:</p><p>{{ORGANIZATION_NAME}} tiene un aviso pendiente de revisión asociado al VEP en ARCA. Revisá el aviso para confirmar su estado antes de continuar con la gestión administrativa.</p><a href="{{TRACKING_LINK}}">Consultar aviso</a><p>{{SIMULATED_SENDER}}</p><img src="{{OPEN_PIXEL}}" alt=""></body></html>',

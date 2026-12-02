@@ -144,6 +144,7 @@ def build_privacy_safe_prompt_payload(request: CampaignGenerationRequest) -> dic
             "scenario_hint": safe(natural_context(request.campaign.scenario_hint)),
             "scenario_label": safe(natural_context(request.campaign.scenario_label)),
             "used_scenarios": [safe(item) for item in request.campaign.used_scenarios],
+            "revision_feedback": safe(request.campaign.revision_feedback),
         },
         "academic_brand_catalog_names": [brand["name"] for brand in request.organization.brand_contexts if brand.get("name") and normalize_brand_name(brand["name"]) in allowed and brand.get('exposure')!='local_only'],
         "declared_authorized_systems": [{"name":safe(name),"usage":safe(next((s.get('usage') for s in request.organization.declared_system_contexts if s.get('name')==name),None))} for name in declared_names(request)],

@@ -124,6 +124,13 @@ def _origin():
     return f'{parsed.scheme}://{parsed.netloc}'
 
 
+def _review_feedback(cursor,email_id,parent):
+    if not parent:return None
+    cursor.execute('SELECT decision,notes FROM campaign_revision_reviews WHERE email_id=%s AND revision_id=%s ORDER BY number DESC LIMIT 1',(email_id,parent['revision_id']))
+    review=cursor.fetchone()
+    return ((review['notes'] or '')[:1200] or None) if review and review['decision'] in {'rejected','correction_requested'} else None
+
+
 def _request_for(row, email):
     values = {k: v for k, v in row.items() if k != 'participant_id'}
     values['campaign_goal'] = values.get('campaign_goal') or 'Concientización preventiva sobre phishing.'
@@ -264,6 +271,8 @@ def append_email_revision(principal, campaign_id, email_id, payload, *, edit=Fal
             raise OperatorRepositoryError('El conjunto cambió; recuperá su versión vigente.',status_code=409)
         requests = {row['participant_id']:_request_for(row,email) for row in rows}
         if prepared:
+            feedback=_review_feedback(cursor,email_id,parent)
+            for request in requests.values():request.campaign.revision_feedback=feedback
             if (prepared['recipient_set_hash']!=snapshot['content_hash'] or set(prepared['generated'])!=set(requests)):
                 raise OperatorRepositoryError('Los destinatarios cambiaron durante la generación.',status_code=409)
             from .research_service import authorized_brand

@@ -75,6 +75,7 @@ class CampaignContext(BaseModel):
     variant_number: int = Field(default=1, ge=1, le=32)
     scenario_hint: str | None = Field(default=None, max_length=240)
     used_scenarios: list[str] = Field(default_factory=list, max_length=32)
+    revision_feedback: str | None = Field(default=None, max_length=1200)
     contextual_generation: bool = False
     scenario_label: str | None = None
 
