@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guard · Outlook web · QA aislada</title>
+<style>
+  :root {color-scheme:light dark;--bg:#fff;--surface:#f5f6f8;--text:#20242a;--line:#dde1e5}
+  @media(prefers-color-scheme:dark){:root{--bg:#19232e;--surface:#111a24;--text:#e7edf4;--line:#354454}}
+  *{box-sizing:border-box}body{margin:0;background:var(--surface);color:var(--text);font:15px/1.6 Arial,sans-serif}
+  .qa{background:#ffe3a2;color:#3b2b07;padding:8px 18px;font-size:13px;font-weight:bold}
+  header{background:#0f6cbd;color:#fff;display:flex;gap:60px;padding:14px 25px;align-items:center}
+  header strong{font-size:22px}header input{width:340px;border:0;border-radius:4px;padding:10px}
+  .shell{display:grid;grid-template-columns:190px 280px minmax(0,1fr);min-height:calc(100vh - 110px)}
+  nav{padding:26px 18px}nav div{padding:10px}nav .selected{color:#0f6cbd;font-weight:bold}
+  .inbox{border:1px solid var(--line);padding:20px;background:var(--bg)}
+  .inbox small{display:block}.inbox article{padding:15px;background:var(--surface);border-left:3px solid #0f6cbd}
+  main{padding:24px 28px;background:var(--bg)}h1{font-size:23px;margin:0 0 22px}h2{font-size:17px}
+  .sender{display:flex;align-items:center;gap:14px;border-top:1px solid var(--line);padding:18px 0}
+  .avatar{border-radius:50%;background:#c9dff0;color:#163b58;padding:10px;font-weight:bold}
+  .address,.date{font-size:13px;opacity:.75}.body{max-width:680px;padding:16px 0}.body p{margin:0 0 20px}
+  .body a{color:#0f6cbd}.file{padding:8px 12px;border:1px solid var(--line);display:inline-block;border-radius:5px}
+  @media(max-width:750px){header{gap:18px;padding:10px 15px}header input{width:130px}.shell{display:block}nav,.inbox{display:none}main{padding:18px 16px}h1{font-size:20px}.body{padding-bottom:140px}.qa{font-size:11px;padding:7px 12px}}
+</style>
+<div class="qa">QA AISLADA · DOM simulado de Outlook web · correo y respuesta de análisis sintéticos</div>
+<header><strong>Outlook</strong><input placeholder="Buscar" disabled><span>Cuenta de prueba</span></header>
+<div class="shell">
+  <nav aria-label="Carpetas"><div>Correo nuevo</div><div class="selected">Bandeja de entrada</div><div>Borradores</div><div>Elementos enviados</div></nav>
+  <section class="inbox"><h2>Prioritarios</h2><article><strong>Soporte de ejemplo</strong><small>Revisión de acceso pendiente</small><small>Hoy, 10:42</small></article><p>Otro correo de la lista — NO leer</p><a href="https://inbox-only.example.test/">Enlace de la bandeja</a></section>
+  <main role="main" id="ReadingPaneContainer">
+    <h1 data-testid="message-subject">Revisión de acceso pendiente</h1>
+    <section data-app-section="MailReadCompose" id="selected-message">
+      <div class="sender"><span class="avatar">SE</span><div><div data-testid="message-from" email="avisos@soporte-ejemplo.test" name="Soporte de ejemplo">Soporte de ejemplo <span class="address">&lt;avisos@soporte-ejemplo.test&gt;</span></div><div class="date">Para: Cuenta de prueba · Hoy, 10:42</div></div></div>
+      <div role="document" aria-label="Cuerpo del mensaje" class="body" id="message-body">
+        <p>Estimado usuario:</p><p>Su acceso está pendiente de revisión. Por favor, confirme su contraseña en el siguiente enlace para evitar la suspensión.</p>
+        <p><a href="https://cuenta-ejemplo.test/revisar">Revisar el aviso y confirmar ahora</a></p>
+        <p>Atentamente,<br>Soporte de ejemplo</p>
+      </div>
+      <div class="file" data-testid="attachment-name">instrucciones.pdf</div>
+    </section>
+  </main>
+</div>
+</html>
