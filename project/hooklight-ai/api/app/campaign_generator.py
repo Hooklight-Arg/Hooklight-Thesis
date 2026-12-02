@@ -23,12 +23,10 @@ def generate_campaign(request: CampaignGenerationRequest, *, force_offline: bool
     # Repository-backed callers resolve an approved reference before this step;
     # standalone generation has no approval authority and therefore stays generic.
     if not force_offline:
-        from .brand_visual_identity import PROFILES,ALIASES
-        from .brand_matching import normalize_brand_name
+        from .brand_visual_identity import visual_identity
         selected=identity(request)['system']
-        key=normalize_brand_name(selected or '')
         from .research_repository import selected_catalog_brand
-        if ALIASES.get(key,key) in PROFILES or selected_catalog_brand(request) is not None:
+        if visual_identity(selected) is not None or selected_catalog_brand(request) is not None:
             request=request.model_copy(update={'organization':request.organization.model_copy(update={'brand_reference':None})})
             from .research_generation import generate_researched_content
             result=generate_researched_content(request,None,'online')

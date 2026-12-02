@@ -80,7 +80,7 @@ def render_email(content,sender):
     return html
 
 
-def validate_safe_email(html,*,allow_bindings=False,tracking_link='{{TRACKING_LINK}}',open_pixel='{{OPEN_PIXEL}}'):
+def validate_safe_email(html,*,allow_bindings=False,tracking_link='{{TRACKING_LINK}}',open_pixel='{{OPEN_PIXEL}}',cached_logo_urls=()):
     tags={'html','head','meta','title','body','table','tbody','thead','tr','td','th','p','div','span','h1','h2','h3','ul','ol','li','a','img','br','hr','strong','b','em'}
     attributes={'lang','charset','style','role','width','height','cellpadding','cellspacing','align','alt','href','src','title'}
     properties={'margin','margin-top','margin-bottom','padding','border','border-top','border-bottom','border-left','border-radius','background',
@@ -111,7 +111,7 @@ def validate_safe_email(html,*,allow_bindings=False,tracking_link='{{TRACKING_LI
                     links.append(value)
                 if key=='src':
                     from .brand_visual_identity import safe_cached_logo
-                    if tag!='img' or (value!=open_pixel and not safe_cached_logo(value)):
+                    if tag!='img' or (value!=open_pixel and value not in cached_logo_urls and not safe_cached_logo(value)):
                         raise ValueError('Sólo se permiten el píxel y logos cacheados verificados.')
                     if value==open_pixel:images.append(value)
                 if key=='style':

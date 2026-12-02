@@ -106,6 +106,15 @@ def tracking_base_url() -> str:
     return value
 
 
+def brand_asset_base_url(fallback: str) -> str:
+    """Optional stable HTTPS origin for the same public cached brand assets."""
+    value=os.getenv('HOOKLIGHT_BRAND_ASSET_BASE_URL','').strip().rstrip('/')
+    if not value:return fallback
+    if not _is_tracking_origin(value) or urlparse(value).scheme!='https':
+        raise RuntimeConfigurationError('Brand assets require a configured HTTPS origin without a path')
+    return value
+
+
 def _is_tracking_origin(value: str) -> bool:
     if re.search(r'[\s\x00-\x1f\x7f\\<>"\'&?#@]', value):
         return False

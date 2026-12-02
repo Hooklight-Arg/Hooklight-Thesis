@@ -36,22 +36,41 @@ FUNCTIONS={
 def manifest():return json.loads((ROOT/'manifest.json').read_text(encoding='utf-8'))
 
 
+@lru_cache(maxsize=1)
+def catalog_profiles():
+    return json.loads((ROOT.parent.parent/'brand_visual_profiles.json').read_text(encoding='utf-8'))['profiles']
+
+
+def header_foreground(background):
+    values=[int(background[i:i+2],16)/255 for i in (1,3,5)]
+    luminance=sum((v/12.92 if v<=.04045 else ((v+.055)/1.055)**2.4)*w for v,w in zip(values,(.2126,.7152,.0722)))
+    return '#ffffff' if luminance<.18 else '#27313b'
+
+
 def visual_identity(name):
     key=normalize_brand_name(name or '');key=ALIASES.get(key,key)
-    if key not in PROFILES:return None
-    cache_key,accent,font,layout=PROFILES[key]
+    cache_key=PROFILES[key][0] if key in PROFILES else key
     entries=manifest()
+    if cache_key not in entries and key not in PROFILES:
+        matches=[k for k,v in entries.items() if normalize_brand_name(v['name'])==key]
+        if len(matches)==1:cache_key=matches[0]
     item=entries.get(cache_key)
     if item is None and key=='microsoft 365':
-        item=next((v for k,v in entries.items() if k in {'microsoft','microsoft 365 office','microsoft office 365'}),None)
-    if item is None:raise ValueError('Falta el logo cacheado de '+name)
+        cache_key,item=next(((k,v) for k,v in entries.items() if k in {'microsoft','microsoft 365 office','microsoft office 365'}),(cache_key,None))
+    if item is None:
+        if key in PROFILES:raise ValueError('Falta el logo cacheado de '+name)
+        return None
+    profile=catalog_profiles().get(cache_key)
+    if profile is None or profile['logo_sha256']!=item['sha256']:raise ValueError('Falta el perfil visual verificado de '+name)
     path=ROOT/item['file']
     if path.parent.resolve()!=ROOT.resolve():raise ValueError('Ruta de logo inválida.')
     data=path.read_bytes();digest=hashlib.sha256(data).hexdigest()
     if digest!=item['sha256'] or not data.startswith(b'\x89PNG\r\n\x1a\n'):raise ValueError('El logo cacheado no coincide con su huella.')
-    return {'brand':name,'cache_name':item['name'],'logo_file':item['file'],'logo_sha256':digest,
-        'source_url':item['source_url'],'accent':accent,'font':font,'layout':layout,
-        'typography':'system_font_fallback','profile_version':1,'logo_background':item.get('background','#ffffff'),'functional_scope':FUNCTIONS[key],
+    return {'cache_name':item['name'],'logo_file':item['file'],'logo_sha256':digest,
+        **profile,'brand':name,'source_url':item['source_url'],
+        'typography':'system_font_fallback','profile_version':2,'logo_background':item.get('background','#ffffff'),
+        'header_foreground':header_foreground(item.get('background','#ffffff')),
+        'functional_scope':FUNCTIONS.get(key,profile['functional_scope']),
         'logo_data_url':'data:image/png;base64,'+base64.b64encode(data).decode()}
 
 
@@ -65,15 +84,55 @@ def safe_cached_logo(value):
 
 def apply_identity(html,profile):
     if not profile:return html
-    accent=profile['accent'];font=profile['font']
+    accent=profile['accent'];font=profile['font'];layout=profile['layout']
     html=re.sub(r'font-family:[^;"\']+',f'font-family:{font},Arial,sans-serif',html,flags=re.I)
-    heading=(f'<tr><td style="padding:22px 28px;background:{profile.get("logo_background","#ffffff")};border-top:5px solid {accent};border-bottom:1px solid #e4e8ec">'
-        f'<img src="{profile["logo_data_url"]}" alt="{escape(profile["brand"])}" width="120" style="max-width:120px;height:auto">'
-        f'<p style="margin:8px 0 0;color:{accent};font-size:18px;font-weight:bold">{escape(profile["brand"])}</p></td></tr>')
-    html=re.sub(r'(<table[^>]*style="[^"]*max-width:640px[^"]*"[^>]*>)',lambda m:m[0]+heading,html,count=1,flags=re.I)
+    logo=(f'<img src="{profile["logo_data_url"]}" alt="{escape(profile["brand"])}" width="{profile["logo_width"]}" '
+        f'style="max-width:100px;height:auto">')
+    name=escape(profile['brand']);surface=profile['surface'];button=profile['button_background']
+    background=profile.get('logo_background','#ffffff');foreground=profile['header_foreground']
+    identity=f'<p style="margin:10px 0 0;color:{foreground};font-size:22px;font-weight:bold">{name}</p>'
+    treatments={
+        'formal':f'padding:26px 28px;background:{background};border-top:6px solid {accent};border-bottom:1px solid #d9e2ef',
+        'institutional':f'padding:22px 28px;background:{background};border-bottom:4px solid {accent}',
+        'commerce':f'padding:25px 28px;background:{background};border-top:10px solid {accent}',
+        'card':f'padding:26px 28px;background:{background};border-bottom:7px solid {surface}',
+        'digital':f'padding:22px 28px;background:{background};border-left:6px solid {accent}',
+        'service':f'padding:22px 28px;background:{background};border-bottom:6px solid {accent}',
+    }
+    if layout in {'commerce','digital','service'}:
+        content=f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td>{logo}</td><td align="right" style="padding:0 0 0 12px;color:{foreground};font-size:21px;font-weight:bold">{name}</td></tr></table>'
+    else:content=logo+identity
+    heading=f'<tr><td style="{treatments[layout]}">{content}</td></tr>'
+    # Replace the renderer's sender row; avoid a duplicate generic header.
+    container=re.search(r'<table[^>]*style="[^"]*max-width:640px[^"]*"[^>]*>',html,re.I)
+    if not container:raise ValueError('La composición no usa una plantilla de correo reconocida.')
+    html=html[:container.end()]+re.sub(r'^\s*<tr>.*?</tr>',lambda m:heading,html[container.end():],count=1,flags=re.S)
+    html=html.replace('background:#f3f5f7',f'background:{surface}').replace('background:#eef1f4',f'background:{surface}')
+    radius='20px' if layout=='card' else '0' if layout in {'formal','institutional'} else '4px'
+    action=(f'color:{profile["link_color"]};font-weight:bold;text-decoration:underline;padding:10px 0' if layout=='institutional' else
+        f'display:inline-block;background:{button};color:{profile["button_foreground"]};padding:14px 22px;text-decoration:none;border-radius:{radius};font-weight:bold')
     html=re.sub(r'<a href="\{\{TRACKING_LINK\}\}"[^>]*>',
-        '<a href="{{TRACKING_LINK}}" style="display:inline-block;background:'+accent+';color:#ffffff;padding:12px 20px;text-decoration:none;border-radius:4px;font-weight:bold">',html)
+        '<a href="{{TRACKING_LINK}}" style="'+action+'">',html)
     return html
 
 
 def trace(profile):return {k:v for k,v in (profile or {}).items() if k!='logo_data_url'}
+
+
+def delivery_logos(html,base_url):
+    """Serve verified cached PNGs from this runtime; no data-URI email dependency.
+
+    Only the delivery renderer calls this after validating the approved original.
+    Asset URLs contain no recipient identifiers and do not register an open.
+    """
+    urls=set();entries=manifest()
+    by_hash={v['sha256']:v for v in entries.values()}
+    def replace(match):
+        value=match[2]
+        if not safe_cached_logo(value):raise ValueError('Logo de entrega no verificado.')
+        digest=hashlib.sha256(base64.b64decode(value.split(',',1)[1],validate=True)).hexdigest()
+        filename=by_hash[digest]['file']
+        if not re.fullmatch(r'[a-f0-9]{20}\.png',filename):raise ValueError('Ruta de logo inválida.')
+        url=base_url+'/intake/brand-logos/'+filename;urls.add(url)
+        return 'src='+match[1]+url+match[1]
+    return re.sub(r'\bsrc=(["\'])(data:image/png;base64,[^"\']+)\1',replace,html,flags=re.I),urls

@@ -33,7 +33,10 @@ def render_local_delivery_html(html_body: str, delivery_id: UUID) -> str:
     rendered = html_body.replace("{{OPEN_PIXEL}}", open_url).replace("{{TRACKING_LINK}}", click_url)
     try:
         validate_safe_email(html_body)
-        validate_safe_email(rendered, tracking_link=click_url, open_pixel=open_url)
+        from .brand_visual_identity import delivery_logos
+        from .runtime_config import brand_asset_base_url
+        rendered,logo_urls=delivery_logos(rendered,brand_asset_base_url(base_url))
+        validate_safe_email(rendered, tracking_link=click_url, open_pixel=open_url,cached_logo_urls=logo_urls)
     except ValueError as exc:
         raise LocalTrackingError(f"El HTML contiene referencias externas o contenido no autorizado. {exc}") from exc
     return rendered
