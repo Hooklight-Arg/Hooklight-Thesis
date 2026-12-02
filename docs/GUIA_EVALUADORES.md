@@ -2,9 +2,11 @@
 
 ## Acceso en el servidor
 
-Sitio previsto: [Hooklight](https://hooklight.org). Operador previsto: [Panel operativo](https://api.hooklight.org/operator/).
+Sitio: [Hooklight](https://hooklight.org). Operador: [Panel operativo](https://api.hooklight.org/operator/).
 
-Estado al 2 de diciembre de 2026: **en despliegue**. Las verificaciones de la candidata en QA no acreditan que esos servicios ya estén instalados. El ingreso del operador de producción usa Google y requiere que la cuenta tenga el rol y el alcance correspondientes. No se publican contraseñas de cuentas locales en Internet.
+Estado al 2 de diciembre de 2026: **sitio y panel operativos con HTTPS y estructura 116**. Se verificaron el dominio principal, la redirección de www, readiness y panel. Martina confirmó el ingreso real con Google y la visualización de las 25 campañas de defensa. WF10/11/12/13 y los cuatro dashboards de Grafana están publicados. El ingreso del operador requiere que la cuenta tenga el rol y el alcance correspondientes. No se publican contraseñas de cuentas locales en Internet.
+
+La ampliación posterior del diseño de correos a todo el catálogo se encuentra validada en una candidata de QA; su instalación en el servidor es un paso separado. Una captura de esa candidata no acredita instalación en producción.
 
 ## Evaluación local segura
 
@@ -29,13 +31,14 @@ pwsh -NoProfile -File e2e/instalar-evaluador.ps1 -Accion restauracion
 pwsh -NoProfile -File e2e/instalar-evaluador.ps1 -Accion detener
 ```
 
-La primera instalación y su restauración a 116 están verificadas. El ensayo desde clon Git limpio se registra por separado en la evidencia de entrega. No se usa `compose down`, `prune` ni `--remove-orphans`. Si falla un paso, se conserva el kit para diagnóstico; no reinicies la instalación sobre la misma base a ciegas.
+La primera instalación y su restauración a 116 están verificadas. También se ensayó un clon Git limpio del commit `8fb1692`: arranque, migración 116, acceso al panel, 2.247 casos Python con PASS documentado mediante la suite general y familias PostgreSQL, 72 Node y restauración en una segunda base. Las ampliaciones posteriores se identifican en su propia evidencia. No se usa `compose down`, `prune` ni `--remove-orphans`. Si falla un paso, se conserva el kit para diagnóstico; no reinicies la instalación sobre la misma base a ciegas.
 
 ## Qué observar
 
 - Registro, verificación y recuperación; planes y límites de productos.
 - Diferencias entre administrador, gestor, aprobador y analista; aislamiento de empresas y carteras Partner por API.
 - Creación de una solicitud ficticia, revisión, preparación de campaña, generación, aprobación por otro puesto y agenda.
+- Selección de marcas del catálogo según los sistemas declarados y autorizados de la empresa, área y cargo. La empresa destinataria puede ser ficticia y la marca simulada pertenecer al catálogo real; son datos distintos. El transporte técnico sigue siendo de Hooklight.
 - Captura en Mailpit, seguimiento firmado, métricas agregadas y PDF después del cierre.
 - Por área y edad, grupos de menos de cinco personas sin conteos ni tasas; protección complementaria frente a reconstrucción por resta.
 

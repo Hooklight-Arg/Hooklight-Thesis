@@ -52,7 +52,7 @@ const facts=c=>coverage[c.id.split('-')[0]]||coverage[c.id.split('.')[0]]||['1',
 fs.writeFileSync(path.join(dir,corrected?'resultados-finales.csv':'resultados.csv'),'id,dimension,rol,pantalla_o_endpoint,caso,esperado,obtenido,resultado,gravedad,evidencia\n'+casos.map(c=>[
  c.id,facts(c)[0],facts(c)[1],facts(c)[2],c.id,'Cumplir las aserciones del caso versionado',c.error||c.estado,
  c.estado==='passed'?'ok':c.estado==='skipped'?'no ejecutado':'falla',c.estado==='passed'?'':c.estado==='skipped'?'pendiente':'por clasificar',`../${c.sourceRun}/reporte-html/index.html; ../${c.sourceRun}/resultados.json`].map(escape).join(',')).join('\n')+'\n');
-const lines=[`# Pasada #1 · ${run}`, '', `Estado de Playwright: **${estado}**. Casos: **${casos.length}**; PASS **${counts.passed}**, FAIL **${counts.failed}**, no ejecutados **${counts.skipped}**, otros **${counts.other}**.`,
+const lines=[`# Pasada #1 · ${run}`, '', `${corrected?'Estado consolidado':'Estado de Playwright'}: **${estado}**. Casos: **${casos.length}**; PASS **${counts.passed}**, FAIL **${counts.failed}**, no ejecutados **${counts.skipped}**, otros **${counts.other}**.`,
  '', '| Recorrido / barrido | PASS | FAIL | No ejecutados | Resultado |','|---|---:|---:|---:|---|'];
 for(const g of groups.values())lines.push(`| ${g.file} | ${g.passed} | ${g.failed} | ${g.skipped} | ${g.failed?'FAIL':g.skipped||g.other?'INCOMPLETO':'PASS'} |`);
 lines.push('',`Hallazgos registrados: **${findings.length}**. Un caso PASS puede tener hallazgos; no implica ausencia de defectos.`,
