@@ -63,7 +63,23 @@ services:
     environment:
       HOOKLIGHT_ENVIRONMENT: production
       HOOKLIGHT_STRICT_STARTUP: "true"
+      HOOKLIGHT_PRODUCTION_CAMPAIGNS_ENABLED: ${HOOKLIGHT_PRODUCTION_CAMPAIGNS_ENABLED:-false}
+      HOOKLIGHT_ORGANIZATION_DETAIL_ENABLED: ${HOOKLIGHT_ORGANIZATION_DETAIL_ENABLED:-true}
+      HOOKLIGHT_CAMPAIGN_DETAIL_ENABLED: ${HOOKLIGHT_CAMPAIGN_DETAIL_ENABLED:-true}
+      HOOKLIGHT_AUTO_CAMPAIGN_DRAFTS_ENABLED: ${HOOKLIGHT_AUTO_CAMPAIGN_DRAFTS_ENABLED:-false}
+      HOOKLIGHT_ADMIN_NOTIFICATION_EMAIL_ENABLED: ${HOOKLIGHT_ADMIN_NOTIFICATION_EMAIL_ENABLED:-false}
+      HOOKLIGHT_AUTHORITY_NOTIFICATIONS_ENABLED: ${HOOKLIGHT_AUTHORITY_NOTIFICATIONS_ENABLED:-false}
+      HOOKLIGHT_AUTHORITY_MAILGUN_ENABLED: ${HOOKLIGHT_AUTHORITY_MAILGUN_ENABLED:-false}
+      HOOKLIGHT_LOCAL_DELIVERY_WORKER_ENABLED: "false"
+      HOOKLIGHT_WORKBOOK_SYNC_ENABLED: "false"
+      HOOKLIGHT_WEB_ORIGINS: ${HOOKLIGHT_WEB_ORIGINS:-https://hooklight.org,https://www.hooklight.org}
+      HOOKLIGHT_EMAIL_TRANSPORT: ${HOOKLIGHT_EMAIL_TRANSPORT:-disabled}
+      HOOKLIGHT_N8N_WEBHOOK_BASE_URL: ${HOOKLIGHT_N8N_WEBHOOK_BASE_URL:-http://n8n:5678/webhook}
+      HOOKLIGHT_N8N_MAILGUN_CREDENTIAL_ID: ${HOOKLIGHT_N8N_MAILGUN_CREDENTIAL_ID:-}
+      HOOKLIGHT_LIVE_TEST_WEBHOOKS_READY: ${HOOKLIGHT_LIVE_TEST_WEBHOOKS_READY:-false}
+      MAILGUN_WEBHOOK_SIGNING_KEY_FILE: /run/secrets/hooklight_mailgun_signing_key
       HOOKLIGHT_PUBLIC_BASE_URL: https://${API_DOMAIN:-api.hooklight.org}
+      HOOKLIGHT_OPERATOR_REDIRECT_URI: ${HOOKLIGHT_OPERATOR_REDIRECT_URI:-https://api.hooklight.org/operator/}
       HOOKLIGHT_PUBLIC_WEB_BASE_URL: ${HOOKLIGHT_PUBLIC_WEB_BASE_URL:-}
       HOOKLIGHT_AUTHORITY_CONTACT: ${HOOKLIGHT_AUTHORITY_CONTACT:-hooklightar@gmail.com}
       HOOKLIGHT_CONTACT_FROM: ${HOOKLIGHT_CONTACT_FROM:-}
@@ -89,6 +105,7 @@ services:
       HOOKLIGHT_ACCOUNT_CALLBACK_ORIGIN: ${HOOKLIGHT_ACCOUNT_CALLBACK_ORIGIN:-}
       HOOKLIGHT_ACCOUNT_GOOGLE_CLIENT_ID: ${HOOKLIGHT_ACCOUNT_GOOGLE_CLIENT_ID:-}
       HOOKLIGHT_ACCOUNT_GOOGLE_CLIENT_SECRET: ${HOOKLIGHT_ACCOUNT_GOOGLE_CLIENT_SECRET:-}
+      HOOKLIGHT_ACCOUNT_GOOGLE_CLIENT_SECRET_FILE: ${HOOKLIGHT_ACCOUNT_GOOGLE_CLIENT_SECRET_FILE:-}
       HOOKLIGHT_ACCOUNT_MICROSOFT_CLIENT_ID: ${HOOKLIGHT_ACCOUNT_MICROSOFT_CLIENT_ID:-}
       HOOKLIGHT_ACCOUNT_MICROSOFT_CLIENT_SECRET: ${HOOKLIGHT_ACCOUNT_MICROSOFT_CLIENT_SECRET:-}
       HOOKLIGHT_ACCOUNT_APPLE_CLIENT_ID: ${HOOKLIGHT_ACCOUNT_APPLE_CLIENT_ID:-}
@@ -113,6 +130,7 @@ services:
     secrets:
       - hooklight_auth_signing_secret
       - hooklight_oidc_client_secret
+      - hooklight_mailgun_signing_key
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8010/health/ready', timeout=4)"]
       interval: 20s
@@ -127,6 +145,20 @@ services:
       - /tmp:size=64m
     security_opt:
       - no-new-privileges:true
+
+  hooklight-web:
+    image: ${HOOKLIGHT_WEB_IMAGE:-hooklight-web:latest}
+    build:
+      context: ./project
+      dockerfile: Dockerfile.web
+    restart: unless-stopped
+    environment:
+      HOOKLIGHT_ENVIRONMENT: production
+      HOOKLIGHT_PUBLIC_SITE_ORIGIN: ${HOOKLIGHT_PUBLIC_WEB_BASE_URL:-https://hooklight.org}
+      HOOKLIGHT_PUBLIC_WEB_BASE_URL: ${HOOKLIGHT_PUBLIC_WEB_BASE_URL:-https://hooklight.org}
+    networks: [backend]
+    mem_limit: 192m
+    security_opt: [no-new-privileges:true]
 
   grafana:
     image: grafana/grafana:11.1.0
@@ -196,6 +228,8 @@ secrets:
     file: ${HOOKLIGHT_AUTH_SIGNING_SECRET_HOST_FILE:-./secrets/hooklight_auth_signing_secret}
   hooklight_oidc_client_secret:
     file: ${HOOKLIGHT_OIDC_CLIENT_SECRET_HOST_FILE:-./secrets/hooklight_oidc_client_secret}
+  hooklight_mailgun_signing_key:
+    file: ${HOOKLIGHT_MAILGUN_SIGNING_KEY_HOST_FILE:-./secrets/hooklight_mailgun_signing_key}
 
 networks:
   backend:

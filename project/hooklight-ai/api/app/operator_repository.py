@@ -802,7 +802,9 @@ def close_campaign_results(principal: AuthPrincipal, campaign_id: str, reason: s
             """
             SELECT id, status, activation_status, tracking_status, results_closed_at,
                    (SELECT COUNT(*) FROM events
-                    WHERE campaign_id = campaigns.id AND event_type = 'sent') AS sent_events
+                    WHERE campaign_id = campaigns.id AND event_type = 'sent') AS sent_events,
+                   end_date, COALESCE(results_close_at, end_date + results_grace_hours * interval '1 hour') AS collection_deadline,
+                   NOW() AS checked_at
             FROM campaigns
             WHERE id = %s
             FOR UPDATE
@@ -812,6 +814,9 @@ def close_campaign_results(principal: AuthPrincipal, campaign_id: str, reason: s
         campaign = cursor.fetchone()
         if campaign is None:
             raise OperatorRepositoryError("La campana no existe en la organizacion seleccionada.", status_code=404)
+        from .results_window import production_results_pending
+        if production_results_pending(campaign.get('end_date'), campaign.get('collection_deadline'), campaign.get('checked_at')):
+            raise OperatorRepositoryError('El período de resultados sigue abierto. El informe final se habilita después de completar ese período.')
         if campaign["results_closed_at"] is not None or campaign["tracking_status"] == "closed":
             raise OperatorRepositoryError("Los resultados de la campana ya estan cerrados.")
         if campaign["activation_status"] != "authorized" or campaign["status"] not in {"scheduled", "running"}:

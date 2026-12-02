@@ -39,6 +39,32 @@ def is_local_environment() -> bool:
     return (os.getenv("HOOKLIGHT_ENVIRONMENT", "local").strip().lower() or "local") == "local"
 
 
+def production_campaigns_enabled() -> bool:
+    return os.getenv('HOOKLIGHT_ENVIRONMENT', '').strip().lower() == 'production' and _enabled('HOOKLIGHT_PRODUCTION_CAMPAIGNS_ENABLED')
+
+
+def campaign_runtime_enabled() -> bool:
+    return is_local_environment() or production_campaigns_enabled()
+
+
+def live_campaign_mode() -> bool:
+    return (is_local_live_test_mode() or production_campaigns_enabled()) and runtime_value('HOOKLIGHT_EMAIL_TRANSPORT') == 'mailgun'
+
+
+def production_tracking_origin_ready() -> bool:
+    value = os.getenv('HOOKLIGHT_PUBLIC_BASE_URL', '').strip().rstrip('/')
+    redirect = os.getenv('HOOKLIGHT_OPERATOR_REDIRECT_URI', '').strip()
+    try:
+        origin, callback = urlparse(value), urlparse(redirect)
+        return bool(_is_tracking_origin(value) and origin.scheme == 'https'
+                    and origin.hostname not in {'localhost', '127.0.0.1', '::1'}
+                    and not origin.hostname.endswith('.trycloudflare.com')
+                    and (origin.scheme, origin.netloc) == (callback.scheme, callback.netloc)
+                    and not callback.username and not callback.password)
+    except ValueError:
+        return False
+
+
 def hooklight_mode() -> str:
     value = runtime_value('HOOKLIGHT_MODE', "local_safe").strip().lower() or "local_safe"
     if value not in {"local_safe", "local_live_test"}:
@@ -65,6 +91,10 @@ def n8n_webhook_base_url() -> str:
 
 
 def tracking_base_url() -> str:
+    if production_campaigns_enabled():
+        if not production_tracking_origin_ready():
+            raise RuntimeConfigurationError('Production tracking requires the HTTPS operator origin')
+        return os.environ['HOOKLIGHT_PUBLIC_BASE_URL'].strip().rstrip('/')
     if is_local_live_test_mode():
         value = os.getenv("HOOKLIGHT_PUBLIC_BASE_URL", "").strip().rstrip("/")
         if not _is_tracking_origin(value) or not _is_temporary_https_url(value):
@@ -90,7 +120,7 @@ def _is_tracking_origin(value: str) -> bool:
 def live_test_allowlist() -> set[str]:
     # The environment is no longer recipient authority. An unavailable registry
     # must close admission, never fall back to old configured addresses.
-    if not is_local_environment():
+    if not campaign_runtime_enabled():
         return set()
     try:
         import psycopg
@@ -99,6 +129,16 @@ def live_test_allowlist() -> set[str]:
             return {row[0] for row in conn.execute('SELECT email FROM local_test_email_authorizations WHERE active').fetchall()}
     except Exception:
         return set()
+
+
+def live_recipient_registry_available() -> bool:
+    """An empty registry is operational; each actual delivery still needs permission."""
+    try:
+        with audited_connect(os.environ['HOOKLIGHT_DATABASE_URL'], connect_timeout=3) as conn:
+            conn.read_only = True
+            return conn.execute("SELECT to_regclass('public.local_test_email_authorizations') IS NOT NULL").fetchone()[0]
+    except Exception:
+        return False
 
 
 def mailgun_webhook_signing_key() -> str:
@@ -178,6 +218,16 @@ def runtime_readiness(*, check_database: bool = True) -> dict[str, object]:
             "oidc_client_secret": _secret_has_minimum_length(oidc_client_secret(), 16),
             "extension_allowlist": bool(_extension_ids()),
         }
+        if production_campaigns_enabled():
+            checks.update({
+                'campaign_tracking_origin': production_tracking_origin_ready(),
+                'campaign_mailgun_only': runtime_value('HOOKLIGHT_EMAIL_TRANSPORT') == 'mailgun',
+                'campaign_n8n_internal': _is_local_n8n_url(os.getenv('HOOKLIGHT_N8N_WEBHOOK_BASE_URL', '')),
+                'campaign_mailgun_credential': bool(os.getenv('HOOKLIGHT_N8N_MAILGUN_CREDENTIAL_ID', '').strip()),
+                'campaign_webhook_signing_key': _secret_has_minimum_length(mailgun_webhook_signing_key(), 16),
+                'campaign_webhooks_prepared': os.getenv('HOOKLIGHT_LIVE_TEST_WEBHOOKS_READY') == 'true',
+                'campaign_recipient_registry': not check_database or live_recipient_registry_available(),
+            })
     if check_database:
         checks["database_connectivity"] = checks["database_configuration"] and _database_is_reachable()
     ready = all(checks.values())

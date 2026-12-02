@@ -31,7 +31,7 @@ def test_campaign_score_uses_consolidated_counts_not_rounded_area_scores(db):
     with db.cursor() as cursor:
         score,areas,ages = _load_client_metrics(cursor,SimpleNamespace(organization_id=str(org)),'campaign')
         assert score == 63  # (8/10)*25 + (6/10)*55 + 10, not an average of area scores.
-        assert areas[0]['sent_users']==2 and ages[0]['click_users']==6
+        assert areas[0]['unavailable_reason']=='Sin datos · menos de 5 personas' and ages[0]['click_users']==6
         missing,areas,ages = _load_client_metrics(cursor,SimpleNamespace(organization_id=str(uuid4())),'campaign')
         assert missing is None and areas==ages==()
         db.execute('DELETE FROM human_risk_score WHERE organization_id=%s',(org,))

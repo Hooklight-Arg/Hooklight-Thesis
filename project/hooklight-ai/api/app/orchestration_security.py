@@ -9,7 +9,18 @@ import time
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException
-from .runtime_config import auth_signing_secret, is_local_environment
+from .runtime_config import auth_signing_secret, is_local_environment, production_campaigns_enabled, live_campaign_mode
+
+
+def orchestration_action_allowed(action: str) -> bool:
+    if is_local_environment():
+        return True
+    return bool(production_campaigns_enabled() and live_campaign_mode()
+                and len(auth_signing_secret().encode()) >= 32
+                and action in {'hooklight-manifest-live', 'hooklight-manifest-live-complete',
+                    'hooklight-local-generate', 'hooklight-admin-notification',
+                    'hooklight-admin-notification-complete', 'hooklight-authority-notification',
+                    'hooklight-authority-notification-complete'})
 
 
 def issue_orchestration(action: str, resource: str, authorization: str = "") -> str:
@@ -23,7 +34,7 @@ def issue_orchestration(action: str, resource: str, authorization: str = "") -> 
 
 def require_orchestration(token: str | None, action: str, resource: str, authorization: str = "") -> None:
     try:
-        if not is_local_environment() or not token:
+        if not orchestration_action_allowed(action) or not token:
             raise ValueError()
         encoded, signature = token.split(".")
         expected = hmac.new(auth_signing_secret().encode(), encoded.encode(), hashlib.sha256).hexdigest()

@@ -221,11 +221,13 @@ def report_context(organization_name, start, end, closed_at, summary):
         risk = {**next(b for b in BANDS if score <= b['maximum']), 'value':int(score), 'offset':round(326.7 * (1-score/100), 3)}
     click_rate = number(summary.get('click_percent'), maximum=100)
     area_rows = redact_area_results(summary.get('area_segments') or ())
+    age_rows = redact_area_results(summary.get('age_segments') or ())
     segments = [
         dict(title='Por área', rows=clean_segments(area_rows),
              unavailable=[row for row in area_rows if row.get('unavailable_reason')]),
         dict(title='Por sede', rows=clean_segments(summary.get('site_segments')), unavailable=[]),
-        dict(title='Por rango de edad', rows=clean_segments(summary.get('age_segments')), unavailable=[]),
+        dict(title='Por rango de edad', rows=clean_segments(age_rows),
+             unavailable=[row for row in age_rows if row.get('unavailable_reason')]),
     ]
     segments = [group for group in segments if group['rows'] or group['unavailable']]
     comparable_groups = [group for group in segments if not group['unavailable']

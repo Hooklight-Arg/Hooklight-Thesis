@@ -20,10 +20,25 @@
 		reverse_proxy hooklight-ai:8010
 	}
 
-	@authenticated_api path /v1/*
+	@authenticated_api path /v1/* /operator /operator/* /partner /partner/* /intake/* /auth/* /track/* /learning/* /static/* /webhooks/mailgun
 	handle @authenticated_api {
 		reverse_proxy hooklight-ai:8010
 	}
 
-	respond "Hooklight IA public access is disabled until API authentication is configured." 403
+	respond "Hooklight: recurso no publicado." 404
+}
+
+www.hooklight.org {
+	redir https://hooklight.org{uri} permanent
+}
+
+hooklight.org {
+	encode zstd gzip
+	@public_api path /v1/* /intake/* /auth/* /operator /operator/* /partner /partner/* /track/* /learning /learning/* /static/*
+	handle @public_api {
+		reverse_proxy hooklight-ai:8010
+	}
+	handle {
+		reverse_proxy hooklight-web:8765
+	}
 }

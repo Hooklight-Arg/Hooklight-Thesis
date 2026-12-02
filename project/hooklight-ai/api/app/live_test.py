@@ -20,7 +20,7 @@ from pydantic import BaseModel, EmailStr, Field
 from .auth import AuthPrincipal, issue_access_token, require_platform_admin_access, require_operator_read_access
 from .auth_repository import Membership
 from .operator_repository import _audit
-from .runtime_config import is_local_environment, is_local_live_test_mode, live_test_allowlist, tracking_base_url, auth_signing_secret
+from .runtime_config import is_local_environment, is_local_live_test_mode, live_campaign_mode, live_test_allowlist, tracking_base_url, auth_signing_secret
 from .local_tracking import render_local_delivery_html
 from .n8n_orchestrator import orchestrate_delivery, orchestrate_generation
 
@@ -75,7 +75,7 @@ def preflight_signature(timestamp, nonce):
 
 
 def public_preflight(timestamp: int, nonce: str, signature: str):
-    if (not is_local_live_test_mode() or abs(time.time()-timestamp)>60
+    if (not live_campaign_mode() or abs(time.time()-timestamp)>60
             or len(nonce)!=32 or not hmac.compare_digest(preflight_signature(timestamp,nonce),signature)):
         raise HTTPException(404)
     proof=hmac.new(auth_signing_secret().encode(),f'public-live-origin:{timestamp}:{nonce}'.encode(),hashlib.sha256).hexdigest()

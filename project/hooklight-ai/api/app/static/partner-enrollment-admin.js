@@ -146,11 +146,11 @@
     async function draw(at = offset) {
       const ticket = ++version;
       offset = at;
-      const heading = pending => '<div class="pe-heading"><div><h2>Inscripción de partners' +
+      const heading = (pending, loading = false) => '<div class="pe-heading"><div><h2>Inscripción de partners' +
         (pending ? '<span class="state-chip warning pe-count">' + pending + ' para revisar</span>' : '') + '</h2>' +
         '<p>Invitá por correo a quien te escribió interesado; cuando complete la inscripción, la revisás y la aprobás acá.</p></div>' +
-        '<button type="button" class="button primary" data-invite>+ Invitar partner</button></div>';
-      card.innerHTML = heading(0) + '<p role="status">Cargando…</p>';
+        '<button type="button" class="button primary" data-invite' + (loading ? ' disabled' : '') + '>+ Invitar partner</button></div>';
+      card.innerHTML = heading(0, true) + '<p role="status">Cargando…</p>';
       try {
         const data = await api(ENDPOINT + '?offset=' + at);
         if (ticket !== version || !current() || !card.isConnected) return;

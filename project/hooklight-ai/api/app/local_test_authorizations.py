@@ -11,7 +11,7 @@ from pydantic import EmailStr, Field
 from .auth import AuthPrincipal, require_authenticated_user
 from .domain_contracts import Contract, document_hash
 from .operator_repository import OperatorRepositoryError
-from .runtime_config import is_local_environment
+from .runtime_config import is_local_environment, campaign_runtime_enabled
 
 
 class AuthorizationInput(Contract):
@@ -23,7 +23,7 @@ class AuthorizationInput(Contract):
 
 
 def require_local_admin(principal: AuthPrincipal = Depends(require_authenticated_user)):
-    if not is_local_environment():
+    if not campaign_runtime_enabled():
         raise OperatorRepositoryError('Disponible sólo en LOCAL.', status_code=404)
     if principal.token_kind != 'user' or principal.role != 'platform_admin':
         raise OperatorRepositoryError('Se requiere un platform_admin humano.', status_code=403)
@@ -32,7 +32,7 @@ def require_local_admin(principal: AuthPrincipal = Depends(require_authenticated
 
 @contextmanager
 def registry_cursor(principal=None):
-    if not is_local_environment():
+    if not campaign_runtime_enabled():
         raise OperatorRepositoryError('Disponible sólo en LOCAL.', status_code=404)
     import psycopg
     from psycopg.rows import dict_row

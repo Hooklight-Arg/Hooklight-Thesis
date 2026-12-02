@@ -9,7 +9,7 @@ from pathlib import Path
 from uuid import UUID
 
 from .educational_templates import validate_safe_email
-from .runtime_config import auth_signing_secret, is_local_environment, tracking_base_url
+from .runtime_config import auth_signing_secret, campaign_runtime_enabled, tracking_base_url
 
 
 LOCAL_PIXEL_GIF = base64.b64decode(
@@ -22,7 +22,7 @@ class LocalTrackingError(RuntimeError):
 
 
 def render_local_delivery_html(html_body: str, delivery_id: UUID) -> str:
-    if not is_local_environment():
+    if not campaign_runtime_enabled():
         raise LocalTrackingError("El tracking LOCAL no esta disponible fuera de LOCAL.")
     if "{{OPEN_PIXEL}}" not in html_body or "{{TRACKING_LINK}}" not in html_body:
         raise LocalTrackingError("El borrador no contiene los marcadores de tracking requeridos.")
@@ -40,14 +40,14 @@ def render_local_delivery_html(html_body: str, delivery_id: UUID) -> str:
 
 
 def valid_tracking_signature(delivery_id: UUID, event_type: str, signature: str) -> bool:
-    if not is_local_environment() or event_type not in {"open", "click"}:
+    if not campaign_runtime_enabled() or event_type not in {"open", "click"}:
         return False
     expected = _signature(delivery_id, event_type)
     return bool(signature) and hmac.compare_digest(expected, signature)
 
 
 def record_local_tracking_event(delivery_id: UUID, event_type: str) -> dict[str, object] | None:
-    if not is_local_environment() or event_type not in {"open", "click"}:
+    if not campaign_runtime_enabled() or event_type not in {"open", "click"}:
         return None
     database_url = os.getenv("HOOKLIGHT_DATABASE_URL", "").strip()
     if not database_url:
@@ -83,7 +83,7 @@ def safe_local_landing_html(html_body: str, campaign_id: str, delivery_id: UUID 
 
 
 def local_awareness_html() -> str:
-    if not is_local_environment():
+    if not campaign_runtime_enabled():
         raise LocalTrackingError("La concientizacion LOCAL no esta disponible fuera de LOCAL.")
     html = (Path(__file__).parent / "static" / "local-awareness.html").read_text(encoding="utf-8")
     scripts = re.findall(r"<script>(.*?)</script>", html, flags=re.DOTALL)

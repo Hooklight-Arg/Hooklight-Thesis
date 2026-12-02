@@ -65,6 +65,11 @@
         "html": "={{ $json.html_body }}",
         "ccEmail": "",
         "bccEmail": "",
+        "customHeaders": {
+          "headers": [
+            { "name": "X-Hooklight-Simulation", "value": "true" }
+          ]
+        },
         "text": "",
         "attachments": ""
       },

@@ -14,14 +14,14 @@ from .auth import require_operator_read_access
 from .cuit import OrganizationCUIT
 from .canonical_reads import read_cursor
 from .operator_repository import OperatorRepositoryError, _organization_cursor, _audit
-from .runtime_config import is_local_environment
+from .runtime_config import campaign_runtime_enabled
 from .organization_directory import Preview as LifecyclePreview, Execute as LifecycleExecute
 
 router = APIRouter(prefix='/v1/operator/organization-detail', tags=['organization-detail'])
 
 
 def enabled():
-    return is_local_environment() and os.getenv('HOOKLIGHT_ORGANIZATION_DETAIL_ENABLED', 'false').lower() == 'true'
+    return campaign_runtime_enabled() and os.getenv('HOOKLIGHT_ORGANIZATION_DETAIL_ENABLED', 'false').lower() == 'true'
 
 
 def require_enabled():

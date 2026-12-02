@@ -12,7 +12,7 @@ from pydantic import Field
 from .canonical_reads import read_cursor
 from .domain_contracts import Contract, document_hash
 from .operator_repository import OperatorRepositoryError, _audit
-from .runtime_config import is_local_environment
+from .runtime_config import is_local_environment, campaign_runtime_enabled
 
 
 class RequestDecisionInput(Contract):
@@ -36,8 +36,8 @@ def _admin(principal):
 
 @contextmanager
 def _command(principal=None, *, serializable=False):
-    if not is_local_environment():
-        raise OperatorRepositoryError('Circuito ficticio disponible sólo en LOCAL.',status_code=404)
+    if not campaign_runtime_enabled():
+        raise OperatorRepositoryError('El circuito de solicitudes no está habilitado en este entorno.',status_code=404)
     if principal:_admin(principal)
     try:
         import psycopg
@@ -93,7 +93,8 @@ def receive_request(payload,key,consent_token=None,invitation_token=None):
     invitation_hash=invitation_digest(invitation_token) if invitation_token else None
     with _command() as c:
         from .local_test_authorizations import authorize_request_addresses
-        authorize_request_addresses(c.cursor(),payload)
+        if is_local_environment():
+            authorize_request_addresses(c.cursor(),payload)
         linked = lock_link(c,consent_token,key,payload) if consent_token else None
         if linked:
             body['_partner_consent_org'] = str(linked['organization_id'])

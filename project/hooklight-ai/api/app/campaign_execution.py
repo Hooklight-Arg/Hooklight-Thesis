@@ -21,7 +21,8 @@ from .domain_contracts import Contract, Digest, ExecutionSelection, document_has
 from .email_transport import validate_campaign_sender
 from .local_tracking import render_local_delivery_html
 from .operator_repository import OperatorRepositoryError, _audit, _organization_cursor, audit_simulation_delivery
-from .runtime_config import is_local_environment, is_local_safe_mode, is_local_live_test_mode, tracking_base_url, RuntimeConfigurationError
+from .runtime_config import (is_local_environment, is_local_safe_mode, live_campaign_mode,
+    production_campaigns_enabled, oidc_is_configured, tracking_base_url, RuntimeConfigurationError)
 from .models import OperatorCampaignActivationRequest
 
 
@@ -107,7 +108,9 @@ def run_authorized_mailpit_execution(principal,cid,payload):
 
 
 def configuration():
-    if is_local_live_test_mode() and runtime_value('HOOKLIGHT_EMAIL_TRANSPORT')=='mailgun':
+    if live_campaign_mode():
+        if production_campaigns_enabled() and not oidc_is_configured():
+            raise OperatorRepositoryError('Falta configurar el ingreso OIDC para campañas de producción.',status_code=409)
         from .runtime_config import mailgun_webhook_signing_key
         if (runtime_value('HOOKLIGHT_LIVE_TEST_SEND_ENABLED')!='true' or os.getenv('HOOKLIGHT_LIVE_TEST_WEBHOOKS_READY')!='true'
             or not os.getenv('HOOKLIGHT_N8N_MAILGUN_CREDENTIAL_ID','').strip() or len(mailgun_webhook_signing_key())<16):
@@ -116,6 +119,8 @@ def configuration():
             url=tracking_base_url()
         except RuntimeConfigurationError as exc:
             raise OperatorRepositoryError('Falta el túnel temporal HTTPS para tracking.',status_code=409) from exc
+        # Preserve the existing persisted transport enum and frozen manifests.
+        # Authentication and public origin retain their actual production profile.
         return {'mode':'local_live_test','transport':'mailgun','tracking_url':url,
             'credential_id':os.getenv('HOOKLIGHT_N8N_MAILGUN_CREDENTIAL_ID')}
     if not is_local_environment() or not is_local_safe_mode() or runtime_value('HOOKLIGHT_EMAIL_TRANSPORT','disabled') != 'mailpit':

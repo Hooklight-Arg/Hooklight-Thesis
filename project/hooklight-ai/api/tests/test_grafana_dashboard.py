@@ -24,11 +24,15 @@ def render(sql, *, start='2026-10-01T00:00:00Z', end='2026-11-01T00:00:00Z', **v
 
 
 def execute_sql(sql):
-    code = "import os,json,psycopg\nfrom psycopg.rows import dict_row\nsql="+repr(sql)+"\nwith psycopg.connect(os.environ['HOOKLIGHT_DATABASE_URL'],row_factory=dict_row) as c:\n c.read_only=True\n print(json.dumps(c.execute(sql).fetchall(),default=str))"
-    run = subprocess.run(['docker','compose','exec','-T','hooklight-ai','python','-'],
-                         input=code, text=True, encoding='utf-8', capture_output=True, cwd=ROOT)
-    assert run.returncode==0,run.stderr
-    return json.loads(run.stdout)
+    import psycopg
+    from psycopg.conninfo import conninfo_to_dict
+    from psycopg.rows import dict_row
+    dsn = os.environ['HOOKLIGHT_GRAFANA_SQL_TEST_DSN']
+    config = conninfo_to_dict(dsn)
+    assert config.get('host') in {'127.0.0.1', 'localhost'} and config.get('dbname') == 'hooklight_suite_f4'
+    with psycopg.connect(dsn, row_factory=dict_row) as c:
+        c.read_only = True
+        return c.execute(sql).fetchall()
 
 
 FIXTURES = '''

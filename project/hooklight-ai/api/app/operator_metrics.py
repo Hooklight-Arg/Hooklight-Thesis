@@ -28,6 +28,24 @@ def sum_rates(items):
     return rates(*(sum(item[k] for item in items) for k in ('sent', 'opened', 'clicked')))
 
 
+def private_segments(rows):
+    """Apply report threshold and complementary suppression before API serialization."""
+    from .report_privacy import redact_area_results
+    original = {row['name']: row for row in rows}
+    projected = redact_area_results(dict(label=row['name'], sent_users=row.get('people', row['sent']), click_users=0)
+                                    for row in rows)
+    result = []
+    for row in projected:
+        reason = row.get('unavailable_reason')
+        if reason:
+            result.append(dict(name=row['label'], unavailable_reason=reason,
+                **{key: None for key in ('sent', 'opened', 'clicked', 'sent_percent', 'open_percent',
+                                         'click_percent', 'effectiveness_percent')}))
+        else:
+            result.append(original[row['label']])
+    return result
+
+
 def bounds(period='90', start=None, end=None, now=None):
     now = now or datetime.now(timezone.utc)
     for value in (start, end):
@@ -271,7 +289,7 @@ def load_dashboard(principal, *, scope='organization', organization_id=None, sit
             for r in diagnostics:
                 if r['kind'] == kind:
                     by_name[r['key']].append(r)
-            segments[kind] = [dict(name=k, **sum_rates(v)) for k, v in sorted(by_name.items())]
+            segments[kind] = private_segments([dict(name=k, people=sum(r['people'] for r in v), **sum_rates(v)) for k, v in sorted(by_name.items())])
         countries, browsers = defaultdict(int), defaultdict(int)
         for r in diagnostics:
             if r['kind'] == 'diagnostic':

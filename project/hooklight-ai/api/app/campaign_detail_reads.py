@@ -101,6 +101,10 @@ def detail(principal,cid, *, scoped_cursor=None, aggregates_only=False):
         metrics=load_metrics(cur,principal,cid) if not aggregates_only and status!='En preparación' else None
         report_available = bool(campaign['results_closed_at'] and campaign['tracking_status'] == 'closed'
                                 and campaign['start_date'] and campaign['end_date'])
+        from .results_window import production_results_pending
+        deadline=campaign['results_close_at'] or (campaign['end_date']+timedelta(hours=campaign.get('results_grace_hours',72)) if campaign['end_date'] else None)
+        if production_results_pending(campaign['end_date'],deadline,datetime.now(timezone.utc)):
+            report_available=False
         area_segments = load_area_results(cur, cid, principal.organization_id) if report_available and not aggregates_only else []
         from .platform_settings import settings as platform_settings
         global_policy=platform_settings()[0]

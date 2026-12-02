@@ -14,14 +14,14 @@ from pydantic import EmailStr, TypeAdapter, ValidationError
 from .administrative_notifications import open_local_administrative_transport
 from .authority_notification_templates import render
 from .campaign_scheduler import LOCAL_TIMEZONE
-from .runtime_config import is_local_safe_mode, is_local_live_test_mode, hooklight_mode
+from .runtime_config import is_local_safe_mode, is_local_live_test_mode, hooklight_mode, production_campaigns_enabled, live_campaign_mode
 
 logger=logging.getLogger(__name__)
 
 
 def enabled():
     safe=is_local_safe_mode() and runtime_value('HOOKLIGHT_EMAIL_TRANSPORT')=='mailpit'
-    live=(is_local_live_test_mode() and runtime_value('HOOKLIGHT_EMAIL_TRANSPORT')=='mailgun'
+    live=(live_campaign_mode()
           and os.getenv('HOOKLIGHT_AUTHORITY_MAILGUN_ENABLED','false')=='true')
     return (safe or live) and os.getenv('HOOKLIGHT_AUTHORITY_NOTIFICATIONS_ENABLED','true').lower()=='true'
 
@@ -36,7 +36,8 @@ def eligible_context(source):
         try:TypeAdapter(EmailStr).validate_python(source['authority_email'])
         except (ValidationError,TypeError):return 'invalid_administrative_email'
         return None
-    if source['execution_mode']!=hooklight_mode():return 'incompatible_execution_mode'
+    expected_mode='local_live_test' if production_campaigns_enabled() else hooklight_mode()
+    if source['execution_mode']!=expected_mode:return 'incompatible_execution_mode'
     if not source['authorization_confirmed'] or source['activation_status']!='authorized':return 'authorization_revoked'
     if source['status'] not in {'scheduled','running','completed'}:return 'campaign_not_active'
     if not source['accepts_aggregate_reporting'] or not source['anonymized_reporting']:return 'aggregate_report_not_authorized'
@@ -53,10 +54,11 @@ def permitted_transport(conn, source):
     if source.get('maintenance_kind'):
         return is_local_safe_mode() and runtime_value('HOOKLIGHT_EMAIL_TRANSPORT')=='mailpit'
     if is_local_safe_mode():return runtime_value('HOOKLIGHT_EMAIL_TRANSPORT')=='mailpit'
-    if not enabled() or not is_local_live_test_mode():return False
+    if not enabled() or not live_campaign_mode():return False
     from .campaign_execution import configuration
     try:configuration()
     except Exception:return False
+    if production_campaigns_enabled():return True
     return conn.execute('SELECT hooklight_local_address_authorized(%s) AS allowed',
                         (str(source['authority_email']).strip().lower(),)).fetchone()['allowed']
 
@@ -160,7 +162,7 @@ def process_one(reference_time=None):
         else:
             rendered=render(job['kind'],fields(source))
         pdf=results_pdf(source) if job['kind']=='results' else None
-        if is_local_live_test_mode() or mailpit_n8n_enabled():
+        if is_local_live_test_mode() or production_campaigns_enabled() or mailpit_n8n_enabled():
             from .administrative_notifications import connection
             from .n8n_orchestrator import _post_json
             with connection() as conn:
@@ -253,7 +255,7 @@ def capture_via_n8n_mailpit(payload:NotificationReference,x_hooklight_orchestrat
 
 def require_live_adapter(marker):
     if marker!='hooklight-local-orchestrator-v1':raise HTTPException(403)
-    if not enabled() or not is_local_live_test_mode():raise HTTPException(409,'Los avisos externos al responsable están cerrados.')
+    if not enabled() or not live_campaign_mode():raise HTTPException(409,'Los avisos externos al responsable están cerrados.')
 
 
 @router.post('/internal/n8n/authority-notifications/prepare',include_in_schema=False)

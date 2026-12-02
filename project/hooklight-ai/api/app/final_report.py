@@ -88,7 +88,8 @@ def load_campaign_final_report(campaign_id: str, principal: AuthPrincipal, *, pa
                            c.results_closed_at, c.tracking_status, c.execution_mode,
                            c.results_close_mode, c.results_close_reason,
                            (SELECT MAX(sent_at) FROM campaign_deliveries WHERE campaign_id=c.id),
-                           c.authorization_id::text, consent_record.data_retention_days, o.cuit
+                           c.authorization_id::text, consent_record.data_retention_days, o.cuit,
+                           COALESCE(c.results_close_at, c.end_date + c.results_grace_hours * interval '1 hour')
                     FROM campaigns c
                     JOIN organizations o ON o.id = c.organization_id
                     LEFT JOIN organization_authorizations consent_record
@@ -106,6 +107,9 @@ def load_campaign_final_report(campaign_id: str, principal: AuthPrincipal, *, pa
                 generated_at = cursor.fetchone()[0]
                 if campaign[6] is None or campaign[7] != 'closed':
                     raise FinalReportError("Los resultados siguen abiertos; el informe final aun no puede cerrarse.")
+                from .results_window import production_results_pending
+                if production_results_pending(campaign[4], campaign[15], generated_at):
+                    raise FinalReportError('El período de resultados sigue abierto; el informe final aún no está disponible.')
 
                 cursor.execute(
                     """
@@ -207,7 +211,10 @@ def _load_client_metrics(cursor, principal, campaign_id):
     areas = tuple(load_area_results(cursor, *scope))
     cursor.execute('''SELECT age_band,sent_users,click_users FROM anonymized_age_metrics
         WHERE campaign_id=%s AND organization_id=%s::uuid ORDER BY age_band''', scope)
-    ages = tuple(dict(label=label, sent_users=n, click_users=clicks) for label, n, clicks in cursor.fetchall())
+    from .report_privacy import redact_area_results
+    ages = tuple(redact_area_results(
+        dict(label=label, sent_users=n, click_users=clicks) for label, n, clicks in cursor.fetchall()
+    ))
     return score, areas, ages
 
 

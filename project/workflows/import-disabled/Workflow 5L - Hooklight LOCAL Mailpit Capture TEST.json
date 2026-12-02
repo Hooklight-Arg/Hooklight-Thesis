@@ -14,7 +14,7 @@
     {
       "parameters": {
         "method": "POST", "url": "http://hooklight-ai:8010/internal/local-email-capture", "sendHeaders": true,
-        "headerParameters": {"parameters": [{"name": "X-Hooklight-Local-Transport-Token", "value": "CONFIGURAR_TOKEN_LOCAL"}]},
+        "headerParameters": {"parameters": [{"name": "X-Hooklight-Local-Transport-Token", "value": "local-mailpit-test-only"}]},
         "sendBody": true, "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ delivery_id: $json.delivery_id, to_email: $json.email, subject: $json.subject, html_body: $json.html_body_ready, from_name: $json.sender_name, from_email: 'no-reply@local.hooklight.test' }) }}",
         "options": {}

@@ -6,7 +6,8 @@ from fastapi import APIRouter,Depends,HTTPException,Request
 from pydantic import BaseModel,ConfigDict,Field,SecretStr,model_validator
 from .platform_administration import admin,cursor
 from .platform_settings import settings
-from .runtime_config import is_local_environment,_is_temporary_https_url,mailgun_webhook_signing_key
+from .runtime_config import (is_local_environment,_is_temporary_https_url,mailgun_webhook_signing_key,
+    campaign_runtime_enabled,production_tracking_origin_ready)
 from .passwords import verify_password,hash_password_for_request
 from .rate_limit import rate_limit
 
@@ -53,12 +54,12 @@ class Update(BaseModel):
 def capabilities(c):
     local=is_local_environment()
     checks={
-      'tracking_https':_is_temporary_https_url(os.getenv('HOOKLIGHT_PUBLIC_BASE_URL','')),
+      'tracking_https':_is_temporary_https_url(os.getenv('HOOKLIGHT_PUBLIC_BASE_URL','')) if local else production_tracking_origin_ready(),
       'credencial_mailgun':bool(os.getenv('HOOKLIGHT_N8N_MAILGUN_CREDENTIAL_ID','').strip()),
       'firma_webhooks':len(mailgun_webhook_signing_key())>=16,
       'webhooks_preparados':os.getenv('HOOKLIGHT_LIVE_TEST_WEBHOOKS_READY')=='true',
       'destinatarios_autorizados':c.execute('SELECT EXISTS(SELECT 1 FROM local_test_email_authorizations WHERE active) AS yes').fetchone()['yes']}
-    return dict(local=local,mailgun_checks=checks,mailgun_ready=local and all(checks.values()),
+    return dict(local=local,mailgun_checks=checks,mailgun_ready=campaign_runtime_enabled() and all(checks.values()),
       groq_configured=bool(os.getenv('GROQ_API_KEY','').strip()),
       brave_configured=bool(os.getenv('BRAVE_SEARCH_API_KEY','').strip()),
       domain='mg.hooklight.org',domain_verification='managed_on_server',

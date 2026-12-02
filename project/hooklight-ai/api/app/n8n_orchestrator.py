@@ -7,7 +7,7 @@ import urllib.request
 from uuid import uuid4
 
 from .models import IntakeSubmissionRequest, IntakeSubmissionResponse
-from .runtime_config import auth_signing_secret, n8n_webhook_base_url
+from .runtime_config import auth_signing_secret, n8n_webhook_base_url, production_campaigns_enabled
 from .orchestration_security import issue_orchestration
 
 
@@ -33,6 +33,8 @@ def orchestrate_generation(campaign_id: str, authorization: str, *, email_id: st
                            revision_request: dict | None = None) -> dict[str, object]:
     if (email_id is None) != (revision_request is None):
         raise N8nOrchestrationError('La generación por correo requiere su comando de revisión completo.')
+    if production_campaigns_enabled() and email_id is None:
+        raise N8nOrchestrationError('La generación de producción requiere un correo y su conjunto autorizado versionado.')
     if email_id:
         from .campaign_revisions import RevisionGenerateInput
         from pydantic import ValidationError

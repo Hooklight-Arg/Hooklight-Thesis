@@ -17,7 +17,8 @@ from pydantic import EmailStr, Field, field_validator, model_validator
 from .administrative_notifications import connection
 from .domain_contracts import Contract
 from .rate_limit import rate_limit
-from .runtime_config import is_local_environment
+from .runtime_config import (is_local_environment, campaign_runtime_enabled,
+                             production_campaigns_enabled, production_tracking_origin_ready)
 
 def retention_days():
     value=int(os.getenv('HOOKLIGHT_DRAFT_RETENTION_DAYS','14'))
@@ -117,13 +118,19 @@ def identity_key(value):
 
 
 def require_local():
-    if not is_local_environment():raise HTTPException(404)
+    if not campaign_runtime_enabled():raise HTTPException(404)
 
 
 def require_same_origin(request: Request):
     # Cookies are HttpOnly + SameSite=strict; reject cross-origin writes as well.
     origin=request.headers.get('origin')
-    if origin and origin.rstrip('/')!=str(request.base_url).rstrip('/'):
+    expected=str(request.base_url).rstrip('/')
+    if production_campaigns_enabled():
+        # Caddy terminates TLS; Uvicorn intentionally ignores proxy headers.
+        # Trust the configured, validated origin rather than client-supplied headers.
+        if not production_tracking_origin_ready():raise HTTPException(403)
+        expected=os.environ['HOOKLIGHT_PUBLIC_BASE_URL'].strip().rstrip('/')
+    if origin and origin.rstrip('/')!=expected:
         raise HTTPException(403,'Abra el formulario desde el mismo servidor.')
 
 

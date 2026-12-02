@@ -91,6 +91,7 @@ def _report_cursor(principal, organization_id, client_id, *, read_only):
 def _campaign(cursor, owner, campaign_id):
     row = cursor.execute("""SELECT c.id, c.name, o.name AS organization, c.start_date, c.end_date,
         c.results_closed_at, c.tracking_status, c.status, c.anonymized_at, c.difficulty,
+        COALESCE(c.results_close_at,c.end_date+c.results_grace_hours*interval '1 hour') AS collection_deadline,
         EXISTS (
           SELECT 1 FROM organization_authorizations a
           JOIN intake_submissions i ON (i.organization_id,i.id)=(a.organization_id,a.id)
@@ -110,6 +111,9 @@ def _campaign(cursor, owner, campaign_id):
 
 
 def _availability(campaign):
+    from .results_window import production_results_pending
+    if production_results_pending(campaign['end_date'],campaign.get('collection_deadline'),datetime.now(timezone.utc)):
+        return {'visible': False, 'enabled': False}
     if (campaign['status'] != 'completed' or campaign['tracking_status'] != 'closed'
             or not all(campaign[key] for key in ('results_closed_at', 'start_date', 'end_date'))):
         return {'visible': False, 'enabled': False}

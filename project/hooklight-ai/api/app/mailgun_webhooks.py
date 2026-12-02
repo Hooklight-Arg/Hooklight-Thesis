@@ -6,7 +6,7 @@ import time
 from datetime import datetime, timezone
 from uuid import UUID
 
-from .runtime_config import is_local_live_test_mode, mailgun_webhook_signing_key, live_test_allowlist
+from .runtime_config import live_campaign_mode, mailgun_webhook_signing_key, live_test_allowlist
 
 
 class MailgunWebhookError(RuntimeError):
@@ -16,7 +16,7 @@ class MailgunWebhookError(RuntimeError):
 
 
 def process_mailgun_webhook(payload: dict[str, object], *, now: int | None = None) -> dict[str, object]:
-    if not is_local_live_test_mode():
+    if not live_campaign_mode():
         raise MailgunWebhookError("El webhook Mailgun esta deshabilitado fuera de local_live_test.", status_code=404)
 
     signature_block = payload.get("signature")

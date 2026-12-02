@@ -14,14 +14,14 @@ from .models import (
     IntakeSubmissionResponse,
 )
 from .pdf_documents import build_authorization_receipt
-from .runtime_config import is_local_environment
+from .runtime_config import is_local_environment, campaign_runtime_enabled
 from .local_intake_repository import LocalIntakePersistenceError, persist_local_intake
 from .n8n_orchestrator import N8nOrchestrationError, orchestrate_intake
 
 
 def submit_intake(payload: IntakeSubmissionRequest, consent_token: str | None = None,
                   invitation_token: str | None = None) -> IntakeSubmissionResponse:
-    if is_local_environment():
+    if campaign_runtime_enabled():
         from .institutional_requests import receive_request
         from .operator_repository import OperatorRepositoryError
         try:
@@ -38,7 +38,7 @@ def submit_intake(payload: IntakeSubmissionRequest, consent_token: str | None = 
                 import logging
                 logging.getLogger(__name__).exception('No se completó la notificación administrativa de la solicitud %s.',identity)
         return IntakeSubmissionResponse(accepted=True,submission_id=identity,
-            message='Solicitud LOCAL recibida para revisión humana. No se creó organización, campaña ni envío.',
+            message='Solicitud recibida para revisión humana. No se creó organización, campaña ni envío.',
             receipt_pdf_base64=base64.b64encode(result['receipt']).decode('ascii'))
 
     if consent_token or invitation_token:
@@ -93,7 +93,7 @@ def persist_orchestrated_local_intake(payload: IntakeSubmissionRequest) -> Intak
 
 
 def submit_approval(payload: ApprovalConfirmationRequest) -> ApprovalConfirmationResponse:
-    if is_local_environment():
+    if campaign_runtime_enabled():
         raise HTTPException(
             status_code=409,
             detail="Las decisiones LOCAL se registran desde el panel Operator con una sesion autorizada.",

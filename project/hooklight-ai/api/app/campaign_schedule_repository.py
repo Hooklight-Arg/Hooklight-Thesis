@@ -377,11 +377,21 @@ def sync_authority_notification_jobs(reference_time):
         for source in sources:
             if eligible_context(source) is None and not source['pending_execution'] and source['last_sent_at'] and not source['results_closed_at']:
                 closed=source['last_sent_at']+timedelta(hours=source['results_grace_hours'])
+                from .runtime_config import production_campaigns_enabled
+                from .results_window import production_collection_deadline
+                if production_campaigns_enabled():
+                    closed=production_collection_deadline(source['end_date'],closed)
+                    if closed is None:
+                        continue
                 if reference_time>=closed:
                     # Close this enrolled, terminal campaign only. Never claim a delivery.
                     current=conn.execute('SELECT status FROM campaigns WHERE id=%s AND organization_id=%s FOR UPDATE',(source['campaign_id'],source['organization_id'])).fetchone()
                     fresh=authority_context(conn,source['campaign_id'],source['authorization_id'])
                     if fresh and not fresh['pending_execution'] and not fresh['results_closed_at'] and fresh['last_sent_at']==source['last_sent_at']:
+                        if production_campaigns_enabled():
+                            closed=production_collection_deadline(fresh['end_date'],closed)
+                            if closed is None or reference_time<closed:
+                                continue
                         conn.execute(f"UPDATE campaigns SET status='completed',is_active=false,tracking_status='closed',results_close_at=%s,results_closed_at=%s,results_close_mode='automatic',completed_at=COALESCE(completed_at,%s) WHERE id=%s AND organization_id=%s AND {_ACTIVE_ORGANIZATION.format(organization_id='campaigns.organization_id')}",(closed,closed,reference_time,source['campaign_id'],source['organization_id']))
                         conn.execute('''INSERT INTO campaign_schedule_transitions(id,organization_id,campaign_id,previous_status,current_status,reason,occurred_at)
                          VALUES(%s,%s,%s,%s,'completed','automatic_after_results_window',%s)''',(uuid4(),source['organization_id'],source['campaign_id'],current['status'],reference_time))

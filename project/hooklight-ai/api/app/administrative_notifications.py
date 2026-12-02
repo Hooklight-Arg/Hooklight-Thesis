@@ -8,7 +8,7 @@ import os
 from fastapi import APIRouter,Header,HTTPException
 from pydantic import Field
 from .domain_contracts import Contract
-from .runtime_config import is_local_environment,hooklight_mode
+from .runtime_config import is_local_environment,hooklight_mode,campaign_runtime_enabled,live_campaign_mode,production_campaigns_enabled
 from .orchestration_security import require_orchestration,issue_orchestration
 
 
@@ -30,7 +30,7 @@ def connection():
 
 
 def enabled():
-    return is_local_environment() and runtime_value('HOOKLIGHT_ADMIN_NOTIFICATION_EMAIL_ENABLED','false')=='true'
+    return campaign_runtime_enabled() and runtime_value('HOOKLIGHT_ADMIN_NOTIFICATION_EMAIL_ENABLED','false')=='true'
 
 
 @contextmanager
@@ -53,8 +53,8 @@ def _permitted(conn,row):
     active=conn.execute('''SELECT EXISTS(SELECT 1 FROM app_users u WHERE u.id=%s AND hooklight_platform_role(u.id)='platform_admin' AND lower(u.email)=%s) AS allowed''',
         (row['recipient_user_id'],row['recipient_email'])).fetchone()['allowed']
     if not active:return False,'admin_revoked'
-    if hooklight_mode()=='local_live_test':
-        if not conn.execute('SELECT hooklight_local_address_authorized(%s) AS allowed',(row['recipient_email'],)).fetchone()['allowed']:
+    if live_campaign_mode():
+        if not production_campaigns_enabled() and not conn.execute('SELECT hooklight_local_address_authorized(%s) AS allowed',(row['recipient_email'],)).fetchone()['allowed']:
             return False,'recipient_not_authorized_local'
         from .campaign_execution import configuration
         try:configuration()
@@ -66,10 +66,10 @@ def _permitted(conn,row):
 def message(row):
     title='Nueva solicitud recibida'
     name=escape(row['organization_name'])
-    link='http://127.0.0.1:8010/operator/#/requests/'+str(row['request_id'])
+    link=os.getenv('HOOKLIGHT_OPERATOR_REDIRECT_URI','http://127.0.0.1:8010/operator/').rstrip('/')+'/#/requests/'+str(row['request_id'])
     return {'to_email':row['recipient_email'],'subject':title+' · '+' '.join(row['organization_name'].split())[:180],
         'sender_name':'Hooklight · Administración','sender_email':'no-reply@mg.hooklight.org',
-        'html_body':f'<h1>{title}</h1><p>Organización: {name}</p><p>La solicitud espera revisión institucional.</p><p><a href="{link}">Revisar solicitud en el Panel Operativo LOCAL</a></p><p>Notificación administrativa. No es un correo de campaña ni autoriza envíos.</p>'}
+        'html_body':f'<h1>{title}</h1><p>Organización: {name}</p><p>La solicitud espera revisión institucional.</p><p><a href="{escape(link,quote=True)}">Revisar solicitud en el panel operativo</a></p><p>Notificación administrativa. No es un correo de campaña ni autoriza envíos.</p>'}
 
 
 def complete(identity,accepted,provider_message_id=None):
@@ -141,7 +141,7 @@ def dispatch_new_request_notifications(request_id):
 
 
 def prepare(identity):
-    if not enabled() or hooklight_mode()!='local_live_test':raise HTTPException(409,'Las notificaciones administrativas reales están cerradas.')
+    if not enabled() or not live_campaign_mode():raise HTTPException(409,'Las notificaciones administrativas reales están cerradas.')
     with connection() as conn:
         row=conn.execute('''SELECT e.*,n.request_id,i.payload->>'organization_name' AS organization_name
           FROM administrative_email_notifications e JOIN operator_notifications n ON n.id=e.notification_id
@@ -165,7 +165,7 @@ router=APIRouter()
 @router.post('/internal/n8n/admin-notifications/prepare',include_in_schema=False)
 def prepare_notification(payload:NotificationReference,x_hooklight_orchestration:str|None=Header(default=None),
         x_hooklight_orchestrated_by:str|None=Header(default=None),x_hooklight_mailgun_credential_id:str|None=Header(default=None)):
-    if not is_local_environment() or x_hooklight_orchestrated_by!='hooklight-local-orchestrator-v1':raise HTTPException(403)
+    if not campaign_runtime_enabled() or x_hooklight_orchestrated_by!='hooklight-local-orchestrator-v1':raise HTTPException(403)
     require_orchestration(x_hooklight_orchestration,'hooklight-admin-notification',str(payload.notification_email_id))
     if x_hooklight_mailgun_credential_id!=os.getenv('HOOKLIGHT_N8N_MAILGUN_CREDENTIAL_ID'):raise HTTPException(409,'Credencial incompatible.')
     return prepare(payload.notification_email_id)
@@ -173,7 +173,7 @@ def prepare_notification(payload:NotificationReference,x_hooklight_orchestration
 
 @router.post('/internal/n8n/admin-notifications/complete',include_in_schema=False)
 def complete_notification(payload:NotificationCompletion,x_hooklight_orchestration:str|None=Header(default=None),x_hooklight_orchestrated_by:str|None=Header(default=None)):
-    if not is_local_environment() or x_hooklight_orchestrated_by!='hooklight-local-orchestrator-v1':raise HTTPException(403)
+    if not campaign_runtime_enabled() or x_hooklight_orchestrated_by!='hooklight-local-orchestrator-v1':raise HTTPException(403)
     require_orchestration(x_hooklight_orchestration,'hooklight-admin-notification-complete',str(payload.notification_email_id))
     with connection() as conn:
         row=conn.execute('SELECT prepared_at FROM administrative_email_notifications WHERE id=%s',(payload.notification_email_id,)).fetchone()

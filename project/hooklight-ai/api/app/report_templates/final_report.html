@@ -147,11 +147,11 @@
       <b>¿Necesitás el detalle de alguien en particular?</b>
       <p>Escribinos a {{ request_contact.name }}{% if request_contact.email %} (<a href="mailto:{{ request_contact.email }}">{{ request_contact.email }}</a>){% elif request_contact.phone %} por el {{ request_contact.phone }}{% else %} por tu canal habitual{% endif %} contando el motivo y qué personas, correos o áreas querés consultar. Si corresponde, te enviamos un informe individual para acompañarlas.</p>
     </div>
-    {% set continuation_email = (partner_brand.support_email or offer.support_email) if partner_brand else contact.email %}
-    <div class="cta"><div class="ct"><b>Coordinemos la continuidad</b><p>Escribinos para acordar el próximo paso y quién lo coordinará.</p><p class="contact"><a href="mailto:{{ continuation_email }}">{{ continuation_email }}</a>{% if not partner_brand %} · <a href="{{ contact.web }}">{{ contact.web_label }}</a>{% endif %}</p></div><div class="actions"><a class="btn" href="mailto:{{ continuation_email }}">Acordar el próximo paso</a></div></div>
+    {% set continuation_email = partner_brand.support_email if partner_brand else contact.email %}
 
   </div>
     {% if not partner_brand %}<section class="pad product-offer" id="productos">
+      <div class="cta"><div class="ct"><b>Coordinemos la continuidad</b><p>Escribinos para acordar el próximo paso y quién lo coordinará.</p><p class="contact"><a href="mailto:{{ continuation_email }}">{{ continuation_email }}</a> · <a href="{{ contact.web }}">{{ contact.web_label }}</a></p></div><div class="actions"><a class="btn" href="mailto:{{ continuation_email }}">Acordar el próximo paso</a></div></div>
       <h2 class="block">Explorá nuestros productos</h2>
       <p class="offer-lead">Lo que medimos hoy es el punto de partida. Cada uno de estos suma una capa más de protección: mirá cuál acompaña mejor el próximo paso de tu equipo.</p>
       {% include 'product_offer_cards.html' %}
@@ -162,6 +162,7 @@
     </section>{% endif %}
   {% if partner_brand %}
   <section class="pad product-offer partner-product-offer" id="productos">
+    <div class="cta"><div class="ct"><b>Coordinemos la continuidad</b><p>Contactá a {{ partner_brand.legal_name }} para acordar el próximo paso y quién lo coordinará.</p>{% if continuation_email %}<p class="contact"><a href="mailto:{{ continuation_email }}">{{ continuation_email }}</a></p>{% else %}<p>Usá tu canal habitual con {{ partner_brand.legal_name }}.</p>{% endif %}</div>{% if continuation_email %}<div class="actions"><a class="btn" href="mailto:{{ continuation_email }}">Acordar el próximo paso</a></div>{% endif %}</div>
     <h2 class="block">Más productos de Hooklight</h2>
     <p class="offer-lead">Esta simulación mostró dónde está hoy el riesgo. Estos tres productos ayudan a bajarlo y a sostener el hábito en el tiempo — {{ offer.partner_name }} los coordina, Hooklight los opera.</p>
     {% include 'product_offer_cards.html' %}

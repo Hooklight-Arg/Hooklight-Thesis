@@ -86,9 +86,32 @@ def variable(name, label, sql):
             'hide': 0, 'skipUrlSync': False, 'sort': 0}
 
 
-def grouped(dimension, label, source='flags', extra=''):
+def grouped(dimension, label, source='flags', extra='', privacy=False):
     # Identity includes campaign: totals never collapse repeated participation across campaigns.
     key = "CASE WHEN nullif(recipient_key,'') IS NOT NULL THEN ROW(campaign_id,recipient_key) END"
+    if privacy:
+        protected = "people<5 OR (hidden_groups=1 AND visible_rank=1)"
+        return COHORT + f''', demographic_groups AS (
+ SELECT {dimension} AS label,recipient_type,
+ count(DISTINCT {key}) AS n,
+ count(DISTINCT {key}) FILTER(WHERE opened) AS opened,
+ count(DISTINCT {key}) FILTER(WHERE clicked) AS clicked,
+ count(DISTINCT nullif(recipient_key,'')) AS people
+ FROM {source} GROUP BY {dimension},recipient_type
+), demographic_ranked AS (
+ SELECT *,count(*) FILTER(WHERE people<5) OVER() AS hidden_groups,
+ row_number() OVER(ORDER BY CASE WHEN people>=5 THEN 0 ELSE 1 END,people,label) AS visible_rank
+ FROM demographic_groups
+)
+SELECT label AS "{label}",{TYPE} AS "Población",
+ CASE WHEN {protected} THEN NULL ELSE n END AS "Con envío",
+ CASE WHEN {protected} THEN NULL ELSE opened END AS "Con apertura",
+ CASE WHEN {protected} THEN NULL ELSE clicked END AS "Con clic",
+ CASE WHEN {protected} THEN NULL ELSE round(clicked*100.0/nullif(n,0),2) END AS "Tasa de clic (%)",
+ CASE WHEN people<5 THEN 'Sin datos · menos de 5 personas'
+ WHEN hidden_groups=1 AND visible_rank=1 THEN 'Sin datos · para proteger otro grupo'
+ ELSE 'Disponible' END AS "Muestra"
+FROM demographic_ranked ORDER BY 1,2'''
     return COHORT + f'''
 SELECT {dimension} AS "{label}", {TYPE} AS "Población",
  count(DISTINCT {key}) AS "Con envío",
@@ -184,11 +207,11 @@ LEFT JOIN current_totals c USING(recipient_type) LEFT JOIN prior_totals p USING(
                         description=SCOPE + ' Cada fila agrupa por día local de envío. Un destinatario puede aparecer en más de un día; no sumar destinatarios entre días.'))
     comparison = ranking.rsplit('ORDER BY', 1)[0] + 'ORDER BY c.name,recipient_type'
     panels.append(panel(34, 'Comparación entre campañas · final / provisional', comparison, 0, 41, 24, 10))
-    panels.append(panel(11, 'Resultados por departamento · con denominador', grouped('department', 'Departamento'), 0, 51, 12, 10))
+    panels.append(panel(11, 'Resultados por departamento · con denominador', grouped('department', 'Departamento', privacy=True), 0, 51, 12, 10))
     age = grouped('age_band', 'Rango de edad', source="(SELECT * FROM flags WHERE recipient_type='individual') individuals",
-                  extra=f", CASE WHEN count(DISTINCT CASE WHEN nullif(recipient_key,'') IS NOT NULL THEN ROW(campaign_id,recipient_key) END)>=5 THEN 'Muestra descriptiva' ELSE 'Muestra insuficiente (<5)' END AS \"Muestra\"")
+                  privacy=True)
     panels.append(panel(22, 'Resultados por rango de edad · individuales', age, 12, 51, 12, 10,
-                        description=SCOPE + ' Excluye casillas compartidas. Conteos descriptivos; no interpretar comparaciones con menos de cinco participaciones.'))
+                        description=SCOPE + ' Excluye casillas compartidas. Se ocultan conteos y tasas de grupos con menos de cinco personas y otro grupo cuando evita reconstruirlos por resta.'))
 
     panels.append(row(101, 'Toda la campaña · índice del informe y tiempo de reacción', 61))
     risk = COHORT + f''', risk_by_campaign AS ({RISK})

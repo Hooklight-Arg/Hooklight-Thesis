@@ -16,11 +16,11 @@ from .campaign_creation import AUTHORIZATIONS, CampaignCreateInput, create_conte
 from .campaign_emails import _campaign, human_text
 from .domain_contracts import Contract
 from .operator_repository import OperatorRepositoryError, _audit, _organization_cursor
-from .runtime_config import is_local_environment
+from .runtime_config import campaign_runtime_enabled
 
 
 def enabled():
-    return is_local_environment() and os.getenv('HOOKLIGHT_AUTO_CAMPAIGN_DRAFTS_ENABLED','false').lower()=='true'
+    return campaign_runtime_enabled() and os.getenv('HOOKLIGHT_AUTO_CAMPAIGN_DRAFTS_ENABLED','false').lower()=='true'
 
 
 def ensure_draft(cursor, principal, authorization_id):

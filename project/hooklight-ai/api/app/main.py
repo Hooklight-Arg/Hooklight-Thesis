@@ -1395,7 +1395,14 @@ def operator_revision(campaign_id: str, email_id: UUID, revision_id: UUID,
 @app.post('/v1/operator/campaigns/{campaign_id}/emails/{email_id}/revisions/generate',status_code=201,
           dependencies=[Depends(limit_email_revision)])
 def operator_generate_revision(campaign_id: str, email_id: UUID, payload: RevisionGenerateInput,
-                               principal: AuthPrincipal = Depends(require_operator_manage_access)):
+                               principal: AuthPrincipal = Depends(require_operator_manage_access),
+                               authorization: str | None = Header(default=None)):
+    from .runtime_config import production_campaigns_enabled
+    if production_campaigns_enabled():
+        if not authorization:
+            raise HTTPException(401, 'Autorización ausente.')
+        return _operator_result(lambda: orchestrate_generation(campaign_id, authorization,
+            email_id=str(email_id), revision_request=payload.model_dump(mode='json')))
     return _operator_result(lambda: append_email_revision(principal,campaign_id,email_id,payload))
 
 
@@ -1612,6 +1619,9 @@ def n8n_operator_generate_drafts(
     x_hooklight_orchestrated_by: str | None = Header(default=None),
     principal: AuthPrincipal = Depends(require_operator_manage_access),
 ):
+    from .runtime_config import production_campaigns_enabled
+    if production_campaigns_enabled():
+        raise HTTPException(404, 'La generación de producción requiere el correo y conjunto versionados.')
     require_orchestration(x_hooklight_orchestration, "hooklight-local-generate", campaign_id, authorization or "")
     try:
         require_n8n_marker(x_hooklight_orchestrated_by)

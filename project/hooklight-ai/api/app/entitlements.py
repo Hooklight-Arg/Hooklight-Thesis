@@ -814,6 +814,9 @@ def prevent_legacy_guard_write(principal):
 
 def route_product(path,method):
     """Business product boundaries, including aliases; tracking/auth remain open."""
+    # Platform recipient permissions are administration, not a purchased tenant
+    # simulation. The owning route still requires a human platform administrator.
+    if path == '/v1/operator/local/authorized-tests': return None
     if path.startswith('/v1/administration/') or path.startswith('/v1/entitlements/') or path.startswith('/v1/auth/'): return None
     if method=='DELETE' or path.endswith(('/deactivate','/finish','/close-results')): return None
     if path.startswith('/v1/academy/'): return 'academy'
@@ -822,7 +825,7 @@ def route_product(path,method):
     if ('/metrics' in path or '/report' in path or path.endswith('/final-report')) and path.startswith('/v1/'): return 'metrics'
     if method not in {'GET','HEAD','OPTIONS'} and (
         path.startswith('/campaigns/') or path.startswith('/v1/campaigns/') or
-        (path.startswith('/v1/operator/') and any(s in path for s in ('/campaigns','/drafts/','/systems/','/live-tests','/local-tests','/local/authorized-tests')))):
+        (path.startswith('/v1/operator/') and any(s in path for s in ('/campaigns','/drafts/','/systems/','/live-tests','/local-tests')))):
         return 'simulation'
     return None
 
