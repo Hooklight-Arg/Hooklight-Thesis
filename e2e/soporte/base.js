@@ -3,7 +3,7 @@ const { execFileSync } = require('node:child_process');
 const path = require('node:path');
 const { raizRepo } = require('./entorno');
 
-const psql = path.join(raizRepo, 'datos-locales/qa-nativo/postgresql/bin/psql.exe');
+const psql = process.env.HOOKLIGHT_QA_DOCKER === '1' ? 'psql' : path.join(raizRepo, 'datos-locales/qa-nativo/postgresql/bin/psql.exe');
 
 function consultar(sql, params = []) {
   // Parámetros como variables de psql (:'p1', :'p2'...) para no interpolar valores en el SQL.

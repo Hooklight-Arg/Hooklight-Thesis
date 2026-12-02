@@ -92,7 +92,7 @@ test.describe.serial('J6 · Partner: alta y atribución', () => {
     s.codigo = comercial.datos.referral_code || comercial.datos.code || (JSON.stringify(comercial.datos).match(/HL-[A-F0-9]{20}/i) || [])[0];
     expect(s.codigo, 'el Partner tiene código de referido').toMatch(/^HL-[A-F0-9]{20}$/i);
     await page.goto(`${URLS.api}/partner/#/referrals`);
-    await page.waitForLoadState('networkidle').catch(() => {});
+    await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => {});
     await expect(page.getByLabel('Código de referido')).toHaveValue(s.codigo);
     await expect(page.getByLabel('Link de referido')).toHaveValue(`http://127.0.0.1:8765/?ref=${s.codigo}`);
     await revisarPantalla(page, testInfo, { nombre: 'Referidos del Partner', consola });

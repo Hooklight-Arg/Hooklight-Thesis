@@ -1,5 +1,21 @@
 # Pruebas E2E de Hooklight
 
+## Entorno autorizado actual: Docker
+
+Todas las pruebas nuevas se ejecutan en `docker compose -p hooklight-pruebas`, con base, volumen y red propios. El camino reproducible para evaluadores es:
+
+```powershell
+pwsh -NoProfile -File e2e/instalar-evaluador.ps1
+```
+
+La guía de acceso y pruebas está en [Guía de evaluadores](../docs/GUIA_EVALUADORES.md). No se necesita una `.env` privada ni archivos de otra instalación: las migraciones 116, la configuración ficticia y el generador de cuentas están versionados. Los secretos y cuentas generados quedan en `outputs/`, fuera de Git. El correo de este kit solo llega a Mailpit.
+
+La Pasada #1 se conserva en `outputs/qa/pasada-1-e2e`; las correcciones tienen carpetas separadas. **No usar `pasada-1` ni borrar su contenido**, que es la línea base de la Parte C. No usar `--remove-orphans`, `compose down` ni comandos `prune`.
+
+## Referencia histórica del entorno nativo
+
+Los comandos siguientes documentan el entorno anterior. No son el camino autorizado para iniciar pruebas nuevas en esta entrega.
+
 Recorren los flujos completos de usuario contra un Hooklight **real y nativo** (sin Docker):
 navegador (Edge) + API FastAPI + PostgreSQL + Mailpit (+ Grafana y n8n si están disponibles).
 No usan respuestas simuladas: cada paso pega en la API y la base de verdad, y los correos se leen de Mailpit.

@@ -8,7 +8,9 @@ async function json(url, opciones) {
 }
 
 async function buscar(consulta) {
-  const datos = await json(`${URLS.mailpit}/api/v1/search?query=${encodeURIComponent(consulta)}&limit=200`);
+  const datos = await json(consulta.trim()
+    ? `${URLS.mailpit}/api/v1/search?query=${encodeURIComponent(consulta)}&limit=200`
+    : `${URLS.mailpit}/api/v1/messages?limit=200`);
   return datos.messages || [];
 }
 

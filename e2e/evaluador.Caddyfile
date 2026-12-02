@@ -1,0 +1,9 @@
+:8080 {
+  @api path /v1/* /operator /operator/* /partner /partner/* /intake/* /auth/* /track/* /learning/* /static/* /health /health/ready
+  handle @api {
+    reverse_proxy 127.0.0.1:8010
+  }
+  handle {
+    reverse_proxy 127.0.0.1:8765
+  }
+}

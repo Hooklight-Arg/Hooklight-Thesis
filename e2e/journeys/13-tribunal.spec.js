@@ -41,7 +41,7 @@ const hoy = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
 const sumarDias = (d, n) => new Date(Date.parse(d) + n * 86400_000).toISOString().slice(0, 10);
 const feriados = new Set(JSON.stringify(require(path.join(entorno().producto, 'project/hooklight-ai/api/app/campaign_holidays_ar.json'))).match(/\d{4}-\d{2}-\d{2}/g) || []);
 function habilDesde(d, n) { let f = sumarDias(d, n); while ([0, 6].includes(new Date(`${f}T12:00:00Z`).getUTCDay()) || feriados.has(f)) f = sumarDias(f, 1); return f; }
-const salida = path.resolve(raizRepo, 'outputs/qa/devolucion-tribunal');
+const salida = path.resolve(raizRepo, 'outputs/qa', process.env.QA_PASADA || 'local', 'tribunal');
 const s = { declaraciones: [], obtenido: {} };
 const guardar = () => { fs.mkdirSync(salida, { recursive: true }); fs.writeFileSync(path.join(salida, 'parte-a-resultados.json'), JSON.stringify(s, null, 2)); };
 
@@ -103,6 +103,18 @@ test.describe.serial('J13 · Devolución del tribunal · Parte A (C2)', () => {
           SELECT hooklight_change_local_test_authorization(:'p1'::uuid, :'p2', true, COALESCE((SELECT version FROM local_test_email_authorizations WHERE email=:'p2'),0), gen_random_uuid(),
             encode(sha256(convert_to(:'p2','UTF8')),'hex'), 'Padrón de verificación del tribunal (J13)', 'local'); COMMIT;`, [actor, email]);
         s.declaraciones.push('Autorización LOCAL de las 11 direcciones .example: como la pantalla responde 403 (hallazgo), se llamó en la base E2E a la misma función del producto (hooklight_change_local_test_authorization) con la identidad del Administrador.');
+      }
+      // Si la pantalla ya funciona, autorizar también las otras diez casillas.
+      if (put.status() === 200) {
+        const admin = await tokenPanel('administrador', 'global');
+        const registro = (await api('/v1/operator/local/authorized-tests', { token: admin })).datos.items;
+        for (const email of correos.slice(1)) {
+          const vigente = registro.find(r => r.email === email);
+          if (vigente?.active) continue;
+          const autorizado = await api('/v1/operator/local/authorized-tests', { metodo: 'PUT', token: admin,
+            cuerpo: { email, active: true, expected_version: vigente?.version || 0, idempotency_key: randomUUID(), notes: 'Padrón ficticio del tribunal (J13)' } });
+          expect(autorizado.status, JSON.stringify(autorizado.datos)).toBe(200);
+        }
       }
       await ctx.close();
       const cuerpo = { submission_key: randomUUID(), organization_name: 'Distribuidora Cordillera S.A.', organization_sector: 'Retail',
@@ -196,7 +208,7 @@ test.describe.serial('J13 · Devolución del tribunal · Parte A (C2)', () => {
     const ctx = await browser.newContext(); const page = await ctx.newPage();
     await ingresarPanel(page, 'gestor');
     await page.goto(`${URLS.panel}#/campaigns/${s.cid}`);
-    await page.waitForLoadState('networkidle').catch(() => {}); await page.waitForTimeout(1500);
+    await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => {}); await page.waitForTimeout(1500);
     const botones = await page.getByRole('button', { name: /^Aprobar/ }).count();
     await testInfo.attach('gerente-sin-boton-aprobar.png', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
     s.obtenido.botonAprobarGerente = botones;
@@ -358,7 +370,7 @@ test.describe.serial('J13 · Devolución del tribunal · Parte A (C2)', () => {
 
   test('7 · informe final: no se emite antes de la gracia (72 h); al vencer, el cierre automático lo habilita; pantalla, API y PDF coinciden', async ({ browser }, testInfo) => {
     const t = await tokenOrg('administrador');
-    const python = path.join(raizRepo, 'project/hooklight-ai/api/.venv/Scripts/python.exe');
+    const python = process.env.HOOKLIGHT_QA_PYTHON || path.join(raizRepo, 'project/hooklight-ai/api/.venv/Scripts/python.exe');
     const cierre = referencia => JSON.parse(execFileSync(python, [path.join(raizRepo, 'e2e/entorno/cierre_con_reloj.py'), entorno().producto, s.cid, referencia], { encoding: 'utf8' }).trim().split(/\r?\n/).pop());
     const informe = () => api(`/v1/campaigns/${s.cid}/final-report`, { metodo: 'POST', token: t });
     const antes = await informe();
@@ -387,12 +399,12 @@ test.describe.serial('J13 · Devolución del tribunal · Parte A (C2)', () => {
     const ctx = await browser.newContext(); const page = await ctx.newPage(); const consola = vigilarConsola(page);
     await ingresarPanel(page, 'administrador');
     await page.goto(`${URLS.panel}#/campaigns/${s.cid}`);
-    await page.waitForLoadState('networkidle').catch(() => {}); await page.waitForTimeout(2500);
+    await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => {}); await page.waitForTimeout(2500);
     await testInfo.attach('pantalla-resumen.png', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
     const pestana = page.getByRole('tab', { name: /Resultados e informe/ }).or(page.getByRole('button', { name: /Resultados e informe/ })).or(page.getByRole('link', { name: /Resultados e informe/ })).first();
-    if (!(await pestana.isVisible().catch(() => false))) { await page.reload(); await page.waitForLoadState('networkidle').catch(() => {}); }
+    if (!(await pestana.isVisible().catch(() => false))) { await page.reload(); await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => {}); }
     await pestana.click({ timeout: 30_000 });
-    await page.waitForLoadState('networkidle').catch(() => {}); await page.waitForTimeout(2500);
+    await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => {}); await page.waitForTimeout(2500);
     s.obtenido.pantalla = (await page.locator('main').first().innerText()).replace(/\s+/g, ' ').slice(0, 4000);
     fs.writeFileSync(path.join(salida, 'pantalla-resultados.txt'), s.obtenido.pantalla);
     const captura = await page.screenshot({ fullPage: true });
@@ -441,8 +453,8 @@ test.describe.serial('J13 · Devolución del tribunal · Parte A (C2)', () => {
   test('8 · (Parte B · C3) el responsable del cliente recibe el informe; nadie de otra organización accede', async ({}, testInfo) => {
     // No hay ingreso de cliente para ver resultados: el responsable institucional los recibe por correo con el PDF
     // (aviso «resultados» del producto). Se corre el ciclo de avisos con reloj de QA: cierre + 1 min.
-    const python = path.join(raizRepo, 'project/hooklight-ai/api/.venv/Scripts/python.exe');
-    const referencia = new Date(Date.parse(s.obtenido.cierre.closed_at.replace(' ', 'T').replace(/-03$/, '-03:00')) + 60_000).toISOString();
+    const python = process.env.HOOKLIGHT_QA_PYTHON || path.join(raizRepo, 'project/hooklight-ai/api/.venv/Scripts/python.exe');
+    const referencia = new Date(Date.parse(s.obtenido.cierre.closed_at.replace(' ', 'T').replace(/([+-]\d{2})$/, '$1:00')) + 60_000).toISOString();
     const salidaAvisos = execFileSync(python, [path.join(raizRepo, 'e2e/entorno/avisos_con_reloj.py'), entorno().producto, referencia, '10'],
       { encoding: 'utf8', env: { ...process.env, PYTHONIOENCODING: 'utf-8' } }).trim().split(/\r?\n/).pop();
     s.obtenido.avisosResultados = JSON.parse(salidaAvisos);

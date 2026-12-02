@@ -39,6 +39,6 @@ module.exports = defineConfig({
   projects: [
     { name: 'journeys', testDir: './journeys' },
     // Los barridos corren después de los recorridos (revisan también los correos que estos generaron).
-    { name: 'barridos', testDir: './barridos', dependencies: ['journeys'] },
+    { name: 'barridos', testDir: './barridos' },
   ],
 });

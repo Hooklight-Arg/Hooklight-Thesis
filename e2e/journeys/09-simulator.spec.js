@@ -29,6 +29,17 @@ const participantes = [
 
 test.describe.serial('J9 · Simulator: generar, revisar, enviar y medir', () => {
   const s = {};
+  test.afterAll(async () => {
+    if (!s.cid) return;
+    // La agenda se adelantó con reloj de QA, pero los eventos conservan la
+    // hora real. Cancelar esta fixture al terminar evita que el reloj futuro
+    // de J13 intente cerrar y notificar una campaña ajena a su recorrido.
+    const r = await api(`/v1/operator/campaigns/${s.cid}/deactivate`, {
+      metodo: 'POST', token: await tokenOrg('aprobador'),
+      cuerpo: { reason: 'Fin del recorrido J9 en la base E2E descartable.' },
+    });
+    expect(r.status, 'limpieza de J9 por el circuito normal de desactivación').toBe(200);
+  });
   async function tokenOrg(clave) {
     const r = await api('/v1/auth/organization', { metodo: 'POST', token: await tokenPanel(clave), cuerpo: { organization_id: s.org } });
     expect(r.status, JSON.stringify(r.datos)).toBe(200);

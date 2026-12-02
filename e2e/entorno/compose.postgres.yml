@@ -1,0 +1,47 @@
+services:
+  suite-addons-base:
+    image: postgres:15
+    container_name: hooklight-prueba-suite-addons-base
+    network_mode: service:pasada-1-e2e-base
+    command: [postgres, -p, '55487']
+    environment: {POSTGRES_USER: addons_qa, POSTGRES_DB: postgres, POSTGRES_HOST_AUTH_METHOD: trust}
+    volumes: [suite-addons-datos:/var/lib/postgresql/data]
+    healthcheck: {test: [CMD, pg_isready, -p, '55487', -U, addons_qa], interval: 2s, timeout: 2s, retries: 30}
+  suite-contacto-base:
+    image: postgres:15
+    container_name: hooklight-prueba-suite-contacto-base
+    network_mode: service:pasada-1-e2e-base
+    command: [postgres, -p, '55485']
+    environment: {POSTGRES_USER: contacto_qa, POSTGRES_DB: postgres, POSTGRES_HOST_AUTH_METHOD: trust}
+    volumes: [suite-contacto-datos:/var/lib/postgresql/data]
+    healthcheck: {test: [CMD, pg_isready, -p, '55485', -U, contacto_qa], interval: 2s, timeout: 2s, retries: 30}
+  suite-planes-base:
+    image: postgres:15
+    container_name: hooklight-prueba-suite-planes-base
+    network_mode: service:pasada-1-e2e-base
+    command: [postgres, -p, '25588']
+    environment: {POSTGRES_USER: planes_qa, POSTGRES_DB: postgres, POSTGRES_HOST_AUTH_METHOD: trust}
+    volumes: [suite-planes-datos:/var/lib/postgresql/data]
+    healthcheck: {test: [CMD, pg_isready, -p, '25588', -U, planes_qa], interval: 2s, timeout: 2s, retries: 30}
+  suite-negocio-base:
+    image: postgres:15
+    container_name: hooklight-prueba-suite-negocio-base
+    network_mode: service:pasada-1-e2e-base
+    command: [postgres, -p, '55489']
+    environment: {POSTGRES_USER: hooklight, POSTGRES_DB: postgres, POSTGRES_HOST_AUTH_METHOD: trust}
+    volumes: [suite-negocio-datos:/var/lib/postgresql/data]
+    healthcheck: {test: [CMD, pg_isready, -p, '55489', -U, hooklight], interval: 2s, timeout: 2s, retries: 30}
+  suite-informes-base:
+    image: postgres:15
+    container_name: hooklight-prueba-suite-informes-base
+    network_mode: service:pasada-1-e2e-base
+    command: [postgres, -p, '25484']
+    environment: {POSTGRES_USER: suite_f4, POSTGRES_DB: postgres, POSTGRES_HOST_AUTH_METHOD: trust}
+    volumes: [suite-informes-datos:/var/lib/postgresql/data]
+    healthcheck: {test: [CMD, pg_isready, -p, '25484', -U, suite_f4], interval: 2s, timeout: 2s, retries: 30}
+volumes:
+  suite-addons-datos: {}
+  suite-contacto-datos: {}
+  suite-planes-datos: {}
+  suite-negocio-datos: {}
+  suite-informes-datos: {}

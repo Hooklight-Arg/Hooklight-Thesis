@@ -18,7 +18,7 @@ const DOMINIO = `ferreteria-andes-${sufijo}.example.org`;
 const CONTACTO = `compras@${DOMINIO}`;
 const hoy = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
 const sumarDias = (d, n) => new Date(Date.parse(d) + n * 86400_000).toISOString().slice(0, 10);
-const salida = path.resolve(raizRepo, 'outputs/qa/devolucion-tribunal');
+const salida = path.resolve(raizRepo, 'outputs/qa', process.env.QA_PASADA || 'local', 'tribunal');
 const s = { funciones: {}, obtenido: {} };
 const marcar = (funcion, estado, evidencia) => { s.funciones[funcion] = { estado, evidencia }; };
 const guardar = () => { fs.mkdirSync(salida, { recursive: true }); fs.writeFileSync(path.join(salida, 'parte-b-partner.json'), JSON.stringify(s, null, 2)); };
@@ -45,7 +45,7 @@ test.describe.serial('J13 · Devolución del tribunal · Parte B (C3) · Partner
   test('el admin del Partner ingresa a su panel y ve solo su cartera', async ({ page }, testInfo) => {
     const consola = vigilarConsola(page);
     await ingresarPanel(page, 'partner-admin', { panel: 'partner' });
-    await page.waitForLoadState('networkidle').catch(() => {});
+    await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => {});
     await testInfo.attach('partner-inicio.png', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
     await revisarPantalla(page, testInfo, { nombre: 'Partner · inicio', consola, accesibilidad: false });
     s.admin = await tokenPanel('partner-admin');
@@ -163,7 +163,7 @@ test.describe.serial('J13 · Devolución del tribunal · Parte B (C3) · Partner
     const consola = vigilarConsola(page);
     await ingresarPanel(page, 'administrador');
     await page.goto(`${URLS.panel}#/products/simulator`);
-    await page.waitForLoadState('networkidle').catch(() => {}); await page.waitForTimeout(1500);
+    await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => {}); await page.waitForTimeout(1500);
     const origen = page.locator('select[name="origin"]');
     const hayOrigen = await origen.count();
     if (hayOrigen) { await origen.first().selectOption('partner').catch(() => {}); await page.waitForTimeout(1500); }
