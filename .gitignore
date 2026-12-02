@@ -64,6 +64,11 @@ __pycache__/
 # Generated validation and document artifacts
 output/
 outputs/
+/outputs/
+/_traspaso-claude-20261112/
+/AGENTS.md
+*.bundle
+/docs/INFORME_TESIS_HOOKLIGHT_FINAL_borrador1.*
 USUARIOS-DE-PRUEBA.html
 USUARIOS-DE-PRUEBA.txt
 .hooklight-demo-*

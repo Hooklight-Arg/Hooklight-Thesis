@@ -1,4 +1,0 @@
-BEGIN
-defense-seed-20261106-v1
-25
-COMMIT

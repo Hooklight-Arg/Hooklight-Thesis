@@ -1,1 +1,0 @@
-{"batch": "defense-seed-20261118-v2", "campaigns": 25, "status": "PASS"}

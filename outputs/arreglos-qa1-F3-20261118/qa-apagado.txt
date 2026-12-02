@@ -1,1 +1,0 @@
-PostgreSQL nativo F3 detenido; datos conservados en base-nativa.
