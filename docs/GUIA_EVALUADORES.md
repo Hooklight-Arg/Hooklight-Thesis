@@ -33,6 +33,8 @@ pwsh -NoProfile -File e2e/instalar-evaluador.ps1 -Accion detener
 
 La primera instalación y su restauración a 116 están verificadas. También se ensayó un clon Git limpio del commit `8fb1692`: arranque, migración 116, acceso al panel, 2.247 casos Python con PASS documentado mediante la suite general y familias PostgreSQL, 72 Node y restauración en una segunda base. Las ampliaciones posteriores se identifican en su propia evidencia. No se usa `compose down`, `prune` ni `--remove-orphans`. Si falla un paso, se conserva el kit para diagnóstico; no reinicies la instalación sobre la misma base a ciegas.
 
+La repetición desde un clon limpio de `47cc90e` verificó la candidata ampliada: estructura 117, secretos y cuentas nuevos, Mailpit, login del panel en claro/oscuro y escritorio/celular, y restauración a 117 en otra base del kit. Los 2.400 casos Python tienen PASS documentado al combinar 2.292 aprobados de la suite general con los 108 que requieren las familias PostgreSQL; Node aprobó 72/72. Son ejecuciones complementarias identificadas, no una única ejecución de 2.400 casos sin omisiones.
+
 ## Qué observar
 
 - Registro, verificación y recuperación; planes y límites de productos.

@@ -20,4 +20,6 @@ python scripts/build_brand_visual_profiles.py --workbook /ruta/al/catalogo.xlsx
 
 El script solo extrae campos públicos del catálogo y lee los PNG cacheados. No incluye contactos de participantes ni claves en el archivo generado. Se rechazan faltantes y cambios de huella. Las marcas no catalogadas conservan la composición genérica; no se inventa un logo ni una identidad oficial.
 
+El contexto de generación incluye el área, cargo, objetivo, dificultad y escenario revisado. La dificultad orienta la persuasión y la relevancia de la tarea; no habilita inventar hechos sensibles. Si un revisor pide corrección, las observaciones de la revisión padre se minimizan y pasan a Groq en la regeneración, con comprobación de contexto concurrente antes de persistir. El revisor conserva la responsabilidad de aprobar el resultado: el proveedor puede introducir errores y no sustituye ese control.
+
 Validación del cambio: render seguro de las 138 marcas, protección frente a imágenes ajenas y logos alterados, contraste del CTA, generación tipada para una marca fuera de las ocho iniciales, separación de logos y tracking, y barrido de ancho de 390 px. Las capturas de navegador no sustituyen una comprobación de recepción en Gmail u Outlook. La nueva tanda real requiere una autorización independiente.
