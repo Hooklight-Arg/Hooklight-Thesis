@@ -17,6 +17,8 @@ HookLight combina automatización operativa con analítica accionable para conve
 
 ### [Miranos en YouTube](https://youtu.be/mHmPQnW_4fw?si=xYh-D63_DYmo8Rxp)
 
+Para evaluar la entrega, seguí la [guía de evaluadores](docs/GUIA_EVALUADORES.md): acceso al sitio y panel publicados, o clon con instalación aislada, cuentas ficticias y Mailpit. Las [notas de entrega](docs/ENTREGA_20261202.md) distinguen la versión publicada de la candidata local y detallan la validación.
+
 ## INDICE
 + ### [Sobre el Proyecto](docs/proyecto.md)
 
@@ -38,7 +40,7 @@ HookLight combina automatización operativa con analítica accionable para conve
 
 + ### [Panel Simulator LOCAL](docs/SIMULATOR_PANEL_LOCAL.md)
 
-Para iniciar toda la experiencia LOCAL y abrir el Centro de inicio sin escribir comandos, hacer doble clic en `INICIAR_HOOKLIGHT_LOCAL.cmd`.
+En una instalación LOCAL previamente configurada, hacer doble clic en `INICIAR_HOOKLIGHT_LOCAL.cmd` para abrir el Centro de inicio. Para un clon nuevo de evaluación, usar el instalador aislado de la guía de evaluadores.
 
 ---
 ![Hooklight Footer](assets/img/footer.png)

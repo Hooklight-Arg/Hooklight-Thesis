@@ -35,6 +35,8 @@ La primera instalación y su restauración a 116 están verificadas. También se
 
 La repetición desde un clon limpio de `47cc90e` verificó la candidata ampliada: estructura 117, secretos y cuentas nuevos, Mailpit, login del panel en claro/oscuro y escritorio/celular, y restauración a 117 en otra base del kit. Los 2.400 casos Python tienen PASS documentado al combinar 2.292 aprobados de la suite general con los 108 que requieren las familias PostgreSQL; Node aprobó 72/72. Son ejecuciones complementarias identificadas, no una única ejecución de 2.400 casos sin omisiones.
 
+La repetición completa de los E2E sobre 117 aprobó 142/142 casos, sin fallas ni omitidos, en catorce recorridos y dos barridos. Los PASS conviven con 79 hallazgos medios/bajos conservados en sus reportes. El ensayo de Guard en Outlook web utiliza fixtures de navegador; no acredita un buzón real de Microsoft.
+
 ## Qué observar
 
 - Registro, verificación y recuperación; planes y límites de productos.

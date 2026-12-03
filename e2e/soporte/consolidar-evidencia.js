@@ -58,6 +58,13 @@ for(const g of groups.values())lines.push(`| ${g.file} | ${g.passed} | ${g.faile
 lines.push('',`Hallazgos registrados: **${findings.length}**. Un caso PASS puede tener hallazgos; no implica ausencia de defectos.`,
  '', 'La evidencia incluye resultados.csv, resultados.json, casos.json, hallazgos.json, entorno-probado.json, reporte HTML y trazas/capturas por caso.',
  '', 'Los skipped de un describe.serial representan pasos que no se ejecutaron tras una falla. Deben repetirse después de corregir la causa.');
-if(corrected)lines.splice(3,0,'',`Trazabilidad: corrida completa original **${original.estado}**, más repeticiones correctivas **${corrections.join(', ')}**. Esta tabla consolida el último resultado de cada ID; no representa una única ejecución de 142 casos sin fallas. Los resultados originales se conservan intactos.`);
+if(corrected){
+ const sources=[...new Set(casos.map(c=>c.sourceRun))];
+ const singleCompletePass=sources.length===1&&sources[0]!==run&&counts.passed===casos.length;
+ const provenance=singleCompletePass
+  ? `Los ${casos.length} últimos PASS provienen de una única ejecución completa: **${sources[0]}**.`
+  : 'Esta tabla consolida el último resultado de cada ID entre distintas ejecuciones; no representa una única ejecución completa sin fallas.';
+ lines.splice(3,0,'',`Trazabilidad: corrida completa original **${original.estado}**, más repeticiones **${corrections.join(', ')}**. ${provenance} Los resultados originales se conservan intactos.`);
+}
 fs.writeFileSync(path.join(dir,corrected?'COBERTURA-FINAL.md':'COBERTURA.md'),lines.join('\n')+'\n');
 console.log(JSON.stringify({run,total:casos.length,...counts,findings:findings.length,groups:[...groups.values()]}));
