@@ -1,4 +1,4 @@
-# Guía de evaluadores
+# Pruebas realizadas
 
 ## Acceso en el servidor
 

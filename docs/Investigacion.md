@@ -1,10 +1,6 @@
 # Resumen del documento — Investigación sobre Phishing
 
-Se Realizo una investigacion sobre el pishing para entender el funcionamiento psicologico y sistemico que tiene para funcionar. Puedes descargar el documento completo aqui.
-
-### 📄 Documento completo 
-
-[Descargar Investigacion sobre Pishing](phishing_research.pdf)
+Este resumen reúne los conceptos de la investigación sobre phishing y los factores psicológicos y sociales que explican su funcionamiento.
 
 
 ## 📕 Introducción

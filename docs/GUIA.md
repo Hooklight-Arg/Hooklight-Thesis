@@ -24,14 +24,17 @@ Esta guía te acompaña paso a paso para conocer Hooklight. Hay dos formas de ha
 ### Paso 2. Entrá al panel
 
 1. Abrí **[el panel de Hooklight](https://api.hooklight.org/operator/)**.
-2. Elegí una de estas dos formas de entrar:
-   - **Con tu cuenta de Google:** tocá **Continuar con Google** y elegí tu cuenta. Hooklight no ve ni guarda tu contraseña de Google.
-   - **Con la cuenta de demostración:** escribí el **Correo** y la **Contraseña** que figuran en el anexo **«Acceso a la demostración»** del informe, y tocá **Ingresar**.
-3. Si al entrar con Google ves un aviso de que la cuenta no tiene acceso, usá la cuenta de demostración.
+2. Elegí una de las **tres cuentas de demostración**. Escribí el **Correo** y la **Contraseña** que figuran en el anexo **«Acceso a la demostración»** del informe y tocá **Ingresar**:
+   - **Gerente demo:** crea y prepara campañas dentro de la **Organización de demostración**.
+   - **Aprobador demo:** revisa y aprueba las campañas de esa organización; **siempre debe aprobar otra persona**.
+   - **Analista demo:** consulta resultados, incluidas las **25 campañas de defensa**, sin modificar nada.
+3. Si tu cuenta ya tiene acceso autorizado con Google, también podés tocar **Continuar con Google**. Hooklight no ve ni guarda tu contraseña de Google. Si aparece un aviso de que la cuenta no tiene acceso, usá una de las cuentas demo.
 
 <p align="center"><img src="../assets/capturas/panel-ingreso.png" alt="Pantalla para iniciar sesión en el panel" width="420"></p>
 
-> 🔒 **Podés probar con tranquilidad.** La cuenta trabaja dentro de una **organización de prueba**: podés crear, editar y aprobar, y los correos de esa organización solo llegan a casillas de prueba del equipo, nunca a personas reales.
+> 🔒 **Podés probar con tranquilidad.** **Gerente demo** crea campañas y **Aprobador demo** las aprueba —siempre otra persona—, únicamente dentro de la **Organización de demostración**. **Analista demo** consulta resultados, incluidas las **25 campañas de defensa** distribuidas entre ocho organizaciones, sin modificar nada. Ninguna de estas cuentas administra usuarios. Las credenciales están en el anexo del informe.
+
+> 📬 ¿Querés recibir el correo simulado en tu propia casilla? Escribinos a hooklightar@gmail.com y te sumamos como destinatario de la organización de prueba. Solo se envía a quien lo pide.
 
 ### Paso 3. Recorré el panel
 
@@ -53,13 +56,13 @@ A la izquierda tenés el menú: **Inicio**, **Organizaciones**, **Campañas**, *
 
 <p align="center"><img src="../assets/capturas/informe-pdf.png" alt="Páginas del informe en PDF de una campaña" width="720"></p>
 
-**5. Si querés probar:** en la organización de prueba creá una campaña, revisá el correo que propone la plataforma y aprobalo.
+**5. Si querés probar:** usá **Gerente demo** para crear una campaña en la organización de prueba y revisar el correo que propone la plataforma. Después, **otra persona**, con **Aprobador demo**, debe revisarlo y aprobarlo. Con **Analista demo** podés consultar los resultados.
 
-> 👥 **Privacidad:** los resultados se muestran siempre agrupados, nunca por persona. Si un grupo tiene menos de cinco personas, no se muestran números, para que nadie pueda ser identificado.
+> 👥 **Privacidad:** los resultados se muestran agrupados por área; el informe individual solo a pedido. Si un grupo tiene menos de cinco personas, no se muestran números, para que nadie pueda ser identificado.
 
 ### ¿Cómo empieza una campaña?
 
-Nada se envía sin una autorización firmada. La organización completa este formulario de 7 pasos:
+Nada se envía sin una autorización aceptada en el formulario. La organización completa estos 7 pasos:
 
 <p align="center"><img src="../assets/diagramas/formulario.png" alt="Los 7 pasos del formulario de autorización" width="860"></p>
 
@@ -127,7 +130,7 @@ El instalador crea **14 cuentas ficticias** con distintos roles. Están listadas
 ### Probá el circuito completo
 
 1. Entrá al panel como **Gerente de campañas** y creá una campaña.
-2. Cerrá sesión y entrá como **Aprobador** para aprobarla. Una campaña siempre la aprueba otra persona.
+2. **Otra persona** entra como **Aprobador** para revisarla y aprobarla.
 3. Abrí el **buzón de prueba** y mirá el correo simulado.
 4. Entrá como **Analista** y revisá los resultados.
 
@@ -149,4 +152,4 @@ Escribinos a **[hooklightar@gmail.com](mailto:hooklightar@gmail.com)**.
 
 - [Arquitectura](arquitectura.md): las piezas de la plataforma
 - [Notas de la entrega](ENTREGA_20261202.md)
-- [Detalle técnico de la validación](GUIA_EVALUADORES.md)
+- [Pruebas realizadas](PRUEBAS_REALIZADAS.md)

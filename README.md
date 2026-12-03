@@ -21,7 +21,7 @@
 |---|---|
 | 🌐 **Visitá el sitio** | [hooklight.org](https://hooklight.org) |
 | 📘 **Guía de uso** | [Cómo recorrer Hooklight paso a paso](docs/GUIA.md), desde el navegador y sin instalar nada |
-| 📄 **Informe final** | [Leer el informe de la tesis (PDF)](docs/INFORME_TESIS_HOOKLIGHT_FINAL.pdf) |
+| 📄 **Informe final** | Se entrega por separado, junto con el anexo de acceso a la demostración |
 | 🎥 **Video** | [Miranos en YouTube](https://youtu.be/mHmPQnW_4fw?si=xYh-D63_DYmo8Rxp) |
 
 ---
@@ -46,8 +46,8 @@ La mayoría de los ataques informáticos empiezan con un correo engañoso: un fa
 
 ### Privacidad y ética
 
-- Nada se envía sin la **autorización** de la organización ni sin la **aprobación** de una segunda persona.
-- Los resultados se muestran **agrupados, nunca por persona**. Si un grupo tiene menos de cinco personas, no se muestran números.
+- Nada se envía sin la **autorización aceptada en el formulario** por la organización ni sin la **aprobación** de una segunda persona.
+- Los resultados se muestran **agrupados por área; el informe individual solo a pedido**. Si un grupo tiene menos de cinco personas, no se muestran números.
 - Los correos salen siempre desde un dominio **propio de Hooklight**: no se suplanta el dominio de ninguna empresa.
 
 ## 📸 Así se ve
@@ -88,7 +88,7 @@ El detalle de cada pieza está en [Arquitectura](docs/arquitectura.md).
 | [Hooklight IA: tesis y producto](docs/HOOKLIGHT_IA_TESIS_PRODUCTO.md) | Cómo se usa la inteligencia artificial en la plataforma |
 | [Roadmap comercial](docs/ROADMAP_COMERCIAL_HOOKLIGHT.md) | Hacia dónde puede crecer Hooklight |
 | [Notas de la entrega](docs/ENTREGA_20261202.md) | Qué versión se entregó y cómo se validó |
-| [Detalle técnico de la validación](docs/GUIA_EVALUADORES.md) | Pruebas, instalación aislada y evidencia técnica |
+| [Pruebas realizadas](docs/PRUEBAS_REALIZADAS.md) | Pruebas, instalación aislada y evidencia técnica |
 
 ---
 
