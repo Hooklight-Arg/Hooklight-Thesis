@@ -16,6 +16,7 @@ function harness({status = 200, detail = '', failedStage = '', networkFailure = 
   let logouts = 0;
   const scope = vm.createContext({
     state, Headers, AbortController, DOMException,
+    setAuthPending() {},
     contextEpoch: 0, pendingRequests: new Set(),
     appView: {hidden: true}, authView: {hidden: false}, authMessage: {textContent: ''},
     endSession() { logouts++; state.token = ''; state.user = null; storage.delete('hooklight_operator_token'); },

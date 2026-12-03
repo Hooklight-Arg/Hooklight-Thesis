@@ -277,6 +277,14 @@ function endSession() {
   document.querySelector('#intake-detail').textContent = 'Seleccioná una solicitud para revisar su alcance.';
 }
 
+function setAuthPending(pending) {
+  document.querySelector('#auth-entry').hidden = pending;
+  document.querySelector('#auth-progress').hidden = !pending;
+  document.querySelector('.auth-brand h1').textContent = pending ? 'Comprobando tu acceso…' : 'Ingresá al panel';
+  document.querySelector('.auth-brand p').textContent = pending ? 'Esperá un momento mientras abrimos tu sesión.' : 'Acceso para el equipo de Hooklight.';
+  authView.setAttribute('aria-busy', String(pending));
+}
+
 function handleSessionLoadError(error) {
   if (error.name === 'AbortError') return;
   // api() clears rejected credentials on 401. A failed load or temporary
@@ -811,12 +819,14 @@ const revisionReviewer = createRevisionReviewController({
 const navigation = createOperatorNavigation({api,state,setToken,invalidate:invalidateContext,activateSection,campaignCreator,loadDrafts,loadMonitoring,loadIntakeDetail,loadOrganizations,escapeHtml,ask:requestOperatorInput,onError:handleError,statusLabel});
 
 (async function boot() {
+  setAuthPending(true);
   try {
     await loadRuntimeMode();
     await loadAuthCapabilities();
     await completeLoginFromCallback();
     if (state.token) await loadSession();
   } catch (error) { handleSessionLoadError(error); }
+  finally { setAuthPending(false); }
 })();
 
 document.querySelector("#quick-demo").addEventListener("change", (e)=>{if(e.target.checked) document.querySelector("#emails-per-participant").value="1";});

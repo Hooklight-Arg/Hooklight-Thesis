@@ -121,3 +121,50 @@ def test_password_recovery_revokes_a_production_personal_session(monkeypatch):
     monkeypatch.setattr(auth, "_credential_stamp", lambda _: datetime.now(timezone.utc).isoformat())
     with pytest.raises(HTTPException, match="contraseña cambió"):
         auth.verify_access_token(token)
+
+
+def test_existing_google_requires_exact_provider_subject():
+    from app.self_service import existing_google_membership
+    connection = Mock()
+    connection.execute.return_value.fetchone.return_value = None
+    assert existing_google_membership(connection, 'google', 'verified-subject') is None
+    query, params = connection.execute.call_args.args
+    assert 'oidc_issuer=%s AND oidc_subject=%s' in query
+    assert params == ('https://accounts.google.com', 'verified-subject')
+    connection.reset_mock()
+    assert existing_google_membership(connection, 'microsoft', 'verified-subject') is None
+    connection.execute.assert_not_called()
+
+
+def test_existing_google_rejects_inactive_account():
+    from app.self_service import existing_google_membership
+    connection = Mock()
+    connection.execute.return_value.fetchone.return_value = {'id': 'old', 'email': 'a@example.com', 'is_active': False}
+    assert existing_google_membership(connection, 'google', 'verified-subject') == {'status': 'unavailable'}
+    connection.cursor.assert_not_called()
+
+
+def test_existing_google_keeps_current_product_permissions(monkeypatch):
+    from app import self_service, auth_repository
+    from unittest.mock import MagicMock
+    connection = MagicMock()
+    connection.execute.return_value.fetchone.return_value = {'id': 'old', 'email': 'a@example.com', 'is_active': True}
+    member = Membership('old', 'a@example.com', 'internal', 'Equipo', 'analyst', True)
+    context = Mock(return_value=member)
+    monkeypatch.setattr(auth_repository, '_context', context)
+    monkeypatch.setattr(self_service, 'personal_membership_in_connection', Mock(side_effect=AssertionError('unexpected fallback')))
+    assert self_service.existing_google_membership(connection, 'google', 'verified-subject') == member
+    context.assert_called_once_with(connection.cursor.return_value.__enter__.return_value, 'old', 'a@example.com', 'products')
+
+
+@pytest.mark.parametrize('signup', [False, True])
+def test_public_google_reuses_existing_identity_for_login_and_signup(monkeypatch, signup):
+    from app import self_service
+    connection = Mock()
+    monkeypatch.setattr(self_service, 'lock_subject', Mock())
+    monkeypatch.setattr(self_service, 'linked_user', Mock(return_value=None))
+    member = Membership('old', 'a@example.com', 'internal', 'Equipo', 'analyst', True)
+    monkeypatch.setattr(self_service, 'existing_google_membership', Mock(return_value=member))
+    monkeypatch.setattr(self_service, 'create_account', Mock(side_effect=AssertionError('duplicate account')))
+    attempt = {'provider': 'google', 'subject': 'verified-subject', 'return_to': '/', 'signup': signup}
+    assert self_service.finish_attempt(connection, attempt, Mock(), 'test-ip') == (member, None)

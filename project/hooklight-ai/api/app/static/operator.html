@@ -41,7 +41,9 @@
   <div id="environment-banner" class="environment-banner" data-mode="unknown" role="status" aria-live="polite">Consultando modo de envío…</div>
   <div id="auth-view" class="auth-shell">
     <section class="auth-card">
-      <div class="auth-brand"><div class="product-lockup"><span class="product-emblem"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="4.5" rx="1.6"/><rect x="13.5" y="10.5" width="7.5" height="10.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/></svg></span><span class="product-wordmark"><strong>Panel operativo</strong><span class="product-signature">Hooklight</span></span></div><h1>Ingresá al panel</h1><p>Acceso para el equipo de Hooklight.</p></div>
+      <div class="auth-brand"><div class="product-lockup"><span class="product-emblem"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="4.5" rx="1.6"/><rect x="13.5" y="10.5" width="7.5" height="10.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/></svg></span><span class="product-wordmark"><strong>Panel operativo</strong><span class="product-signature">Hooklight</span></span></div><h1>Comprobando tu acceso…</h1><p>Esperá un momento mientras abrimos tu sesión.</p></div>
+      <p id="auth-progress" class="message" role="status">Preparando tu sesión…</p>
+      <div id="auth-entry" hidden>
       <form id="local-login-form" class="auth-form" method="post" autocomplete="on" hidden>
         <label for="local-email">Correo</label>
         <input id="local-email" name="email" type="email" autocomplete="username" placeholder="tu@organizacion.com" required>
@@ -65,6 +67,7 @@
         <button id="technical-login" class="button secondary" type="button">Usar token en esta pestaña</button>
         <small>Sólo LOCAL: dura como máximo 15 minutos y se conserva únicamente en esta pestaña.</small>
       </details>
+      </div>
       <p id="auth-message" class="message" aria-live="polite"></p><div class="auth-foot">¿Sos partner? <a href="/partner/">Ingresá en Partner →</a></div>
     </section>
   </div>

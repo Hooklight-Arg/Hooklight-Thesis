@@ -401,6 +401,29 @@ def linked_user(c, provider, subject):
                      (ISSUER_PREFIX + provider, subject)).fetchone()
 
 
+def existing_google_membership(c, provider, subject):
+    if provider != 'google':
+        return None
+    # The original operator login and public Google login share a verified
+    # Google subject. Reuse that identity without joining accounts by email.
+    user = c.execute("SELECT id,email,is_active FROM app_users WHERE oidc_issuer=%s AND oidc_subject=%s",
+                     (account_oidc.PROVIDERS['google'].issuer, subject)).fetchone()
+    if not user:
+        return None
+    if not user['is_active']:
+        return {'status': 'unavailable'}
+    from psycopg.rows import tuple_row
+    from .auth_repository import _context
+    with c.cursor(row_factory=tuple_row) as cursor:
+        membership = _context(cursor, user['id'], user['email'], 'products')
+    if not membership:
+        membership = personal_membership_in_connection(c, user['id'], user['email'])
+    if not membership:
+        return {'status': 'unavailable'}
+    c.execute("UPDATE app_users SET last_login_at=now() WHERE id=%s", (user['id'],))
+    return membership
+
+
 def finish_attempt(c, attempt, payload, ip):
     provider, subject, destination = attempt["provider"], attempt["subject"], attempt["return_to"]
     if not subject:
@@ -412,6 +435,9 @@ def finish_attempt(c, attempt, payload, ip):
             return {"status": "unavailable"}, None
         c.execute("UPDATE app_users SET last_login_at=now() WHERE id=%s", (user["id"],))
         return membership_for(c, user["id"], user["email"]), None
+    existing = existing_google_membership(c, provider, subject)
+    if existing is not None:
+        return existing, None
     email = attempt["email"]
     if attempt["trusted_email"]:
         lock_email(c, email)

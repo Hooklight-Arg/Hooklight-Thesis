@@ -12,6 +12,7 @@
 
   let token = sessionStorage.getItem(key);
   let session = null;
+  let checkingAccess = Boolean(token || location.hash.startsWith('#account-sso'));
   let epoch = 0;
   let passwordEnabled = false;
   let capabilities = {};
@@ -180,10 +181,11 @@
   function render() {
     const user = session?.user;
     const plan = session?.ent.plan?.name;
-    trigger.textContent = user ? initials(user.email) : 'Iniciar sesión / Registrate';
+    trigger.textContent = checkingAccess ? 'Comprobando tu acceso…' : user ? initials(user.email) : 'Iniciar sesión / Registrate';
     trigger.classList.toggle('is-signed-in', Boolean(user));
     trigger.title = user?.email || '';
-    trigger.setAttribute('aria-label', user ? 'Mi cuenta (' + user.email + ')' : 'Iniciar sesión / Registrate');
+    trigger.setAttribute('aria-label', checkingAccess ? 'Comprobando tu acceso' : user ? 'Mi cuenta (' + user.email + ')' : 'Iniciar sesión / Registrate');
+    trigger.setAttribute('aria-busy', String(checkingAccess));
     navLogout.hidden = !user;
     renderEntry();
     dialog.querySelector('[data-account-details]').hidden = !user || !step.hidden;
@@ -250,6 +252,17 @@
   }
 
   function renderEntry() {
+    dialog.setAttribute('aria-busy', String(checkingAccess));
+    entry.hidden = checkingAccess;
+    if (checkingAccess) {
+      dialog.querySelector('h2').textContent = 'Comprobando tu acceso…';
+      tablist.hidden = true;
+      for (const panel of panels) panel.hidden = true;
+      step.hidden = true;
+      dialog.querySelector('[data-account-details]').hidden = true;
+      feedback.textContent = 'Esperá un momento mientras abrimos tu sesión.';
+      return;
+    }
     const isTab = mode === 'login' || mode === 'signup';
     const signedIn = Boolean(session);
     const signup = mode === 'signup';
@@ -300,7 +313,7 @@
     form.elements.password.value = '';
     feedback.textContent = message;
     render();
-    if (focus && !session) dialog.querySelector('[data-tab="' + tab + '"]').focus();
+    if (focus && !session && !checkingAccess) dialog.querySelector('[data-tab="' + tab + '"]').focus();
   }
 
   function showStep(title, copy, fields = '', action = null) {
@@ -333,7 +346,7 @@
 
   async function perform(action) {
     setBusy(true);
-    feedback.textContent = 'Un momento…';
+    feedback.textContent = checkingAccess ? 'Esperá un momento mientras abrimos tu sesión.' : 'Un momento…';
     try {
       await action();
     } catch (error) {
@@ -362,6 +375,8 @@
   async function acceptSession(result, target) {
     writeToken(result.access_token);
     await refreshSession();
+    checkingAccess = false;
+    render();
     changeProductContext();
     if (guardConnection) {
       showGuardConnect();
@@ -448,6 +463,7 @@
     const verifier = localProof(state);
     if (!verifier) throw new Error('Abrí el acceso en el navegador donde lo iniciaste.');
     const result = await postAccount('/oauth/finish', { token: state, verifier, email });
+    if (result.status !== 'signed_in') checkingAccess = false;
     if (result.status === 'email_required') {
       showStep('Confirmá tu correo', 'Verificá la dirección que vas a usar en Hooklight.', emailField + submitButton('Enviar enlace de verificación'),
         data => finishProvider(state, data.get('email')));
@@ -499,8 +515,11 @@
     openAccount();
     if (capability && fragment.has('account-verify')) void perform(() => confirmLink(capability, fragment.get('account-proof')));
     else if (capability) void perform(() => resetLink(capability));
-    else if (oauthState) void perform(() => finishProvider(oauthState));
-    else guidance({});
+    else if (oauthState) void perform(async () => {
+      try { await finishProvider(oauthState); }
+      finally { checkingAccess = false; render(); }
+    });
+    else { checkingAccess = false; guidance({}); }
   }
 
   function handleAccountHash() {
@@ -544,6 +563,7 @@
   }
 
   const ready = (async () => {
+    render();
     try {
       const [account, legacy] = await Promise.allSettled([
         call('/v1/auth/account/capabilities', {}, null), call('/v1/auth/capabilities', {}, null),
@@ -561,6 +581,7 @@
         if (token) feedback.textContent = 'No pudimos recuperar tu sesión. Volvé a ingresar.';
       }
     }
+    if (!location.hash.startsWith('#account-sso')) checkingAccess = false;
     render();
     guardConnection = readGuardConnection();
     if (location.hash.startsWith('#account-')) handleAccountHash();
