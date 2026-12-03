@@ -7,7 +7,7 @@ from .auth import require_operator_read_access
 from .admin_audit import connect
 from .admin_configuration import PasswordInput,password_limit
 from .passwords import verify_password,hash_password_for_request
-from .runtime_config import is_local_environment
+from .runtime_config import is_local_environment, operator_password_login_enabled
 from .password_recovery import PrivateInputRoute
 
 router=APIRouter(prefix='/v1/operator/account',tags=['Mi cuenta'],route_class=PrivateInputRoute)
@@ -32,7 +32,7 @@ def own(p,write=False):
 def account(p=Depends(personal)):
     with own(p) as (c,u):
         return dict(name=u['display_name'] or u['email'],email=u['email'],role=p.role,
-          password_editable=is_local_environment() and u['oidc_issuer']=='hooklight-local',
+          password_editable=operator_password_login_enabled() and u['oidc_issuer']=='hooklight-local',
           password_changed_at=u['local_password_changed_at'],
           session=dict(current=True,maximum_minutes=20 if is_local_environment() else 15,
             revocation='Cambiar la contraseña invalida todas las sesiones anteriores.'))
@@ -44,7 +44,7 @@ def password(payload:PasswordInput,request:Request,p=Depends(personal)):
     if new!=payload.confirmation.get_secret_value():raise HTTPException(422,'Las contraseñas nuevas no coinciden.')
     if new==payload.current_password.get_secret_value():raise HTTPException(422,'Elegí una contraseña diferente.')
     with own(p,True) as (c,u):
-        if not is_local_environment() or u['oidc_issuer']!='hooklight-local':raise HTTPException(409,'La contraseña se administra en tu proveedor de identidad.')
+        if not operator_password_login_enabled() or u['oidc_issuer']!='hooklight-local':raise HTTPException(409,'La contraseña se administra en tu proveedor de identidad.')
         if not u['local_password_hash'] or not verify_password(payload.current_password.get_secret_value(),u['local_password_hash']):
             raise HTTPException(403,'La contraseña actual no es correcta.')
         c.execute('UPDATE app_users SET local_password_hash=%s,local_password_changed_at=clock_timestamp() WHERE id=%s',(hash_password_for_request(new),p.user_id))

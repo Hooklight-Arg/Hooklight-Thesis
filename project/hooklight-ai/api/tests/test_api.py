@@ -595,6 +595,9 @@ def test_local_auth_capabilities_are_explicit_and_do_not_expose_secrets(monkeypa
         "oidc_enabled": False,
         "local_login_enabled": True,
         "technical_token_enabled": True,
+        "operator_password_login_enabled": True,
+        "operator_password_recovery_enabled": True,
+        "operator_identity_provider": None,
     }
     assert "secret" not in response.text.lower()
 

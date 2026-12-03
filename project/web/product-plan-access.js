@@ -20,7 +20,7 @@
   let destination = '/';
   let accountOpener = trigger;
   let guardConnection;
-  const providers = {google: 'Google', microsoft: 'Microsoft', apple: 'Apple'};
+  const providers = {google: 'Google', microsoft: 'Microsoft'};
   const currentPage = () => location.pathname + (document.body.hasAttribute('data-subscription-page') ? location.search : '') + location.hash;
   const safePath = value => {
     if (typeof value !== 'string') return '/';
@@ -61,24 +61,22 @@
         <p data-referral-status role="status"></p>
       </div>
       <div class="product-account-providers" aria-label="Acceso con otra cuenta">
-        <button type="button" data-provider="google">
+        <button type="button" data-provider="google" hidden disabled>
           <img src="/assets/sso/google.svg" alt="" width="20" height="20">
           <span>Continuar con Google</span>
         </button>
-        <button type="button" data-provider="microsoft">
+        <button type="button" data-provider="microsoft" hidden disabled>
           <img src="/assets/sso/microsoft.svg" alt="" width="21" height="21">
           <span>Continuar con Microsoft <span class="account-microsoft-accounts">Outlook / Hotmail</span></span>
         </button>
-        <button type="button" data-provider="apple">
-          <img class="account-apple-white" src="/assets/sso/apple-white.svg" alt="" width="31" height="44">
-          <img class="account-apple-black" src="/assets/sso/apple-black.svg" alt="" width="31" height="44">
-          <span>Continuar con Apple</span>
-        </button>
       </div>
       <p class="product-account-divider" data-email-divider>o con tu correo</p>
+      <h3 class="product-account-email-title" data-email-title hidden>Crear cuenta con correo y contraseña</h3>
+      <p class="product-account-email-help" data-signup-unavailable hidden>El registro con correo no está disponible ahora. Elegí otro método disponible o volvé más tarde.</p>
       <form data-account-login hidden>
         <label>Correo electrónico <input name="email" type="email" required autocomplete="username" maxlength="254"></label>
         <label data-login-password>Contraseña <input name="password" type="password" autocomplete="current-password" maxlength="128"></label>
+        <p class="product-account-email-help" data-signup-help hidden>Primero verificá tu correo. Después elegís tu contraseña y activás la cuenta.</p>
         <button type="submit" class="button button-primary">Ingresar</button>
       </form>
       <button type="button" class="product-account-link" data-account-forgot hidden>¿Olvidaste tu contraseña?</button>
@@ -255,7 +253,8 @@
     const isTab = mode === 'login' || mode === 'signup';
     const signedIn = Boolean(session);
     const signup = mode === 'signup';
-    dialog.querySelector('[data-account-referral]').hidden = !signup || signedIn;
+    const referralFlow = Boolean(window.HooklightReferral?.code()) || location.pathname.endsWith('/partner.html') || accountOpener?.hasAttribute('data-partner-signup');
+    dialog.querySelector('[data-account-referral]').hidden = !signup || signedIn || !referralFlow;
     dialog.querySelector('h2').textContent = isTab
       ? (signedIn ? 'Mi cuenta' : 'Tu cuenta Hooklight')
       : step.dataset.title;
@@ -269,9 +268,10 @@
       if (selected && entry.parentNode !== panels[index]) panels[index].append(entry);
     }
     const choices = entry.querySelector('[aria-label="Acceso con otra cuenta"]');
-    choices.hidden = !Object.values(capabilities.providers || {}).some(Boolean);
+    choices.hidden = !Object.keys(providers).some(provider => capabilities.providers?.[provider]);
     for (const button of choices.querySelectorAll('button')) {
       const available = Boolean(capabilities.providers?.[button.dataset.provider]);
+      button.hidden = !available;
       button.disabled = busy || !available;
       button.title = available ? '' : 'Todavía no disponible';
     }
@@ -279,6 +279,14 @@
       ? 'Empezá con el plan Gratis.' : 'Ingresá con el método que usaste al crear tu cuenta.';
     const emailAvailable = signup ? capabilities.email_signup : capabilities.email_login || passwordEnabled;
     form.hidden = !emailAvailable;
+    entry.querySelector('[data-email-title]').hidden = !signup || !emailAvailable;
+    const unavailable = entry.querySelector('[data-signup-unavailable]');
+    unavailable.hidden = !signup || emailAvailable;
+    unavailable.textContent = capabilities.providers?.google
+      ? 'El registro con correo no está disponible ahora. Podés crear tu cuenta con Google.'
+      : 'El registro con correo no está disponible ahora. Volvé a intentar más tarde.';
+    for (const control of form.querySelectorAll('input, button')) control.disabled = busy || !emailAvailable;
+    form.querySelector('[data-signup-help]').hidden = !signup;
     entry.querySelector('[data-email-divider]').hidden = !emailAvailable || choices.hidden;
     form.querySelector('[data-login-password]').hidden = signup;
     form.elements.password.required = !signup;
@@ -416,6 +424,7 @@
   }
 
   async function launchProvider(provider) {
+    if (!providers[provider] || !capabilities.providers?.[provider]) return;
     const referralInput = dialog.querySelector('[name=referral_code]');
     if (mode === 'signup' && !referralInput.reportValidity()) return;
     const bytes = crypto.getRandomValues(new Uint8Array(32));
@@ -425,7 +434,7 @@
     const result = await postAccount('/oauth/' + provider + '/start', { browser_challenge, intent: mode, return_to: destination,
       ...(mode === 'signup' && referralInput.value.trim() ? {referral_code:referralInput.value.trim()} : {}) });
     const authorization = new URL(result.authorization_url);
-    const origins = { google: 'https://accounts.google.com', microsoft: 'https://login.microsoftonline.com', apple: 'https://appleid.apple.com' };
+    const origins = { google: 'https://accounts.google.com', microsoft: 'https://login.microsoftonline.com' };
     if (authorization.origin !== origins[provider]) throw new Error('El proveedor de acceso no está disponible.');
     const state = authorization.searchParams.get('state');
     for (const key of Object.keys(localStorage)) {
@@ -576,7 +585,7 @@
   forgot.addEventListener('click', showRecovery);
   step.querySelector('[data-account-back]').addEventListener('click', () => showTab('login'));
   entry.querySelectorAll('[data-provider]').forEach(button => button.addEventListener('click', () => {
-    if (!busy) void perform(() => launchProvider(button.dataset.provider));
+    if (!busy && !button.hidden && !button.disabled) void perform(() => launchProvider(button.dataset.provider));
   }));
   close.addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => {
@@ -589,6 +598,7 @@
   form.addEventListener('submit', event => {
     event.preventDefault();
     if (busy) return;
+    if (mode === 'signup' ? !capabilities.email_signup : !(capabilities.email_login || passwordEnabled)) return;
     const { email, password } = form.elements;
     void perform(async () => {
       if (mode === 'signup') {

@@ -37,14 +37,20 @@ def mail_enabled() -> bool:
 
 
 def send_account_link(email: str, *, fragment: str, token: str, subject: str, instruction: str) -> None:
+    url = f"{site_origin()}/#{fragment}={token}"
+    send_account_message(email, subject=subject,
+        text=f"{instruction}\n\n{url}\n\nEl enlace vence en 1 hora y sirve una sola vez.\n"
+             "Si no lo pediste, podés ignorar este correo.\n")
+
+
+def send_account_message(email: str, *, subject: str, text: str) -> None:
+    """Shared verified TLS/SMTP transport for transactional account messages."""
     if not mail_enabled():
         raise ValueError("Account mail unavailable")
     message = EmailMessage()
     message["To"] = email
     message["Subject"] = subject
-    url = f"{site_origin()}/#{fragment}={token}"
-    message.set_content(f"{instruction}\n\n{url}\n\nEl enlace vence en 1 hora y sirve una sola vez.\n"
-                        "Si no lo pediste, podés ignorar este correo.\n")
+    message.set_content(text)
     if is_local_environment():
         host = os.getenv("HOOKLIGHT_MAILPIT_HOST", "mailpit").strip()
         if host not in {"mailpit", "127.0.0.1", "localhost", "::1"}:

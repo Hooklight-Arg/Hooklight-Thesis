@@ -90,10 +90,6 @@
 .product-account-providers button:enabled:hover { border-color: var(--hl-aqua); background: var(--hl-surface-strong); }
 .product-account-providers button:enabled:active { transform: translateY(1px); }
 .account-microsoft-accounts { display: block; }
-.product-account-providers .account-apple-white { display: none; mix-blend-mode: screen; }
-.product-account-providers .account-apple-black { mix-blend-mode: multiply; }
-:root[data-theme="dark"] .product-account-providers .account-apple-white { display: block; }
-:root[data-theme="dark"] .product-account-providers .account-apple-black { display: none; }
 .product-account-divider {
   display: flex;
   align-items: center;

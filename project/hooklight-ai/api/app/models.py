@@ -552,6 +552,9 @@ class AuthCapabilitiesResponse(BaseModel):
     oidc_enabled: bool
     local_login_enabled: bool
     technical_token_enabled: bool
+    operator_password_login_enabled: bool = False
+    operator_password_recovery_enabled: bool = False
+    operator_identity_provider: Literal['google', 'microsoft', 'apple'] | None = None
 
 
 class LocalLoginRequest(BaseModel):

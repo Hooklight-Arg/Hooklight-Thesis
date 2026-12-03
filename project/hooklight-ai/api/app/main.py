@@ -334,6 +334,8 @@ from .intake_drafts import router as intake_drafts_router
 app.include_router(intake_drafts_router)
 from .password_recovery import router as password_recovery_router
 app.include_router(password_recovery_router)
+from .operator_login import router as operator_login_router
+app.include_router(operator_login_router)
 from .self_service import router as self_service_router
 app.include_router(self_service_router)
 from .partner_account import router as partner_account_router
@@ -407,6 +409,14 @@ def auth_config() -> OIDCAuthConfigResponse:
 @app.get("/v1/auth/capabilities", response_model=AuthCapabilitiesResponse)
 def auth_capabilities() -> AuthCapabilitiesResponse:
     return public_auth_capabilities()
+
+
+@app.get('/operator/sso-{provider}.svg', include_in_schema=False)
+def operator_provider_icon(provider: str) -> FileResponse:
+    if provider not in {'google','microsoft','apple-black'}:
+        raise HTTPException(404, 'Archivo no disponible.')
+    return FileResponse(STATIC_DIR / ('sso-' + provider + '.svg'), media_type='image/svg+xml',
+                        headers={'Cache-Control':'public, max-age=86400'})
 
 
 @app.post("/v1/auth/local-login", response_model=OIDCExchangeResponse, dependencies=[Depends(limit_local_login)])

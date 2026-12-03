@@ -3,6 +3,16 @@
   const S = window.HooklightPlanState;
   if (!S || !document.getElementById('planes')) return;
   const isPage = document.body.hasAttribute('data-subscription-page');
+  if (isPage) {
+    const summary = document.getElementById('resumen-suscripcion');
+    if (summary) {
+      const home = document.createElement('a');
+      home.className = 'plan-card-cta subscription-home';
+      home.href = '/';
+      home.textContent = 'Volver a la página principal';
+      summary.append(home);
+    }
+  }
   const base = document.querySelector('meta[name="hooklight-api-base"]')?.content ||
     (['127.0.0.1', 'localhost'].includes(location.hostname) && location.port === '8765' ? 'http://127.0.0.1:8010' : location.origin);
   const data = {};

@@ -1,4 +1,8 @@
 var menuToggle = document.querySelector(".menu-toggle");
+// Preserve old learning links after moving the section into Academy.
+if (document.querySelector("main > .hero") && location.hash === "#aprende") {
+  location.replace("/soluciones/academy.html#aprende");
+}
 // One page load, without a browser ID, URL, referrer or account credentials.
 // This is traffic, not a count of unique people; reloads are counted again.
 (function () {
@@ -112,74 +116,6 @@ if (heroVideo) {
   reducedMotion.addEventListener("change", syncHeroVideoMotion);
 }
 
-var solutionsTrack = document.querySelector("#solutions-track");
-var solutionCards = solutionsTrack ? Array.from(solutionsTrack.querySelectorAll(".solution-card")) : [];
-var solutionPrevious = document.querySelector(".carousel-arrow-prev");
-var solutionNext = document.querySelector(".carousel-arrow-next");
-var carouselFrame = 0;
-
-function solutionCardPosition(card) {
-  return card.offsetLeft - solutionsTrack.offsetLeft;
-}
-
-function currentSolutionIndex() {
-  var closestIndex = 0;
-  var closestDistance = Infinity;
-
-  solutionCards.forEach(function(card, index) {
-    var distance = Math.abs(solutionCardPosition(card) - solutionsTrack.scrollLeft);
-    if (distance < closestDistance) {
-      closestDistance = distance;
-      closestIndex = index;
-    }
-  });
-
-  return closestIndex;
-}
-
-function syncSolutionCarousel() {
-  if (!solutionsTrack || solutionCards.length === 0) return;
-  var maximumScroll = solutionsTrack.scrollWidth - solutionsTrack.clientWidth;
-
-  if (solutionPrevious) solutionPrevious.disabled = solutionsTrack.scrollLeft <= 2;
-  if (solutionNext) solutionNext.disabled = solutionsTrack.scrollLeft >= maximumScroll - 2;
-}
-
-function goToSolution(index) {
-  if (!solutionsTrack || solutionCards.length === 0) return;
-  var safeIndex = Math.max(0, Math.min(index, solutionCards.length - 1));
-  solutionsTrack.scrollTo({ left: solutionCardPosition(solutionCards[safeIndex]), behavior: "smooth" });
-}
-
-if (solutionsTrack && solutionCards.length > 0) {
-  if (solutionPrevious) {
-    solutionPrevious.addEventListener("click", function() {
-      goToSolution(currentSolutionIndex() - 1);
-    });
-  }
-
-  if (solutionNext) {
-    solutionNext.addEventListener("click", function() {
-      goToSolution(currentSolutionIndex() + 1);
-    });
-  }
-
-  solutionsTrack.addEventListener("scroll", function() {
-    window.cancelAnimationFrame(carouselFrame);
-    carouselFrame = window.requestAnimationFrame(syncSolutionCarousel);
-  }, { passive: true });
-
-  solutionsTrack.addEventListener("keydown", function(event) {
-    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-      event.preventDefault();
-      goToSolution(currentSolutionIndex() + (event.key === "ArrowRight" ? 1 : -1));
-    }
-  });
-
-  window.addEventListener("resize", syncSolutionCarousel);
-  syncSolutionCarousel();
-}
-
 var themeToggle = document.querySelector(".theme-toggle");
 
 function syncThemeToggle() {
@@ -213,7 +149,7 @@ if (themeToggle) {
 }
 
 var revealTargets = document.querySelectorAll(
-  ".solutions-heading, .solutions-carousel, .plans-heading, .security-layout, .faq-heading, .faq-list, .contact-layout"
+  ".solutions-heading, .solutions-grid, .plans-heading, .security-layout, .faq-heading, .faq-list, .contact-layout"
 );
 
 if ("IntersectionObserver" in window) {
@@ -348,3 +284,22 @@ window.addEventListener("hashchange", showPlanComparison);
 
 var currentYear = document.querySelector("#current-year");
 if (currentYear) currentYear.textContent = String(new Date().getFullYear());
+
+// Use a real button over each playable poster; native video controls stay available.
+document.querySelectorAll('video.detail-demo-frame[controls]').forEach(function(video) {
+  var shell = document.createElement('div');
+  shell.className = 'video-preview';
+  video.before(shell);
+  shell.append(video);
+  var play = document.createElement('button');
+  play.className = 'video-play';
+  play.type = 'button';
+  play.setAttribute('aria-label', 'Reproducir ' + (video.getAttribute('aria-label') || 'video'));
+  play.innerHTML = '<span aria-hidden="true">▶</span>';
+  shell.append(play);
+  play.addEventListener('click', function() {
+    video.play().catch(function() { play.hidden = false; });
+  });
+  video.addEventListener('play', function() { play.hidden = true; });
+  video.addEventListener('ended', function() { play.hidden = false; });
+});

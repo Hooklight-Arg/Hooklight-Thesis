@@ -7,7 +7,7 @@ from pydantic import BaseModel,ConfigDict,Field,SecretStr,model_validator
 from .platform_administration import admin,cursor
 from .platform_settings import settings
 from .runtime_config import (is_local_environment,_is_temporary_https_url,mailgun_webhook_signing_key,
-    campaign_runtime_enabled,production_tracking_origin_ready)
+    campaign_runtime_enabled,production_tracking_origin_ready,operator_password_login_enabled)
 from .passwords import verify_password,hash_password_for_request
 from .rate_limit import rate_limit
 
@@ -73,7 +73,7 @@ def load(principal=Depends(admin)):
         user=c.execute('SELECT display_name,email,oidc_issuer FROM app_users WHERE id=%s',(principal.user_id,)).fetchone()
         from .campaign_policy import CALENDAR
         return dict(policy=policy,version=version,capabilities=capabilities(c),
-            account=dict(name=user['display_name'] or user['email'],email=user['email'],password_editable=is_local_environment() and user['oidc_issuer']=='hooklight-local'),
+            account=dict(name=user['display_name'] or user['email'],email=user['email'],password_editable=operator_password_login_enabled() and user['oidc_issuer']=='hooklight-local'),
             holidays=CALENDAR)
 
 @router.put('')
@@ -115,7 +115,7 @@ def change_password(payload:PasswordInput,request:Request,principal=Depends(admi
     if new==payload.current_password.get_secret_value():raise HTTPException(422,'Elegí una contraseña diferente.')
     with cursor(principal,True) as c:
         user=c.execute('SELECT oidc_issuer,local_password_hash FROM app_users WHERE id=%s FOR UPDATE',(principal.user_id,)).fetchone()
-        if not is_local_environment() or user['oidc_issuer']!='hooklight-local':raise HTTPException(409,'La contraseña se administra en el proveedor de identidad del servidor.')
+        if not operator_password_login_enabled() or user['oidc_issuer']!='hooklight-local':raise HTTPException(409,'La contraseña se administra en el proveedor de identidad del servidor.')
         if not user['local_password_hash'] or not verify_password(payload.current_password.get_secret_value(),user['local_password_hash']):raise HTTPException(403,'La contraseña actual no es correcta.')
         c.execute('UPDATE app_users SET local_password_hash=%s,local_password_changed_at=clock_timestamp() WHERE id=%s',(hash_password_for_request(new),principal.user_id))
     return dict(changed=True,reauthenticate=True)

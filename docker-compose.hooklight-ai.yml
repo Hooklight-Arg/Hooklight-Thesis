@@ -6,7 +6,7 @@ services:
     security_opt: ["no-new-privileges:true"]
     cap_drop: ["ALL"]
   hooklight-web:
-    image: hooklight-local-web-b3:bcd433f
+    image: hooklight-local-web:20261203-acceso
     container_name: hooklight-web
     restart: unless-stopped
     ports:
@@ -16,7 +16,7 @@ services:
       - tesis_network
 
   hooklight-ai:
-    image: hooklight-local-conjunta-b3:bcd433f
+    image: hooklight-local-registro-correo:20261203
     build:
       context: ./project/hooklight-ai
     container_name: hooklight-ai
@@ -61,6 +61,8 @@ services:
       HOOKLIGHT_EMAIL_TRANSPORT: ${HOOKLIGHT_EMAIL_TRANSPORT:-mailpit}
       HOOKLIGHT_MAILPIT_HOST: ${HOOKLIGHT_MAILPIT_HOST:-mailpit}
       HOOKLIGHT_MAILPIT_PORT: ${HOOKLIGHT_MAILPIT_PORT:-1025}
+      HOOKLIGHT_ACCOUNT_WEB_ORIGIN: ${HOOKLIGHT_ACCOUNT_WEB_ORIGIN:-http://127.0.0.1:8765}
+      HOOKLIGHT_ACCOUNT_MAIL_MODE: ${HOOKLIGHT_ACCOUNT_MAIL_MODE:-mailpit}
       HOOKLIGHT_LOCAL_TRANSPORT_TOKEN: ${HOOKLIGHT_LOCAL_TRANSPORT_TOKEN:-local-mailpit-test-only}
       HOOKLIGHT_LOCAL_DELIVERY_WORKER_ENABLED: "false"
       HOOKLIGHT_LOCAL_DELIVERY_POLL_SECONDS: ${HOOKLIGHT_LOCAL_DELIVERY_POLL_SECONDS:-2}

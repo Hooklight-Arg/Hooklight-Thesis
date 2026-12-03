@@ -26,7 +26,7 @@
     const name = names[product];
     const user = account?.user;
     const ent = account?.ent;
-    const model = {state: 'guest', status: '', steps: [], primary: {label: 'Probar gratis', href: pageFor(product)}, buy: true};
+    const model = {state: 'guest', status: '', steps: [], primary: {label: 'Probá Verify gratis', href: pageFor(product)}, buy: true};
     const primary = (label, href, intent, target) => { model.primary = {label, href, intent, target}; };
     if (account?.pending || data.loading || data.error) {
       model.state = data.loading ? 'loading' : 'unknown';
@@ -40,6 +40,8 @@
         : 'Creá tu cuenta gratis y solicitá una prueba para tu organización.';
       if (product !== 'verify' || data.quota?.remaining === 0) primary('Crear cuenta gratis', pageFor(product), 'signup');
       if (product === 'guard') primary('Probá Guard gratis', pageFor(product), 'signup');
+      if (product === 'academy') primary('Empezá gratis', pageFor(product), 'signup');
+      if (product === 'simulator') primary('Pedí una prueba', contactFor(product, true));
       if (product === 'verify' && data.quota?.remaining === 0) model.status = 'Ya usaste tu consulta sin cuenta. Creá tu cuenta gratis para continuar.';
       return model;
     }
@@ -120,13 +122,13 @@
   for (const root of roots) {
     const box = document.createElement('div');
     box.className = 'product-acquisition';
-    box.innerHTML = '<p data-acquisition-status role="status" aria-live="polite"></p><ol data-acquisition-steps hidden></ol><div class="product-acquisition-actions"><a class="button button-primary" data-acquisition-try></a><a class="detail-quiet-link" data-acquisition-buy></a></div>';
+    box.innerHTML = '<p data-acquisition-status role="status" aria-live="polite"></p><ol data-acquisition-steps hidden></ol><div class="product-acquisition-actions"><a class="button button-primary" data-acquisition-try></a><a class="button button-secondary" data-acquisition-buy></a></div>';
     const point = root.querySelector('.detail-audiences, .solution-summary');
     if (point) point.after(box);
     else root.append(box);
     const product = root.dataset.productSection;
     box.querySelector('[data-acquisition-buy]').href = contactFor(product);
-    box.querySelector('[data-acquisition-buy]').textContent = 'Comprar ' + names[product];
+    box.querySelector('[data-acquisition-buy]').textContent = ({verify: 'Quiero más Verify', guard: 'Quiero más Guard', academy: 'Academy para mi equipo', simulator: 'Quiero Simulator'})[product];
     box.querySelector('[data-acquisition-try]').addEventListener('click', event => {
       const intent = event.currentTarget.dataset.intent;
       if (intent === 'signup') { event.preventDefault(); api.open('signup', pageFor(product), event.currentTarget); }

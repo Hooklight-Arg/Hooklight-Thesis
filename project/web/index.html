@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es-AR">
 <head>
-  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=20261202">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Hooklight ayuda a personas, negocios y organizaciones a detectar engaños digitales, evaluar riesgos y tomar decisiones más seguras.">
@@ -11,9 +11,9 @@
 
 
   <link rel="stylesheet" href="hooklight-website.css?v=20261130">
-  <link rel="stylesheet" href="product-plan-access.css?v=20261126-adquisicion">
+  <link rel="stylesheet" href="product-plan-access.css?v=20261203-acceso">
   <link rel="stylesheet" href="/fonts.css?v=20261119-2c">
-  <link rel="stylesheet" href="/public-content.css?v=20261126-atribucion">
+  <link rel="stylesheet" href="/public-content.css?v=20261203-compacto">
   <link rel="canonical" href="https://hooklight.org/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="es_AR">
@@ -47,9 +47,7 @@
 
       <nav class="main-navigation" id="main-navigation" aria-label="Navegación principal">
         <div class="nav-dropdown">
-          <button class="nav-dropdown-toggle" type="button" aria-expanded="false" aria-controls="solutions-navigation-menu">
-            Soluciones <span class="nav-dropdown-chevron" aria-hidden="true"></span>
-          </button>
+          <div class="nav-section-link"><a href="/#solucion">Soluciones</a><button class="nav-dropdown-toggle" type="button" aria-expanded="false" aria-controls="solutions-navigation-menu" aria-label="Abrir opciones de Soluciones"><span class="nav-dropdown-chevron" aria-hidden="true"></span></button></div>
           <div class="nav-dropdown-menu" id="solutions-navigation-menu">
             <a href="soluciones/simulator.html"><strong>Simulator</strong><small>Simulaciones controladas</small></a>
             <a href="soluciones/verify.html"><strong>Verify</strong><small>Verificación de situaciones</small></a>
@@ -59,9 +57,7 @@
           </div>
         </div>
         <div class="nav-dropdown">
-          <button class="nav-dropdown-toggle" type="button" aria-expanded="false" aria-controls="plans-navigation-menu">
-            Planes <span class="nav-dropdown-chevron" aria-hidden="true"></span>
-          </button>
+          <div class="nav-section-link"><a href="/#planes">Planes</a><button class="nav-dropdown-toggle" type="button" aria-expanded="false" aria-controls="plans-navigation-menu" aria-label="Abrir opciones de Planes"><span class="nav-dropdown-chevron" aria-hidden="true"></span></button></div>
           <div class="nav-dropdown-menu nav-dropdown-menu-compact" id="plans-navigation-menu">
             <a href="#plan-gratis"><strong>Gratis</strong><small>Para empezar</small></a>
             <a href="#plan-plus"><strong>Plus</strong><small>Para personas</small></a>
@@ -94,8 +90,7 @@
         <p class="hero-lead">Mensajes, enlaces, comprobantes y otras situaciones pueden estar diseñados para engañarte. Hooklight te ayuda a detectar señales, evaluar riesgos y tomar decisiones más seguras.</p>
         <div class="hero-actions">
           <a class="button button-primary" href="#solucion">Encontrá tu solución <span aria-hidden="true">→</span></a>
-          <a class="button button-secondary" href="/soluciones/verify.html#consulta">Probá Verify gratis</a>
-          <a class="hero-demo-link" href="/soluciones/verify.html?ejemplo=sospechoso#consulta">Ver un ejemplo</a>
+          <a class="button button-secondary" href="#planes">Ver planes</a>
         </div>
         <ul class="hero-trust" aria-label="Principios principales">
           <li>Vos elegís qué compartir</li>
@@ -125,86 +120,70 @@
           <p>Desde una duda puntual hasta la seguridad de todo tu equipo, descubrí soluciones pensadas para anticiparte a los riesgos y responder mejor.</p>
         </div>
 
-        <div class="solutions-carousel" role="region" aria-roledescription="carrusel" aria-label="Soluciones Hooklight">
-          <div class="solutions-carousel-controls">
-            <div>
-              <button class="carousel-arrow carousel-arrow-prev" type="button" aria-label="Ver solución anterior" aria-controls="solutions-track">
-                <span class="carousel-chevron" aria-hidden="true"></span>
-              </button>
-              <button class="carousel-arrow carousel-arrow-next" type="button" aria-label="Ver solución siguiente" aria-controls="solutions-track">
-                <span class="carousel-chevron" aria-hidden="true"></span>
-              </button>
-            </div>
-          </div>
-
-          <div class="solutions-track" id="solutions-track" tabindex="0" role="list">
-          <article class="solution-card" role="listitem" data-product-section="simulator">
+        <div class="solutions-grid" role="region" aria-label="Soluciones Hooklight">
+          <div class="solutions-track" id="solutions-track" role="list">
+          <article class="solution-card" role="listitem">
+            <svg class="solution-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/productos.svg?v=20261202-2#simulator"></use></svg>
             <p class="product-name">HOOKLIGHT SIMULATOR</p>
             <h3>Medí cómo respondería tu equipo</h3>
             <p class="solution-summary">Simulaciones operadas por Hooklight o por un partner autorizado, siempre con la autorización de tu organización.</p>
-            <ul class="solution-details">
-              <li>Alcance y escenarios revisados</li>
-              <li>Programación gradual y medición</li>
-              <li>Hallazgos e informe final</li>
-            </ul>
             <div class="solution-card-footer">
               <p><span data-audience="empresas">Organizaciones</span><span data-audience="consultoras">Para tus clientes</span></p>
-              <a href="soluciones/simulator.html">Consultar <span aria-hidden="true">→</span></a>
+              <a class="button button-secondary" href="soluciones/simulator.html">Conocé Simulator</a>
             </div>
           </article>
 
-          <article class="solution-card" role="listitem" data-product-section="verify">
+          <article class="solution-card" role="listitem">
+            <svg class="solution-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/productos.svg?v=20261202-2#verify"></use></svg>
             <p class="product-name">HOOKLIGHT VERIFY</p>
             <h3>Comprobá una situación sospechosa</h3>
             <p class="solution-summary">Texto o enlace elegido por vos, con señales de riesgo y pasos seguros para verificar.</p>
-            <ul class="solution-details">
-              <li>Contenido enviado voluntariamente</li>
-              <li>Riesgo explicado con claridad</li>
-              <li>Sin pedir contraseñas ni códigos</li>
-            </ul>
             <div class="solution-card-footer">
               <p><span data-audience="personas">Personas</span><span data-audience="empresas">Organizaciones</span></p>
-              <a href="soluciones/verify.html">Consultar <span aria-hidden="true">→</span></a>
+              <a class="button button-secondary" href="soluciones/verify.html">Conocé Verify</a>
             </div>
           </article>
 
-          <article class="solution-card" role="listitem" data-product-section="guard">
+          <article class="solution-card" role="listitem">
+            <svg class="solution-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/productos.svg?v=20261202-2#guard"></use></svg>
             <p class="product-name">HOOKLIGHT GUARD</p>
             <h3>Revisá un correo desde Gmail</h3>
             <p class="solution-summary">La extensión analiza el correo que vos elegís y explica señales sospechosas. El plan Gratis incluye 3 revisiones de Guard por semana.</p>
             <div class="solution-card-footer">
               <p><span data-audience="personas">Personas</span><span data-audience="empresas">Empresas</span><span data-audience="consultoras">Partners</span></p>
-              <a href="soluciones/guard.html">Consultar <span aria-hidden="true">→</span></a>
+              <a class="button button-secondary" href="soluciones/guard.html">Conocé Guard</a>
             </div>
           </article>
 
-          <article class="solution-card" role="listitem" data-product-section="academy">
+          <article class="solution-card" role="listitem">
+            <svg class="solution-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/productos.svg?v=20261202-2#academy"></use></svg>
             <p class="product-name">HOOKLIGHT ACADEMY</p>
             <h3>Convertí los riesgos en aprendizaje</h3>
             <p class="solution-summary">Practicá con ejercicios breves según las consultas del equipo en Verify y sus resultados en Simulator. Cada persona aprende a su ritmo.</p>
             <div class="solution-card-footer">
               <p><span data-audience="empresas">Organizaciones</span></p>
-              <a href="soluciones/academy.html">Abrir Academy <span aria-hidden="true">→</span></a>
+              <a class="button button-secondary" href="soluciones/academy.html">Conocé Academy</a>
             </div>
           </article>
 
           <article class="solution-card" role="listitem">
+            <svg class="solution-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="/assets/productos.svg?v=20261202-2#partner"></use></svg>
             <p class="product-name">HOOKLIGHT PARTNER</p>
             <h3>Llevá Hooklight a tus clientes</h3>
-            <p class="solution-summary">Para consultoras, agencias de IT, estudios contables, soporte técnico y freelancers. Referí clientes con 30% de comisión sin costo, o revendé con 50% y consola por USD 19 / mes.</p>
+            <p class="solution-summary">Referí o revendé Hooklight y sumá prevención a los servicios que ofrecés a tus clientes.</p>
             <div class="solution-card-footer">
               <p><span data-audience="consultoras">Consultoras / Partners</span></p>
-              <div class="partner-card-actions">
-                <a href="#contacto">Quiero ser partner <span aria-hidden="true">→</span></a>
-                <a class="partner-signin" href="/partner/" data-partner-signin>Ya soy partner · Ingresar</a>
-                <a class="partner-signin" href="soluciones/partner.html">Conocé Partner</a>
-              </div>
+              <a class="button button-secondary" href="soluciones/partner.html">Conocé Partner</a>
             </div>
           </article>
           </div>
         </div>
       </div>
     </section>
+
+
+
+
 
     <section class="plans-section" id="planes" aria-labelledby="plans-title">
       <div class="section-shell">
@@ -470,14 +449,7 @@
       </div>
     </section>
 
-    <section class="public-guides section-shell" id="aprende" aria-labelledby="aprende-titulo">
-      <h2 id="aprende-titulo">Aprendé a reconocer estafas</h2>
-      <div class="public-guides-grid">
-        <article><h3><a href="/guias/correo-falso-banco.html">Cómo detectar un correo falso de tu banco</a></h3><p>Identificá pedidos sospechosos, verificá el remitente y entrá al banco por un canal que ya conozcas.</p></article>
-        <article><h3><a href="/guias/whatsapp-urgente.html">Mensajes de WhatsApp con urgencia: qué hacer</a></h3><p>Reconocé los pedidos de dinero o códigos que intentan apurarte y confirmá quién te escribe antes de actuar.</p></article>
-        <article><h3><a href="/guias/hice-clic.html">Ya hice clic en un enlace raro: los primeros 5 pasos</a></h3><p>Protegé tus cuentas y conservá la información útil según lo que pasó después de abrir el enlace.</p></article>
-      </div>
-    </section>
+
 
     <section class="contact-section" id="contacto" aria-labelledby="contact-title">
       <div class="section-shell contact-layout">
@@ -485,10 +457,11 @@
           <p class="eyebrow"><span></span> Contanos tu caso</p>
           <h2 id="contact-title">Empecemos por lo que necesitás resolver</h2>
           <p>Contanos qué necesitás. El equipo de Hooklight recibe el mensaje y te responde al correo que indiques.</p>
+          <a class="contact-email" href="mailto:hooklightar@gmail.com">hooklightar@gmail.com</a>
         </div>
 
         <form class="contact-form" id="contact-form" method="post" action="/v1/public/contact">
-          <div data-referral-fields>
+          <div data-referral-fields data-contact-referral hidden>
             <label>Código de Partner (opcional)<input name="referral_code" maxlength="64" pattern="[Hh][Ll]-[A-Fa-f0-9]{20}" autocomplete="off" placeholder="HL-…"></label>
             <p data-referral-status role="status"></p>
           </div>
@@ -548,7 +521,7 @@
         </ul></div>
         <div><h2>Ayuda</h2><ul>
           <li><a href="/#preguntas">Preguntas frecuentes</a></li><li><a href="/#contacto">Contacto</a></li>
-          <li><a href="/#aprende">Aprendé a reconocer estafas</a></li>
+          <li><a href="/soluciones/academy.html#aprende">Aprendé a reconocer estafas</a></li>
         </ul></div>
         <div><h2>Legal</h2><ul>
           <li><a href="/privacidad.html">Política de privacidad</a></li>
@@ -563,15 +536,15 @@
   </footer>
 
   <script src="plan-state.js?v=20261130-niveles"></script>
-  <script src="plan-flow.js?v=20261130-niveles"></script>
+  <script src="plan-flow.js?v=20261202-pulido"></script>
   <script src="verify-plan-copy.js?v=20261130" defer></script>
   <script src="public-plans.js?v=20261130-niveles" defer></script>
-  <script src="hooklight-website.js?v=20261126-contacto"></script>
+  <script src="hooklight-website.js?v=20261203-compacto"></script>
   <script src="/partner-referral.js?v=20261126-atribucion"></script>
-  <script src="product-plan-access.js?v=20261130-niveles"></script>
-  <script src="/product-acquisition.js?v=20261126-adquisicion"></script>
+  <script src="product-plan-access.js?v=20261203-acceso"></script>
+  <script src="/product-acquisition.js?v=20261202-pulido"></script>
   <script src="subscription-addons.js?v=20261130-niveles" defer></script>
   <script src="company-standalones.js?v=20261130-niveles" defer></script>
-  <script src="public-contact.js?v=20261130-niveles"></script>
+  <script src="public-contact.js?v=20261202-pulido"></script>
 </body>
 </html>

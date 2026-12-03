@@ -270,3 +270,5 @@ button,input,select,textarea{font-family:var(--font-ui)}
 html{min-height:100%;background:var(--bg)}
 body{min-height:100dvh}
 body::before{position:absolute;min-height:100%;background-attachment:fixed}
+
+.auth-card .auth-provider-button{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px;color:#0a2340;background:#fff;border:1px solid #9aadc1}.auth-card .auth-provider-button:hover{background:#f2f7fd}.auth-provider-button img{display:block;flex:none}

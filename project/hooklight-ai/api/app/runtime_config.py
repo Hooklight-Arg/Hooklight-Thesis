@@ -158,6 +158,14 @@ def local_login_enabled() -> bool:
     return is_local_environment() and _enabled("HOOKLIGHT_LOCAL_LOGIN_ENABLED")
 
 
+def operator_password_login_enabled() -> bool:
+    """Production password access is independent of LOCAL tools and bootstrap."""
+    if is_local_environment():
+        return local_login_enabled()
+    return (os.getenv("HOOKLIGHT_ENVIRONMENT", "").strip().lower() == "production"
+            and _enabled("HOOKLIGHT_OPERATOR_PASSWORD_LOGIN_ENABLED"))
+
+
 def technical_token_enabled() -> bool:
     return is_local_environment() and _enabled("HOOKLIGHT_TECHNICAL_TOKEN_ENABLED")
 

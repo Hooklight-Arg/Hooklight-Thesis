@@ -145,11 +145,27 @@ async function loadAuthCapabilities() {
   const response = await fetch("/v1/auth/capabilities");
   if (!response.ok) throw new Error("No se pudo consultar la configuración de acceso.");
   state.auth = await response.json();
-  document.querySelector("#local-login-form").hidden = !state.auth.local_login_enabled;
-  document.querySelector('#password-help-button').hidden = !state.auth.local_login_enabled;
+  const providerNames = {google: 'Google', microsoft: 'Microsoft', apple: 'Apple'};
+  const provider = state.auth.operator_identity_provider;
+  const providerButton = document.querySelector('#login-button');
+  providerButton.replaceChildren();
+  if (providerNames[provider]) {
+    const icon = document.createElement('img');
+    icon.src = '/operator/sso-' + (provider === 'apple' ? 'apple-black' : provider) + '.svg?v=20261202-2';
+    icon.alt = ''; icon.width = 20; icon.height = 20;
+    providerButton.append(icon);
+  }
+  providerButton.append(document.createTextNode('Continuar con ' + (providerNames[provider] || 'tu cuenta')));
+  const passwordAvailable = state.auth.operator_password_login_enabled ?? state.auth.local_login_enabled;
+  const passwordForm = document.querySelector('#local-login-form');
+  passwordForm.hidden = false;
+  for (const control of passwordForm.querySelectorAll('input, button')) control.disabled = !passwordAvailable;
+  document.querySelector('#password-availability').hidden = passwordAvailable;
+  document.querySelector('#auth-divider').hidden = !state.auth.oidc_enabled;
+  document.querySelector('#password-help-button').hidden = !(state.auth.operator_password_recovery_enabled ?? passwordAvailable);
   document.querySelector("#login-button").hidden = !state.auth.oidc_enabled;
   document.querySelector("#technical-login-panel").hidden = !state.auth.technical_token_enabled;
-  if (!state.auth.local_login_enabled && !state.auth.oidc_enabled) {
+  if (!passwordAvailable && !state.auth.oidc_enabled) {
     authMessage.textContent = "No hay un método de inicio de sesión configurado.";
   }
 }
@@ -191,7 +207,7 @@ async function localLogin(event) {
   const passwordInput = document.querySelector("#local-password");
   hideLocalPassword();
   try {
-    const response = await fetch("/v1/auth/local-login", {
+    const response = await fetch(state.auth.operator_password_login_enabled ? '/v1/auth/operator-login' : '/v1/auth/local-login', {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password: passwordInput.value, context: 'auto' }),

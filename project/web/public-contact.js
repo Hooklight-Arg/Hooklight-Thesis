@@ -7,6 +7,10 @@
   const need = form.elements.need;
   const size = form.elements.pro_size;
   const proOption = need.querySelector('[value="pro"]');
+  function syncReferral() {
+    const fields = form.querySelector('[data-contact-referral]');
+    if (fields) fields.hidden = !(need.value.startsWith('partner') || window.HooklightReferral?.code());
+  }
   let addonSelection = {};
   const base = document.querySelector('meta[name="hooklight-api-base"]')?.content ||
     (['127.0.0.1', 'localhost'].includes(location.hostname) && location.port === '8765'
@@ -32,6 +36,7 @@
     size.value = size.disabled ? '' : people;
     proOption.textContent = size.disabled ? 'Pro' : `Pro · ${sizeLabel(people)} personas`;
     need.value = choice;
+    syncReferral();
     form.elements.message.value = drafts[choice] || '';
     if (!size.disabled) form.elements.message.value += ` El tamaño seleccionado es de ${sizeLabel(people)} personas.`;
     status.hidden = true;
@@ -102,6 +107,7 @@
   window.addEventListener('popstate', fromLink);
   window.addEventListener('hooklight-contact-intent', fromLink);
   fromLink();
+  syncReferral();
 
   let profileVersion = 0;
   let autofilled = {};

@@ -36,6 +36,7 @@ from .runtime_config import (
     auth_signing_secret,
     is_local_environment,
     local_login_enabled,
+    operator_password_login_enabled,
     oidc_client_secret,
     oidc_is_configured,
     technical_token_enabled,
@@ -98,17 +99,35 @@ def public_oidc_config() -> OIDCAuthConfigResponse:
 
 
 def public_auth_capabilities() -> AuthCapabilitiesResponse:
+    from .account_mail import mail_enabled
+    issuer = urllib.parse.urlsplit(os.getenv('HOOKLIGHT_OIDC_ISSUER', '')).hostname
+    provider = {'accounts.google.com': 'google', 'login.microsoftonline.com': 'microsoft', 'appleid.apple.com': 'apple'}.get(issuer)
     return AuthCapabilitiesResponse(
         environment="local" if is_local_environment() else "production",
         oidc_enabled=oidc_is_configured(),
         local_login_enabled=local_login_enabled(),
         technical_token_enabled=technical_token_enabled(),
+        operator_password_login_enabled=operator_password_login_enabled(),
+        operator_password_recovery_enabled=operator_password_login_enabled() and (is_local_environment() or mail_enabled()),
+        operator_identity_provider=provider,
     )
 
 
 def authenticate_local_user(payload: LocalLoginRequest) -> OIDCExchangeResponse:
     if not local_login_enabled():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="El ingreso con correo y contraseña no está disponible.")
+    return _authenticate_password_user(payload)
+
+
+def authenticate_operator_password(payload: LocalLoginRequest) -> OIDCExchangeResponse:
+    if not operator_password_login_enabled():
+        raise HTTPException(404, "El ingreso con correo y contraseña no está disponible.")
+    if payload.context not in {'auto', 'global', 'organization'}:
+        raise HTTPException(422, "Elegí un contexto del panel operativo.")
+    return _authenticate_password_user(payload, operator=True)
+
+
+def _authenticate_password_user(payload: LocalLoginRequest, *, operator=False) -> OIDCExchangeResponse:
     from .login_lockout import ensure_unlocked, register_failure, register_success, locked_error
     email = str(payload.email).lower()
     # Bloqueo temporal por cuenta (además del freno por IP): se revisa antes de mirar la contraseña.
@@ -130,6 +149,8 @@ def authenticate_local_user(payload: LocalLoginRequest) -> OIDCExchangeResponse:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="No pudimos verificar el acceso. Volvé a intentar.") from exc
     if membership is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Correo o contraseña incorrectos.")
+    if operator and membership.role not in ROLES:
+        raise HTTPException(403, "Tu cuenta no tiene acceso al panel operativo.")
     if membership.role not in {
         "platform_admin", "campaign_manager", "approver", "analyst",
         "partner_admin", "partner_manager", "partner_analyst", "member",
@@ -394,7 +415,7 @@ def issue_access_token(
         "iat": now,
         "exp": now + (lifetime or _token_lifetime_seconds(token_kind=token_kind)),
     }
-    if token_kind == 'user' and (is_local_environment() or claims['context'] == 'personal'):
+    if token_kind == 'user' and (is_local_environment() or claims['context'] == 'personal' or operator_password_login_enabled()):
         claims['credential_stamp']=_credential_stamp(membership.user_id)
     header = {"alg": "HS256", "typ": "JWT"}
     encoded_header = _base64url(json.dumps(header, separators=(",", ":")).encode("utf-8"))
@@ -447,7 +468,7 @@ def verify_access_token(token: str, *, check_credential_stamp: bool = True) -> A
     if any(not isinstance(claims.get(name), str) or not claims[name] for name in required_claims):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="La sesión no es válida. Volvé a ingresar.")
 
-    if check_credential_stamp and token_kind == 'user' and (is_local_environment() or personal_context):
+    if check_credential_stamp and token_kind == 'user' and (is_local_environment() or personal_context or 'credential_stamp' in claims or operator_password_login_enabled()):
         stamp=_credential_stamp(claims['sub'])
         if claims.get('credential_stamp')!=stamp:
             # Legacy sessions are allowed only if issued after the credential's last change.

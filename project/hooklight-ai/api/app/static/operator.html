@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es" data-theme="dark">
 <head>
-  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=20261202">
   <script src="/assets/ui-style-values.js"></script>
   <script src="/assets/inert-preview.js"></script>
   <meta charset="utf-8">
@@ -32,7 +32,7 @@
   <link rel="stylesheet" href="/operator/operator-system-data.css?v=20261102-data">
 <link rel="stylesheet" href="/operator/operator-administration.css?v=b2-20261117">
 <link rel="stylesheet" href="/operator/operator-brand-catalog.css?v=20261119-rubros">
-  <link rel="stylesheet" href="/operator/operator-ui.css?v=partner-c6">
+  <link rel="stylesheet" href="/operator/operator-ui.css?v=20261202-password">
   <link rel="stylesheet" href="/operator/operator-configuration.css?v=20261105">
 <link rel="stylesheet" href="/operator/operator-order.css?v=verify-activity">
   <link rel="stylesheet" href="/operator/global-search.css?v=b2-20261117">
@@ -55,7 +55,9 @@
         <button class="button primary" type="submit">Ingresar</button>
       </form>
       <a id="password-help-button" class="text-button" href="/operator/recupero" hidden>¿Olvidaste tu contraseña?</a>
-      <button id="login-button" class="button secondary" type="button" hidden>Ingresar con identidad externa</button>
+      <p id="password-availability" class="message" role="status" hidden>El acceso con correo y contraseña no está habilitado en este entorno. Continuá con el botón de tu cuenta.</p>
+      <p id="auth-divider" class="auth-divider" hidden>o con tu cuenta</p>
+      <button id="login-button" class="button secondary auth-provider-button" type="button" hidden>Continuar con tu cuenta</button>
       <details id="technical-login-panel" hidden>
         <summary>Sesión técnica LOCAL</summary>
         <label for="technical-token">Token temporal</label>
@@ -240,7 +242,7 @@
   <script src="/operator/local-authorized-tests.js?v=20261020-consistency" defer></script>
   <script src="/operator/individual-report.js?v=20261119" defer></script>
   <script src="/operator/campaign-detail.js?v=resultados-areas-20261120" defer></script>
-  <script src="/operator/operator.js?v=partner-v3" defer></script>
+  <script src="/operator/operator.js?v=20261202-password-2" defer></script>
   <script src="/operator/operator-live.js?v=20260928" defer></script>
 </body>
 </html>
