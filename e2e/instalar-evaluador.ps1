@@ -46,7 +46,7 @@ if ($Accion -eq 'instalar') {
   }
   $app=$config.services['evaluador-local-cerebro']
   $app.build=@{context=(Join-Path $raiz 'project/hooklight-ai');dockerfile='Dockerfile'}
-  $app.image='hooklight-candidata-evaluador:20261202-estructura116'
+  $app.image='hooklight-candidata-evaluador:20261202-estructura117'
   $app.command=@('uvicorn','app.main:app','--host','0.0.0.0','--port','8010','--no-proxy-headers')
   $app.Remove('volumes');$app.working_dir='/app';$app.environment.PYTHONPATH='/app'
   $app.environment.Remove('HOOKLIGHT_QA_RUNNER_TOKEN')
@@ -65,7 +65,7 @@ if ($Accion -eq 'instalar') {
     Start-Sleep -Seconds 2
   }
   if ($ready.status -ne 'ready') { throw 'El kit no alcanzó readiness. Revisá los logs del Compose de pruebas.' }
-  @{schema=116;panel="http://127.0.0.1:$Puerto/operator/";sitio="http://127.0.0.1:$Puerto/";mailpit="http://127.0.0.1:$PuertoCorreo";imagen=$app.image;fecha=(Get-Date).ToString('o')} | ConvertTo-Json | Set-Content (Join-Path $salida 'instalacion.json')
+  @{schema=117;panel="http://127.0.0.1:$Puerto/operator/";sitio="http://127.0.0.1:$Puerto/";mailpit="http://127.0.0.1:$PuertoCorreo";imagen=$app.image;fecha=(Get-Date).ToString('o')} | ConvertTo-Json | Set-Content (Join-Path $salida 'instalacion.json')
   Write-Host "Kit listo: http://127.0.0.1:$Puerto/ y /operator/. Correo: http://127.0.0.1:$PuertoCorreo. Cuentas privadas en outputs/$Cambio/estado/cuentas/."
 } elseif ($Accion -eq 'pruebas') {
   DockerSeguro ($base+@('run','--rm','--no-deps','-T','--name','hooklight-prueba-evaluador-local-python-pantalla','evaluador-local-pantalla','python','/repo/e2e/entorno/suite_unidad.py','tests','-q','-p','no:cacheprovider','--junitxml=/repo/outputs/evaluador-local/pytest.xml'))
@@ -77,7 +77,7 @@ if ($Accion -eq 'instalar') {
   DockerSeguro ($base+@('cp','evaluador-local-base:/tmp/evaluador.dump',(Join-Path $salida 'evaluador.dump')))
   DockerSeguro ($base+@('exec','-T','evaluador-local-base','createdb','-U','hooklight','-p','25490','hooklight_e2e_restauracion'))
   DockerSeguro ($base+@('exec','-T','evaluador-local-base','pg_restore','--exit-on-error','--no-owner','-U','hooklight','-p','25490','-d','hooklight_e2e_restauracion','/tmp/evaluador.dump'))
-  DockerSeguro ($base+@('exec','-T','evaluador-local-base','psql','-X','-qAt','-U','hooklight','-p','25490','-d','hooklight_e2e_restauracion','-c',"SELECT name FROM hooklight_schema_migrations WHERE name='schema/116_mailgun_campaign_detail_policy.sql'"))
+  DockerSeguro ($base+@('exec','-T','evaluador-local-base','psql','-X','-qAt','-U','hooklight','-p','25490','-d','hooklight_e2e_restauracion','-c',"SELECT name FROM hooklight_schema_migrations WHERE name='schema/117_align_catalog_schedule_policy.sql'"))
 } else {
   DockerSeguro ($base+@('stop','evaluador-local-puente','evaluador-local-sitio','evaluador-local-cerebro','evaluador-local-puerta','evaluador-local-base'))
 }

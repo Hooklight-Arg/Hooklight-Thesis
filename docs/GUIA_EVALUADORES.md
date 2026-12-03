@@ -20,7 +20,7 @@ cd Hooklight-Thesis
 pwsh -NoProfile -File e2e/instalar-evaluador.ps1
 ```
 
-Abrí [el sitio local](http://127.0.0.1:19471/), [el panel](http://127.0.0.1:19471/operator/) y [Mailpit](http://127.0.0.1:19472/). El instalador construye la candidata desde el código del clon, aplica las migraciones hasta 116 y genera secretos y claves nuevas. La guía privada de las 14 cuentas queda en `outputs/evaluador-local/estado/cuentas/`. No copiar `.env`, `secrets/`, `outputs/` ni datos de otra instalación. Esta instalación crea datos ficticios reproducibles; no incluye el historial privado de las 25 campañas de defensa.
+Abrí [el sitio local](http://127.0.0.1:19471/), [el panel](http://127.0.0.1:19471/operator/) y [Mailpit](http://127.0.0.1:19472/). El instalador construye la candidata desde el código del clon, aplica las migraciones hasta 117 y genera secretos y claves nuevas. La 117 alinea la validación SQL con el horario configurado y permite marcas del catálogo en días ordinarios; conserva las restricciones de feriados y autorización. El servidor publicado continúa en 116 hasta instalar esa ampliación por separado. La guía privada de las 14 cuentas queda en `outputs/evaluador-local/estado/cuentas/`. No copiar `.env`, `secrets/`, `outputs/` ni datos de otra instalación. Esta instalación crea datos ficticios reproducibles; no incluye el historial privado de las 25 campañas de defensa.
 
 ```powershell
 # Suite Python + interfaz Node; las pruebas específicas de PostgreSQL usan el Compose E2E.
