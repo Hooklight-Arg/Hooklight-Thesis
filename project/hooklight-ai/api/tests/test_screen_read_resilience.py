@@ -1,9 +1,12 @@
 """Regression: read capability matches the mutation guard, including legacy modes."""
 from contextlib import contextmanager
+from io import BytesIO
+import re
 from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
 
 from app.campaign_emails import email_changes_allowed, _campaign
 from app.operator_repository import OperatorRepositoryError
@@ -77,10 +80,20 @@ def test_favicon_and_page_links():
     response=TestClient(app).get('/favicon.ico')
     assert response.status_code==200
     assert response.headers['content-type']=='image/x-icon'
-    assert response.content[:6]==b'\x00\x00\x01\x00\x01\x00'
+    assert response.content[:4]==b'\x00\x00\x01\x00'
+    image_count=int.from_bytes(response.content[4:6],'little')
+    assert image_count>=1
+    with Image.open(BytesIO(response.content)) as icon:
+        assert icon.format=='ICO'
+        sizes=icon.ico.sizes()
+        assert len(sizes)==image_count
+        for size in sizes:
+            decoded=icon.ico.getimage(size)
+            decoded.load()
+            assert decoded.size==size
     for page in STATIC_DIR.glob('*.html'):
         text=page.read_text(encoding='utf-8')
-        if '<head' in text:assert 'href="/favicon.ico"' in text,page.name
+        if '<head' in text:assert re.search(r'href="/favicon\.ico(?:\?[^\"]*)?"',text),page.name
 
 
 @pytest.mark.parametrize('path',['/intake/renewal-diff.js','/operator/renewal-diff.js'])

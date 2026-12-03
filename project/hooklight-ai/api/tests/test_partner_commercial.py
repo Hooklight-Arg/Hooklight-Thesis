@@ -108,7 +108,9 @@ def test_trusted_oauth_signup_carries_server_bound_referral_to_new_verified_acco
     monkeypatch.setattr(self_service,'create_account',lambda *args,**kwargs:member)
     bind=Mock();monkeypatch.setattr(self_service,'bind_client',bind)
     attempt=dict(provider='google',subject='google-subject',return_to='/',email='client@example.com',trusted_email=True,signup=True,referral_code=CODE)
-    result,_=self_service.finish_attempt(Mock(),attempt,Mock(),'127.0.0.1')
+    connection=Mock()
+    connection.execute.return_value.fetchone.return_value=None  # No original Google identity for this new customer.
+    result,_=self_service.finish_attempt(connection,attempt,Mock(),'127.0.0.1')
     assert result==member
     assert bind.call_args.args[1:]==(USER,CODE,'google')
     bind.reset_mock()
