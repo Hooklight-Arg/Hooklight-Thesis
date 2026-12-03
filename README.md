@@ -1,46 +1,108 @@
-# TESIS HOOKLIGHT
+<p align="center">
+  <img src="assets/img/hooklogo.png" alt="Hooklight" width="420">
+</p>
 
-![Hooklight Banner](assets/img/hooklogo.png)
+<h1 align="center">Hooklight</h1>
 
-Nos presentamos, somos **HookLight**:
-- Mestre Francisco
-- Molina Martina
-- Sponton Giani
+<p align="center">
+  <b>Plataforma para reducir el riesgo humano frente al phishing:<br>simulación, formación y defensa cotidiana.</b>
+</p>
 
-### Simulacion Automatizada de Campanas de Phishing para Concientizacion en Ciberseguridad
-
-HookLight es una plataforma de simulación de phishing orientada a programas de concientización y gestión del riesgo humano. El sistema permite diseñar campañas controladas y éticas, ejecutar envíos a poblaciones definidas y medir la respuesta de los usuarios frente a técnicas de ingeniería social.
-
-La plataforma se ofrece como un servicio integral para organizaciones que necesitan entrenar a sus equipos y reducir la exposición al fraude digital: planificacion de campañas, ejecución automatizada, trazabilidad de eventos y reportes ejecutivos listos para auditoria.
-
-HookLight combina automatización operativa con analítica accionable para convertir cada simulación en decisiones concretas: detectar áreas críticas, priorizar capacitaciones y demostrar mejora continua con métricas comparables en el tiempo.
-
-### [Miranos en YouTube](https://youtu.be/mHmPQnW_4fw?si=xYh-D63_DYmo8Rxp)
-
-Para evaluar la entrega, seguí la [guía de evaluadores](docs/GUIA_EVALUADORES.md): acceso al sitio y panel publicados, o clon con instalación aislada, cuentas ficticias y Mailpit. Las [notas de entrega](docs/ENTREGA_20261202.md) distinguen la versión publicada de la candidata local y detallan la validación.
-
-## INDICE
-+ ### [Sobre el Proyecto](docs/proyecto.md)
-
-+ ### [Investigacion sobre pishing](docs/Investigacion.md)
-
-+ ### [Ver Diagrama de Flujo](docs/flujo.md)
-
-+ ### [Ver Diagrama de Arquitectura](docs/arquitectura.md)
-
-+ ### [Informe Tesis](docs/INFORME_PRIMER_AVANCE_TESIS_HOOKLIGHT.pdf)
-
-+ ### [Dashboard de Metricas](http://grafana.hooklight.org/d/dashboard/hooklight-dashboard?orgId=1&refresh=5m)
-
-+ ### [Hooklight IA - Tesis y Producto](docs/HOOKLIGHT_IA_TESIS_PRODUCTO.md)
-
-+ ### [Consentimiento Institucional](docs/CONSENTIMIENTO_INSTITUCIONAL_HOOKLIGHT.md)
-
-+ ### [Roadmap Comercial Hooklight](docs/ROADMAP_COMERCIAL_HOOKLIGHT.md)
-
-+ ### [Panel Simulator LOCAL](docs/SIMULATOR_PANEL_LOCAL.md)
-
-En una instalación LOCAL previamente configurada, hacer doble clic en `INICIAR_HOOKLIGHT_LOCAL.cmd` para abrir el Centro de inicio. Para un clon nuevo de evaluación, usar el instalador aislado de la guía de evaluadores.
+<p align="center">
+  Trabajo Final Integrador · Tecnicatura Universitaria en Programación · UTN Facultad Regional Mendoza<br>
+  Equipo: <b>Martina Molina</b> · <b>Giani Sponton</b>
+</p>
 
 ---
-![Hooklight Footer](assets/img/footer.png)
+
+## 🚀 Empezá por acá
+
+| | |
+|---|---|
+| 🌐 **Visitá el sitio** | [hooklight.org](https://hooklight.org) |
+| 📘 **Guía de uso** | [Cómo recorrer Hooklight paso a paso](docs/GUIA.md), desde el navegador y sin instalar nada |
+| 📄 **Informe final** | [Leer el informe de la tesis (PDF)](docs/INFORME_TESIS_HOOKLIGHT_FINAL.pdf) |
+| 🎥 **Video** | [Miranos en YouTube](https://youtu.be/mHmPQnW_4fw?si=xYh-D63_DYmo8Rxp) |
+
+---
+
+## ¿Qué es Hooklight?
+
+La mayoría de los ataques informáticos empiezan con un correo engañoso: un falso aviso del banco, un paquete que no llegó o una contraseña que «vence hoy». La tecnología ayuda, pero la última decisión la toma una persona.
+
+**Hooklight ayuda a las organizaciones a entrenar a su gente** con simulaciones de phishing controladas y autorizadas, enseña en el momento a quien cae en la trampa y mide cómo mejora la organización con el tiempo. Todo cuida la privacidad de cada persona.
+
+<p align="center"><img src="assets/diagramas/productos.png" alt="Los cinco productos de Hooklight: Simulator, Verify, Guard, Academy y Partner" width="860"></p>
+
+---
+
+## ¿Cómo funciona?
+
+<p align="center"><img src="assets/diagramas/campana.png" alt="El recorrido de una campaña en seis pasos" width="860"></p>
+
+### Todo empieza con una autorización
+
+<p align="center"><img src="assets/diagramas/formulario.png" alt="Los 7 pasos del formulario de autorización" width="860"></p>
+
+### Privacidad y ética
+
+- Nada se envía sin la **autorización** de la organización ni sin la **aprobación** de una segunda persona.
+- Los resultados se muestran **agrupados, nunca por persona**. Si un grupo tiene menos de cinco personas, no se muestran números.
+- Los correos salen siempre desde un dominio **propio de Hooklight**: no se suplanta el dominio de ninguna empresa.
+
+## 📸 Así se ve
+
+<table>
+<tr>
+<td width="50%"><img src="assets/capturas/sitio-inicio.png" alt="Sitio hooklight.org"><br><sub><b>El sitio</b> · productos, planes y guías</sub></td>
+<td width="50%"><img src="assets/capturas/campana-resultados.png" alt="Resultados de una campaña"><br><sub><b>Resultados de una campaña</b> · siempre agrupados</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="assets/capturas/guard.png" alt="Extensión Guard"><br><sub><b>Guard</b> · analiza el correo que elegís</sub></td>
+<td width="50%"><img src="assets/capturas/informe-pdf.png" alt="Informe en PDF"><br><sub><b>Informe en PDF</b> · para la organización</sub></td>
+</tr>
+</table>
+
+<sub>Capturas de ejemplo con datos ficticios. Más imágenes, paso a paso, en la <a href="docs/GUIA.md">Guía de uso</a>.</sub>
+
+---
+
+## ¿Cómo está armado?
+
+<p align="center"><img src="assets/diagramas/arquitectura.png" alt="Arquitectura de Hooklight" width="860"></p>
+
+El detalle de cada pieza está en [Arquitectura](docs/arquitectura.md).
+
+---
+
+## 📚 Documentación
+
+| Documento | Contenido |
+|---|---|
+| [Guía de uso](docs/GUIA.md) | Cómo recorrer Hooklight desde el navegador o instalarlo en tu computadora |
+| [Sobre el proyecto](docs/proyecto.md) | Objetivos y alcance |
+| [Arquitectura](docs/arquitectura.md) | Las piezas de la plataforma y cómo se conectan |
+| [Recorrido de una campaña](docs/flujo.md) | Paso a paso, de la autorización al informe |
+| [Investigación sobre phishing](docs/Investigacion.md) | Qué es el phishing y por qué funciona |
+| [Consentimiento institucional](docs/CONSENTIMIENTO_INSTITUCIONAL_HOOKLIGHT.md) | Qué autoriza una organización antes de una simulación |
+| [Hooklight IA: tesis y producto](docs/HOOKLIGHT_IA_TESIS_PRODUCTO.md) | Cómo se usa la inteligencia artificial en la plataforma |
+| [Roadmap comercial](docs/ROADMAP_COMERCIAL_HOOKLIGHT.md) | Hacia dónde puede crecer Hooklight |
+| [Notas de la entrega](docs/ENTREGA_20261202.md) | Qué versión se entregó y cómo se validó |
+| [Detalle técnico de la validación](docs/GUIA_EVALUADORES.md) | Pruebas, instalación aislada y evidencia técnica |
+
+---
+
+## 🛠️ Para desarrolladores
+
+- **Instalar una copia local:** seguí la [opción 2 de la Guía](docs/GUIA.md#opción-2--instalarlo-en-tu-computadora).
+- **Panel en una instalación local ya configurada:** [Panel Simulator LOCAL](docs/SIMULATOR_PANEL_LOCAL.md), o doble clic en `INICIAR_HOOKLIGHT_LOCAL.cmd`.
+
+---
+
+## ✉️ Contacto
+
+[hooklightar@gmail.com](mailto:hooklightar@gmail.com)
+
+<p align="center">
+  <img src="assets/img/footer.png" alt="Hooklight · UTN FRM">
+</p>
