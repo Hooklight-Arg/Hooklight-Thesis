@@ -65,7 +65,8 @@ __pycache__/
 output/
 outputs/
 /outputs/
-/_traspaso-claude-20261112/
+/_traspaso-*/
+/_archivo/
 /AGENTS.md
 *.bundle
 /docs/INFORME_TESIS_HOOKLIGHT_FINAL_borrador1.*

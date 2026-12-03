@@ -1,7 +1,0 @@
-# Organizaciones: encabezado fijo y preferencias de sesión
-
-La tabla tiene altura limitada y desplazamiento vertical propio, además del horizontal de móvil. Cada celda del encabezado usa sticky y fondo opaco, de modo que los títulos y sus controles permanecen visibles al recorrer los resultados. La tabla usa bordes separados para mantener el borde del encabezado durante el desplazamiento.
-
-Quince organizaciones por página de forma predeterminada, con opciones 10, 15, 30 y 50. Se guardan filtros, búsqueda, orden, tamaño de página y página actual en sessionStorage durante la sesión de la pestaña. Las preferencias están separadas por usuario, rol y contexto de organización; se validan al restaurar y hay respaldo en memoria si el almacenamiento no está disponible. Las selecciones y acciones de negocio no se guardan. Limpiar todo restaura los filtros y el orden originales, conservando el tamaño de página elegido.
-
-Validación con datos sintéticos PASS: encabezado mantiene su posición tras desplazar realmente 400 px dentro de la tabla, filtros y orden sobreviven a una recarga y a salir/volver por otra sección, nueva identidad de rol conserva sus valores iniciales, y selección entre páginas continúa funcionando. Regresión de navegación PASS. Revisión en 1440 y 390 px. Evidencia en `outputs/operator-organizations-sticky/`. Los tres assets activos fueron respaldados y sus respuestas HTTP coinciden con las fuentes. Índice Git preservado. Cambios limitados a presentación, sin reinicio de la API ni cambios de base de datos.

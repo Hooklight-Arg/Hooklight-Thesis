@@ -1,7 +1,0 @@
-# Actividad de archivar y restaurar
-
-La auditoría ya registraba `organization_archive` y `organization_restore`, pero la interfaz desconocía esas claves y mostraba Actividad de la organización. Se agregan los textos Organización archivada y Organización restaurada, con íconos de archivo amarillo y restauración verde. La segunda línea conserva solo la empresa. Se incluyen también las claves existentes de papelera y eliminación definitiva para evitar otro fallback genérico.
-
-El historial completo reutiliza la presentación de actividad del Inicio. La lectura reciente del Inicio incluye organizaciones archivadas, manteniendo los permisos y la exclusión de organizaciones de prueba; permite ver el archivado antes de restaurar la organización. Los eventos históricos se muestran según su acción registrada, sin deducirla del estado actual de la organización ni modificar auditorías previas.
-
-Validación: 11 pruebas del modelo de navegación PASS y regresión de Inicio en 1920, 1440 y 390 px PASS, con ambos eventos y sus íconos, empresa y acceso al historial. La fixture de pendientes se actualizó al contrato actual de totales por tipo; no se cambió el comportamiento de contadores. Evidencia y respaldos de los dos assets en `outputs/operator-activity-lifecycle/`. Assets activados en LOCAL y verificados por HTTP/SHA-256 contra el checkout. Índice Git conservado, sin reinicio de servicios ni acciones de archivo/restauración sobre datos reales.
