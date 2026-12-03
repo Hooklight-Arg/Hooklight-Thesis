@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/img/hooklogo.png" alt="Hooklight" width="420">
+  <img src="imagenes/img/hooklogo.png" alt="Hooklight" width="420">
 </p>
 
 <h1 align="center">Hooklight</h1>
@@ -32,17 +32,17 @@ La mayoría de los ataques informáticos empiezan con un correo engañoso: un fa
 
 **Hooklight ayuda a las organizaciones a entrenar a su gente** con simulaciones de phishing controladas y autorizadas, enseña en el momento a quien cae en la trampa y mide cómo mejora la organización con el tiempo. Todo cuida la privacidad de cada persona.
 
-<p align="center"><img src="assets/diagramas/productos.png" alt="Los cinco productos de Hooklight: Simulator, Verify, Guard, Academy y Partner" width="860"></p>
+<p align="center"><img src="imagenes/diagramas/productos.png" alt="Los cinco productos de Hooklight: Simulator, Verify, Guard, Academy y Partner" width="860"></p>
 
 ---
 
 ## ¿Cómo funciona?
 
-<p align="center"><img src="assets/diagramas/campana.png" alt="El recorrido de una campaña en seis pasos" width="860"></p>
+<p align="center"><img src="imagenes/diagramas/campana.png" alt="El recorrido de una campaña en seis pasos" width="860"></p>
 
 ### Todo empieza con una autorización
 
-<p align="center"><img src="assets/diagramas/formulario.png" alt="Los 7 pasos del formulario de autorización" width="860"></p>
+<p align="center"><img src="imagenes/diagramas/formulario.png" alt="Los 7 pasos del formulario de autorización" width="860"></p>
 
 ### Privacidad y ética
 
@@ -54,12 +54,12 @@ La mayoría de los ataques informáticos empiezan con un correo engañoso: un fa
 
 <table>
 <tr>
-<td width="50%"><img src="assets/capturas/sitio-inicio.png" alt="Sitio hooklight.org"><br><sub><b>El sitio</b> · productos, planes y guías</sub></td>
-<td width="50%"><img src="assets/capturas/campana-resultados.png" alt="Resultados de una campaña"><br><sub><b>Resultados de una campaña</b> · siempre agrupados</sub></td>
+<td width="50%"><img src="imagenes/capturas/sitio-inicio.png" alt="Sitio hooklight.org"><br><sub><b>El sitio</b> · productos, planes y guías</sub></td>
+<td width="50%"><img src="imagenes/capturas/campana-resultados.png" alt="Resultados de una campaña"><br><sub><b>Resultados de una campaña</b> · siempre agrupados</sub></td>
 </tr>
 <tr>
-<td width="50%"><img src="assets/capturas/guard.png" alt="Extensión Guard"><br><sub><b>Guard</b> · analiza el correo que elegís</sub></td>
-<td width="50%"><img src="assets/capturas/informe-pdf.png" alt="Informe en PDF"><br><sub><b>Informe en PDF</b> · para la organización</sub></td>
+<td width="50%"><img src="imagenes/capturas/guard.png" alt="Extensión Guard"><br><sub><b>Guard</b> · analiza el correo que elegís</sub></td>
+<td width="50%"><img src="imagenes/capturas/informe-pdf.png" alt="Informe en PDF"><br><sub><b>Informe en PDF</b> · para la organización</sub></td>
 </tr>
 </table>
 
@@ -69,7 +69,7 @@ La mayoría de los ataques informáticos empiezan con un correo engañoso: un fa
 
 ## ¿Cómo está armado?
 
-<p align="center"><img src="assets/diagramas/arquitectura.png" alt="Arquitectura de Hooklight" width="860"></p>
+<p align="center"><img src="imagenes/diagramas/arquitectura.png" alt="Arquitectura de Hooklight" width="860"></p>
 
 El detalle de cada pieza está en [Arquitectura](docs/arquitectura.md).
 
@@ -104,5 +104,5 @@ El detalle de cada pieza está en [Arquitectura](docs/arquitectura.md).
 [hooklightar@gmail.com](mailto:hooklightar@gmail.com)
 
 <p align="center">
-  <img src="assets/img/footer.png" alt="Hooklight · UTN FRM">
+  <img src="imagenes/img/footer.png" alt="Hooklight · UTN FRM">
 </p>

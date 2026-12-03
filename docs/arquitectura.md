@@ -1,6 +1,6 @@
 # Arquitectura de Hooklight
 
-<p align="center"><img src="../assets/diagramas/arquitectura.png" alt="Arquitectura de Hooklight" width="900"></p>
+<p align="center"><img src="../imagenes/diagramas/arquitectura.png" alt="Arquitectura de Hooklight" width="900"></p>
 
 Hooklight funciona en un servidor propio. Todo el tráfico entra por una única puerta segura (HTTPS) y desde ahí se reparte entre las piezas de la plataforma.
 

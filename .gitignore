@@ -77,6 +77,8 @@ tmp/
 /prototypes/
 captures/
 capturas/
+!/imagenes/capturas/
+!/imagenes/capturas/**
 evidence/
 evidencia/
 screenshots/

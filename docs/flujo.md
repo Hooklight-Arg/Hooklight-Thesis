@@ -1,6 +1,6 @@
 # El recorrido de una campaña
 
-<p align="center"><img src="../assets/diagramas/campana.png" alt="El recorrido de una campaña en seis pasos" width="900"></p>
+<p align="center"><img src="../imagenes/diagramas/campana.png" alt="El recorrido de una campaña en seis pasos" width="900"></p>
 
 | Paso | Qué pasa | Quién participa |
 |---|---|---|
