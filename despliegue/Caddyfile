@@ -20,7 +20,7 @@
 		reverse_proxy hooklight-ai:8010
 	}
 
-	@authenticated_api path /v1/* /operator /operator/* /partner /partner/* /intake/* /auth/* /track/* /learning/* /static/* /webhooks/mailgun
+	@authenticated_api path /v1/* /operator /operator/* /partner /partner/* /intake/* /auth/* /track/* /learning/* /static/* /webhooks/mailgun /favicon.ico /assets/*
 	handle @authenticated_api {
 		reverse_proxy hooklight-ai:8010
 	}
@@ -36,6 +36,8 @@ hooklight.org {
 	encode zstd gzip
 	@operator_entry path /operator /operator/
 	redir @operator_entry https://api.hooklight.org{uri} 302
+	@partner_entry path /partner /partner/
+	redir @partner_entry https://api.hooklight.org{uri} 302
 	@public_api path /health /health/ready /v1/* /intake/* /auth/* /operator /operator/* /partner /partner/* /track/* /learning /learning/* /static/*
 	handle @public_api {
 		reverse_proxy hooklight-ai:8010

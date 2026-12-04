@@ -1,5 +1,5 @@
 :8080 {
-  @api path /v1/* /operator /operator/* /partner /partner/* /intake/* /auth/* /track/* /learning/* /static/* /health /health/ready
+  @api path /v1/* /operator /operator/* /partner /partner/* /intake/* /auth/* /track/* /learning/* /static/* /health /health/ready /assets/ui-style-values.js /assets/inert-preview.js /assets/password-recovery.js /assets/password-recovery.css /assets/review-confirmation.js /assets/review-confirmation.css
   handle @api {
     reverse_proxy 127.0.0.1:8010
   }

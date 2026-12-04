@@ -324,6 +324,26 @@ def test_production_auth_uses_https_readiness_and_docker_secret_files():
     assert "HOOKLIGHT_OIDC_CLIENT_SECRET=" not in example
 
 
+def test_api_domain_publishes_every_resource_the_panels_load():
+    """Cada recurso que piden Operativo, Partner y el recupero debe pasar por Caddy en el dominio de la API."""
+    import re
+    caddy = (ROOT / "despliegue" / "Caddyfile").read_text(encoding="utf-8")
+    api_block = caddy.split("{$API_DOMAIN} {", 1)[1].split("\n}", 1)[0]
+    matcher = re.search(r"@authenticated_api path ([^\n]+)", api_block).group(1).split()
+    def published(resource):
+        return any(resource == item or (item.endswith("/*") and resource.startswith(item[:-1])) for item in matcher)
+    static = ROOT / "aplicacion" / "servidor" / "api" / "app" / "static"
+    pages = [static / name for name in ("operator.html", "partner.html", "password-recovery.html", "partner-activation.html")]
+    loaded = r'<(?:script|link|img)\b[^>]*?\b(?:src|href)="(/[^"?#]+)'
+    resources = {match for page in pages for match in re.findall(loaded, page.read_text(encoding="utf-8"))}
+    assert "/favicon.ico" in resources and "/assets/ui-style-values.js" in resources
+    assert sorted(r for r in resources if not published(r)) == []
+    site_block = caddy.split("\nhooklight.org {", 1)[1]
+    for entry in ("operator", "partner"):
+        assert f"@{entry}_entry path /{entry} /{entry}/" in site_block
+        assert f"redir @{entry}_entry https://api.hooklight.org{{uri}} 302" in site_block
+
+
 def test_operator_panel_requires_human_activation_audit_and_bounce_metrics():
     migration = (
         ROOT / "aplicacion" / "sql" / "schema" / "020_create_simulator_operator_control.sql"
