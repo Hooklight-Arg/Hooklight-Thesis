@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="/operator/organization-detail.css?v=20261029-real">
   <link rel="stylesheet" href="/operator/link-modal.css?v=partner-c1">
   <link rel="stylesheet" href="/operator/company-invitations.css?v=090-fechas">
-  <link rel="stylesheet" href="/partner/partner.css?v=20261204-ingreso">
+  <link rel="stylesheet" href="/partner/partner.css?v=20261204-vacio">
   <link rel="stylesheet" href="/operator/campaign-detail.css?v=detalle-20261119">
   <link rel="stylesheet" href="/operator/operator-metrics.css">
   <link rel="stylesheet" href="/operator/operator-administration.css?v=b2-20261117">
@@ -90,6 +90,18 @@
         <div class="mobile-nav"><label>Sección<select id="mobile-section"></select></label></div>
         <nav id="section-breadcrumb" class="breadcrumb" aria-label="Ubicación en Partner"></nav>
         <p id="global-message" class="message" aria-live="polite"></p>
+        <section id="section-empty" class="section">
+          <div class="heading"><div><h1>Todavía no hay ningún Partner</h1><p class="lede">Entraste como administración de Hooklight. Cuando des de alta un Partner, vas a poder elegirlo arriba y ver sus empresas, campañas y resultados.</p></div></div>
+          <article class="panel partner-empty-panel">
+            <h2>Cómo dar de alta el primero</h2>
+            <ol>
+              <li>Abrí el Panel operativo y andá a <strong>Administración › Partners</strong>.</li>
+              <li>Invitá al Partner con su correo. Le llega un mail para activar su cuenta.</li>
+              <li>Volvé acá y recargá la página: el Partner aparece en el selector de cartera.</li>
+            </ol>
+            <a class="button primary" href="/operator/#/administration/partners">Ir a Administración › Partners</a>
+          </article>
+        </section>
         <section id="section-overview" class="section active">
           <div class="heading partner-home-heading">
             <div><h1 id="partner-name"></h1><p class="lede">Seguí a tus empresas, sus campañas y lo que espera tu revisión.</p></div>
@@ -170,6 +182,6 @@
   <script src="/operator/renewal-diff.js?v=20261018" defer></script>
   <script src="/operator/partner-intake.js?v=b2-pasos" defer></script>
   <script src="/operator/partner-campaign-actions.js?v=090-hold" defer></script>
-  <script src="/partner/partner.js?v=20261204-ingreso" defer></script>
+  <script src="/partner/partner.js?v=20261204-vacio" defer></script>
 </body>
 </html>

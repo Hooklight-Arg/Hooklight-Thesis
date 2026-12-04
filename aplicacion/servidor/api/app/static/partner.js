@@ -146,9 +146,28 @@ const partnerSearch = createHooklightSearch({
 async function loadSession() {
   state.user = await api('/v1/auth/me');
   const choices = await api('/v1/partner/portfolios');
-  if (!choices.length) throw new Error(state.user.role === 'platform_admin'
-    ? 'Todavía no hay ningún Partner dado de alta. Para verlo acá, invitá uno desde el Panel operativo, en Administración › Partners.'
-    : 'Tu cuenta todavía no está asociada a ningún Partner. Pedile acceso al administrador de tu empresa.');
+  if (!choices.length && state.user.role !== 'platform_admin')
+    throw new Error('Tu cuenta todavía no está asociada a ningún Partner. Pedile acceso al administrador de tu empresa.');
+  // Hooklight entra igual aunque todavía no haya Partners: ve el panel vacío y cómo dar de alta el primero.
+  const empty = !choices.length;
+  $('#app-view').classList.toggle('partner-empty', empty);
+  if (empty) {
+    state.portfolio = '';
+    state.data = null;
+    state.hasPersonalAccount = false;
+    state.displayName = state.user.display_name === state.user.email ? '' : (state.user.display_name || '');
+    $('#account-identity').innerHTML = (state.displayName ? '<strong>'+E(state.displayName)+'</strong>' : '')+
+      '<span>'+E(state.user.email)+'</span><span class="account-role">'+E(label(state.user.role))+'</span>';
+    $('#avatar').textContent = Array.from((state.displayName || state.user.email).trim())[0]?.toLocaleUpperCase('es-AR') || 'P';
+    $('#account-link').hidden = true;
+    $('#password-link').hidden = true;
+    $('#portfolio-name').textContent = 'Partner';
+    all('.section').forEach(node => node.classList.toggle('active', node.id === 'section-empty'));
+    $('#auth-view').hidden = true;
+    $('#app-view').hidden = false;
+    $('#auth-message').textContent = '';
+    return;
+  }
   const select = $('#partner-org');
   select.replaceChildren(...choices.map(item => new Option(item.name,item.id)));
   const preferred = new URL(location.href).searchParams.get('portfolio_id') || state.user.organization_id;

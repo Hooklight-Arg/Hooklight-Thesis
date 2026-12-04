@@ -511,3 +511,8 @@ html[data-theme] #section-client .partner-organization-detail {
 .auth-card .auth-provider-button {width:100%;gap:12px;padding:11px 12px}
 .auth-card .auth-provider-button img {display:block;flex:none}
 .auth-card .auth-divider[hidden],.auth-card .auth-provider-button[hidden] {display:none !important}
+/* Hooklight sin Partners dados de alta: solo queda la cuenta y la ayuda para invitar el primero. */
+#app-view.partner-empty #partner-org-label,#app-view.partner-empty #partner-search,#app-view.partner-empty #partner-go,#app-view.partner-empty .partner-home-link,#app-view.partner-empty #partner-bell,#app-view.partner-empty #partner-navigation,#app-view.partner-empty .mobile-nav,#app-view.partner-empty #section-breadcrumb,#app-view.partner-empty #account-panel a[href="#/profile"] {display:none !important}
+#app-view.partner-empty .topbar .account {justify-content:flex-end}
+.partner-empty-panel {max-width:640px}
+.partner-empty-panel ol {margin:10px 0 18px;padding-left:20px;line-height:1.6}

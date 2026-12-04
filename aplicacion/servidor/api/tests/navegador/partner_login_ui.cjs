@@ -154,18 +154,27 @@ const PRODUCTION = {environment:'production', oidc_enabled:true, local_login_ena
       await page.waitForFunction(() => document.querySelector('#auth-title').textContent === 'Ingresá a tu panel Partner');
       assert.equal(await page.locator('#auth-entry').isVisible(), true);
 
-      // 10. El administrador de Hooklight entra, pero todavía no hay Partners: aviso claro y sin sesión colgada.
+      // 10. El administrador de Hooklight entra aunque todavía no haya Partners: ve el panel vacío y cómo dar de alta el primero.
       scenario.me = {user_id:'u', email:'admin@example.org', role:'platform_admin', organization_id:'o', organization_name:'Hooklight'};
       scenario.portfolios = [];
       await page.goto(ORIGIN + '/partner/');
       await page.locator('#provider-login').click();
       await page.waitForURL(/accounts\.example\.test/);
       await page.goto(ORIGIN + '/partner/?code=synthetic-code&state=' + encodeURIComponent(scenario.authorize.searchParams.get('state')));
-      await page.waitForFunction(() => document.querySelector('#auth-message').textContent.startsWith('Todavía no hay'));
-      assert.equal(await message(), 'Todavía no hay ningún Partner dado de alta. Para verlo acá, invitá uno desde el Panel operativo, en Administración › Partners.');
-      assert.equal(await page.evaluate(() => sessionStorage.getItem('hooklight_partner_token')), null);
-      assert.equal(await page.locator('#auth-entry').isVisible(), true);
+      await page.locator('#section-empty').waitFor({state:'visible'});
+      assert.equal(await page.locator('#auth-view').isHidden(), true);
+      assert.equal(await page.locator('#section-empty h1').textContent(), 'Todavía no hay ningún Partner');
+      assert.equal(await page.locator('#section-empty a.button').getAttribute('href'), '/operator/#/administration/partners');
+      for (const hidden of ['#partner-org-label', '#partner-navigation', '#partner-bell', '#partner-go', '#section-overview'])
+        assert.equal(await page.locator(hidden).isHidden(), true, hidden);
+      assert.equal(await page.evaluate(() => sessionStorage.getItem('hooklight_partner_token')), 'synthetic-token');
       await page.screenshot({path:path.join(output, `partner-admin-sin-partners-${width}.png`), fullPage:true});
+      await page.locator('#app-view .product-lockup').click();
+      assert.equal(await page.locator('#section-empty').isVisible(), true);
+      await page.locator('#account-button').click();
+      assert.equal(await page.locator('#account-panel a[href="#/profile"]').isHidden(), true);
+      await page.locator('#logout').click();
+      assert.equal(await page.locator('#auth-entry').isVisible(), true);
       scenario.me = {...scenario.me, role:'partner_admin'};
       await page.goto(ORIGIN + '/partner/');
       await page.locator('#provider-login').click();
@@ -176,7 +185,7 @@ const PRODUCTION = {environment:'production', oidc_enabled:true, local_login_ena
 
       assert.deepEqual(errors, []);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-      console.log(`PASS ${width}px: contraseña por partner-login, Google con vuelta propia, aviso único arriba, dirección limpia, «Comprobando tu acceso…» y aviso sin Partners`);
+      console.log(`PASS ${width}px: contraseña por partner-login, Google con vuelta propia, aviso único arriba, dirección limpia, «Comprobando tu acceso…» y panel vacío para Hooklight`);
       await context.close();
     }
   } finally { await browser.close(); }
