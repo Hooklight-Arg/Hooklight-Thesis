@@ -1,0 +1,238 @@
+name: hooklight-production
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5432:5432"
+    networks:
+      - backend
+    mem_limit: 768m
+    security_opt:
+      - no-new-privileges:true
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    restart: unless-stopped
+    environment:
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: postgres
+      DB_POSTGRESDB_PORT: 5432
+      DB_POSTGRESDB_DATABASE: ${POSTGRES_DB}
+      DB_POSTGRESDB_USER: ${POSTGRES_USER}
+      DB_POSTGRESDB_PASSWORD: ${POSTGRES_PASSWORD}
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
+      N8N_HOST: ${N8N_DOMAIN:-n8n.hooklight.org}
+      N8N_PROTOCOL: https
+      N8N_PORT: 5678
+      N8N_PROXY_HOPS: 1
+      N8N_EDITOR_BASE_URL: https://${N8N_DOMAIN:-n8n.hooklight.org}
+      WEBHOOK_URL: https://${N8N_DOMAIN:-n8n.hooklight.org}/
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+      GENERIC_TIMEZONE: ${GENERIC_TIMEZONE:-America/Argentina/Buenos_Aires}
+      TZ: ${GENERIC_TIMEZONE:-America/Argentina/Buenos_Aires}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - n8n_data:/home/node/.n8n
+    networks:
+      - backend
+    mem_limit: 1536m
+    security_opt:
+      - no-new-privileges:true
+
+  hooklight-ai:
+    image: hooklight-ai:latest
+    build:
+      context: ../aplicacion/servidor
+    restart: unless-stopped
+    environment:
+      HOOKLIGHT_ENVIRONMENT: production
+      HOOKLIGHT_STRICT_STARTUP: "true"
+      HOOKLIGHT_PRODUCTION_CAMPAIGNS_ENABLED: ${HOOKLIGHT_PRODUCTION_CAMPAIGNS_ENABLED:-false}
+      HOOKLIGHT_ORGANIZATION_DETAIL_ENABLED: ${HOOKLIGHT_ORGANIZATION_DETAIL_ENABLED:-true}
+      HOOKLIGHT_CAMPAIGN_DETAIL_ENABLED: ${HOOKLIGHT_CAMPAIGN_DETAIL_ENABLED:-true}
+      HOOKLIGHT_AUTO_CAMPAIGN_DRAFTS_ENABLED: ${HOOKLIGHT_AUTO_CAMPAIGN_DRAFTS_ENABLED:-false}
+      HOOKLIGHT_ADMIN_NOTIFICATION_EMAIL_ENABLED: ${HOOKLIGHT_ADMIN_NOTIFICATION_EMAIL_ENABLED:-false}
+      HOOKLIGHT_AUTHORITY_NOTIFICATIONS_ENABLED: ${HOOKLIGHT_AUTHORITY_NOTIFICATIONS_ENABLED:-false}
+      HOOKLIGHT_AUTHORITY_MAILGUN_ENABLED: ${HOOKLIGHT_AUTHORITY_MAILGUN_ENABLED:-false}
+      HOOKLIGHT_LOCAL_DELIVERY_WORKER_ENABLED: "false"
+      HOOKLIGHT_WORKBOOK_SYNC_ENABLED: "false"
+      HOOKLIGHT_WEB_ORIGINS: ${HOOKLIGHT_WEB_ORIGINS:-https://hooklight.org,https://www.hooklight.org}
+      HOOKLIGHT_EMAIL_TRANSPORT: ${HOOKLIGHT_EMAIL_TRANSPORT:-disabled}
+      HOOKLIGHT_N8N_WEBHOOK_BASE_URL: ${HOOKLIGHT_N8N_WEBHOOK_BASE_URL:-http://n8n:5678/webhook}
+      HOOKLIGHT_N8N_MAILGUN_CREDENTIAL_ID: ${HOOKLIGHT_N8N_MAILGUN_CREDENTIAL_ID:-}
+      HOOKLIGHT_LIVE_TEST_WEBHOOKS_READY: ${HOOKLIGHT_LIVE_TEST_WEBHOOKS_READY:-false}
+      MAILGUN_WEBHOOK_SIGNING_KEY_FILE: /run/secrets/hooklight_mailgun_signing_key
+      HOOKLIGHT_PUBLIC_BASE_URL: https://${API_DOMAIN:-api.hooklight.org}
+      HOOKLIGHT_OPERATOR_REDIRECT_URI: ${HOOKLIGHT_OPERATOR_REDIRECT_URI:-https://api.hooklight.org/operator/}
+      HOOKLIGHT_PUBLIC_WEB_BASE_URL: ${HOOKLIGHT_PUBLIC_WEB_BASE_URL:-}
+      HOOKLIGHT_AUTHORITY_CONTACT: ${HOOKLIGHT_AUTHORITY_CONTACT:-hooklightar@gmail.com}
+      HOOKLIGHT_CONTACT_FROM: ${HOOKLIGHT_CONTACT_FROM:-}
+      HOOKLIGHT_CONTACT_MAILGUN_DOMAIN: ${HOOKLIGHT_CONTACT_MAILGUN_DOMAIN:-}
+      HOOKLIGHT_CONTACT_MAILGUN_REGION: ${HOOKLIGHT_CONTACT_MAILGUN_REGION:-us}
+      HOOKLIGHT_CONTACT_MAILGUN_API_KEY: ${HOOKLIGHT_CONTACT_MAILGUN_API_KEY:-}
+      HOOKLIGHT_TRUSTED_PROXY_HOPS: ${HOOKLIGHT_TRUSTED_PROXY_HOPS:-1}
+      HOOKLIGHT_AI_PROVIDER: ${HOOKLIGHT_AI_PROVIDER:-none}
+      HOOKLIGHT_AI_MODEL: ${HOOKLIGHT_AI_MODEL:-llama-3.3-70b-versatile}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      HOOKLIGHT_EXTENSION_IDS: ${HOOKLIGHT_EXTENSION_IDS:-}
+      HOOKLIGHT_OIDC_ISSUER: ${HOOKLIGHT_OIDC_ISSUER:-}
+      HOOKLIGHT_OIDC_AUTHORIZATION_ENDPOINT: ${HOOKLIGHT_OIDC_AUTHORIZATION_ENDPOINT:-}
+      HOOKLIGHT_OIDC_TOKEN_ENDPOINT: ${HOOKLIGHT_OIDC_TOKEN_ENDPOINT:-}
+      HOOKLIGHT_OIDC_USERINFO_ENDPOINT: ${HOOKLIGHT_OIDC_USERINFO_ENDPOINT:-}
+      HOOKLIGHT_OIDC_CLIENT_ID: ${HOOKLIGHT_OIDC_CLIENT_ID:-}
+      HOOKLIGHT_OIDC_CLIENT_SECRET_FILE: /run/secrets/hooklight_oidc_client_secret
+      HOOKLIGHT_OIDC_SCOPE: ${HOOKLIGHT_OIDC_SCOPE:-openid email profile}
+      HOOKLIGHT_AUTH_SIGNING_SECRET_FILE: /run/secrets/hooklight_auth_signing_secret
+      HOOKLIGHT_ACCESS_TOKEN_SECONDS: ${HOOKLIGHT_ACCESS_TOKEN_SECONDS:-300}
+      HOOKLIGHT_OPERATOR_PASSWORD_LOGIN_ENABLED: ${HOOKLIGHT_OPERATOR_PASSWORD_LOGIN_ENABLED:-false}
+      HOOKLIGHT_ACCOUNT_WEB_ORIGIN: ${HOOKLIGHT_ACCOUNT_WEB_ORIGIN:-}
+      HOOKLIGHT_ACCOUNT_CALLBACK_ORIGIN: ${HOOKLIGHT_ACCOUNT_CALLBACK_ORIGIN:-}
+      HOOKLIGHT_ACCOUNT_GOOGLE_CLIENT_ID: ${HOOKLIGHT_ACCOUNT_GOOGLE_CLIENT_ID:-}
+      HOOKLIGHT_ACCOUNT_GOOGLE_CLIENT_SECRET: ${HOOKLIGHT_ACCOUNT_GOOGLE_CLIENT_SECRET:-}
+      HOOKLIGHT_ACCOUNT_GOOGLE_CLIENT_SECRET_FILE: ${HOOKLIGHT_ACCOUNT_GOOGLE_CLIENT_SECRET_FILE:-}
+      HOOKLIGHT_ACCOUNT_MICROSOFT_CLIENT_ID: ${HOOKLIGHT_ACCOUNT_MICROSOFT_CLIENT_ID:-}
+      HOOKLIGHT_ACCOUNT_MICROSOFT_CLIENT_SECRET: ${HOOKLIGHT_ACCOUNT_MICROSOFT_CLIENT_SECRET:-}
+      HOOKLIGHT_ACCOUNT_APPLE_CLIENT_ID: ${HOOKLIGHT_ACCOUNT_APPLE_CLIENT_ID:-}
+      HOOKLIGHT_ACCOUNT_APPLE_CLIENT_SECRET: ${HOOKLIGHT_ACCOUNT_APPLE_CLIENT_SECRET:-}
+      HOOKLIGHT_ACCOUNT_MAIL_MODE: ${HOOKLIGHT_ACCOUNT_MAIL_MODE:-}
+      HOOKLIGHT_ACCOUNT_SMTP_HOST: ${HOOKLIGHT_ACCOUNT_SMTP_HOST:-}
+      HOOKLIGHT_ACCOUNT_SMTP_PORT: ${HOOKLIGHT_ACCOUNT_SMTP_PORT:-465}
+      HOOKLIGHT_ACCOUNT_SMTP_USERNAME: ${HOOKLIGHT_ACCOUNT_SMTP_USERNAME:-}
+      HOOKLIGHT_ACCOUNT_SMTP_PASSWORD: ${HOOKLIGHT_ACCOUNT_SMTP_PASSWORD:-}
+      HOOKLIGHT_ACCOUNT_SMTP_PASSWORD_FILE: ${HOOKLIGHT_ACCOUNT_SMTP_PASSWORD_FILE:-}
+      HOOKLIGHT_ACCOUNT_SMTP_FROM: ${HOOKLIGHT_ACCOUNT_SMTP_FROM:-}
+      HOOKLIGHT_GUARD_INSTALL_URL: ${HOOKLIGHT_GUARD_INSTALL_URL:-}
+      HOOKLIGHT_DATABASE_URL: ${HOOKLIGHT_DATABASE_URL:-}
+      HOOKLIGHT_SEARCH_PROVIDER: ${HOOKLIGHT_SEARCH_PROVIDER:-none}
+      BRAVE_SEARCH_API_KEY: ${BRAVE_SEARCH_API_KEY:-}
+      HOOKLIGHT_INTAKE_WEBHOOK_URL: ${HOOKLIGHT_INTAKE_WEBHOOK_URL:-}
+      HOOKLIGHT_INTAKE_WEBHOOK_SECRET: ${HOOKLIGHT_INTAKE_WEBHOOK_SECRET:-}
+      HOOKLIGHT_APPROVAL_WEBHOOK_URL: ${HOOKLIGHT_APPROVAL_WEBHOOK_URL:-}
+      HOOKLIGHT_APPROVAL_WEBHOOK_SECRET: ${HOOKLIGHT_APPROVAL_WEBHOOK_SECRET:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    secrets:
+      - hooklight_auth_signing_secret
+      - hooklight_oidc_client_secret
+      - hooklight_mailgun_signing_key
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8010/health/ready', timeout=4)"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - backend
+    mem_limit: 768m
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    security_opt:
+      - no-new-privileges:true
+
+  hooklight-web:
+    image: ${HOOKLIGHT_WEB_IMAGE:-hooklight-web:latest}
+    build:
+      context: ../project
+      dockerfile: Dockerfile.web
+    restart: unless-stopped
+    environment:
+      HOOKLIGHT_ENVIRONMENT: production
+      HOOKLIGHT_PUBLIC_SITE_ORIGIN: ${HOOKLIGHT_PUBLIC_WEB_BASE_URL:-https://hooklight.org}
+      HOOKLIGHT_PUBLIC_WEB_BASE_URL: ${HOOKLIGHT_PUBLIC_WEB_BASE_URL:-https://hooklight.org}
+    networks: [backend]
+    mem_limit: 192m
+    security_opt: [no-new-privileges:true]
+
+  grafana:
+    image: grafana/grafana:11.1.0
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS: ${GRAFANA_UNSIGNED_PLUGINS:-hooklight-donut-panel}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_SERVER_DOMAIN: ${GRAFANA_DOMAIN:-dashboard.hooklight.org}
+      GF_SERVER_ROOT_URL: https://${GRAFANA_DOMAIN:-dashboard.hooklight.org}
+      HOOKLIGHT_DB: ${HOOKLIGHT_DB:-hooklight_app}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      HOOKLIGHT_FUNNEL_DB_USER: ${HOOKLIGHT_FUNNEL_DB_USER:-}
+      HOOKLIGHT_FUNNEL_DB_PASSWORD: ${HOOKLIGHT_FUNNEL_DB_PASSWORD:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ../aplicacion/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../aplicacion/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ../aplicacion/grafana/plugins/hooklight-donut-panel:/var/lib/grafana/plugins/hooklight-donut-panel:ro
+    networks:
+      - backend
+    mem_limit: 512m
+    security_opt:
+      - no-new-privileges:true
+
+  caddy:
+    image: caddy:2.8-alpine
+    restart: unless-stopped
+    environment:
+      N8N_DOMAIN: ${N8N_DOMAIN:-n8n.hooklight.org}
+      API_DOMAIN: ${API_DOMAIN:-api.hooklight.org}
+      GRAFANA_DOMAIN: ${GRAFANA_DOMAIN:-dashboard.hooklight.org}
+      ACME_EMAIL: ${ACME_EMAIL:-}
+    depends_on:
+      - n8n
+      - hooklight-ai
+      - grafana
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - backend
+    mem_limit: 256m
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  postgres_data:
+  n8n_data:
+  grafana_data:
+  caddy_data:
+  caddy_config:
+
+secrets:
+  hooklight_auth_signing_secret:
+    file: ${HOOKLIGHT_AUTH_SIGNING_SECRET_HOST_FILE:-../secrets/hooklight_auth_signing_secret}
+  hooklight_oidc_client_secret:
+    file: ${HOOKLIGHT_OIDC_CLIENT_SECRET_HOST_FILE:-../secrets/hooklight_oidc_client_secret}
+  hooklight_mailgun_signing_key:
+    file: ${HOOKLIGHT_MAILGUN_SIGNING_KEY_HOST_FILE:-../secrets/hooklight_mailgun_signing_key}
+
+networks:
+  backend:
+    driver: bridge

@@ -1,0 +1,101 @@
+# Exclusivamente QA. Todos los servicios comparten la red aislada de la base;
+# localhost dentro del navegador nunca alcanza los servicios de la máquina.
+x-entorno: &entorno
+  HOOKLIGHT_DATABASE_URL: postgresql://hooklight@127.0.0.1:25490/hooklight_e2e
+  PYTHONPATH: /repo/aplicacion/servidor/api
+  HOOKLIGHT_QA_ESTADO: /repo/outputs/qa/estado-pasada-1-e2e
+  HOOKLIGHT_QA_DOCKER: '1'
+  HOOKLIGHT_QA_PYTHON: /opt/qa/bin/python
+  HOOKLIGHT_QA_CANAL: chromium
+  HOOKLIGHT_ENVIRONMENT: local
+  HOOKLIGHT_MODE: local_safe
+  HOOKLIGHT_STRICT_STARTUP: 'false'
+  HOOKLIGHT_AI_PROVIDER: none
+  HOOKLIGHT_SEARCH_PROVIDER: none
+  HOOKLIGHT_BRAND_REFERENCES_ENABLED: 'false'
+  HOOKLIGHT_EMAIL_TRANSPORT: mailpit
+  HOOKLIGHT_MAILPIT_HOST: 127.0.0.1
+  HOOKLIGHT_MAILPIT_PORT: '11025'
+  HOOKLIGHT_LOCAL_LOGIN_ENABLED: 'true'
+  HOOKLIGHT_TECHNICAL_TOKEN_ENABLED: 'false'
+  HOOKLIGHT_ACCESS_TOKEN_SECONDS: '300'
+  HOOKLIGHT_LOCAL_SESSION_SECONDS: '1200'
+  HOOKLIGHT_OPERATOR_REDIRECT_URI: http://127.0.0.1:8010/operator/
+  HOOKLIGHT_OPERATOR_BASE_URL: http://127.0.0.1:8010/operator/
+  HOOKLIGHT_LOCAL_BASE_URL: http://127.0.0.1:8010
+  HOOKLIGHT_PUBLIC_WEB_BASE_URL: http://127.0.0.1:8765
+  HOOKLIGHT_WEB_ORIGINS: http://127.0.0.1:8765,http://localhost:8765
+  HOOKLIGHT_ACCOUNT_WEB_ORIGIN: http://127.0.0.1:8765
+  HOOKLIGHT_ACCOUNT_CALLBACK_ORIGIN: http://127.0.0.1:8010
+  HOOKLIGHT_ACCOUNT_MAIL_MODE: mailpit
+  HOOKLIGHT_N8N_WEBHOOK_BASE_URL: http://127.0.0.1:15678/webhook
+  HOOKLIGHT_LOCAL_DELIVERY_WORKER_ENABLED: 'false'
+  HOOKLIGHT_WORKBOOK_SYNC_ENABLED: 'false'
+  HOOKLIGHT_ORGANIZATION_DETAIL_ENABLED: 'true'
+  HOOKLIGHT_CAMPAIGN_DETAIL_ENABLED: 'true'
+  HOOKLIGHT_AUTO_CAMPAIGN_DRAFTS_ENABLED: 'true'
+  HOOKLIGHT_LIVE_TEST_SEND_ENABLED: 'false'
+  HOOKLIGHT_ADMIN_NOTIFICATION_EMAIL_ENABLED: 'false'
+  HOOKLIGHT_AUTHORITY_NOTIFICATIONS_ENABLED: 'true'
+  HOOKLIGHT_AUTH_SIGNING_SECRET: qa-aislada-sin-valor-productivo-20261202-abcdefghijklmnopqrstuvwxyz
+  HOOKLIGHT_LOCAL_TRANSPORT_TOKEN: qa-transporte-aislado-20261202
+  HOOKLIGHT_VERIFY_HASH_SECRET: qa-verify-aislado-20261202-abcdefghijklmnopqrstuvwxyz
+  HOOKLIGHT_PRIVACY_HASH_SECRET: qa-privacidad-aislada-20261202-abcdefghijklmnopqrstuvwxyz
+  HOOKLIGHT_MAINTENANCE_TOKEN: qa-mantenimiento-aislado-20261202
+  HOOKLIGHT_QA_RUNNER_TOKEN: qa-runner-aislado-20261202
+services:
+  pasada-1-e2e-base:
+    image: postgres:15
+    container_name: hooklight-prueba-pasada-1-e2e-base
+    command: [postgres, -p, '25490']
+    environment:
+      POSTGRES_USER: hooklight
+      POSTGRES_DB: hooklight_e2e
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes: [pasada-1-e2e-datos:/var/lib/postgresql/data]
+    networks: [pasada-1-e2e]
+    healthcheck:
+      test: [CMD, pg_isready, -p, '25490', -U, hooklight, -d, hooklight_e2e]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+  pasada-1-e2e-puerta:
+    image: axllent/mailpit:v1.31.0
+    container_name: hooklight-prueba-pasada-1-e2e-puerta
+    network_mode: service:pasada-1-e2e-base
+    command: [--smtp, '127.0.0.1:11025', --listen, '127.0.0.1:18025', --max, '5000', --smtp-auth-allow-insecure]
+    healthcheck:
+      disable: true
+  pasada-1-e2e-cerebro:
+    image: hooklight-prueba-pasada-1-e2e:20261202
+    build:
+      context: ../../outputs/qa/contexto-pasada-1-e2e
+      dockerfile: Dockerfile
+    container_name: hooklight-prueba-pasada-1-e2e-cerebro
+    network_mode: service:pasada-1-e2e-base
+    working_dir: /repo/aplicacion/servidor/api
+    environment: *entorno
+    volumes: ['../..:/repo']
+    command: [python, /repo/pruebas/entorno/servir_api.py]
+  pasada-1-e2e-sitio:
+    image: hooklight-prueba-pasada-1-e2e:20261202
+    container_name: hooklight-prueba-pasada-1-e2e-sitio
+    network_mode: service:pasada-1-e2e-base
+    environment:
+      PYTHONPATH: /repo/aplicacion/servidor/api
+    volumes: ['../..:/repo:ro']
+    command: [python, /repo/aplicacion/servidor/scripts/serve_public_web.py, --directory, /repo/aplicacion/web, --port, '8765', --bind, 127.0.0.1]
+  pasada-1-e2e-pantalla:
+    image: hooklight-prueba-pasada-1-e2e:20261202
+    container_name: hooklight-prueba-pasada-1-e2e-pantalla
+    network_mode: service:pasada-1-e2e-base
+    environment: *entorno
+    volumes: ['../..:/repo']
+    shm_size: 1gb
+    command: [node, node_modules/@playwright/test/cli.js, test]
+networks:
+  pasada-1-e2e:
+    ipam:
+      config: [{subnet: 10.249.212.0/24}]
+volumes:
+  pasada-1-e2e-datos: {}

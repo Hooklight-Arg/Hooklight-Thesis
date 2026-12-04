@@ -53,8 +53,6 @@ backups/
 /docs/docker_compose_explanation.md
 /docs/INSTALACION_USUARIOS_AUDITORIA_LOCAL_2026-11-02.md
 
-project/scripts/
-
 # Local Python environments and caches
 .venv/
 __pycache__/
@@ -67,6 +65,7 @@ outputs/
 /outputs/
 /_traspaso-*/
 /_archivo/
+/entrega-final/
 /AGENTS.md
 *.bundle
 /docs/INFORME_TESIS_HOOKLIGHT_FINAL_borrador1.*

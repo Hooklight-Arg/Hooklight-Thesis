@@ -17,18 +17,18 @@ Requisitos: Git, Docker Desktop con contenedores Linux y PowerShell 7 (`pwsh`). 
 ```powershell
 git clone https://github.com/Hooklight-Arg/Hooklight-Thesis.git Hooklight-Thesis
 cd Hooklight-Thesis
-pwsh -NoProfile -File e2e/instalar-evaluador.ps1
+pwsh -NoProfile -File pruebas/instalar-evaluador.ps1
 ```
 
 Abrí [el sitio local](http://127.0.0.1:19471/), [el panel](http://127.0.0.1:19471/operator/) y [Mailpit](http://127.0.0.1:19472/). El instalador construye la candidata desde el código del clon, aplica las migraciones hasta 117 y genera secretos y claves nuevas. La 117 alinea la validación SQL con el horario configurado y permite marcas del catálogo en días ordinarios; conserva las restricciones de feriados y autorización. El servidor publicado continúa en 116 hasta instalar esa ampliación por separado. La guía privada de las 14 cuentas queda en `outputs/evaluador-local/estado/cuentas/`. No copiar `.env`, `secrets/`, `outputs/` ni datos de otra instalación. Esta instalación crea datos ficticios reproducibles; no incluye el historial privado de las 25 campañas de defensa.
 
 ```powershell
 # Suite Python + interfaz Node; las pruebas específicas de PostgreSQL usan el Compose E2E.
-pwsh -NoProfile -File e2e/instalar-evaluador.ps1 -Accion pruebas
+pwsh -NoProfile -File pruebas/instalar-evaluador.ps1 -Accion pruebas
 # Backup verificado y restauración en otra base del mismo kit aislado (una vez).
-pwsh -NoProfile -File e2e/instalar-evaluador.ps1 -Accion restauracion
+pwsh -NoProfile -File pruebas/instalar-evaluador.ps1 -Accion restauracion
 # Detener exclusivamente los servicios de este kit, conservando sus datos.
-pwsh -NoProfile -File e2e/instalar-evaluador.ps1 -Accion detener
+pwsh -NoProfile -File pruebas/instalar-evaluador.ps1 -Accion detener
 ```
 
 La primera instalación y su restauración a 116 están verificadas. También se ensayó un clon Git limpio del commit `8fb1692`: arranque, migración 116, acceso al panel, 2.247 casos Python con PASS documentado mediante la suite general y familias PostgreSQL, 72 Node y restauración en una segunda base. Las ampliaciones posteriores se identifican en su propia evidencia. No se usa `compose down`, `prune` ni `--remove-orphans`. Si falla un paso, se conserva el kit para diagnóstico; no reinicies la instalación sobre la misma base a ciegas.

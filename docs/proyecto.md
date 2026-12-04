@@ -133,5 +133,5 @@ De esta forma, Hooklight permite evaluar de forma práctica la vulnerabilidad hu
 #### Temas Relacionados.
 + ### [Ver Diagrama de Flujo](flujo.md)
 + ### [Ver Diagrama de Arquitectura](arquitectura.md)
-+ ### [Investigacion sobre pishing](Investigacion.md)
++ ### [Investigacion sobre pishing](investigacion/investigacion.md)
 + ### [Regresar](../README.md)

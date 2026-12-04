@@ -105,7 +105,7 @@ Instalá estos tres programas:
    ```powershell
    git clone https://github.com/Hooklight-Arg/Hooklight-Thesis.git Hooklight-Thesis
    cd Hooklight-Thesis
-   pwsh -NoProfile -File e2e/instalar-evaluador.ps1
+   pwsh -NoProfile -File pruebas/instalar-evaluador.ps1
    ```
 
 2. Esperá a que termine. La primera vez tarda varios minutos.
@@ -137,7 +137,7 @@ El instalador crea **14 cuentas ficticias** con distintos roles. Están listadas
 ### Para apagarlo
 
 ```powershell
-pwsh -NoProfile -File e2e/instalar-evaluador.ps1 -Accion detener
+pwsh -NoProfile -File pruebas/instalar-evaluador.ps1 -Accion detener
 ```
 
 Los datos se conservan para la próxima vez.
@@ -151,5 +151,5 @@ Escribinos a **[hooklightar@gmail.com](mailto:hooklightar@gmail.com)**.
 ## Para profundizar
 
 - [Arquitectura](arquitectura.md): las piezas de la plataforma
-- [Notas de la entrega](ENTREGA_20261202.md)
+- [Notas de la entrega](entrega-20261202.md)
 - [Pruebas realizadas](PRUEBAS_REALIZADAS.md)

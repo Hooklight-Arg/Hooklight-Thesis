@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="imagenes/img/hooklogo.png" alt="Hooklight" width="420">
+  <img src="imagenes/marca/hooklogo.png" alt="Hooklight" width="420">
 </p>
 
 <h1 align="center">Hooklight</h1>
@@ -73,6 +73,23 @@ La mayoría de los ataques informáticos empiezan con un correo engañoso: un fa
 
 El detalle de cada pieza está en [Arquitectura](docs/arquitectura.md).
 
+### Estructura del repositorio
+
+| Carpeta | Qué contiene |
+|---|---|
+| `aplicacion/servidor/` | API, paneles internos, pruebas automáticas (`api/tests/`) y herramientas del servidor (`scripts/`). |
+| `aplicacion/web/` | Sitio público hooklight.org. |
+| `aplicacion/sql/` | Migraciones (`schema/`, `views/`), reversiones, consultas y datos de demostración. |
+| `aplicacion/n8n/` | Flujos de n8n (`flujos/`) y el script que los prepara para producción. |
+| `aplicacion/grafana/` | Tableros, aprovisionamiento y panel propio de Grafana. |
+| `aplicacion/extension-guard/` | Extensión Guard para Gmail y Outlook. |
+| `despliegue/` | Compose local, de la aplicación y de producción, Caddyfile, ejemplos de `.env` y scripts de operación local (`local/`). |
+| `pruebas/` | Pruebas de punta a punta con Playwright y kit de instalación para evaluadores. |
+| `docs/` | Guía, arquitectura, pruebas realizadas, investigación y producto. |
+| `imagenes/` | Capturas, diagramas y logo (`marca/`). |
+
+La estructura que describe el informe de la tesis (carpetas `project/` y `e2e/`) es la de la versión [v1.0](https://github.com/Hooklight-Arg/Hooklight-Thesis/tree/v1.0).
+
 ---
 
 ## 📚 Documentación
@@ -83,11 +100,11 @@ El detalle de cada pieza está en [Arquitectura](docs/arquitectura.md).
 | [Sobre el proyecto](docs/proyecto.md) | Objetivos y alcance |
 | [Arquitectura](docs/arquitectura.md) | Las piezas de la plataforma y cómo se conectan |
 | [Recorrido de una campaña](docs/flujo.md) | Paso a paso, de la autorización al informe |
-| [Investigación sobre phishing](docs/Investigacion.md) | Qué es el phishing y por qué funciona |
-| [Consentimiento institucional](docs/CONSENTIMIENTO_INSTITUCIONAL_HOOKLIGHT.md) | Qué autoriza una organización antes de una simulación |
-| [Hooklight IA: tesis y producto](docs/HOOKLIGHT_IA_TESIS_PRODUCTO.md) | Cómo se usa la inteligencia artificial en la plataforma |
-| [Roadmap comercial](docs/ROADMAP_COMERCIAL_HOOKLIGHT.md) | Hacia dónde puede crecer Hooklight |
-| [Notas de la entrega](docs/ENTREGA_20261202.md) | Qué versión se entregó y cómo se validó |
+| [Investigación sobre phishing](docs/investigacion/investigacion.md) | Qué es el phishing y por qué funciona |
+| [Consentimiento institucional](docs/investigacion/consentimiento-institucional.md) | Qué autoriza una organización antes de una simulación |
+| [Hooklight IA: tesis y producto](docs/producto/producto-hooklight-ia.md) | Cómo se usa la inteligencia artificial en la plataforma |
+| [Roadmap comercial](docs/producto/roadmap-comercial.md) | Hacia dónde puede crecer Hooklight |
+| [Notas de la entrega](docs/entrega-20261202.md) | Qué versión se entregó y cómo se validó |
 | [Pruebas realizadas](docs/PRUEBAS_REALIZADAS.md) | Pruebas, instalación aislada y evidencia técnica |
 
 ---
@@ -95,7 +112,7 @@ El detalle de cada pieza está en [Arquitectura](docs/arquitectura.md).
 ## 🛠️ Para desarrolladores
 
 - **Instalar una copia local:** seguí la [opción 2 de la Guía](docs/GUIA.md#opción-2--instalarlo-en-tu-computadora).
-- **Panel en una instalación local ya configurada:** [Panel Simulator LOCAL](docs/SIMULATOR_PANEL_LOCAL.md), o doble clic en `INICIAR_HOOKLIGHT_LOCAL.cmd`.
+- **Panel en una instalación local ya configurada:** [Panel Simulator LOCAL](docs/panel-simulator-local.md), o doble clic en `INICIAR_HOOKLIGHT_LOCAL.cmd`.
 
 ---
 
@@ -104,5 +121,5 @@ El detalle de cada pieza está en [Arquitectura](docs/arquitectura.md).
 [hooklightar@gmail.com](mailto:hooklightar@gmail.com)
 
 <p align="center">
-  <img src="imagenes/img/footer.png" alt="Hooklight · UTN FRM">
+  <img src="imagenes/marca/footer.png" alt="Hooklight · UTN FRM">
 </p>
