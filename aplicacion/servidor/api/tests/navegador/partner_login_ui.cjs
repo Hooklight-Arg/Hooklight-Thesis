@@ -43,10 +43,12 @@ const PRODUCTION = {environment:'production', oidc_enabled:true, local_login_ena
         if (url.pathname === '/v1/auth/exchange') {
           scenario.calls.push(url.pathname);
           scenario.exchangeBody = route.request().postDataJSON();
+          if (scenario.hold) await new Promise(resolve => { scenario.release = resolve; });
           return scenario.exchange === 403 ? reply({detail:'Tu usuario no tiene acceso a Hooklight.'}, 403) : reply({access_token:'synthetic-token'});
         }
         // Se corta después del ingreso: el resto del panel tiene sus propias pruebas.
-        if (url.pathname === '/v1/auth/me') return reply({detail:'Falla temporal sintética'}, 503);
+        if (url.pathname === '/v1/auth/me') return scenario.me ? reply(scenario.me) : reply({detail:'Falla temporal sintética'}, 503);
+        if (url.pathname === '/v1/partner/portfolios') return reply(scenario.portfolios || []);
         if (url.pathname === '/partner/' || url.pathname === '/partner/partner.js' || url.pathname === '/partner/partner.css') {
           const file = url.pathname === '/partner/' ? 'partner.html' : url.pathname.slice('/partner/'.length);
           return route.fulfill({body:await fs.readFile(path.join(__dirname, '../../app/static', file)),
@@ -138,9 +140,43 @@ const PRODUCTION = {environment:'production', oidc_enabled:true, local_login_ena
       assert.equal(await page.evaluate(() => sessionStorage.getItem('hooklight_partner_token')), null); // la falla de /me cierra la sesión
       assert.equal(scenario.exchangeBody.code, 'synthetic-code');
 
+      // 9. Mientras vuelve de Google se ve «Comprobando tu acceso…» y no el formulario.
+      scenario.hold = true;
+      await page.goto(ORIGIN + '/partner/');
+      await page.locator('#provider-login').click();
+      await page.waitForURL(/accounts\.example\.test/);
+      await page.goto(ORIGIN + '/partner/?code=synthetic-code&state=' + encodeURIComponent(scenario.authorize.searchParams.get('state')));
+      await page.waitForFunction(() => document.querySelector('#auth-title').textContent === 'Comprobando tu acceso…');
+      assert.equal(await page.locator('#auth-entry').isHidden(), true);
+      assert.equal(await page.locator('#auth-progress').isVisible(), true);
+      await page.screenshot({path:path.join(output, `partner-comprobando-${width}.png`), fullPage:true});
+      scenario.hold = false; scenario.release();
+      await page.waitForFunction(() => document.querySelector('#auth-title').textContent === 'Ingresá a tu panel Partner');
+      assert.equal(await page.locator('#auth-entry').isVisible(), true);
+
+      // 10. El administrador de Hooklight entra, pero todavía no hay Partners: aviso claro y sin sesión colgada.
+      scenario.me = {user_id:'u', email:'admin@example.org', role:'platform_admin', organization_id:'o', organization_name:'Hooklight'};
+      scenario.portfolios = [];
+      await page.goto(ORIGIN + '/partner/');
+      await page.locator('#provider-login').click();
+      await page.waitForURL(/accounts\.example\.test/);
+      await page.goto(ORIGIN + '/partner/?code=synthetic-code&state=' + encodeURIComponent(scenario.authorize.searchParams.get('state')));
+      await page.waitForFunction(() => document.querySelector('#auth-message').textContent.startsWith('Todavía no hay'));
+      assert.equal(await message(), 'Todavía no hay ningún Partner dado de alta. Para verlo acá, invitá uno desde el Panel operativo, en Administración › Partners.');
+      assert.equal(await page.evaluate(() => sessionStorage.getItem('hooklight_partner_token')), null);
+      assert.equal(await page.locator('#auth-entry').isVisible(), true);
+      await page.screenshot({path:path.join(output, `partner-admin-sin-partners-${width}.png`), fullPage:true});
+      scenario.me = {...scenario.me, role:'partner_admin'};
+      await page.goto(ORIGIN + '/partner/');
+      await page.locator('#provider-login').click();
+      await page.waitForURL(/accounts\.example\.test/);
+      await page.goto(ORIGIN + '/partner/?code=synthetic-code&state=' + encodeURIComponent(scenario.authorize.searchParams.get('state')));
+      await page.waitForFunction(() => document.querySelector('#auth-message').textContent.startsWith('Tu cuenta todavía'));
+      scenario.me = null; scenario.portfolios = null;
+
       assert.deepEqual(errors, []);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-      console.log(`PASS ${width}px: contraseña por partner-login, Google con vuelta propia, aviso único arriba, dirección limpia`);
+      console.log(`PASS ${width}px: contraseña por partner-login, Google con vuelta propia, aviso único arriba, dirección limpia, «Comprobando tu acceso…» y aviso sin Partners`);
       await context.close();
     }
   } finally { await browser.close(); }

@@ -146,7 +146,9 @@ const partnerSearch = createHooklightSearch({
 async function loadSession() {
   state.user = await api('/v1/auth/me');
   const choices = await api('/v1/partner/portfolios');
-  if (!choices.length) throw new Error('La cuenta no tiene una cartera Partner disponible.');
+  if (!choices.length) throw new Error(state.user.role === 'platform_admin'
+    ? 'Todavía no hay ningún Partner dado de alta. Para verlo acá, invitá uno desde el Panel operativo, en Administración › Partners.'
+    : 'Tu cuenta todavía no está asociada a ningún Partner. Pedile acceso al administrador de tu empresa.');
   const select = $('#partner-org');
   select.replaceChildren(...choices.map(item => new Option(item.name,item.id)));
   const preferred = new URL(location.href).searchParams.get('portfolio_id') || state.user.organization_id;
@@ -1158,13 +1160,24 @@ window.addEventListener('hashchange',() => {
   showMessage('');
   route().then(() => { if (state.data && location.hash !== '#/account/password') $('#main-content').focus({preventScroll:true}); });
 });
+// Mientras vuelve del proveedor o recupera la sesión no se ofrecen los formularios, igual que en el Panel operativo.
+function setAuthPending(pending) {
+  $('#auth-entry').hidden = pending;
+  $('#auth-progress').hidden = !pending;
+  $('#auth-title').textContent = pending ? 'Comprobando tu acceso…' : 'Ingresá a tu panel Partner';
+  $('#auth-lede').textContent = pending ? 'Esperá un momento mientras abrimos tu sesión.' : 'Usá la cuenta que te dio el administrador de tu empresa.';
+  $('#auth-view').setAttribute('aria-busy', String(pending));
+}
+
 (async function boot() {
+  setAuthPending(true);
   try { applyAuthCapabilities(await api('/v1/auth/capabilities')); }
   catch { $('#auth-message').textContent = 'No se pudo consultar la configuración de acceso. Recargá la página.'; }
   try {
     await completeProviderLogin();
     if (state.token) await loadSession();
   } catch (error) { logout(); $('#auth-message').textContent = error.message; }
+  finally { setAuthPending(false); }
 })();
 
 const partnerMetrics = window.createOperatorMetrics?.({
