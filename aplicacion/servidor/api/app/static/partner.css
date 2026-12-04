@@ -503,3 +503,11 @@ html[data-theme] #section-client .partner-organization-detail {
 }
 
 #client-list {--paper:var(--surface);--canvas:var(--soft);--orange:var(--accent);--navy:var(--text);--border:var(--line);--ink:var(--text)}
+/* Acceso: aviso único arriba, correo y contraseña, y proveedor de identidad (igual que el Panel operativo). */
+.auth-card .auth-notice:not(:empty) {margin:16px 0 0;padding:10px 12px;border-radius:9px;background:var(--error-bg);color:var(--error);text-align:left;line-height:1.45}
+.auth-card .auth-availability {margin:10px 0 0;color:var(--muted);font-size:.83rem;text-align:left}
+.auth-card .auth-divider {display:flex;align-items:center;gap:10px;margin:16px 0 12px;color:var(--muted);font-size:.83rem}
+.auth-card .auth-divider::before,.auth-card .auth-divider::after {content:"";flex:1;border-top:1px solid var(--edge)}
+.auth-card .auth-provider-button {width:100%;gap:12px;padding:11px 12px}
+.auth-card .auth-provider-button img {display:block;flex:none}
+.auth-card .auth-divider[hidden],.auth-card .auth-provider-button[hidden] {display:none !important}

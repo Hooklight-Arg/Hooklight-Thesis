@@ -48,6 +48,11 @@ ALLOWED_ROLES = {
     "platform_admin", "campaign_manager", "approver", "analyst", "member",
     "partner_admin", "partner_manager", "partner_analyst",
 }
+PARTNER_PANEL_ROLES = {"platform_admin", "partner_admin", "partner_manager", "partner_analyst"}
+
+
+def partner_redirect_uri() -> str:
+    return os.getenv("HOOKLIGHT_PARTNER_REDIRECT_URI", "").strip()
 
 
 @dataclass(frozen=True)
@@ -95,6 +100,7 @@ def public_oidc_config() -> OIDCAuthConfigResponse:
         client_id=client_id,
         scope=scope,
         operator_redirect_uri=os.getenv("HOOKLIGHT_OPERATOR_REDIRECT_URI", "").strip() or None,
+        partner_redirect_uri=partner_redirect_uri() or None,
     )
 
 
@@ -102,14 +108,20 @@ def public_auth_capabilities() -> AuthCapabilitiesResponse:
     from .account_mail import mail_enabled
     issuer = urllib.parse.urlsplit(os.getenv('HOOKLIGHT_OIDC_ISSUER', '')).hostname
     provider = {'accounts.google.com': 'google', 'login.microsoftonline.com': 'microsoft', 'appleid.apple.com': 'apple'}.get(issuer)
+    password = operator_password_login_enabled()
+    recovery = password and (is_local_environment() or mail_enabled())
     return AuthCapabilitiesResponse(
         environment="local" if is_local_environment() else "production",
         oidc_enabled=oidc_is_configured(),
         local_login_enabled=local_login_enabled(),
         technical_token_enabled=technical_token_enabled(),
-        operator_password_login_enabled=operator_password_login_enabled(),
-        operator_password_recovery_enabled=operator_password_login_enabled() and (is_local_environment() or mail_enabled()),
+        operator_password_login_enabled=password,
+        operator_password_recovery_enabled=recovery,
         operator_identity_provider=provider,
+        # Partner usa las mismas llaves que Operativo; Google solo si tiene su propia vuelta configurada.
+        partner_password_login_enabled=password,
+        partner_password_recovery_enabled=recovery,
+        partner_oidc_enabled=oidc_is_configured() and bool(partner_redirect_uri()),
     )
 
 
@@ -127,7 +139,16 @@ def authenticate_operator_password(payload: LocalLoginRequest) -> OIDCExchangeRe
     return _authenticate_password_user(payload, operator=True)
 
 
-def _authenticate_password_user(payload: LocalLoginRequest, *, operator=False) -> OIDCExchangeResponse:
+def authenticate_partner_password(payload: LocalLoginRequest) -> OIDCExchangeResponse:
+    """Entrada con contraseña del panel Partner: misma llave que Operativo, solo roles de Partner."""
+    if not operator_password_login_enabled():
+        raise HTTPException(404, "El ingreso con correo y contraseña no está disponible.")
+    if payload.context != 'auto':
+        raise HTTPException(422, "El panel de Partner elige la cartera después del ingreso.")
+    return _authenticate_password_user(payload, partner=True)
+
+
+def _authenticate_password_user(payload: LocalLoginRequest, *, operator=False, partner=False) -> OIDCExchangeResponse:
     from .login_lockout import ensure_unlocked, register_failure, register_success, locked_error
     email = str(payload.email).lower()
     # Bloqueo temporal por cuenta (además del freno por IP): se revisa antes de mirar la contraseña.
@@ -151,6 +172,8 @@ def _authenticate_password_user(payload: LocalLoginRequest, *, operator=False) -
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Correo o contraseña incorrectos.")
     if operator and membership.role not in ROLES:
         raise HTTPException(403, "Tu cuenta no tiene acceso al panel operativo.")
+    if partner and membership.role not in PARTNER_PANEL_ROLES:
+        raise HTTPException(403, "Tu cuenta no tiene acceso al panel de Partner.")
     if membership.role not in {
         "platform_admin", "campaign_manager", "approver", "analyst",
         "partner_admin", "partner_manager", "partner_analyst", "member",
@@ -172,7 +195,8 @@ def exchange_oidc_code(payload: OIDCExchangeRequest) -> OIDCExchangeResponse:
     if extension_match:
         if extension_match.group(1) not in _configured_extension_ids():
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="La redirección de la extensión no está permitida.")
-    elif not operator_redirect_uri or not hmac.compare_digest(payload.redirect_uri, operator_redirect_uri):
+    elif not any(allowed and hmac.compare_digest(payload.redirect_uri, allowed)
+                 for allowed in (operator_redirect_uri, partner_redirect_uri())):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="La redirección del panel no está permitida.")
 
     issuer = _required_setting("HOOKLIGHT_OIDC_ISSUER").rstrip("/")

@@ -545,6 +545,7 @@ class OIDCAuthConfigResponse(BaseModel):
     client_id: str
     scope: str
     operator_redirect_uri: str | None = None
+    partner_redirect_uri: str | None = None
 
 
 class AuthCapabilitiesResponse(BaseModel):
@@ -555,6 +556,9 @@ class AuthCapabilitiesResponse(BaseModel):
     operator_password_login_enabled: bool = False
     operator_password_recovery_enabled: bool = False
     operator_identity_provider: Literal['google', 'microsoft', 'apple'] | None = None
+    partner_password_login_enabled: bool = False
+    partner_password_recovery_enabled: bool = False
+    partner_oidc_enabled: bool = False
 
 
 class LocalLoginRequest(BaseModel):

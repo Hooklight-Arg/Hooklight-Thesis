@@ -100,13 +100,16 @@ def test_validation_does_not_echo_password_and_ip_limit_is_shared(production, mo
     assert responses[-1].status_code == 429
 
 
-def test_operator_recovery_available_without_enabling_partner_recovery(production, monkeypatch):
+def test_operator_and_partner_recovery_share_the_production_rule(production, monkeypatch):
     from app.password_recovery import enabled
     monkeypatch.setattr('app.password_recovery.mail_enabled', lambda: True)
     enabled('operator')
-    with pytest.raises(HTTPException) as error:
-        enabled('partner')
-    assert error.value.status_code == 404
+    enabled('partner')
+    monkeypatch.setattr('app.password_recovery.mail_enabled', lambda: False)
+    for panel in ('operator', 'partner'):
+        with pytest.raises(HTTPException) as error:
+            enabled(panel)
+        assert error.value.status_code == 404
 
 
 def test_password_change_requires_current_password_once_configured(production, monkeypatch):

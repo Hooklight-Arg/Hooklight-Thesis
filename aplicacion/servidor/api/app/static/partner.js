@@ -75,6 +75,10 @@ $('#theme').onclick = () => {
   setAccountMenu(false, true);
 };
 const hideLoginPassword = bindPasswordVisibility($('#login-password'), $('#toggle-login-password'));
+const LOGIN_PATHS = ['/v1/auth/local-login', '/v1/auth/partner-login', '/v1/auth/exchange'];
+const PROVIDER_NAMES = {google:'Google', microsoft:'Microsoft', apple:'Apple'};
+const OIDC_KEYS = ['hooklight_partner_oidc_state', 'hooklight_partner_oidc_verifier'];
+const providerName = () => PROVIDER_NAMES[state.auth?.operator_identity_provider] || '';
 
 async function api(path, options = {}, {raw = false} = {}) {
   const headers = new Headers(options.headers);
@@ -82,7 +86,7 @@ async function api(path, options = {}, {raw = false} = {}) {
   if (token) headers.set('Authorization', 'Bearer ' + token);
   if (options.body) headers.set('Content-Type', 'application/json');
   const response = await fetch(path, {...options, headers});
-  if (response.status === 401 && token && token === state.token && path !== '/v1/auth/local-login') {
+  if (response.status === 401 && token && token === state.token && !LOGIN_PATHS.includes(path)) {
     expireSession();
   }
   if (raw && response.ok) return response;
@@ -1000,15 +1004,96 @@ $('#login-form').onsubmit = async event => {
   event.preventDefault();
   const button = $('button[type=submit]',event.currentTarget);
   button.disabled = true;
+  $('#auth-message').textContent = '';
   try {
-    const response = await api('/v1/auth/local-login',{method:'POST',body:JSON.stringify({
+    const path = state.auth?.partner_password_login_enabled ? '/v1/auth/partner-login' : '/v1/auth/local-login';
+    const response = await api(path,{method:'POST',body:JSON.stringify({
       email:$('#login-email').value.trim(),password:$('#login-password').value,context:'auto'
     })});
     setToken(response.access_token);
     await loadSession();
   } catch (error) { logout(); $('#auth-message').textContent = error.message; }
-  finally { button.disabled = false; $('#login-password').value = ''; hideLoginPassword(); }
+  finally { button.disabled = !passwordAvailable(); $('#login-password').value = ''; hideLoginPassword(); }
 };
+
+// Acceso igual que en el Panel operativo: correo y contraseña, o el proveedor de identidad configurado.
+const passwordAvailable = () => Boolean(state.auth?.partner_password_login_enabled ?? state.auth?.local_login_enabled);
+const randomBase64Url = (length = 48) => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(length))))
+  .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+async function sha256Base64Url(value) {
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
+  return btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function applyAuthCapabilities(result) {
+  state.auth = result;
+  const password = passwordAvailable();
+  const provider = Boolean(result.partner_oidc_enabled);
+  $('#technical-access').hidden = !result.technical_token_enabled;
+  for (const control of all('input, button', $('#login-form'))) control.disabled = !password;
+  $('#password-availability').hidden = password || !provider;
+  $('#password-help').hidden = !(result.partner_password_recovery_enabled ?? password);
+  $('#auth-divider').hidden = !provider;
+  const button = $('#provider-login');
+  button.hidden = !provider;
+  button.replaceChildren();
+  const name = providerName();
+  if (name) {
+    const image = document.createElement('img');
+    image.src = '/operator/sso-' + (result.operator_identity_provider === 'apple' ? 'apple-black' : result.operator_identity_provider) + '.svg?v=20261202-2';
+    image.alt = ''; image.width = 20; image.height = 20;
+    button.append(image);
+  }
+  button.append(document.createTextNode('Continuar con ' + (name || 'tu cuenta')));
+  const initialPassword = $('#initial-password-label');
+  if (initialPassword) initialPassword.hidden = !result.local_login_enabled;
+  if (!password && !provider) $('#auth-message').textContent = 'No hay un método de inicio de sesión configurado.';
+}
+
+function forgetProviderLogin() {
+  for (const key of OIDC_KEYS) sessionStorage.removeItem(key);
+}
+
+async function beginProviderLogin() {
+  $('#auth-message').textContent = '';
+  try {
+    const config = await api('/v1/auth/config');
+    if (!config.partner_redirect_uri) throw new Error('El ingreso con tu cuenta todavía no está configurado.');
+    const verifier = randomBase64Url(64);
+    const oauthState = randomBase64Url(32);
+    sessionStorage.setItem(OIDC_KEYS[0], oauthState);
+    sessionStorage.setItem(OIDC_KEYS[1], verifier);
+    const url = new URL(config.authorization_endpoint);
+    url.search = new URLSearchParams({
+      response_type:'code', client_id:config.client_id, redirect_uri:config.partner_redirect_uri,
+      scope:config.scope, state:oauthState, code_challenge:await sha256Base64Url(verifier), code_challenge_method:'S256',
+    }).toString();
+    location.assign(url.toString());
+  } catch (error) { $('#auth-message').textContent = error.message; }
+}
+
+async function completeProviderLogin() {
+  const params = new URLSearchParams(location.search);
+  if (!params.has('code') && !params.has('error')) return;
+  const expected = sessionStorage.getItem(OIDC_KEYS[0]);
+  const verifier = sessionStorage.getItem(OIDC_KEYS[1]);
+  // El código sirve una sola vez: la dirección y los datos temporales se limpian pase lo que pase.
+  history.replaceState({}, document.title, '/partner/' + location.hash);
+  forgetProviderLogin();
+  const name = providerName();
+  if (params.has('error')) throw new Error('Cancelaste el ingreso con ' + (name || 'tu cuenta') + '. Podés volver a intentar.');
+  if (!params.get('state') || params.get('state') !== expected || !verifier) throw new Error('El ingreso no se pudo completar. Volvé a intentar.');
+  try {
+    const config = await api('/v1/auth/config');
+    const result = await api('/v1/auth/exchange', {method:'POST', body:JSON.stringify({
+      code:params.get('code'), code_verifier:verifier, redirect_uri:config.partner_redirect_uri, context:'auto'})});
+    setToken(result.access_token);
+  } catch (error) {
+    if (error.status === 403) throw new Error('Esa cuenta' + (name ? ' de ' + name : '') + ' no tiene acceso a Partner. Probá con otra cuenta o pedile acceso al administrador de tu empresa.');
+    throw error;
+  }
+}
+$('#provider-login').onclick = beginProviderLogin;
 $('#token-form').onsubmit = async event => {
   event.preventDefault();
   setToken($('#technical-token').value.trim());
@@ -1073,15 +1158,14 @@ window.addEventListener('hashchange',() => {
   showMessage('');
   route().then(() => { if (state.data && location.hash !== '#/account/password') $('#main-content').focus({preventScroll:true}); });
 });
-api('/v1/auth/capabilities').then(result => {
-  $('#technical-access').hidden = !result.technical_token_enabled;
-  $('[href="/partner/recupero"]').parentElement.hidden = !result.local_login_enabled;
-  $('#login-form').hidden = !result.local_login_enabled;
-  const initialPassword = $('#initial-password-label');
-  if (initialPassword) initialPassword.hidden = !result.local_login_enabled;
-
-}).catch(() => {});
-if (state.token) loadSession().catch(error => { logout(); $('#auth-message').textContent = error.message; });
+(async function boot() {
+  try { applyAuthCapabilities(await api('/v1/auth/capabilities')); }
+  catch { $('#auth-message').textContent = 'No se pudo consultar la configuración de acceso. Recargá la página.'; }
+  try {
+    await completeProviderLogin();
+    if (state.token) await loadSession();
+  } catch (error) { logout(); $('#auth-message').textContent = error.message; }
+})();
 
 const partnerMetrics = window.createOperatorMetrics?.({
   portfolio:true,

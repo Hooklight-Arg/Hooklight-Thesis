@@ -25,7 +25,7 @@ from .email_transport import capture_email_in_mailpit
 from .models import LocalEmailCaptureRequest
 from .passwords import hash_password, verify_password
 from .rate_limit import client_identifier, rate_limit
-from .runtime_config import is_local_environment, local_login_enabled, operator_password_login_enabled, tracking_base_url
+from .runtime_config import is_local_environment, operator_password_login_enabled, tracking_base_url
 from .verify_repository import content_hash
 
 STATIC = Path(__file__).with_name('static')
@@ -91,8 +91,9 @@ def digest(token):
 
 
 def enabled(panel):
-    available = mail_enabled() if panel == 'account' else operator_password_login_enabled() if panel == 'operator' else local_login_enabled()
-    if panel == 'operator' and not is_local_environment():
+    # Operativo y Partner comparten la regla: contraseña habilitada y, en el servidor, correo transaccional.
+    available = mail_enabled() if panel == 'account' else operator_password_login_enabled()
+    if panel != 'account' and not is_local_environment():
         available = available and mail_enabled()
     if not available:
         raise HTTPException(404,'Recupero no disponible en este entorno.')
@@ -161,14 +162,14 @@ def send(panel, email, token):
         send_account_link(email, fragment='account-reset', token=token, subject='Recuperá tu contraseña de Hooklight',
                           instruction='Abrí este enlace para crear una contraseña nueva.')
         return
-    if panel == 'operator' and not is_local_environment():
+    if panel in ('operator', 'partner') and not is_local_environment():
         origin = tracking_base_url().rstrip('/')
         from urllib.parse import urlsplit
         parsed = urlsplit(origin)
         if parsed.scheme != 'https' or not parsed.hostname or parsed.username or parsed.password or parsed.path or parsed.query or parsed.fragment:
-            raise ValueError('Operator password recovery requires a public HTTPS origin')
+            raise ValueError('Panel password recovery requires a public HTTPS origin')
         send_account_message(email, subject='Recuperá tu contraseña de Hooklight',
-            text=f'Abrí este enlace para crear una contraseña nueva.\n\n{origin}/operator/recupero#token={token}\n\n'
+            text=f'Abrí este enlace para crear una contraseña nueva.\n\n{origin}/{panel}/recupero#token={token}\n\n'
                  'El enlace vence en 1 hora y sirve una sola vez.\nSi no lo pediste, ignoralo.\n')
         return
     url = html.escape(f'{tracking_base_url()}/{panel}/recupero#token={token}',quote=True)

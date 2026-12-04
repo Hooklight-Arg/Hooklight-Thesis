@@ -578,6 +578,7 @@ def test_auth_config_exposes_only_public_browser_values():
         "client_id": "hooklight-extension-test",
         "scope": "openid email profile",
         "operator_redirect_uri": "https://operator.example.test/operator/",
+        "partner_redirect_uri": None,
     }
     assert "secret" not in response.text.lower()
 
@@ -598,6 +599,9 @@ def test_local_auth_capabilities_are_explicit_and_do_not_expose_secrets(monkeypa
         "operator_password_login_enabled": True,
         "operator_password_recovery_enabled": True,
         "operator_identity_provider": None,
+        "partner_password_login_enabled": True,
+        "partner_password_recovery_enabled": True,
+        "partner_oidc_enabled": False,
     }
     assert "secret" not in response.text.lower()
 

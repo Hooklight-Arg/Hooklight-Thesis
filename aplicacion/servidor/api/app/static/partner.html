@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="/operator/organization-detail.css?v=20261029-real">
   <link rel="stylesheet" href="/operator/link-modal.css?v=partner-c1">
   <link rel="stylesheet" href="/operator/company-invitations.css?v=090-fechas">
-  <link rel="stylesheet" href="/partner/partner.css?v=20261126-comercial">
+  <link rel="stylesheet" href="/partner/partner.css?v=20261204-acceso">
   <link rel="stylesheet" href="/operator/campaign-detail.css?v=detalle-20261119">
   <link rel="stylesheet" href="/operator/operator-metrics.css">
   <link rel="stylesheet" href="/operator/operator-administration.css?v=b2-20261117">
@@ -28,6 +28,7 @@
       <a class="product-lockup" href="/local/"><span class="product-emblem"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6M2 20c0-7 12-7 12 0M16 6a3 3 0 1 1 0 6M16 15c4 0 6 2 6 5"/></svg></span><span class="product-wordmark"><strong>Partner</strong><span class="product-signature">Hooklight</span></span></a>
       <h1>Ingresá a tu panel Partner</h1>
       <p class="lede">Usá la cuenta que te dio el administrador de tu empresa.</p>
+      <p id="auth-message" class="message auth-notice" role="alert"></p>
       <form id="login-form" class="stack-form password-form">
         <label>Correo<input id="login-email" type="email" autocomplete="username" required></label>
         <label for="login-password">Contraseña</label><div class="password-field"><input id="login-password" type="password" minlength="8" maxlength="128" autocomplete="current-password" required><button id="toggle-login-password" class="password-toggle" type="button" aria-label="Mostrar contraseña" title="Mostrar contraseña" aria-controls="login-password" aria-pressed="false">
@@ -35,9 +36,11 @@
           </button></div>
         <button class="button primary" type="submit">Ingresar a Partner</button>
       </form>
-      <p class="cross-login"><a href="/partner/recupero">¿Olvidaste tu contraseña?</a></p>
+      <p id="password-availability" class="auth-availability" role="status" hidden>El acceso con correo y contraseña no está habilitado en este entorno. Continuá con el botón de tu cuenta.</p>
+      <p class="cross-login" id="password-help" hidden><a href="/partner/recupero">¿Olvidaste tu contraseña?</a></p>
+      <p id="auth-divider" class="auth-divider" hidden>o con tu cuenta</p>
+      <button id="provider-login" class="button secondary auth-provider-button" type="button" hidden>Continuar con tu cuenta</button>
       <details id="technical-access" hidden><summary>Acceso técnico LOCAL</summary><form id="token-form" class="stack-form"><label>Token<input id="technical-token" type="password" required></label><button class="button secondary">Usar token</button></form></details>
-      <p id="auth-message" class="message" aria-live="polite"></p>
       <p class="cross-login">¿Sos del equipo de Hooklight? <a href="/operator/">Ingresá al Panel operativo →</a></p>
     </section>
   </main>
@@ -164,6 +167,6 @@
   <script src="/operator/renewal-diff.js?v=20261018" defer></script>
   <script src="/operator/partner-intake.js?v=b2-pasos" defer></script>
   <script src="/operator/partner-campaign-actions.js?v=090-hold" defer></script>
-  <script src="/partner/partner.js?v=20261126-comercial" defer></script>
+  <script src="/partner/partner.js?v=20261204-acceso" defer></script>
 </body>
 </html>
