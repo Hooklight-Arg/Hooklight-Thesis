@@ -5,6 +5,28 @@ $ErrorActionPreference = "Stop"
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $installedCampaign = Join-Path $repoRoot 'datos-locales/perfil-campanas/installation-result.json'
 if (Test-Path -LiteralPath $installedCampaign) {
+    # Instalación aprobada: prende lo instalado tal como está. No reconstruye
+    # imágenes ni recrea contenedores; la imagen sale de HOOKLIGHT_APP_IMAGE.
+    $installedArguments = @("compose", "--env-file", (Join-Path $repoRoot ".env"),
+        "-f", (Join-Path $repoRoot "despliegue/compose.local.yml"), "-f", (Join-Path $repoRoot "despliegue/compose.aplicacion.yml"),
+        "-f", (Join-Path $repoRoot "datos-locales/perfil-campanas/compose.active.private.json"))
+    Push-Location $repoRoot
+    try {
+        & docker @installedArguments up -d --no-build --no-recreate postgres mailpit pgadmin grafana n8n hooklight-web hooklight-ai
+        if ($LASTEXITCODE -ne 0) { throw "No se pudo prender la instalación LOCAL de Hooklight." }
+    } finally {
+        Pop-Location
+    }
+    $ready = $null
+    $deadline = (Get-Date).AddSeconds(60)
+    do {
+        try { $ready = Invoke-RestMethod -Uri "http://127.0.0.1:8010/health/ready" -TimeoutSec 3 } catch { $ready = $null; Start-Sleep -Milliseconds 500 }
+    } while ((-not $ready -or $ready.status -ne "ready") -and (Get-Date) -lt $deadline)
+    if ($ready -and $ready.status -eq "ready" -and $ready.email_transport -eq "mailpit") {
+        Write-Host "Hooklight LOCAL listo con la versión instalada: http://127.0.0.1:8010/local/"
+        return
+    }
+    # Solo si la API quedó en otro transporte o no responde se vuelve al perfil seguro Mailpit.
     & (Join-Path $PSScriptRoot 'usar-perfil-campanas-local.ps1') -Profile Mailpit
     return
 }
@@ -52,7 +74,7 @@ try {
         $ErrorActionPreference = $previousErrorAction
     }
     & docker @composeArguments stop hooklight-ai
-    & docker @composeArguments up -d postgres mailpit pgadmin grafana n8n hooklight-web
+    & docker @composeArguments up -d --no-recreate postgres mailpit pgadmin grafana n8n hooklight-web
     if ($LASTEXITCODE -ne 0) { throw "No se pudieron iniciar los servicios LOCAL de Hooklight." }
 
     $databaseUser = (& docker @composeArguments exec -T postgres printenv POSTGRES_USER).Trim()
@@ -96,7 +118,12 @@ try {
         Write-Host "Instancia standalone anterior de Hooklight detenida; Compose tomará el puerto 8010."
     }
 
-    & docker @composeArguments up -d --build hooklight-ai
+    # Construye la API solo si su imagen todavía no existe (primera instalación);
+    # nunca pisa una imagen ya instalada ni recrea el contenedor existente.
+    $apiImage = ([string](& docker @composeArguments config --images hooklight-ai)).Trim()
+    & docker image inspect $apiImage *> $null
+    $buildOption = if ($LASTEXITCODE -eq 0) { "--no-build" } else { "--build" }
+    & docker @composeArguments up -d --no-recreate $buildOption hooklight-ai
     if ($LASTEXITCODE -ne 0) { throw "No se pudo iniciar Hooklight IA." }
 
     $deadline = (Get-Date).AddSeconds(45)
