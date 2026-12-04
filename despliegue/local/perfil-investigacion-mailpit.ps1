@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param()
 $ErrorActionPreference='Stop'
 $taskRepoRoot=(Resolve-Path (Join-Path $PSScriptRoot '../..')).Path

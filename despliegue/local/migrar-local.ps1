@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param([string]$Database = 'hooklight_app')
 $ErrorActionPreference = 'Stop'
 if ($Database -notmatch '^hooklight_(app|qa_[a-z0-9_]+)$') { throw 'Base LOCAL no permitida.' }

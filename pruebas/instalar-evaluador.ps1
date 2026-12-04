@@ -1,4 +1,4 @@
-param(
+﻿param(
   [ValidateSet('instalar','pruebas','restauracion','detener')][string]$Accion='instalar',
   [ValidatePattern('^[a-z][a-z0-9-]{2,50}$')][string]$Cambio='evaluador-local',
   [ValidateRange(1025,65535)][int]$Puerto=19471,

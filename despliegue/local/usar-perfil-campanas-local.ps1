@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [Parameter(Mandatory=$true)][ValidateSet('Mailpit','Mailgun')][string]$Profile,
     [string]$PublicBaseUrl,
