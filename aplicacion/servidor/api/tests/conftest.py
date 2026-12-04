@@ -7,6 +7,11 @@ import pytest
 API_DIR = Path(__file__).resolve().parents[1]
 if str(API_DIR) not in sys.path:
     sys.path.insert(0, str(API_DIR))
+# Las pruebas están agrupadas por tema y algunas reutilizan funciones de otras (por ejemplo test_api).
+for _carpeta in sorted(Path(__file__).resolve().parent.iterdir()):
+    if _carpeta.is_dir() and _carpeta.name not in {"fixtures", "support", "node", "navegador", "manuales", "__pycache__"}:
+        if str(_carpeta) not in sys.path:
+            sys.path.append(str(_carpeta))
 
 os.environ.setdefault("HOOKLIGHT_EXTENSION_IDS", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
 os.environ.setdefault("HOOKLIGHT_AUTHORITY_NOTIFICATIONS_ENABLED", "false")

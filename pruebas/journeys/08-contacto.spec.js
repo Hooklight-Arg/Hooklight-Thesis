@@ -44,7 +44,7 @@ test.describe.serial('J8 · Contacto público', () => {
     const guardado = valor(`SELECT name || ' ' || message FROM public_contact_leads WHERE lower(email)=lower(:'p1')`, [xss.email]);
     expect(guardado).not.toMatch(/<script|onerror=|<img/i);
     // El freno de 5 por hora cuenta todos los envíos (también los rechazados): si ya frenó, la validación
-    // queda cubierta por tests/test_public_contact.py y acá se acepta el 429.
+    // queda cubierta por tests/planes/test_public_contact.py y acá se acepta el 429.
     const rechazos = [
       ['encabezado inyectado en el nombre', { ...base(), name: 'Ana\r\nBcc: victima@example.com' }, 422],
       ['encabezado inyectado en el correo', { ...base(), email: 'a@example.com\r\nBcc: v@example.com' }, 422],

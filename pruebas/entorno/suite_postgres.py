@@ -20,20 +20,20 @@ import psycopg  # noqa: E402
 
 # puerto, usuario, bases, archivos de test, variables de entorno (con {dsn:<base>})
 FAMILIAS = [
-    (55487, 'addons_qa', ['hooklight_addons_qa'], ['tests/test_subscription_addons_postgres.py'],
+    (55487, 'addons_qa', ['hooklight_addons_qa'], ['tests/planes/test_subscription_addons_postgres.py'],
      {'HOOKLIGHT_ADDONS_TEST_DSN': 'hooklight_addons_qa'}),
-    (55485, 'contacto_qa', ['hooklight_contacto_qa'], ['tests/test_public_contact_postgres.py'],
+    (55485, 'contacto_qa', ['hooklight_contacto_qa'], ['tests/planes/test_public_contact_postgres.py'],
      {'HOOKLIGHT_CONTACT_TEST_DSN': 'hooklight_contacto_qa'}),
-    (25588, 'planes_qa', ['hooklight_planes_tramos_qa'], ['tests/test_company_standalone_postgres.py'],
+    (25588, 'planes_qa', ['hooklight_planes_tramos_qa'], ['tests/planes/test_company_standalone_postgres.py'],
      {'HOOKLIGHT_COMPANY_PRICING_TEST_DSN': 'hooklight_planes_tramos_qa'}),
     (55489, 'hooklight', ['hooklight_embudo_qa', 'hooklight_qa_salvaguardas', 'hooklight_bloqueo_qa'],
-     ['tests/test_funnel_postgres.py', 'tests/test_funnel_dashboard.py', 'tests/test_funnel_filters.py',
-      'tests/test_funnel_journey.py', 'tests/test_funnel_weekly.py', 'tests/test_campaign_safeguards.py',
-      'tests/test_login_lockout_postgres.py'],
+     ['tests/metricas/test_funnel_postgres.py', 'tests/metricas/test_funnel_dashboard.py', 'tests/metricas/test_funnel_filters.py',
+      'tests/metricas/test_funnel_journey.py', 'tests/metricas/test_funnel_weekly.py', 'tests/campanas/test_campaign_safeguards.py',
+      'tests/acceso/test_login_lockout_postgres.py'],
      {'HOOKLIGHT_FUNNEL_TEST_DSN': 'hooklight_embudo_qa', 'HOOKLIGHT_CAMPAIGN_SAFETY_TEST_DSN': 'hooklight_qa_salvaguardas',
       'HOOKLIGHT_LOCKOUT_TEST_DSN': 'hooklight_bloqueo_qa'}),
     (25484, 'suite_f4', ['hooklight_suite_f4'],
-     ['tests/test_report_reads_pg.py', 'tests/test_report_charts_pg.py', 'tests/test_reaction_metrics.py'],
+     ['tests/informes/test_report_reads_pg.py', 'tests/informes/test_report_charts_pg.py', 'tests/metricas/test_reaction_metrics.py'],
      {'HOOKLIGHT_DATABASE_URL': 'hooklight_suite_f4', 'HOOKLIGHT_REPORT_TEST_POSTGRES': '1',
       'HOOKLIGHT_REACTION_TEST_POSTGRES': '1'}),
 ]

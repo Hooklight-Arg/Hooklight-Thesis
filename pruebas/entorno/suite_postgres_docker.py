@@ -24,7 +24,7 @@ for port,user,databases,files,variables in FAMILIAS:
     env['PYTHONPATH']=str(api);env['PYTHONDONTWRITEBYTECODE']='1'
     if port==25484:
         env.update(HOOKLIGHT_GRAFANA_SQL_TESTS='1',HOOKLIGHT_GRAFANA_SQL_TEST_DSN=f'postgresql://{user}@127.0.0.1:{port}/hooklight_suite_f4')
-        files=files+['tests/test_grafana_dashboard.py','tests/test_operator_metrics.py','tests/test_age_segment_privacy.py']
+        files=files+['tests/metricas/test_grafana_dashboard.py','tests/metricas/test_operator_metrics.py','tests/metricas/test_age_segment_privacy.py']
     command=[sys.executable,'-m','pytest','-ra','-p','no:cacheprovider',f'--junitxml={out}/pytest-{port}.xml',*files]
     with (out/f'pytest-{port}.log').open('w') as log:
         r=subprocess.run(command,cwd=api,env=env,stdout=log,stderr=subprocess.STDOUT)
