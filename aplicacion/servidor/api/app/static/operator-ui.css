@@ -272,3 +272,5 @@ body{min-height:100dvh}
 body::before{position:absolute;min-height:100%;background-attachment:fixed}
 
 .auth-card .auth-provider-button{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px;color:#0a2340;background:#fff;border:1px solid #9aadc1}.auth-card .auth-provider-button:hover{background:#f2f7fd}.auth-provider-button img{display:block;flex:none}
+/* Aviso de acceso: una sola frase, arriba del formulario. */
+.auth-card #auth-message.auth-notice:not(:empty){margin:16px 0 14px;padding:10px 12px;border-radius:9px;background:var(--red-bg);color:var(--red);line-height:1.45;text-align:left}

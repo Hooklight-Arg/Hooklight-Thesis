@@ -32,7 +32,7 @@
   <link rel="stylesheet" href="/operator/operator-system-data.css?v=20261102-data">
 <link rel="stylesheet" href="/operator/operator-administration.css?v=b2-20261117">
 <link rel="stylesheet" href="/operator/operator-brand-catalog.css?v=20261119-rubros">
-  <link rel="stylesheet" href="/operator/operator-ui.css?v=20261202-password">
+  <link rel="stylesheet" href="/operator/operator-ui.css?v=20261204-aviso">
   <link rel="stylesheet" href="/operator/operator-configuration.css?v=20261105">
 <link rel="stylesheet" href="/operator/operator-order.css?v=verify-activity">
   <link rel="stylesheet" href="/operator/global-search.css?v=b2-20261117">
@@ -42,6 +42,7 @@
   <div id="auth-view" class="auth-shell">
     <section class="auth-card">
       <div class="auth-brand"><div class="product-lockup"><span class="product-emblem"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="4.5" rx="1.6"/><rect x="13.5" y="10.5" width="7.5" height="10.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/></svg></span><span class="product-wordmark"><strong>Panel operativo</strong><span class="product-signature">Hooklight</span></span></div><h1>Comprobando tu acceso…</h1><p>Esperá un momento mientras abrimos tu sesión.</p></div>
+      <p id="auth-message" class="message auth-notice" role="alert"></p>
       <p id="auth-progress" class="message" role="status">Preparando tu sesión…</p>
       <div id="auth-entry" hidden>
       <form id="local-login-form" class="auth-form" method="post" autocomplete="on" hidden>
@@ -68,7 +69,7 @@
         <small>Sólo LOCAL: dura como máximo 15 minutos y se conserva únicamente en esta pestaña.</small>
       </details>
       </div>
-      <p id="auth-message" class="message" aria-live="polite"></p><div class="auth-foot">¿Sos partner? <a href="/partner/">Ingresá en Partner →</a></div>
+      <div class="auth-foot">¿Sos partner? <a href="/partner/">Ingresá en Partner →</a></div>
     </section>
   </div>
 
@@ -245,7 +246,7 @@
   <script src="/operator/local-authorized-tests.js?v=20261020-consistency" defer></script>
   <script src="/operator/individual-report.js?v=20261119" defer></script>
   <script src="/operator/campaign-detail.js?v=resultados-areas-20261120" defer></script>
-  <script src="/operator/operator.js?v=20261202-password-2" defer></script>
+  <script src="/operator/operator.js?v=20261204-aviso" defer></script>
   <script src="/operator/operator-live.js?v=20260928" defer></script>
 </body>
 </html>

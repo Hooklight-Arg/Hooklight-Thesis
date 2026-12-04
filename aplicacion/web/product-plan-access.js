@@ -53,6 +53,7 @@
       <button type="button" id="product-signup-tab" role="tab" aria-controls="product-signup" data-tab="signup">Crear cuenta</button>
       <button type="button" id="product-login-tab" role="tab" aria-controls="product-login" data-tab="login">Iniciar sesión</button>
     </div>
+    <p data-account-feedback class="product-account-feedback" role="status">Consultando el acceso…</p>
     <div id="product-signup" role="tabpanel" aria-labelledby="product-signup-tab" hidden></div>
     <div id="product-login" role="tabpanel" aria-labelledby="product-login-tab" hidden></div>
     <div data-account-entry>
@@ -73,7 +74,7 @@
       </div>
       <p class="product-account-divider" data-email-divider>o con tu correo</p>
       <h3 class="product-account-email-title" data-email-title hidden>Crear cuenta con correo y contraseña</h3>
-      <p class="product-account-email-help" data-signup-unavailable hidden>El registro con correo no está disponible ahora. Elegí otro método disponible o volvé más tarde.</p>
+      <p class="product-account-email-help" data-signup-unavailable hidden>El registro no está disponible ahora. Volvé a intentar más tarde.</p>
       <form data-account-login hidden>
         <label>Correo electrónico <input name="email" type="email" required autocomplete="username" maxlength="254"></label>
         <label data-login-password>Contraseña <input name="password" type="password" autocomplete="current-password" maxlength="128"></label>
@@ -96,7 +97,6 @@
       <label data-account-picker hidden>Cambiar de cuenta <select data-account-context></select></label>
       <button type="button" class="product-account-logout" data-account-logout>Salir</button>
     </div>
-    <p data-account-feedback class="product-account-feedback" role="status">Consultando el acceso…</p>
     <p class="product-account-legal"><a href="/privacidad.html">Política de privacidad</a> · <a href="/terminos.html">Términos de uso</a></p>
   `;
   document.body.append(dialog);
@@ -293,11 +293,10 @@
     const emailAvailable = signup ? capabilities.email_signup : capabilities.email_login || passwordEnabled;
     form.hidden = !emailAvailable;
     entry.querySelector('[data-email-title]').hidden = !signup || !emailAvailable;
+    // Si hay un proveedor para crear la cuenta, no se anuncia lo que falta: queda una sola indicación.
     const unavailable = entry.querySelector('[data-signup-unavailable]');
-    unavailable.hidden = !signup || emailAvailable;
-    unavailable.textContent = capabilities.providers?.google
-      ? 'El registro con correo no está disponible ahora. Podés crear tu cuenta con Google.'
-      : 'El registro con correo no está disponible ahora. Volvé a intentar más tarde.';
+    unavailable.hidden = !signup || emailAvailable || !choices.hidden;
+    unavailable.textContent = 'El registro no está disponible ahora. Volvé a intentar más tarde.';
     for (const control of form.querySelectorAll('input, button')) control.disabled = busy || !emailAvailable;
     form.querySelector('[data-signup-help]').hidden = !signup;
     entry.querySelector('[data-email-divider]').hidden = !emailAvailable || choices.hidden;
@@ -344,6 +343,9 @@
     showTab(tab);
   }
 
+  let focusAfter = null;
+  const focusWhenReady = element => { if (busy) focusAfter = element; else element.focus(); };
+
   async function perform(action) {
     setBusy(true);
     feedback.textContent = checkingAccess ? 'Esperá un momento mientras abrimos tu sesión.' : 'Un momento…';
@@ -353,6 +355,9 @@
       feedback.textContent = error.message;
     } finally {
       setBusy(false);
+      // Los botones vuelven a estar activos recién acá: el foco pedido durante la espera se aplica ahora.
+      if (focusAfter && dialog.open && !focusAfter.hidden) focusAfter.focus();
+      focusAfter = null;
       handleAccountHash();
       if (mode === 'step' && dialog.open && !dialog.contains(document.activeElement)) {
         (stepForm.querySelector('input, button') || close).focus();
@@ -397,10 +402,15 @@
         : result.method === 'email' ? 'Ya tenés cuenta. Iniciá sesión con tu correo y contraseña.'
         : 'Ya tenés cuenta. Ingresá con tu método de acceso original.';
       showTab('login', copy);
-      if (method && capabilities.providers?.[result.method]) entry.querySelector('[data-provider="' + result.method + '"]').focus();
-      else if (result.method === 'email' && !form.hidden) form.elements.email.focus();
+      if (method && capabilities.providers?.[result.method]) focusWhenReady(entry.querySelector('[data-provider="' + result.method + '"]'));
+      else if (result.method === 'email' && !form.hidden) focusWhenReady(form.elements.email);
     } else if (result.status === 'use_signup') {
-      showTab('signup', 'Todavía no tenés una cuenta con ese método. Elegí Crear cuenta para empezar.');
+      const method = providers[result.method];
+      const available = method && capabilities.providers?.[result.method];
+      showTab('signup', method
+        ? 'Esa cuenta de ' + method + ' todavía no está registrada.' + (available ? ' Tocá «Continuar con ' + method + '» para crearla.' : '')
+        : 'Esa cuenta todavía no está registrada. Elegí cómo crearla.', false);
+      if (available) focusWhenReady(entry.querySelector('[data-provider="' + result.method + '"]'));
     } else if (result.status === 'use_login') {
       showTab('login', 'Tu cuenta ya está activa. Iniciá sesión con tu proveedor.');
     } else if (result.status === 'unavailable') {

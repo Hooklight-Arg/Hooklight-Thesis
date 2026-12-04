@@ -224,28 +224,32 @@ async function localLogin(event) {
   }
 }
 
+const providerLabel = () => ({google: 'Google', microsoft: 'Microsoft', apple: 'Apple'})[state.auth?.operator_identity_provider] || '';
+
 async function completeLoginFromCallback() {
   const params = new URLSearchParams(location.search);
   const code = params.get("code");
-  if (!code) return false;
+  if (!code && !params.has("error")) return false;
   const receivedState = params.get("state");
   const expectedState = sessionStorage.getItem("hooklight_oidc_state");
   const verifier = sessionStorage.getItem("hooklight_oidc_verifier");
-  if (!receivedState || receivedState !== expectedState || !verifier) throw new Error("El retorno de identidad no es válido.");
+  const returnRoute = sessionStorage.getItem('hooklight_oidc_return_route') || '';
+  // El código sirve una sola vez: la dirección y los datos temporales se limpian pase lo que pase.
+  history.replaceState({}, document.title, "/operator/" + returnRoute);
+  for (const key of ['hooklight_oidc_return_route', 'hooklight_oidc_state', 'hooklight_oidc_verifier']) sessionStorage.removeItem(key);
+  const provider = providerLabel();
+  if (!code) throw new Error("Cancelaste el ingreso con " + (provider || "tu cuenta") + ". Podés volver a intentar.");
+  if (!receivedState || receivedState !== expectedState || !verifier) throw new Error("El ingreso no se pudo completar. Volvé a intentar.");
   const config = await fetch("/v1/auth/config").then((response) => response.json());
   const result = await fetch("/v1/auth/exchange", {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ code, code_verifier: verifier, redirect_uri: config.operator_redirect_uri, context: 'auto' }),
   });
+  if (result.status === 403) throw new Error("Esa cuenta" + (provider ? " de " + provider : "") + " no tiene acceso al Panel operativo. Probá con otra cuenta o pedile acceso a un administrador.");
   if (!result.ok) throw new Error((await result.json()).detail || "No se pudo abrir la sesión interna.");
   const body = await result.json();
   setToken(body.access_token);
-  const returnRoute=sessionStorage.getItem('hooklight_oidc_return_route') || '';
-  if(returnRoute) HooklightNavigation.route(returnRoute);
-  history.replaceState({}, document.title, "/operator/"+returnRoute);
-  sessionStorage.removeItem('hooklight_oidc_return_route');
-  sessionStorage.removeItem("hooklight_oidc_state");
-  sessionStorage.removeItem("hooklight_oidc_verifier");
+  if (returnRoute) HooklightNavigation.route(returnRoute);
   return true;
 }
 
@@ -298,7 +302,12 @@ function handleSessionLoadError(error) {
 
 async function loadSession() {
   state.user = await api("/v1/auth/me");
-  if (!["platform_admin", "campaign_manager", "approver", "analyst"].includes(state.user.role)) throw new Error("La cuenta no tiene acceso al panel operativo.");
+  if (!["platform_admin", "campaign_manager", "approver", "analyst"].includes(state.user.role)) {
+    // Una sesión válida de otro panel no se conserva acá: un solo aviso y el camino correcto.
+    const partner = state.user.role.startsWith('partner_');
+    state.token = ""; state.user = null; sessionStorage.removeItem("hooklight_operator_token");
+    throw new Error(partner ? "Esa cuenta es de Partner: ingresá con el enlace «Ingresá en Partner» de abajo." : "Esa cuenta no tiene acceso al Panel operativo. Probá con otra cuenta o pedile acceso a un administrador.");
+  }
   document.querySelector("#operator-identity").textContent = `${state.user.email} · ${({platform_admin:'Administrador',campaign_manager:'Gerente de campañas',approver:'Aprobador',analyst:'Analista'})[state.user.role] || 'Cuenta autorizada'}`;
   // Obtain GLOBAL explicitly from the backend for an admin entrance. Deep links
   // are resolved afterwards; no stored Organization is silently reused.
