@@ -1,5 +1,5 @@
 """Review candidate: consent creates drafts; human decisions still own execution."""
-from .admin_audit import connect as audited_connect
+from .admin_audit import system_connect as audited_connect
 import json
 import os
 from contextlib import contextmanager

@@ -4,7 +4,7 @@ from contextlib import contextmanager
 from fastapi import APIRouter,Depends,HTTPException,Request
 from psycopg.rows import dict_row
 from .auth import require_operator_read_access
-from .admin_audit import connect
+from .admin_audit import system_connect as connect
 from .admin_configuration import PasswordInput,password_limit
 from .passwords import verify_password,hash_password_for_request
 from .runtime_config import is_local_environment, operator_password_login_enabled

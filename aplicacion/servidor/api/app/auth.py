@@ -641,7 +641,7 @@ def _base64url_decode(value: str) -> bytes:
     return base64.urlsafe_b64decode(value + padding)
 
 def _credential_stamp(user_id):
-    from .admin_audit import connect
+    from .admin_audit import system_connect as connect
     try:
         with connect(os.environ['HOOKLIGHT_DATABASE_URL'],connect_timeout=3) as c:
             c.read_only=True

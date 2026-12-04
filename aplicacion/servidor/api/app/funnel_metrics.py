@@ -5,7 +5,7 @@ import os
 from fastapi import APIRouter, Depends, Response
 from psycopg import Error
 
-from .admin_audit import connect
+from .admin_audit import system_connect as connect
 from .rate_limit import rate_limit
 
 router = APIRouter()

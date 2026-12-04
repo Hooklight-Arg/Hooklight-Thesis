@@ -1,6 +1,6 @@
 """Durable platform policy. No process environment mutation or secret storage."""
 import os
-from .admin_audit import connect
+from .admin_audit import system_connect as connect
 
 DEFAULTS = dict(allowed_start='07:00',allowed_end='23:00',work_start='09:00',work_end='18:00',
     daily_max=1,weekly_min=2,weekly_max=3,results_hours=72,timezone='America/Argentina/Buenos_Aires',

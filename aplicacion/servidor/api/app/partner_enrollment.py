@@ -137,7 +137,7 @@ def _local():
 @contextmanager
 def _db():
     from psycopg.rows import dict_row
-    from .admin_audit import connect
+    from .admin_audit import system_connect as connect
     url = os.getenv('HOOKLIGHT_DATABASE_URL', '').strip()
     if not url:
         raise HTTPException(503, 'La base de datos no está configurada.')

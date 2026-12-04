@@ -7,7 +7,7 @@ from uuid import UUID,uuid4
 from fastapi import APIRouter,Depends,HTTPException,Query
 from pydantic import BaseModel,ConfigDict,EmailStr,Field,SecretStr
 from .auth import require_authenticated_user
-from .admin_audit import connect
+from .admin_audit import system_connect as connect
 from .passwords import hash_password_for_request
 from .organization_directory import _sign,_verify
 

@@ -5,7 +5,7 @@ import re
 from contextlib import contextmanager
 from uuid import UUID, uuid4
 
-from .admin_audit import connect
+from .admin_audit import system_connect as connect
 
 ORGANIZATION_ID = '5241b34f-8cf7-5b66-8066-86ea741e0280'
 ROLES = {'platform_admin':'Administrador','campaign_manager':'Gerente de campañas',

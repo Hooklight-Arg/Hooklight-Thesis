@@ -3,7 +3,7 @@ import os
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
-from .admin_audit import connect
+from .admin_audit import system_connect as connect
 from .admin_configuration import PasswordInput, password_limit
 from .auth import require_partner_read_access
 from .passwords import hash_password, verify_password

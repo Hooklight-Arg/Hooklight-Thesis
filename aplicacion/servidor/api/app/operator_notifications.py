@@ -1,5 +1,5 @@
 """News are global admin reads; read status belongs to one human user."""
-from .admin_audit import connect as audited_connect
+from .admin_audit import system_connect as audited_connect
 from contextlib import contextmanager
 from uuid import UUID
 import os

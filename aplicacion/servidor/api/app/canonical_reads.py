@@ -1,5 +1,5 @@
 """B12 bounded, authorized reads; no commands, providers or session switching."""
-from .admin_audit import connect as audited_connect
+from .admin_audit import system_connect as audited_connect
 import base64
 from contextlib import contextmanager
 from dataclasses import replace

@@ -3,6 +3,7 @@ import os
 import re
 import unicodedata
 from difflib import SequenceMatcher
+from .admin_audit import SYSTEM_ROLE_OPTION
 from email.utils import parseaddr
 from urllib.parse import urlsplit
 
@@ -45,7 +46,7 @@ def catalog():
     try:
         import psycopg
         from psycopg.rows import dict_row
-        with psycopg.connect(os.environ['HOOKLIGHT_DATABASE_URL'], connect_timeout=2, row_factory=dict_row) as c:
+        with psycopg.connect(os.environ['HOOKLIGHT_DATABASE_URL'], connect_timeout=2, row_factory=dict_row, options=SYSTEM_ROLE_OPTION) as c:
             c.read_only = True
             c.execute("SET LOCAL statement_timeout = '1500ms'")
             rows = c.execute('''SELECT b.id::text,b.canonical_name,b.official_website,b.official_email,

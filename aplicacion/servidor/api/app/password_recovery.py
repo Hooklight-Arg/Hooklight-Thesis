@@ -16,7 +16,7 @@ from fastapi.routing import APIRoute
 from psycopg.rows import dict_row, tuple_row
 from pydantic import EmailStr, Field, SecretStr
 
-from .admin_audit import connect
+from .admin_audit import system_connect as connect
 from .account_mail import mail_enabled, send_account_link, send_account_message
 from .auth_repository import _context
 from .client_report import report_logo

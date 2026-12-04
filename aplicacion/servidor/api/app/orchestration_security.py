@@ -1,5 +1,5 @@
 """Short-lived, single-use capabilities for API -> n8n -> API callbacks."""
-from .admin_audit import connect as audited_connect
+from .admin_audit import system_connect as audited_connect
 import base64
 import hashlib
 import hmac

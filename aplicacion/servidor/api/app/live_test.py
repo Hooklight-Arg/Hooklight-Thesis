@@ -1,6 +1,6 @@
 from .platform_settings import runtime_value
 """Explicit preparation/review/send boundary for new LOCAL live tests only."""
-from .admin_audit import connect as audited_connect
+from .admin_audit import system_connect as audited_connect
 import hashlib
 import json
 import os

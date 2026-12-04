@@ -13,6 +13,7 @@ from math import ceil
 
 import psycopg
 from fastapi import HTTPException
+from .admin_audit import SYSTEM_ROLE_OPTION
 
 FAILURES_PER_STEP = 5
 STEPS_MINUTES = (3, 5, 10, 15)
@@ -24,7 +25,7 @@ def _key(scope: str, email: str) -> bytes:
 
 
 def _connect():
-    return psycopg.connect(os.environ["HOOKLIGHT_DATABASE_URL"], autocommit=True, connect_timeout=5)
+    return psycopg.connect(os.environ["HOOKLIGHT_DATABASE_URL"], autocommit=True, connect_timeout=5, options=SYSTEM_ROLE_OPTION)
 
 
 def step_minutes(level: int) -> int:

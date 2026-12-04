@@ -54,7 +54,7 @@ def _partner_command(principal):
         raise PartnerRepositoryError('Las solicitudes del panel están disponibles en LOCAL.', 404)
     import psycopg
     from psycopg.rows import dict_row
-    from .admin_audit import connect as audited_connect
+    from .admin_audit import system_connect as audited_connect
     try:
         with audited_connect(os.environ['HOOKLIGHT_DATABASE_URL'], row_factory=dict_row) as c:
             c.execute('SET LOCAL ROLE hooklight_rls_runtime')

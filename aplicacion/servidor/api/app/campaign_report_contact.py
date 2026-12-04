@@ -1,6 +1,6 @@
 """Find the applicable support contact without using the company's own contact."""
 
-from .admin_audit import connect
+from .admin_audit import system_connect as connect
 from .client_emails import partner_brand
 
 CAMPAIGN_PARTNER_JOIN = """LEFT JOIN LATERAL (

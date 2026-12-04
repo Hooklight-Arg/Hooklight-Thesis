@@ -18,6 +18,16 @@ def connect(*args,**kwargs):
         kwargs['options']=options.strip()
     return psycopg.connect(*args,**kwargs)
 
+# The API logs in as hooklight_app_runtime, which has no BYPASSRLS: by default every query is held to the
+# per-organization policies. Code that has to work across organizations (sign-in, webhooks, workers, platform
+# administration) opts in explicitly with system_connect, which starts the session as hooklight_system_runtime.
+SYSTEM_ROLE='hooklight_system_runtime'
+SYSTEM_ROLE_OPTION=f'-c role={SYSTEM_ROLE}'
+
+def system_connect(*args,**kwargs):
+    kwargs['options']=(kwargs.get('options','')+' '+SYSTEM_ROLE_OPTION).strip()
+    return connect(*args,**kwargs)
+
 async def request_identity(request,call_next):
     from .auth import require_authenticated_user
     from fastapi import HTTPException

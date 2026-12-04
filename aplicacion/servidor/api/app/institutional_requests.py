@@ -1,5 +1,5 @@
 """LOCAL fictional intake: receive != approve != link != create campaign != send."""
-from .admin_audit import connect as audited_connect
+from .admin_audit import system_connect as audited_connect
 import hashlib
 import json
 import os

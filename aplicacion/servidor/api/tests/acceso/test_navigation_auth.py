@@ -31,7 +31,7 @@ class Database:
 def test_auto_local_scope_from_real_membership(role,monkeypatch):
     monkeypatch.setenv('HOOKLIGHT_DATABASE_URL','fixture')
     db=Database(role)
-    with patch.dict('sys.modules',{'psycopg':SimpleNamespace(connect=lambda *_:db)}),patch.object(repo,'verify_password',return_value=True):
+    with patch.dict('sys.modules',{'psycopg':SimpleNamespace(connect=lambda *_,**__:db)}),patch.object(repo,'verify_password',return_value=True):
         result=repo.find_local_membership(email='fixture@example.test',password='fixture',context='auto')
     assert result.role==role
     assert result.organization_id==(None if role=='platform_admin' else 'A')
@@ -40,7 +40,7 @@ def test_auto_local_scope_from_real_membership(role,monkeypatch):
 @pytest.mark.parametrize('role',['platform_admin','campaign_manager','approver','analyst'])
 def test_auto_oidc_scope_from_real_membership(role,monkeypatch):
     monkeypatch.setenv('HOOKLIGHT_DATABASE_URL','fixture');db=Database(role)
-    with patch.dict('sys.modules',{'psycopg':SimpleNamespace(connect=lambda *_:db)}):
+    with patch.dict('sys.modules',{'psycopg':SimpleNamespace(connect=lambda *_,**__:db)}):
         result=repo.find_active_membership(issuer='fixture',subject='subject',email='fixture@example.test',context='auto')
     assert result.organization_id==(None if role=='platform_admin' else 'A')
     if role=='platform_admin':assert not any('set_config' in q for q in db.queries)
@@ -63,7 +63,7 @@ def test_auto_oidc_parent_is_rejected_before_any_provider():
 
 def test_invalid_password_cannot_obtain_auto_authority(monkeypatch):
     monkeypatch.setenv('HOOKLIGHT_DATABASE_URL','fixture');db=Database('platform_admin')
-    with patch.dict('sys.modules',{'psycopg':SimpleNamespace(connect=lambda *_:db)}),patch.object(repo,'verify_password',return_value=False):
+    with patch.dict('sys.modules',{'psycopg':SimpleNamespace(connect=lambda *_,**__:db)}),patch.object(repo,'verify_password',return_value=False):
         assert repo.find_local_membership(email='fixture@example.test',password='bad',context='auto') is None
     assert not any('hooklight_platform_role' in q or 'hooklight_operator_organizations' in q for q in db.queries)
 

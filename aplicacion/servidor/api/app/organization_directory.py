@@ -1,5 +1,5 @@
 """Scoped directory reads and explicit, previewed lifecycle commands."""
-from .admin_audit import connect as audited_connect
+from .admin_audit import system_connect as audited_connect
 import base64
 from contextlib import contextmanager
 import hashlib

@@ -19,7 +19,7 @@ from .auth import require_authenticated_user
 from .domain_contracts import Contract
 from .institutional_terms import TERMS_VERSION
 from .metric_cohort import cohort_sql, parameters
-from .admin_audit import connect
+from .admin_audit import system_connect as connect
 from .operator_repository import _audit
 from .partner_repository import _audit as audit_partner
 from .report_email_projection import Redactor, registered_signals

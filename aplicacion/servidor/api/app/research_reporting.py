@@ -1,5 +1,5 @@
 """Delivery-attributed research only. Public learning never exposes tenant identities."""
-from .admin_audit import connect as audited_connect
+from .admin_audit import system_connect as audited_connect
 import os
 from html import escape
 from .research_contracts import RevisionResearchEvidence,evidence_hash

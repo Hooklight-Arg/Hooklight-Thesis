@@ -1,5 +1,5 @@
 """B03: explicit contextual creation. No organization factory or execution effects."""
-from .admin_audit import connect as audited_connect
+from .admin_audit import system_connect as audited_connect
 import unicodedata
 from contextlib import nullcontext
 from uuid import UUID, uuid5

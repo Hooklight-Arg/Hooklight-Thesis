@@ -1,5 +1,5 @@
 """Organization-scoped status and explicit LOCAL conflict decisions."""
-from .admin_audit import connect as audited_connect
+from .admin_audit import system_connect as audited_connect
 from .operator_repository import _organization_cursor, _audit, OperatorRepositoryError
 from .runtime_config import is_local_environment
 

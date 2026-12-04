@@ -1,5 +1,5 @@
 """B02 directory and explicit metadata review; no organization/evidence rewrites."""
-from .admin_audit import connect as audited_connect
+from .admin_audit import system_connect as audited_connect
 import os
 
 from .operator_repository import OperatorRepositoryError, _organization_cursor

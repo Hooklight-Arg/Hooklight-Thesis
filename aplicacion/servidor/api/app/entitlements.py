@@ -28,7 +28,7 @@ router=APIRouter()
 @contextmanager
 def database():
     try:
-        from .admin_audit import connect
+        from .admin_audit import system_connect as connect
         with connect(os.environ['HOOKLIGHT_DATABASE_URL'],row_factory=dict_row) as c:
             yield c
     except psycopg.Error as exc:
@@ -129,7 +129,7 @@ def personal_context(p=Depends(require_authenticated_user)):
 @router.post('/v1/auth/context/internal-products')
 def internal_product_context(p=Depends(require_authenticated_user)):
     from .auth import _token_lifetime_seconds
-    from .admin_audit import connect
+    from .admin_audit import system_connect as connect
     if p.role not in workspace.ROLES or p.token_kind!='user':
         raise HTTPException(403,'El espacio requiere una sesión del Equipo Hooklight.')
     with connect(os.environ['HOOKLIGHT_DATABASE_URL']) as c:

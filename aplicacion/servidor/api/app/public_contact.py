@@ -19,7 +19,7 @@ from starlette.concurrency import run_in_threadpool
 
 from .rate_limit import rate_limit
 from .runtime_config import is_local_environment, read_secret
-from .admin_audit import connect
+from .admin_audit import system_connect as connect
 from .auth import AuthPrincipal, require_authenticated_user
 from .partner_commercial import ReferralFields
 from .subscription_addons import AddonSelection, PackCount

@@ -1,5 +1,5 @@
 """Keep the local simulation workbook's company-systems sheet in sync with intake."""
-from .admin_audit import connect as audited_connect
+from .admin_audit import system_connect as audited_connect
 
 import asyncio
 import logging

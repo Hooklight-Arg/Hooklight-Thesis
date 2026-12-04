@@ -7,7 +7,7 @@ import secrets
 from fastapi import HTTPException, Response
 from psycopg.rows import dict_row
 
-from .admin_audit import connect
+from .admin_audit import system_connect as connect
 from .partner_portfolio import resolve_portfolio
 from .partner_repository import PartnerRepositoryError
 

@@ -29,7 +29,7 @@ HOOKLIGHT_SUPPORT = 'soporte@hooklight.org'
 
 
 def _connect():
-    from .admin_audit import connect
+    from .admin_audit import system_connect as connect
     from psycopg.rows import dict_row
     return connect(os.environ['HOOKLIGHT_DATABASE_URL'], row_factory=dict_row)
 
