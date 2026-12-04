@@ -25,6 +25,25 @@ def test_cron_endpoints_require_private_credential_before_database(monkeypatch,p
     assert client.post(path,headers={'X-Hooklight-Maintenance-Token':'wrong'}).status_code==403
 
 
+def test_anonymization_uses_owner_entry_point_with_server_clock(monkeypatch):
+    statements=[]
+    class Conn:
+        def __enter__(self):return self
+        def __exit__(self,*_):return False
+        def execute(self,query,params=None):
+            statements.append((query,params))
+            return self
+        def fetchone(self):return {'result':{'anonymized_campaigns':0,'deferred_campaigns':0}}
+    monkeypatch.setenv('HOOKLIGHT_MAINTENANCE_TOKEN','test-maintenance-token-with-at-least-32-bytes')
+    monkeypatch.setattr(jobs,'is_local_environment',lambda:False)
+    monkeypatch.setattr(jobs,'connection',lambda:Conn())
+    app=FastAPI();app.include_router(jobs.router);client=TestClient(app)
+    r=client.post('/internal/retention/anonymize-expired',headers={'X-Hooklight-Maintenance-Token':'test-maintenance-token-with-at-least-32-bytes'})
+    assert r.status_code==200 and r.json()=={'anonymized_campaigns':0,'deferred_campaigns':0}
+    assert statements[-1]==('SELECT hooklight_run_retention_maintenance() AS result',None)
+    assert not any('hooklight_anonymize_expired' in q for q,_ in statements)
+
+
 @pytest.mark.parametrize('value',['0','-1','not-days','36501'])
 def test_invalid_configuration_does_not_silently_change_retention(monkeypatch,value):
     monkeypatch.setenv('HOOKLIGHT_DRAFT_RETENTION_DAYS',value)

@@ -25,7 +25,8 @@ def anonymize_expired():
         return {'status':'disabled_local','anonymized_campaigns':0,'deferred_campaigns':0}
     with connection() as conn:
         conn.execute("SET LOCAL lock_timeout='5s'")
-        return conn.execute('SELECT hooklight_anonymize_expired() AS result').fetchone()['result']
+        # Owner-run entry point (migration 120): server clock, no caller dates or campaigns.
+        return conn.execute('SELECT hooklight_run_retention_maintenance() AS result').fetchone()['result']
 
 
 @router.post('/internal/drafts/cleanup-abandoned',include_in_schema=False)
