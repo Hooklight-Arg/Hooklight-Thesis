@@ -1,4 +1,6 @@
 FROM python:3.12-slim
+ARG SOURCE_REVISION=unknown
+LABEL org.opencontainers.image.revision=$SOURCE_REVISION
 
 WORKDIR /app
 

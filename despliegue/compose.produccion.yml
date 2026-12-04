@@ -80,6 +80,7 @@ services:
       MAILGUN_WEBHOOK_SIGNING_KEY_FILE: /run/secrets/hooklight_mailgun_signing_key
       HOOKLIGHT_PUBLIC_BASE_URL: https://${API_DOMAIN:-api.hooklight.org}
       HOOKLIGHT_OPERATOR_REDIRECT_URI: ${HOOKLIGHT_OPERATOR_REDIRECT_URI:-https://api.hooklight.org/operator/}
+      HOOKLIGHT_PARTNER_REDIRECT_URI: ${HOOKLIGHT_PARTNER_REDIRECT_URI:-}
       HOOKLIGHT_PUBLIC_WEB_BASE_URL: ${HOOKLIGHT_PUBLIC_WEB_BASE_URL:-}
       HOOKLIGHT_AUTHORITY_CONTACT: ${HOOKLIGHT_AUTHORITY_CONTACT:-hooklightar@gmail.com}
       HOOKLIGHT_CONTACT_FROM: ${HOOKLIGHT_CONTACT_FROM:-}
@@ -151,7 +152,7 @@ services:
   hooklight-web:
     image: ${HOOKLIGHT_WEB_IMAGE:-hooklight-web:latest}
     build:
-      context: ../project
+      context: ../aplicacion
       dockerfile: Dockerfile.web
     restart: unless-stopped
     environment:
