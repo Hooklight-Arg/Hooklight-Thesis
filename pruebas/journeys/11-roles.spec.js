@@ -1,7 +1,7 @@
 // J11 · Roles y permisos: cada puesto ve y puede solo lo suyo (API y pantallas), y las rutas #/ del panel
 //       llevan al login sin sesión y vuelven a la ruta pedida después de ingresar.
 const { test, expect } = require('@playwright/test');
-const { api, tokenPanel, ingresarPanel } = require('../soporte/sesion');
+const { api, tokenPanel, ingresarPanel, esIngreso } = require('../soporte/sesion');
 const { cuenta, URLS } = require('../soporte/entorno');
 const { hallazgo } = require('../soporte/hallazgos');
 const { vigilarConsola, revisarPantalla } = require('../soporte/barridos');
@@ -89,7 +89,7 @@ test.describe('J11 · Roles y permisos', () => {
       for (let intento = 0; intento < 6; intento++) {
         await page.locator('#local-email').fill(email);
         await page.locator('#local-password').fill(password);
-        const respuesta = page.waitForResponse(r => new URL(r.url()).pathname === '/v1/auth/local-login');
+        const respuesta = page.waitForResponse(esIngreso);
         await page.getByRole('button', { name: 'Ingresar', exact: true }).click();
         const r = await respuesta;
         if (r.status() !== 429) break;

@@ -46,6 +46,11 @@ async function esperarFrenoIngresos() {
   await new Promise(res => setTimeout(res, 305_000));
 }
 
+// El panel usa la entrada que corresponde a su configuración: local-login (LOCAL clásico), operator-login u
+// partner-login. La espera acepta cualquiera de las tres para no atarse a una sola.
+const RUTAS_INGRESO = new Set(['/v1/auth/local-login', '/v1/auth/operator-login', '/v1/auth/partner-login']);
+const esIngreso = r => r.request().method() === 'POST' && RUTAS_INGRESO.has(new URL(r.url()).pathname);
+
 // Ingreso real al panel por la pantalla de login (Operativo en /operator/, Partner en /partner/).
 // En el navegador la cabecera se agrega solo a los pedidos hacia la API del panel (mismo origen: no dispara CORS).
 // No usar en páginas del sitio (8765): la API no acepta esa cabecera en pedidos de otro origen.
@@ -65,7 +70,7 @@ async function ingresarPanel(page, clave, { panel = 'operator', ruta = '' } = {}
     await page.goto(`${URLS.api}/${panel}/${ruta}`);
     await page.locator(`${pre}-email`).fill(email);
     await page.locator(`${pre}-password`).fill(password);
-    const respuesta = page.waitForResponse(r => new URL(r.url()).pathname === '/v1/auth/local-login');
+    const respuesta = page.waitForResponse(esIngreso);
     await page.getByRole('button', { name: panel === 'partner' ? 'Ingresar a Partner' : 'Ingresar', exact: true }).click();
     const r = await respuesta;
     if (r.status() === 429) { await page.waitForTimeout((Number(r.headers()['retry-after']) || 30) * 1000 + 500); continue; }
@@ -75,4 +80,4 @@ async function ingresarPanel(page, clave, { panel = 'operator', ruta = '' } = {}
   throw new Error(`El freno de ingresos no se liberó para ${clave}.`);
 }
 
-module.exports = { api, tokenPanel, ingresarPanel, esperarFrenoIngresos, listaBlancaNavegador };
+module.exports = { api, tokenPanel, ingresarPanel, esperarFrenoIngresos, listaBlancaNavegador, esIngreso };

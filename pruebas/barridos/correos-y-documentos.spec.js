@@ -54,9 +54,13 @@ test('PDF del informe al cliente: se genera y está en español', async ({}, tes
   if (/\[COMPLETAR\]|undefined|NaN/.test(texto)) await hallazgo(testInfo, { severidad: 'medio', dimension: 'contenido', titulo: 'PDF del informe con valores rotos' });
 });
 
-test('README y presentación: sin [COMPLETAR] y con enlaces internos que existen', async ({}, testInfo) => {
+test('README y documentación: sin [COMPLETAR] y con enlaces internos que existen', async ({}, testInfo) => {
   const raiz = producto();
-  const archivos = ['README.md', ...fs.readdirSync(path.join(raiz, 'docs/presentacion')).filter(f => f.endsWith('.md')).map(f => `docs/presentacion/${f}`)];
+  // docs/presentacion se archivó el 3/12/2026 (38aa178): se revisan los documentos que existen hoy en docs/.
+  const documentos = carpeta => fs.readdirSync(path.join(raiz, carpeta), { withFileTypes: true }).flatMap(e =>
+    e.isDirectory() ? documentos(`${carpeta}/${e.name}`) : e.name.endsWith('.md') ? [`${carpeta}/${e.name}`] : []);
+  const archivos = ['README.md', ...documentos('docs')];
+  expect(archivos.length).toBeGreaterThan(1);
   for (const rel of archivos) {
     const texto = fs.readFileSync(path.join(raiz, rel), 'utf8');
     if (/\[COMPLETAR/i.test(texto)) await hallazgo(testInfo, { severidad: 'medio', dimension: 'documentación', titulo: `${rel} tiene [COMPLETAR]`,
