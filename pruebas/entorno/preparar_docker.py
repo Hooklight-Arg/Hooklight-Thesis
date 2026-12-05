@@ -28,7 +28,11 @@ subprocess.run(['python', str(repo / 'aplicacion/servidor/scripts/crear_cuentas_
     'local_transport_token': os.environ['HOOKLIGHT_LOCAL_TRANSPORT_TOKEN'],
     'maintenance_token': os.environ['HOOKLIGHT_MAINTENANCE_TOKEN'],
     'qa_runner_token': os.environ['HOOKLIGHT_QA_RUNNER_TOKEN']}))
-commit = subprocess.check_output(['git', '-c', 'safe.directory=/repo', '-C', '/repo', 'rev-parse', 'HEAD'], text=True).strip()
+try:
+    commit = subprocess.check_output(['git', '-c', 'safe.directory=/repo', '-C', '/repo', 'rev-parse', 'HEAD'], text=True, stderr=subprocess.DEVNULL).strip()
+except (OSError, subprocess.CalledProcessError):
+    # Descargado como ZIP desde GitHub: no hay historial de Git.
+    commit = 'sin-git'
 (estado / 'entorno.json').write_text(json.dumps(dict(producto='/repo', commit=commit,
     iniciado=datetime.now(timezone.utc).isoformat(), envio='run-mailpit',
     aislamiento='Docker Compose -p hooklight-pruebas; sin puertos publicados ni redes principales')))
