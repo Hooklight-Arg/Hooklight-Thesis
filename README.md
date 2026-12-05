@@ -21,8 +21,8 @@
 |---|---|
 | 🌐 **Visitá el sitio** | [hooklight.org](https://hooklight.org) |
 | 📘 **Guía de uso** | [Cómo recorrer Hooklight paso a paso](docs/GUIA.md), desde el navegador y sin instalar nada |
-| 📄 **Informe final** | Se entrega por separado, junto con el anexo de acceso a la demostración |
-| 🎥 **Video** | [Miranos en YouTube](https://youtu.be/mHmPQnW_4fw?si=xYh-D63_DYmo8Rxp) |
+| 📄 **Informe final** | [Descargá el informe en PDF](docs/INFORME_FINAL_HOOKLIGHT.pdf) |
+| 🎥 **Video** | [Miranos en YouTube (con música)](https://youtu.be/vd8IHzrVjRs) · [versión sin música](https://youtu.be/emQ8VZAPUUM) |
 
 ---
 
@@ -88,7 +88,7 @@ El detalle de cada pieza está en [Arquitectura](docs/arquitectura.md).
 | `docs/` | Guía, arquitectura, pruebas realizadas, investigación y producto. |
 | `imagenes/` | Capturas, diagramas y logo (`marca/`). |
 
-La estructura que describe el informe de la tesis (carpetas `project/` y `e2e/`) es la de la versión [v1.0](https://github.com/Hooklight-Arg/Hooklight-Thesis/tree/v1.0).
+El informe final describe esta estructura. La versión [v1.0](https://github.com/Hooklight-Arg/Hooklight-Thesis/tree/v1.0) conserva la anterior, con las carpetas `project/` y `e2e/`.
 
 ---
 
