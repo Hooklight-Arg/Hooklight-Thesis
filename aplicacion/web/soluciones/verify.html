@@ -52,11 +52,14 @@
           <div class="detail-audiences"><span>Para quién es</span><p><span data-audience="personas">Personas</span><span data-audience="empresas">Organizaciones</span></p></div>
         </div>
         <div class="detail-media">
-          <figure class="detail-poster" aria-labelledby="video-verify-title">
-          <div class="video-coming-soon"><span class="video-coming-badge"><span aria-hidden="true">▶</span> Próximamente</span><img class="detail-demo-frame" src="../assets/videos/hooklight-verify-comercial.webp" width="1280" height="720" alt="¿Es real o es phishing? Consultá un mensaje sospechoso antes de actuar.">
-</div>
-          <figcaption id="video-verify-title">Video de Verify · Próximamente</figcaption>
-        </figure>
+          <video class="detail-demo-frame" controls preload="none" poster="../assets/videos/hooklight-verify-comercial.webp" playsinline aria-label="Video de Verify">
+            <source src="../assets/videos/hooklight-verify-comercial.mp4" type="video/mp4">
+            Tu navegador no puede reproducir este video.
+          </video>
+          <details class="detail-video-description">
+            <summary>Leer la descripción del video</summary>
+            <p>Llega un mensaje de un banco ficticio que dice que la cuenta fue bloqueada y pide ingresar la clave antes de las 2 horas. La persona lo pega en Verify, sin contraseñas ni datos financieros. Verify marca el riesgo alto y cada señal: el plazo corto, el pedido de la clave y el enlace que no es del sitio oficial. Al final recomienda no usar el enlace y confirmarlo por un canal oficial.</p>
+          </details>
           <section class="detail-how" aria-labelledby="como-funciona">
             <h2 id="como-funciona">Cómo funciona</h2>
             <ol class="detail-steps" role="list">
