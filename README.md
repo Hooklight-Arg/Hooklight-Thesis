@@ -21,6 +21,7 @@
 |---|---|
 | 🌐 **Visitá el sitio** | [hooklight.org](https://hooklight.org) |
 | 📘 **Guía de uso** | [Cómo recorrer Hooklight paso a paso](docs/GUIA.md), desde el navegador y sin instalar nada |
+| 💻 **Instalalo en tu computadora** | Descargá el ZIP y hacé doble clic en `INSTALAR_HOOKLIGHT`: [cómo hacerlo](docs/GUIA.md#opción-2--instalarlo-en-tu-computadora) |
 | 📄 **Informe final** | [Descargá el informe en PDF](docs/INFORME_FINAL_HOOKLIGHT.pdf) |
 | 🎥 **Video** | [Miranos en YouTube (con música)](https://youtu.be/vd8IHzrVjRs) · [versión sin música](https://youtu.be/emQ8VZAPUUM) |
 
@@ -111,7 +112,7 @@ El informe final describe esta estructura. La versión [v1.0](https://github.com
 
 ## 🛠️ Para desarrolladores
 
-- **Instalar una copia local:** seguí la [opción 2 de la Guía](docs/GUIA.md#opción-2--instalarlo-en-tu-computadora).
+- **Instalar una copia local:** doble clic en `INSTALAR_HOOKLIGHT.cmd`, o el kit `pruebas/instalar-evaluador.ps1` desde una terminal ([opción 2 de la Guía](docs/GUIA.md#opción-2--instalarlo-en-tu-computadora)).
 - **Panel en una instalación local ya configurada:** [Panel Simulator LOCAL](docs/panel-simulator-local.md), o doble clic en `INICIAR_HOOKLIGHT_LOCAL.cmd`.
 
 ---

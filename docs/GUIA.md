@@ -88,59 +88,89 @@ Y así sigue el recorrido completo:
 
 ## Opción 2 · Instalarlo en tu computadora
 
-Esta opción es para quien se maneja con la terminal. Se instala una copia completa de Hooklight, separada de todo lo demás y con **datos ficticios**. Los correos **no salen a internet**: quedan en un buzón de prueba que podés abrir desde el navegador.
+Se instala una copia completa de Hooklight, separada de todo lo demás y con **datos ficticios**: el sitio, el panel operativo, el panel **Partner** y un buzón de prueba. Los correos **no salen a internet**: quedan en ese buzón, que podés abrir desde el navegador. Funciona en **Windows 10 u 11**.
 
 ### Antes de empezar
 
-Instalá estos tres programas:
+Solo necesitás **[Docker Desktop](https://www.docker.com/products/docker-desktop/)**. Si no lo tenés, el instalador te lleva a la página oficial y te espera mientras lo instalás. La primera instalación tarda entre 20 y 40 minutos y ocupa unos 8 GB de disco.
 
-- [Git](https://git-scm.com/downloads)
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/). Tiene que estar **abierto** mientras instalás.
-- [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell)
+### Instalación con doble clic
 
-### Instalación
+1. Descargá Hooklight: en la [página del repositorio](https://github.com/Hooklight-Arg/Hooklight-Thesis) tocá el botón verde **Code** y después **Download ZIP**.
+2. Descomprimí el ZIP: clic derecho → **Extraer todo**.
+3. Abrí la carpeta y hacé **doble clic en `INSTALAR_HOOKLIGHT`**.
+   - Si Windows muestra un aviso de seguridad («Windows protegió su PC»), tocá **Más información** y después **Ejecutar de todas formas** (o **Ejecutar**). Aparece porque el archivo viene de internet.
+4. El asistente te guía en cuatro pasos: revisa Docker Desktop, revisa la computadora, elige solo los puertos libres e instala. **Con Enter en cada pregunta se usa la opción recomendada.**
+5. Antes de terminar se comprueba solo: servicios, base de datos, sitio, paneles, buzón, modo seguro de envío e ingreso con dos usuarios de prueba. Si todo da **[OK]**, abre el navegador con el panel y la lista de usuarios de prueba.
 
-1. Abrí **PowerShell 7** y pegá estas tres líneas:
+Al final te ofrece crear un acceso directo **Hooklight** en el escritorio.
 
-   ```powershell
-   git clone https://github.com/Hooklight-Arg/Hooklight-Thesis.git Hooklight-Thesis
-   cd Hooklight-Thesis
-   pwsh -NoProfile -File pruebas/instalar-evaluador.ps1
-   ```
+### Después de instalarlo
 
-2. Esperá a que termine. La primera vez tarda varios minutos.
-3. Abrí estos tres enlaces en el navegador:
-   - **Sitio:** <http://127.0.0.1:19471/>
-   - **Panel:** <http://127.0.0.1:19471/operator/>
-   - **Buzón de prueba (Mailpit):** <http://127.0.0.1:19472/>, donde llegan los correos simulados.
+Volvé a hacer doble clic en `INSTALAR_HOOKLIGHT` (o en el acceso directo **Hooklight**). Como ya está instalado, muestra un menú:
+
+| Opción | Qué hace |
+|---|---|
+| **Abrir Hooklight** | Lo enciende si estaba apagado y abre el panel |
+| **Ver los usuarios de prueba** | Abre la lista con usuario y contraseña de cada perfil |
+| **Abrir el buzón de prueba** | Muestra los correos simulados (Mailpit) |
+| **Comprobar que todo funcione** | Repite la autoprueba |
+| **Apagar Hooklight** | Lo apaga; los datos se conservan para la próxima vez |
+| **Quitar Hooklight** | Borra esta copia (pide escribir BORRAR para confirmar); no toca nada más de tu computadora |
+
+Las direcciones habituales son estas (si un puerto estaba ocupado, el asistente usa el siguiente libre y te lo muestra):
+
+- **Sitio:** <http://127.0.0.1:19471/>
+- **Panel operativo:** <http://127.0.0.1:19471/operator/>
+- **Panel Partner:** <http://127.0.0.1:19471/partner/>
+- **Buzón de prueba (Mailpit):** <http://127.0.0.1:19472/>
 
 <p align="center"><img src="../imagenes/capturas/mailpit.png" alt="Buzón de prueba Mailpit con un correo simulado" width="720"></p>
 
 ### Usuarios de prueba
 
-El instalador crea **14 cuentas ficticias** con distintos roles. Están listadas en la carpeta `outputs/evaluador-local/estado/cuentas/`, dentro de la carpeta `Hooklight-Thesis`.
+El instalador crea **14 cuentas ficticias** con contraseñas nuevas en cada instalación. Están en **Ver los usuarios de prueba** del menú (el archivo `USUARIOS-DE-PRUEBA.html` dentro de `outputs/evaluador-local/estado/cuentas/`), con el enlace para entrar y qué conviene probar con cada una.
 
-| Rol | Qué puede hacer |
-|---|---|
-| **Administrador** | Administra toda la plataforma |
-| **Gerente de campañas** | Prepara clientes y campañas |
-| **Aprobador** | Revisa y aprueba las campañas |
-| **Analista** | Consulta resultados e informes, sin modificar nada |
+| Grupo | Perfiles | Dónde se entra |
+|---|---|---|
+| **Hooklight** | Administrador, Gerente de campañas, Aprobador y Analista | Panel operativo |
+| **Partner** | Admin, Gestor y Analista de **Partner Demo** | Panel Partner |
+| **Clientes** | Una persona de cada empresa de demostración | Academy |
+| **Productos** | Verify Gratis, Guard Gratis, Academy Gratis y Evaluador (sin límites) | Verify, Guard y Academy |
 
 ### Probá el circuito completo
 
-1. Entrá al panel como **Gerente de campañas** y creá una campaña.
+1. Entrá al panel operativo como **Gerente de campañas** y creá una campaña.
 2. **Otra persona** entra como **Aprobador** para revisarla y aprobarla.
 3. Abrí el **buzón de prueba** y mirá el correo simulado.
 4. Entrá como **Analista** y revisá los resultados.
 
-### Para apagarlo
+### Probá el panel Partner
+
+**Partner** es el panel de las consultoras que revenden Hooklight y acompañan a varias empresas a la vez. Cada Partner ve solo su **cartera**: sus empresas, sus campañas y su equipo.
+
+<p align="center"><img src="../imagenes/capturas/panel-partner.png" alt="Inicio del panel Partner con las empresas de su cartera" width="820"></p>
+
+1. Abrí el **panel Partner** y entrá como **Admin de Partner Demo**. En **Inicio** ves cuántas empresas tiene la cartera, las campañas activas y lo que espera tu revisión.
+2. En **Empresas** están las dos empresas de la cartera. Tocá una para ver sus campañas.
+3. En **Equipo** el Admin suma o quita personas de la consultora. Es el único perfil Partner que aprueba correos y, cuando está habilitado, lanza campañas.
+4. Entrá como **Gestor de Partner Demo**: prepara campañas de las empresas de la cartera, pero la aprobación queda en manos del Admin.
+5. Entrá como **Analista de Partner Demo**: consulta resultados e informes, sin modificar nada.
+
+> 🔒 Un Partner nunca ve las empresas de otro Partner ni administra Hooklight.
+
+### Para desarrolladores
+
+El asistente usa el kit `pruebas/instalar-evaluador.ps1`, que también se puede correr desde una terminal, con Windows PowerShell o con PowerShell 7:
 
 ```powershell
-pwsh -NoProfile -File pruebas/instalar-evaluador.ps1 -Accion detener
+powershell -NoProfile -ExecutionPolicy Bypass -File pruebas/instalar-evaluador.ps1                       # instalar
+powershell -NoProfile -ExecutionPolicy Bypass -File pruebas/instalar-evaluador.ps1 -Accion iniciar        # encender
+powershell -NoProfile -ExecutionPolicy Bypass -File pruebas/instalar-evaluador.ps1 -Accion detener        # apagar
+powershell -NoProfile -ExecutionPolicy Bypass -File pruebas/instalar-evaluador.ps1 -Accion desinstalar    # quitar
 ```
 
-Los datos se conservan para la próxima vez.
+Todo queda en `docker compose -p hooklight-pruebas`, con contenedores `hooklight-prueba-evaluador-local-*`, base, volumen y red propios.
 
 ---
 

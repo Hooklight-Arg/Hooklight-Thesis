@@ -5,8 +5,10 @@
 Todas las pruebas nuevas se ejecutan en `docker compose -p hooklight-pruebas`, con base, volumen y red propios. El camino reproducible para evaluadores es:
 
 ```powershell
-pwsh -NoProfile -File pruebas/instalar-evaluador.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File pruebas/instalar-evaluador.ps1
 ```
+
+Para personas sin terminal, el mismo kit se instala con doble clic en `INSTALAR_HOOKLIGHT.cmd` (asistente en `asistente-instalacion.ps1`).
 
 La guía de acceso y pruebas está en [Guía de evaluadores](../docs/PRUEBAS_REALIZADAS.md). No se necesita una `.env` privada ni archivos de otra instalación: las migraciones 116, la configuración ficticia y el generador de cuentas están versionados. Los secretos y cuentas generados quedan en `outputs/`, fuera de Git. El correo de este kit solo llega a Mailpit.
 

@@ -134,8 +134,8 @@ function ElegirSubred {
   throw 'No se encontró una red interna libre para Hooklight en Docker.'
 }
 
-function RevisarDocker {
-  Titulo 'Paso 1 de 4 · Docker Desktop'
+function RevisarDocker([string]$titulo='Docker Desktop') {
+  Titulo $titulo
   while (-not (BuscarDocker)) {
     Aviso 'Hooklight necesita Docker Desktop, y no está instalado en esta computadora.'
     $opcion=Elegir '¿Cómo querés seguir?' @(
@@ -262,10 +262,10 @@ function Instalar {
   Write-Host '  Este asistente instala una copia completa de Hooklight en tu computadora:'
   Write-Host '  el sitio, el panel operativo, el panel Partner y un buzón de prueba para los correos.'
   Write-Host '  Usa datos ficticios, queda separada de todo lo demás y ningún correo sale a internet.'
-  Write-Host '  La primera vez tarda entre 10 y 20 minutos y ocupa unos 8 GB de disco.'
+  Write-Host '  La primera vez tarda entre 20 y 40 minutos y ocupa unos 8 GB de disco.'
   $opcion=Elegir '¿Empezamos?' @('Sí, instalar Hooklight','Cancelar')
   if ($opcion -ne 1) { return $false }
-  if (-not (RevisarDocker)) { Aviso 'Instalación cancelada. No se hizo ningún cambio.'; return $false }
+  if (-not (RevisarDocker 'Paso 1 de 4 · Docker Desktop')) { Aviso 'Instalación cancelada. No se hizo ningún cambio.'; return $false }
   RevisarComputadora
   Titulo 'Paso 3 de 4 · Preparación'
   $puertos=ElegirPuertos
